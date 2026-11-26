@@ -6,12 +6,14 @@ in pkgs.runCommand "lumen-location-service" {} ''
   cat > $out/lib/systemd/system/lumen-location.service <<'UNIT'
   [Unit]
   Description=Refresh local timezone and desktop solar location
-  After=network-online.target
-  Wants=network-online.target
+  After=NetworkManager.service
+  StartLimitIntervalSec=0
   [Service]
   Type=oneshot
+  Restart=on-failure
+  RestartSec=30s
   ExecStart=${runtime}/bin/lumen-location
-  Environment=PATH=${pkgs.lib.makeBinPath [pkgs.curl pkgs.iproute2]}
+  Environment=PATH=${pkgs.lib.makeBinPath [pkgs.curl pkgs.iproute2 pkgs.networkmanager]}
   Environment=SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt
   StateDirectory=lumen-location
   StateDirectoryMode=0755

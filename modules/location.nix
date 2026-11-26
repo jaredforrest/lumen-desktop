@@ -10,5 +10,14 @@ in {
     services.timesyncd.enable = lib.mkDefault true;
     systemd.packages = [ service ];
     systemd.timers.lumen-location.wantedBy = [ "timers.target" ];
+    networking.networkmanager.dispatcherScripts = [{
+      script = pkgs.writeShellScript "lumen-location-network-change" ''
+        case "$2" in
+          up|dhcp4-change|dhcp6-change|connectivity-change)
+            ${pkgs.systemd}/bin/systemctl --no-block start lumen-location.service
+            ;;
+        esac
+      '';
+    }];
   };
 }

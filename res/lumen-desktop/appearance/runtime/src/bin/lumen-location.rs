@@ -3,8 +3,14 @@ use serde_json::{Value,json};
 use std::{fs, path::Path, process::Command};
 
 fn lookup() -> Result<Option<Value>,String> {
+    let connectivity=Command::new("nmcli").args(["-g","CONNECTIVITY","general"]).output().map_err(|e|e.to_string())?;
+    if !connectivity.status.success() {return Err("Cannot read network connectivity".into());}
+    if String::from_utf8_lossy(&connectivity.stdout).trim()!="full" {
+        println!("Keeping last location until internet connectivity is available"); return Ok(None);
+    }
     let route=Command::new("ip").args(["-json","route","get","1.1.1.1"]).output().map_err(|e|e.to_string())?;
-    let routes:Value=serde_json::from_slice(&route.stdout).map_err(|e|e.to_string())?;
+    if !route.status.success() {return Err("Cannot read network route".into());}
+    let routes:Value=serde_json::from_slice(&route.stdout).map_err(|_|"No usable network route")?;
     let device=routes[0]["dev"].as_str().ok_or("No usable network route")?;
     if ["wg","tun","tailscale","mullvad"].iter().any(|prefix|device.starts_with(prefix)) {
         println!("Keeping last location while using a VPN route"); return Ok(None);
@@ -19,7 +25,7 @@ fn run() -> Result<(),String> {
     let current=match lookup() {
         Ok(Some(current)) => current,
         Ok(None) => return Ok(()),
-        Err(error) => { eprintln!("Keeping last location: {error}"); return Ok(()); }
+        Err(error) => return Err(format!("Keeping last location: {error}"))
     };
     let zone=current["timezone"].as_str().ok_or("Missing timezone")?;
     // NixOS with time.timeZone=null leaves this symlink mutable. Do not follow it into the store.

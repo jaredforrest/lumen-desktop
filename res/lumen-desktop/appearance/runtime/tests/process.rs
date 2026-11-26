@@ -71,6 +71,13 @@ impl Drop for Fixture { fn drop(&mut self) { let _ = fs::remove_dir_all(&self.ro
 fn main() {
     let command = env::args().next().unwrap();
     let name = Path::new(&command).file_name().unwrap().to_str().unwrap();
+    if ["nmcli", "ip", "curl"].contains(&name) {
+        let mut log = fs::OpenOptions::new().create(true).append(true)
+            .open(env::var_os("FAKE_LOCATION_LOG").unwrap()).unwrap();
+        writeln!(log, "{name}").unwrap();
+        print!("{}", env::var(format!("FAKE_{}", name.to_uppercase())).unwrap());
+        process::exit(if name == "curl" { env::var("FAKE_CURL_EXIT").unwrap().parse().unwrap() } else { 0 });
+    }
     if ["gsettings", "swaymsg"].contains(&name) {
         let mut log = fs::OpenOptions::new().create(true).append(true)
             .open(env::var_os("FAKE_DESKTOP_LOG").unwrap()).unwrap();
@@ -81,6 +88,28 @@ fn main() {
     let program = env::args().next().unwrap();
     if let Some(name) = Path::new(&program).file_name().and_then(|name| name.to_str()) {
         match name { "lumen-nix-settings" => settings(), "lumen-search-history" => history(), _ => {} }
+    }
+    let location = Fixture::new();
+    for name in ["nmcli", "ip", "curl"] {
+        symlink(env::current_exe().unwrap(), location.root.join(name)).unwrap();
+    }
+    let log = location.root.join("location.log");
+    for (connectivity, route, response, curl_exit, success, calls) in [
+        ("none", "[]", "", "0", true, "nmcli\n"),
+        ("portal", "[]", "", "0", true, "nmcli\n"),
+        ("full", "[]", "", "0", false, "nmcli\nip\n"),
+        ("full", r#"[{"dev":"wlp2s0"}]"#, "", "28", false, "nmcli\nip\ncurl\n"),
+        ("full", r#"[{"dev":"wlp2s0"}]"#, "invalid", "0", false, "nmcli\nip\ncurl\n"),
+        ("full", r#"[{"dev":"tun0"}]"#, "", "0", true, "nmcli\nip\n"),
+    ] {
+        fs::write(&log, "").unwrap();
+        let output = Command::new(env!("CARGO_BIN_EXE_lumen-location"))
+            .env("PATH", &location.root).env("FAKE_LOCATION_LOG", &log)
+            .env("FAKE_NMCLI", connectivity).env("FAKE_IP", route)
+            .env("FAKE_CURL", response).env("FAKE_CURL_EXIT", curl_exit)
+            .output().unwrap();
+        assert_eq!(output.status.success(), success, "{}", String::from_utf8_lossy(&output.stderr));
+        assert_eq!(fs::read_to_string(&log).unwrap(), calls);
     }
     let refresh = Fixture::new();
     for name in ["gsettings", "swaymsg"] {
