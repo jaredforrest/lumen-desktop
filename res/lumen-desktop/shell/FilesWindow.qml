@@ -205,7 +205,7 @@ FloatingWindow {
     function navigate(path,expectedFacts){captureHistory();restoringTabId="";filterDelay.stop();presentationTransition=true;filter.text="";service.query="";service.navigate(path,undefined,false,expectedFacts);presentationTransition=false;}
     function focusContents(){if(shell.claimPopup)shell.claimPopup("");if(content.Window.window)content.Window.window.requestActivate();content.forceActiveFocus();activationTimer.epoch=shell.focusEpoch;activationTimer.restart();}
     Timer {id:activationTimer;property int epoch;interval:100;onTriggered:{if(epoch!==root.shell.focusEpoch)return;const window=root.shell.windows.find(w=>w.appId==="org.quickshell" && w.title===root.title);if(window)root.shell.focusWindow(window);}}
-    function quickLookStep(delta){step(delta,false);if(current)shell.quickLookWindow.show(current.path,root);}
+    function quickLookStep(delta){step(delta,false);if(current)shell.openQuickLook(current.path,root);}
     function openCurrent(){if(!current || service.busy)return;if(current.directory)navigate(current.path);else service.act("open",{path:current.path});}
     function choose(index,modifiers){
         const row=service.rows[index];if(!row)return;cancelPendingPresentation();
@@ -310,7 +310,7 @@ FloatingWindow {
             else if(event.key===Qt.Key_F2)root.dialogFor("rename");
             else if(event.key===Qt.Key_Delete)root.dialogFor("trash");
             else if(event.key===Qt.Key_Return || event.key===Qt.Key_Enter)root.openCurrent();
-            else if(event.key===Qt.Key_Space && root.current)root.shell.quickLookWindow.show(root.current.path,root);
+            else if(event.key===Qt.Key_Space && root.current)root.shell.openQuickLook(root.current.path,root);
             else if(event.key===Qt.Key_Escape){if(root.previewOpen)root.previewOpen=false;else {root.selected=-1;root.selectedPaths=[];}}
             else if(event.key===Qt.Key_Down)root.step((root.listMode || root.galleryMode || root.columnsMode)?1:Math.max(1,Math.floor(grid.width/grid.cellWidth)),shift);
             else if(event.key===Qt.Key_Up)root.step((root.listMode || root.galleryMode || root.columnsMode)?-1:-Math.max(1,Math.floor(grid.width/grid.cellWidth)),shift);

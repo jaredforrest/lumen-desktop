@@ -96,7 +96,7 @@ Item {
         else choose(item.sourceIndex,modifiers);
     }
     function activateStack(){const item=displayItems.find(value=>value.key===currentLayoutKey && value.stack && !value.overflow);if(!item)return false;arrangement.toggle(item.key);return true;}
-    function quickLookStep(delta){step(delta);if(current)shell.quickLookWindow.show(current.path,root);}
+    function quickLookStep(delta){step(delta);if(current)shell.openQuickLook(current.path,root);}
     function openCurrent(){if(!current)return;if(current.directory)shell.openFiles(current.path);else service.act("open",{path:current.path});leaveKeyboard();}
     function askTrash(){
         pendingTrash=selectedPaths.filter(path=>service.rows.some(row=>row.path===path));
@@ -148,7 +148,7 @@ Item {
             else if(event.key===Qt.Key_F2)root.beginRename();
             else if(event.key===Qt.Key_Return || event.key===Qt.Key_Enter){if(!root.activateStack())root.openCurrent();}
             else if(event.key===Qt.Key_Space && root.activateStack()){}
-            else if(event.key===Qt.Key_Space && root.current)root.shell.quickLookWindow.show(root.current.path,root);
+            else if(event.key===Qt.Key_Space && root.current)root.shell.openQuickLook(root.current.path,root);
             else if(event.key===Qt.Key_Menu || event.key===Qt.Key_F10 && (event.modifiers&Qt.ShiftModifier))root.context();
             else if(event.key===Qt.Key_Down)root.navigateVisible("down",event.modifiers);
             else if(event.key===Qt.Key_Up)root.navigateVisible("up",event.modifiers);

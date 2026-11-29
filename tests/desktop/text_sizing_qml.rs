@@ -15,13 +15,8 @@ fn text_sizing() {
     let result = (|| {
         let source_path = std::path::Path::new(file!()).canonicalize()?;
         let shell = source_path.parent().unwrap().parent().unwrap().parent().unwrap().join("res/lumen-desktop/shell");
-        let palette = include_str!("../../res/lumen-desktop/appearance/palette.json");
-        let font = palette.lines().find(|line| line.trim_start().starts_with("\"font\"")).unwrap()
-            .split_once(':').unwrap().1.trim().trim_end_matches(',');
-        let dark = palette.lines().find(|line| line.trim_start().starts_with("\"dark\"")).unwrap()
-            .split_once(':').unwrap().1.trim().trim_end_matches(',');
         let appearance = root.join("appearance.json");
-        fs::write(&appearance, format!(r#"{{"font":{font},"palette":{dark},"preferences":{{"textScale":1.5}}}}"#))?;
+        fs::write(&appearance, std::env::var("LUMEN_TEST_TEXT_SCALE_STATE").expect("Nix test appearance JSON"))?;
         fs::write(
             root.join("shell.qml"),
             include_str!("text_sizing_fixture.qml").replace("LUMEN_ASSETS", &format!("file:{}", shell.display())),

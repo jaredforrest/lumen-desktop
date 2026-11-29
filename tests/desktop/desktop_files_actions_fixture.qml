@@ -4,7 +4,7 @@ ShellRoot {
  id:root
  property int ticks:0
  QtObject {id:quick;function show(path,owner){}}
- QtObject {id:stub;property var quickLookWindow:quick;property var opened:[];function openFiles(path){opened=opened.concat([path]);}}
+ QtObject {id:stub;property var quickLookWindow:quick;function openQuickLook(path,owner){quick.show(path,owner);}property var opened:[];function openFiles(path){opened=opened.concat([path]);}}
  QtObject {id:service
   property var rows:[{name:"Folder",path:"/fixture/Folder",directory:true,link:false},{name:"document.txt",path:"/fixture/document.txt",directory:false,link:false}]
   property bool writable:true

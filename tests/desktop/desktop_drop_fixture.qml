@@ -4,7 +4,7 @@ import Quickshell
 ShellRoot {
     property int ticks: 0
     QtObject { id: quick; function show(path, owner) {} }
-    QtObject { id: shell; property var quickLookWindow: quick; function openFiles(path) {} }
+    QtObject { id: shell; property var quickLookWindow: quick; function openQuickLook(path,owner){quick.show(path,owner);} function openFiles(path) {} }
     QtObject {
         id: service
         property var rows: []

@@ -181,3 +181,5 @@ ShortcutEditorPane 1.0 ShortcutEditorPane.qml
 singleton ShortcutLayoutState 1.0 ShortcutLayoutState.qml
 
 singleton CalendarHealth 1.0 CalendarHealth.qml
+DeferredWindow 1.0 DeferredWindow.qml
+FilesInstance 1.0 FilesInstance.qml

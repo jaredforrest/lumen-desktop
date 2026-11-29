@@ -50,8 +50,8 @@ ShellRoot {
     }}
     function preferredOutput() { return exported.state.outputName || (Quickshell.screens.length?Quickshell.screens[0].name:""); }
     function showMenu(name, outputName) { if(name==="Settings"){openSettings("");return;}if(name==="Files"){openFiles("");return;} requestMenu(name,outputName || preferredOutput()); }
-    RemoteDesktopWindow {id:remoteDesktopWindow;shell:root}
-    function openRemoteDesktop(){remoteDesktopWindow.show();focusOwnedWindow("Remote Desktop");}
+    DeferredWindow {id:remoteDesktopWindow;source:Qt.resolvedUrl("RemoteDesktopWindow.qml");initialProperties:({shell:root});onFailed:message=>root.reportApplicationError(message)}
+    function openRemoteDesktop(){remoteDesktopWindow.get()?.show();focusOwnedWindow("Remote Desktop");}
     WindowLayoutMenu {id:windowLayoutMenu;shell:root}
     WindowPairPicker {id:windowPairPicker;shell:root}
     function pairWindow(id,side){windowPairPicker.open(id,side);}
@@ -72,9 +72,9 @@ ShellRoot {
         windowLayoutMenu.open();
     }
     SessionOptions {id:sessionOptions;lifecycle:applicationLifecycle}
-    HelpWindow {id:helpWindow;shell:root}
+    DeferredWindow {id:helpWindow;source:Qt.resolvedUrl("HelpWindow.qml");initialProperties:({shell:root});onFailed:message=>root.reportApplicationError(message)}
     function sessionAction(action){claimPopup("");sessionOptions.show(action);focusOwnedWindow("Session Options");}
-    function openHelp(){claimPopup("");helpWindow.show();focusOwnedWindow("Desktop Help");}
+    function openHelp(){claimPopup("");helpWindow.get()?.show();focusOwnedWindow("Desktop Help");}
     FolderStack {id:downloadsStack;shell:root}
     OwnedWindowContext {id:ownedWindowContext}
     property alias ownedContext:ownedWindowContext
@@ -90,10 +90,11 @@ ShellRoot {
     Timer {id:ownedAssociationTimer;interval:0;onTriggered:root.observeOwnedToplevel()}
     Connections {target:ownedWindowContext;function onRevisionChanged(){ownedAssociationTimer.restart();}}
 
-    QuickLookWindow {id:quickLook}
-    property alias quickLookWindow:quickLook
-    TextToolsWindow {id:textTools;shell:root}
-    property alias textToolsWindow:textTools
+    DeferredWindow {id:quickLook;source:Qt.resolvedUrl("QuickLookWindow.qml");initialProperties:({});onFailed:message=>root.reportApplicationError(message)}
+    readonly property var quickLookWindow:quickLook.item
+    function openQuickLook(path,owner){quickLook.get()?.show(path,owner);}
+    DeferredWindow {id:textTools;source:Qt.resolvedUrl("TextToolsWindow.qml");initialProperties:({shell:root});onFailed:message=>root.reportApplicationError(message)}
+    readonly property var textToolsWindow:textTools.item
     AppSwitcher {id:applicationSwitcher;shell:root}
     ForceQuitDialog {id:forceQuitDialog;shell:root}
     function canForceQuit(entry){const matches=windowsFor(entry);return matches.length>0 && matches.every(window=>window.appId!=="org.quickshell");}
@@ -107,45 +108,47 @@ ShellRoot {
     signal requestGroupSelector(string name)
     property var groupSurfaces:({})
     function openGroupSelector(){const name=windowGroupState.state.focusedOutput || "";if(name)requestGroupSelector(name);}
-    WindowOverview {id:overview;shell:root}
-    property alias overviewWindow:overview
-    function openTextTools(){textTools.show();focusOwnedWindow("Text Tools");}
+    DeferredWindow {id:overview;source:Qt.resolvedUrl("WindowOverview.qml");initialProperties:({shell:root});onFailed:message=>root.reportApplicationError(message)}
+    readonly property var overviewWindow:overview.item
+    function openTextTools(){textTools.get()?.show();focusOwnedWindow("Text Tools");}
     function appSwitcherCommand(action){applicationSwitcher.command(action);}
-    function dragOverview(id){if(Number.isSafeInteger(id) && id>0)overview.showForWindow(id);}
-    function openOverview(sameApp){overview.show(sameApp && active?(active.appId==="org.quickshell"?(active.title.startsWith("Files")?"Files":active.title):active.appId):"");if(overview.visible)focusOwnedWindow("Window Overview");}
-    CalendarWindow {id:calendarWindow;shell:root}
-    function openCalendar(){calendarWindow.open();}
-    function openCalendarAt(day,event){calendarWindow.openAt(day,event);}
-    function openSettings(page) { claimPopup("");settingsWindow.openPage(page);focusOwnedWindow("System Settings"); }
+    function dragOverview(id){if(Number.isSafeInteger(id) && id>0)overview.get()?.showForWindow(id);}
+    function openOverview(sameApp){const window=overview.get();if(!window)return;window.show(sameApp && active?(active.appId==="org.quickshell"?(active.title.startsWith("Files")?"Files":active.title):active.appId):"");if(window.visible)focusOwnedWindow("Window Overview");}
+    DeferredWindow {id:calendarWindow;source:Qt.resolvedUrl("CalendarWindow.qml");initialProperties:({shell:root});onFailed:message=>root.reportApplicationError(message)}
+    function openCalendar(){calendarWindow.get()?.open();}
+    function openCalendarAt(day,event){calendarWindow.get()?.openAt(day,event);}
+    function openSettings(page) { claimPopup("");settingsWindow.get()?.openPage(page);focusOwnedWindow("System Settings"); }
     property alias vpn:vpnState
     VpnState {id:vpnState}
-    SettingsState {id:settingsState;active:settingsWindow.visible}
-    SettingsWindow {id:settingsWindow;shell:root;service:settingsState}
-    function openFiles(path,expectedFacts) {claimPopup("");filesWindow.openPath(path,expectedFacts);}
-    property var filesWindow:primaryFiles
-    readonly property var filesState:filesWindow.service
+    SettingsState {id:settingsState;active:!!settingsWindow.item && settingsWindow.item.visible}
+    DeferredWindow {id:settingsWindow;source:Qt.resolvedUrl("SettingsWindow.qml");initialProperties:({shell:root,service:settingsState});onFailed:message=>root.reportApplicationError(message)}
+    function ensureFilesWindow(){if(!filesWindow)filesWindow=primaryFiles.get()?.window;return filesWindow;}
+    function openFiles(path,expectedFacts) {claimPopup("");ensureFilesWindow()?.openPath(path,expectedFacts);}
+    property var filesWindow:null
+    readonly property var filesState:filesWindow?filesWindow.service:null
     property var filesInstances:[]
-    FilesState {id:primaryFilesState}
-    FilesWindow {id:primaryFiles;shell:root;service:primaryFilesState}
-    Component {id:filesFactory
-        QtObject {property FilesState state:FilesState {}
-            property FilesWindow window:FilesWindow {shell:root;service:parentState.state}
-            id:parentState
-        }
-    }
+    DeferredWindow {id:primaryFiles;source:Qt.resolvedUrl("FilesInstance.qml");initialProperties:({shell:root});onFailed:message=>root.reportApplicationError(message)}
+    property var filesFactory:null
     function newFilesWindow(path){
         let instance=filesInstances.find(i=>!i.window.visible && !i.window.minimized);
-        if(!instance){instance=filesFactory.createObject(root);instance.window.windowNumber=filesInstances.length+2;filesInstances=filesInstances.concat([instance]);}
+        if(!instance){
+            if(!filesFactory)filesFactory=Qt.createComponent(Qt.resolvedUrl("FilesInstance.qml"));
+            if(filesFactory.status!==Component.Ready){reportApplicationError("Files could not be opened.");return;}
+            instance=filesFactory.createObject(root,{shell:root});
+            if(!instance){reportApplicationError("Files could not be opened.");return;}
+            instance.window.windowNumber=filesInstances.length+2;filesInstances=filesInstances.concat([instance]);
+        }
         filesWindow=instance.window;filesWindow.openPath(path || filesState.path);
     }
     function activeFiles(window){filesWindow=window;}
 
     function filesItems(menu) {
-        const selected=!!filesWindow.current,ready=!filesState.busy;
+        if(!filesWindow)return null;
+        const selected=!!filesWindow && !!filesWindow.current,ready=!filesState.busy;
         const item=(label,action,enabled=true)=>({label:label,action:enabled && ready?"files:"+action:""});
         if(menu==="File")return [item("Open","open",selected),item("Get Info","info",selected),item("New Window","new-window"),item("New Tab","new-tab"),item("New Folder…","mkdir",filesState.writable),item("Rename…","rename",selected),item("Move to Trash…","trash",selected)];
         if(menu==="Edit")return [item("Cut","cut",selected),item("Copy","copy",selected),item("Paste","paste",filesState.writable),item(filesState.undoLabel || "Undo Last Move","undo",filesState.canUndo)];
-        if(menu==="View")return [item("as Icons","grid"),item("as List","list"),item(filesWindow.previewOpen?"Hide Preview":"Show Preview","preview"),item(filesState.hidden?"Hide Hidden Files":"Show Hidden Files","hidden"),item("Refresh","refresh")];
+        if(menu==="View")return [item("as Icons","grid"),item("as List","list"),item(filesWindow && filesWindow.previewOpen?"Hide Preview":"Show Preview","preview"),item(filesState.hidden?"Hide Hidden Files":"Show Hidden Files","hidden"),item("Refresh","refresh")];
         if(menu==="Go")return [item("Back","back",filesState.historyIndex>0),item("Forward","forward",filesState.historyIndex<filesState.history.length-1),item("Enclosing Folder","up"),item("Home","home"),item("Go to Folder…","goto")];
         return null;
     }
@@ -248,7 +251,7 @@ ShellRoot {
         if(item.action==="file")settingsState.setPreference("dockFiles",(Theme.preferences.dockFiles || []).filter(path=>path!==item.path));
         else if(item.action==="folder")settingsState.setPreference("dockFolders",(Theme.preferences.dockFolders || []).filter(folder=>folder.path!==item.folder.path));
     }
-    function revealDockAlias(item){if(item.action==="folder")openFiles(item.folder.path);else {filesState.nextSelection=item.path;openFiles(item.path.slice(0,item.path.lastIndexOf("/")) || "/");}}
+    function revealDockAlias(item){if(item.action==="folder")openFiles(item.folder.path);else {if(!ensureFilesWindow())return;filesState.nextSelection=item.path;openFiles(item.path.slice(0,item.path.lastIndexOf("/")) || "/");}}
     property string aliasError:""
     function openFileAlias(path){if(fileAliasWorker.running){aliasError="Wait for the current file to open";aliasErrorTimer.restart();return;}aliasError="";fileAliasWorker.command=["lumen-file-alias",path];fileAliasWorker.running=true;}
     Timer {id:aliasErrorTimer;interval:6000;onTriggered:root.aliasError=""}
@@ -376,7 +379,7 @@ ShellRoot {
         function remoteDesktop():void {root.openRemoteDesktop();}
         function calendar():void {root.openCalendar();}
         target: "desktop"
-        function status(): string { return JSON.stringify({screens: Quickshell.screens.map(s=>({name:s.name,width:s.width,height:s.height})), active:root.activeName, referenceDock:root.referenceDock.map(e=>({key:e.key,center:e.center,assigned:!!e.entry || !!e.action})), apps:root.dockApps.map(e=>({id:e.id,name:e.name,icon:e.icon,windows:root.windowsFor(e).length,running:root.runningFor(e)})),runningApplications:root.runningApplications, windows:root.windows.map(w=>({appId:w.appId,title:w.title,active:w.activated})), volume:root.volume}); }
+        function status(): string { return JSON.stringify({loadedApplications:[remoteDesktopWindow.item?"Remote Desktop":"",helpWindow.item?"Help":"",quickLook.item?"Quick Look":"",textTools.item?"Text Tools":"",overview.item?"Overview":"",calendarWindow.item?"Calendar":"",settingsWindow.item?"Settings":"",primaryFiles.item?"Files":""].filter(Boolean),screens: Quickshell.screens.map(s=>({name:s.name,width:s.width,height:s.height})), active:root.activeName, referenceDock:root.referenceDock.map(e=>({key:e.key,center:e.center,assigned:!!e.entry || !!e.action})), apps:root.dockApps.map(e=>({id:e.id,name:e.name,icon:e.icon,windows:root.windowsFor(e).length,running:root.runningFor(e)})),runningApplications:root.runningApplications, windows:root.windows.map(w=>({appId:w.appId,title:w.title,active:w.activated})), volume:root.volume}); }
         function activate(id: string): string { const e=DesktopEntries.byId(id); if (!e) return "missing"; root.activate(e,false); return "requested"; }
         function menu(name: string): void { root.showMenu(name); }
         function layout():string {return JSON.stringify(Object.values(root.bars).filter(b=>b && typeof b.popupLayout==="function").map(b=>b.popupLayout()));}
@@ -397,9 +400,9 @@ ShellRoot {
         function searchStatus():string {return JSON.stringify({available:searchState.available,indexed:searchState.indexed,scanning:searchState.scanning,searching:searchState.searching,error:searchState.error,views:Object.values(root.bars).filter(b=>b && b.menu==="Launcher").map(b=>b.launcherStatus())});}
         function files(path:string):void {root.openFiles(path);}
         function filesNew(path:string):void {root.newFilesWindow(path);}
-        function textToolsStatus():string {return JSON.stringify({visible:root.textToolsWindow.visible,error:root.textToolsWindow.error,page:root.textToolsWindow.page,snippets:root.textToolsWindow.snippets.length});}
+        function textToolsStatus():string {if(!textTools.get())return JSON.stringify({error:"The window could not be opened."});return JSON.stringify({visible:root.textToolsWindow.visible,error:root.textToolsWindow.error,page:root.textToolsWindow.page,snippets:root.textToolsWindow.snippets.length});}
         function textTools():void {root.openTextTools();}
-        function recognizeImage(path:string):void {root.claimPopup("");quickLook.show(path,null);quickLook.recognizeOnLoad=true;root.focusOwnedWindow("Quick Look");}
+        function recognizeImage(path:string):void {root.claimPopup("");const window=quickLook.get();if(!window)return;window.show(path,null);window.recognizeOnLoad=true;root.focusOwnedWindow("Quick Look");}
         function folderStackStatus():string {return JSON.stringify({visible:downloadsStack.visible,count:downloadsStack.rows.length,error:downloadsStack.error});}
         function focusDock():void {root.requestDockFocus(root.displaySpaces.dockOutput(root.preferredOutput()));}
         function cycleWindow(direction:string):void {if(["next","previous"].includes(direction))root.cycleAppWindow(direction);}
@@ -407,11 +410,11 @@ ShellRoot {
         function windowGroups():void {root.openGroupSelector();}
         function windowGroupStatus():string {return JSON.stringify({state:windowGroupState.state,surfaces:Object.values(root.groupSurfaces).map(s=>({output:s.outputName,visible:s.visible,revealed:s.revealed,keyboard:s.keyboardMode,rows:s.rows,capture:s.capture,selected:s.selected,commits:s.commits,error:s.error}))});}
         function overview(sameApp:bool):void {root.openOverview(sameApp);}
-        function quickLookStatus():string {return JSON.stringify({visible:root.quickLookWindow.visible,type:root.quickLookWindow.result.type || "",playing:root.quickLookWindow.preview.playing,position:root.quickLookWindow.preview.position,playbackError:root.quickLookWindow.preview.playbackError,page:root.quickLookWindow.result.page || 1,pages:root.quickLookWindow.result.pages || 1,error:root.quickLookWindow.result.error || ""});}
-        function overviewStatus():string {return JSON.stringify({visible:root.overviewWindow.visible,count:root.overviewWindow.matches.length,workspaces:root.overviewWindow.workspaces.length,error:root.overviewWindow.error});}
-        function filesStatus():string {return JSON.stringify({visible:filesWindow.visible,path:filesState.path,busy:filesState.busy,error:filesState.error,count:filesState.rows.length,selected:filesWindow.current?filesWindow.current.name:"",preview:filesState.preview.type || "",list:filesWindow.listMode,view:filesState.viewMode,columns:filesState.columns.length,selection:filesWindow.selectedPaths,tabs:filesWindow.tabs.length,jobs:filesState.jobs,working:filesState.working,dragging:filesWindow.dragging,contextMenu:filesWindow.contextMenuOpen,contextMenuRect:filesWindow.contextMenuRect,windowCount:1+root.filesInstances.length});}
+        function quickLookStatus():string {if(!quickLook.get())return JSON.stringify({error:"The window could not be opened."});return JSON.stringify({visible:root.quickLookWindow.visible,type:root.quickLookWindow.result.type || "",playing:root.quickLookWindow.preview.playing,position:root.quickLookWindow.preview.position,playbackError:root.quickLookWindow.preview.playbackError,page:root.quickLookWindow.result.page || 1,pages:root.quickLookWindow.result.pages || 1,error:root.quickLookWindow.result.error || ""});}
+        function overviewStatus():string {if(!overview.get())return JSON.stringify({error:"The window could not be opened."});return JSON.stringify({visible:root.overviewWindow.visible,count:root.overviewWindow.matches.length,workspaces:root.overviewWindow.workspaces.length,error:root.overviewWindow.error});}
+        function filesStatus():string {if(!root.ensureFilesWindow())return JSON.stringify({error:"Files could not be opened."});return JSON.stringify({visible:filesWindow.visible,path:filesState.path,busy:filesState.busy,error:filesState.error,count:filesState.rows.length,selected:filesWindow.current?filesWindow.current.name:"",preview:filesState.preview.type || "",list:filesWindow.listMode,view:filesState.viewMode,columns:filesState.columns.length,selection:filesWindow.selectedPaths,tabs:filesWindow.tabs.length,jobs:filesState.jobs,working:filesState.working,dragging:filesWindow.dragging,contextMenu:filesWindow.contextMenuOpen,contextMenuRect:filesWindow.contextMenuRect,windowCount:1+root.filesInstances.length});}
         function settings(page:string):void {root.openSettings(page);}
-        function settingsStatus():string {return JSON.stringify({visible:settingsWindow.visible,page:settingsWindow.page,controlId:settingsWindow.controlId,controlFocused:!!settingsWindow.revealedControl && settingsWindow.revealedControl.activeFocus,available:settingsState.available,busy:settingsState.busy,error:settingsState.error,preferences:settingsState.preferences});}
+        function settingsStatus():string {const window=settingsWindow.get();if(!window)return JSON.stringify({error:"Settings could not be opened."});return JSON.stringify({visible:window.visible,page:window.page,controlId:window.controlId,controlFocused:!!window.revealedControl && window.revealedControl.activeFocus,available:settingsState.available,busy:settingsState.busy,error:settingsState.error,preferences:settingsState.preferences});}
         function launcher(): void { root.launchApps(); }
     }
     Variants {
