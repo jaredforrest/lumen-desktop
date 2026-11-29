@@ -211,7 +211,7 @@ let
         if ($args.0? | default "") == "--print-env0" {
           exec ${pkgs.coreutils}/bin/env -0
         }
-        exec ${quickshell}/bin/quickshell --no-duplicate --path ${assets}/shell
+        exec ${quickshell}/bin/quickshell --no-duplicate --path ${assets}/shell ...$args
       '';
     };
     audioKey = nuLauncher {

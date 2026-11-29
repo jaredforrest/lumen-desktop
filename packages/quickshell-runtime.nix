@@ -29,6 +29,7 @@ in pkgs.quickshell.overrideAttrs (old: {
     "-DLUMEN_TOPLEVEL_IDENTITY_TESTS=ON"
   ];
   patches = (old.patches or [ ]) ++ [
+    ./quickshell-private-profile.patch
     ./quickshell-accessibility-lifecycle.patch
     ./quickshell-compiler-corrections.patch
     ./quickshell-cmake-registry-policy.patch

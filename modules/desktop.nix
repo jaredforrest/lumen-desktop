@@ -15,6 +15,7 @@ in {
     enable = lib.mkEnableOption "Lumen desktop session";
     user = lib.mkOption { type = lib.types.str; description = "Desktop login user."; };
     displayName = lib.mkOption { type = lib.types.str; default = cfg.user; description = "Name shown by the greeter and lock screen."; };
+    diagnostics.profileLogin = lib.mkEnableOption "one private QML login trace (subsequent logins run normally)";
     settingsPackage = lib.mkOption { type = lib.types.package; description = "Host settings command implementing the settings JSON contract."; };
     shortcuts = {
       editable = lib.mkOption { type = lib.types.bool; default = false; description = "Enable the owned shortcut editor only when the consumer wires its authoritative settings.shortcuts.rebindings into this module's rebindings option and its settings adapter rebuilds this configuration."; };
@@ -402,7 +403,9 @@ in {
           Requires = [ "lumen-nix-settings.service" ];
         };
         Service = {
-          ExecStart = "${shellLauncher}/bin/lumen-desktop-shell";
+          ExecStart = if cfg.diagnostics.profileLogin then
+            "${import ../packages/login-profile.nix { inherit pkgs; }}/bin/lumen-login-profile launch ${shellLauncher}/bin/lumen-desktop-shell ${pkgs.qt6.qtdeclarative}/bin/qmlprofiler ${pkgs.systemd}/bin/systemctl"
+            else "${shellLauncher}/bin/lumen-desktop-shell";
           Restart = "on-failure";
           RestartSec = 2;
         };

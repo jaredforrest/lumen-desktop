@@ -1,0 +1,20 @@
+--- a/src/launch/launch.cpp
++++ b/src/launch/launch.cpp
+@@ -294,10 +294,16 @@
+ 	QGuiApplication::setDesktopFileName(appId);
+ 
+ 	if (args.debugPort != -1) {
++		const auto profileOnly = qEnvironmentVariableIntValue("QS_PROFILE_ONLY") == 1;
++		if (profileOnly) {
++			QQmlDebuggingEnabler::setServices(QQmlDebuggingEnabler::profilerServices());
++		}
+ 		QQmlDebuggingEnabler::enableDebugging(true);
+ 		auto wait = args.waitForDebug ? QQmlDebuggingEnabler::WaitForClient
+ 		                              : QQmlDebuggingEnabler::DoNotWaitForClient;
+-		QQmlDebuggingEnabler::startTcpDebugServer(args.debugPort, wait);
++		QQmlDebuggingEnabler::startTcpDebugServer(
++		    args.debugPort, wait, profileOnly ? QStringLiteral("127.0.0.1") : QString()
++		);
+ 	}
+ 
+ 	// This needs to run early to get the first connection to QGuiApplication::screenAdded() in Qs.
