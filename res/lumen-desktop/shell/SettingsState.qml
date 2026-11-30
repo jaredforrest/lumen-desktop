@@ -54,7 +54,18 @@ Item {
             try{
                 const data=JSON.parse(text);worker.received=true;
                 if(data.error){root.error=data.error;return;}
-                root.menuBarPreferences=MenuVisibilityPolicy.normalize(data.menuBarPreferences || Theme.menuBarPreferences);if(!ConfigValues.equivalent(root.preferences,data.preferences))root.preferences=data.preferences;root.searchPreferences=data.searchPreferences || ({disabledProviders:[]});root.notificationsPreferences=data.notificationsPreferences || ({preview:"when_unlocked"});root.windowsPreferences=data.windowsPreferences || Theme.windowsPreferences;root.desktopPreferences=data.desktopPreferences || ({showFiles:false,fileSort:"name",fileDescending:false});root.appearance=data.appearance;root.system=data.system;
+                const snapshots={
+                    menuBarPreferences:MenuVisibilityPolicy.normalize(data.menuBarPreferences || Theme.menuBarPreferences),
+                    preferences:data.preferences,
+                    searchPreferences:data.searchPreferences || ({disabledProviders:[]}),
+                    notificationsPreferences:data.notificationsPreferences || ({preview:"when_unlocked"}),
+                    windowsPreferences:data.windowsPreferences || Theme.windowsPreferences,
+                    desktopPreferences:data.desktopPreferences || ({showFiles:false,fileSort:"name",fileDescending:false}),
+                    appearance:data.appearance,
+                    system:data.system
+                };
+                for(const key of Object.keys(snapshots))
+                    if(!ConfigValues.equivalent(root[key],snapshots[key]))root[key]=snapshots[key];
                 root.available=true;root.error="";root.warning=data.warning || "";
             }catch(e){root.error="Unable to read desktop preferences";}
         }}
