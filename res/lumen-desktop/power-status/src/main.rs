@@ -11,6 +11,7 @@ struct Properties {
     kind: Option<u32>,
     percentage: Option<f64>,
     state: Option<u32>,
+    energy_rate: Option<f64>,
     full: Option<i64>,
     empty: Option<i64>,
 }
@@ -34,8 +35,11 @@ fn normalize(properties: &Properties) -> Option<Value> {
     };
     let remaining = match state { 1 => properties.full.unwrap_or(0), 2 => properties.empty.unwrap_or(0), _ => 0 };
     if remaining < 0 { return None; }
+    let charging_watts = properties.energy_rate
+        .filter(|watts| state == 1 && watts.is_finite() && *watts > 0.0);
     Some(json!({"available":true,"present":true,"percentage":percentage,"state":state_name,
         "low":matches!(state,2|3|6) && percentage<=20.0,
+        "chargingWatts":charging_watts,
         "secondsRemaining":if remaining>0 {Some(remaining)} else {None}}))
 }
 
@@ -47,6 +51,7 @@ fn decode(items:&HashMap<String,OwnedValue>) -> Properties {
     Properties {
         present:property(items,"IsPresent"), supply:property(items,"PowerSupply"),
         kind:property(items,"Type"), percentage:property(items,"Percentage"),
+        energy_rate:property(items,"EnergyRate"),
         state:property(items,"State"), full:property(items,"TimeToFull"), empty:property(items,"TimeToEmpty"),
     }
 }
@@ -75,11 +80,15 @@ async fn main() {
 
 #[cfg(test)] mod tests {
     use super::*;
-    fn values() -> Properties {Properties{present:Some(true),supply:Some(true),kind:Some(2),percentage:Some(42.),state:Some(2),empty:Some(5400),full:Some(1200)}}
+    fn values() -> Properties {Properties{present:Some(true),supply:Some(true),kind:Some(2),percentage:Some(42.),state:Some(2),energy_rate:Some(12.5),empty:Some(5400),full:Some(1200)}}
     #[test] fn charging_discharging_and_low_status() {
         let mut p=values();
         assert_eq!(normalize(&p).unwrap()["secondsRemaining"],5400);
+        assert!(normalize(&p).unwrap()["chargingWatts"].is_null());
         p.state=Some(1);assert_eq!(normalize(&p).unwrap()["secondsRemaining"],1200);
+        assert_eq!(normalize(&p).unwrap()["chargingWatts"],12.5);
+        p.energy_rate=Some(f64::NAN);
+        assert!(normalize(&p).unwrap()["chargingWatts"].is_null());
         p.state=Some(2);p.percentage=Some(12.);
         assert_eq!(normalize(&p).unwrap()["low"],true);
         p.state=Some(3);p.percentage=Some(0.);

@@ -46,6 +46,8 @@ ShellRoot {
         equal(Battery.description(base),'42% · On battery');
         equal(Battery.estimate(base),'About 1 hr 30 min remaining');
         equal(Battery.estimate(Object.assign({},base,{state:'charging',secondsRemaining:1})),'About 1 min until full');
+        equal(Battery.description(Object.assign({},base,{state:'charging',chargingWatts:12.54})),'42% · Charging at 12.5 W');
+        equal(Battery.description(Object.assign({},base,{chargingWatts:12.54})),'42% · On battery');
         if (!Battery.description(Object.assign({},base,{percentage:4})).includes('Low battery')) throw Error('Low battery label');
         equal(Battery.normalize(Object.assign({},base,{percentage:0})).percentage,0);
         for (const bad of [null,{},false,Object.assign({},base,{available:false}),Object.assign({},base,{present:'true'}),Object.assign({},base,{percentage:true}),Object.assign({},base,{percentage:NaN}),Object.assign({},base,{percentage:101}),Object.assign({},base,{state:'unsupported'}),Object.assign({},base,{secondsRemaining:-1})]) {

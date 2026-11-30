@@ -1,5 +1,5 @@
 function unavailable() {
-    return {available:false,present:false,percentage:null,state:"unavailable",low:false,secondsRemaining:null};
+    return {available:false,present:false,percentage:null,state:"unavailable",low:false,secondsRemaining:null,chargingWatts:null};
 }
 function normalize(raw) {
     if(!raw || raw.available!==true)return unavailable();
@@ -9,16 +9,19 @@ function normalize(raw) {
     if(typeof raw.percentage!=="number" || !Number.isFinite(raw.percentage) || raw.percentage<0 || raw.percentage>100 || !states.includes(raw.state))return unavailable();
     const time=raw.secondsRemaining;
     if(time!==null && (typeof time!=="number" || !Number.isFinite(time) || time<=0))return unavailable();
+    const watts=raw.chargingWatts;
     return {available:true,present:true,percentage:raw.percentage,state:raw.state,
         low:["discharging","empty","pending-discharge"].includes(raw.state) && raw.percentage<=20,
-        secondsRemaining:["charging","discharging"].includes(raw.state)?time:null};
+        secondsRemaining:["charging","discharging"].includes(raw.state)?time:null,
+        chargingWatts:raw.state==="charging" && Number.isFinite(watts) && watts>0?watts:null};
 }
 function description(raw) {
     const power=normalize(raw);
     if(!power.available)return "Battery status unavailable";
     if(!power.present)return "No battery";
     const labels={unknown:"Status unknown",charging:"Charging",discharging:"On battery",empty:"Empty",charged:"Fully charged","pending-charge":"Not charging","pending-discharge":"On battery"};
-    return Math.round(power.percentage)+"% · "+(power.low?"Low battery · ":"")+labels[power.state];
+    const rate=power.chargingWatts===null?"":" at "+(power.chargingWatts<0.1?"<0.1":power.chargingWatts.toFixed(1))+" W";
+    return Math.round(power.percentage)+"% · "+(power.low?"Low battery · ":"")+labels[power.state]+rate;
 }
 function estimate(raw) {
     const power=normalize(raw);
