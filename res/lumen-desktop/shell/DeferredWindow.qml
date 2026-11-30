@@ -4,6 +4,7 @@ QtObject {
     id: root
     required property url source
     property var initialProperties: ({})
+    property Item visualParent: null
     readonly property var item: loader.item
     signal failed(string message)
     function get() {
@@ -13,6 +14,7 @@ QtObject {
             failed("The window could not be opened.");
             return null;
         }
+        if (visualParent) loader.item.parent = visualParent;
         return loader.item;
     }
     // URL loading keeps hidden applications and their imports out of shell startup.

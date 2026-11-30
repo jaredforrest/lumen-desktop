@@ -56,7 +56,10 @@ PanelWindow {
     property var menuFilesWindow:null
     property int menuFocusEpoch:0
     property var menuExportState:null
-    function launcherStatus() {return launcherPanel.status();}
+    readonly property var systemPanel:lazySystemPanel.item
+    readonly property var launcherPanel:lazyLauncher.item
+    readonly property var previewPanel:lazyPreview.item
+    function launcherStatus() {return lazyLauncher.get()?.status() || null;}
     function builtinEnabled(row){return !!row && !row.separator && row.enabled!==false && !!(row.action || row.win);}
     function sameBuiltin(a,b){return !!a && !!b && a.action===b.action && a.win===b.win && a.exportId===b.exportId && a.label===b.label;}
     function windowGroup(target){
@@ -149,7 +152,7 @@ PanelWindow {
     }
     function popupLayout() {
         const p=special?(menu==="Launcher"?launcherPanel:["Files","Settings"].includes(menu)?previewPanel:systemViewport):builtinPanel;
-        return {screen:bar.outputName,menu:menu,selectedIndex:builtinIndex,width:dismiss.width,height:dismiss.height,x:p.x+p.width*(1-p.scale)/2*(p===previewPanel?1:0),y:p.y+p.height*(1-p.scale)/2*(p===previewPanel?1:0),panelWidth:p.width*p.scale,panelHeight:p.height*p.scale,contentHeight:systemPanel.height,scrollY:systemViewport.contentY,scale:systemViewport.scale,calendar:menu==="Date"?systemPanel.dateStatus():null};
+        return {screen:bar.outputName,menu:menu,selectedIndex:builtinIndex,width:dismiss.width,height:dismiss.height,x:p.x+p.width*(1-p.scale)/2*(p===previewPanel?1:0),y:p.y+p.height*(1-p.scale)/2*(p===previewPanel?1:0),panelWidth:p.width*p.scale,panelHeight:p.height*p.scale,contentHeight:systemPanel?systemPanel.height:0,scrollY:systemViewport.contentY,scale:systemViewport.scale,calendar:menu==="Date"?systemPanel.dateStatus():null};
     }
     property real menuX: 12
     property var selectedWindow: null
@@ -164,7 +167,7 @@ PanelWindow {
         menuFocusEpoch=shell.focusEpoch || 0;
         menuX=x; menu=closing?"":name;
     }
-    onMenuChanged: {builtinSession++;builtinSelection=null;if(["Internet","Wi-Fi","Bluetooth","VPN","Sound","Controls","Focus","Date","Calendar","Now Playing","Capture"].includes(menu)){menuFade.stop();systemMenu=menu;systemViewport.contentY=0;}else menuFade.restart();builtinIndex=-1;Qt.callLater(()=>{if(bar && popupContents && bar.menu && bar.menu!=="Launcher")popupContents.forceActiveFocus();});if(menu==="" && shell.popupOwner==="bar:"+bar.outputName)shell.popupOwner="";}
+    onMenuChanged: {builtinSession++;builtinSelection=null;if(["Internet","Wi-Fi","Bluetooth","VPN","Sound","Controls","Focus","Date","Calendar","Now Playing","Capture"].includes(menu)){menuFade.stop();systemMenu=menu;lazySystemPanel.get();systemViewport.contentY=0;}else menuFade.restart();if(menu==="Launcher"){lazyLauncher.get();Qt.callLater(()=>launcherPanel?.focusSearch());}if(["Files","Settings"].includes(menu))lazyPreview.get();builtinIndex=-1;Qt.callLater(()=>{if(bar && popupContents && bar.menu && bar.menu!=="Launcher")popupContents.forceActiveFocus();});if(menu==="" && shell.popupOwner==="bar:"+bar.outputName)shell.popupOwner="";}
     Connections {target:shell; function onDismissPopups(owner) {if(owner!=="bar:"+bar.outputName)bar.menu="";} }
     Connections { target: shell; function onRequestMenu(name, outputName) { if(outputName!==bar.outputName)return; bar.toggle(name,["Date","Calendar","Sound","Controls"].includes(name)?bar.width-380:16); } }
     anchors { top: true; left: true; right: true }
@@ -269,35 +272,36 @@ PanelWindow {
             visible:["Internet","Wi-Fi","Bluetooth","VPN","Sound","Controls","Focus","Date","Calendar","Now Playing","Capture"].includes(bar.systemMenu)
             // Keep the closing animation, but release its interactive area immediately.
             enabled:bar.menu!=="" && bar.menu===bar.systemMenu
-            width:systemPanel.width;height:Math.min(systemPanel.height,Math.max(1,parent.height-Theme.barHeight-24))
+            width:systemPanel?systemPanel.width:0;height:Math.min(systemPanel?systemPanel.height:0,Math.max(1,parent.height-Theme.barHeight-24))
             x:Math.max(8,parent.width-width-12);y:Theme.barHeight+10
-            contentWidth:width;contentHeight:systemPanel.height;clip:true;boundsBehavior:Flickable.StopAtBounds
+            contentWidth:width;contentHeight:systemPanel?systemPanel.height:0;clip:true;boundsBehavior:Flickable.StopAtBounds
             ScrollBar.vertical:DesktopScrollBar {}
             opacity:bar.menu!=="" && bar.menu===bar.systemMenu?1:0
             transform:Translate {x:bar.systemMenu==="Date"?(1-systemViewport.opacity)*20:0}
             Behavior on opacity {NumberAnimation {duration:Theme.preferences.reduceMotion?0:140}}
-            SystemPanels {
-                id:systemPanel;maximumWidth:Math.max(1,dismiss.width-24)
-                kind:bar.systemMenu;shell:bar.shell;today:bar.clockDate
-                onSettingsRequested:bar.shell.openSettings(bar.menu==="Sound"?"Sound":bar.menu==="Date"?"Notifications":"")
-                onPanelRequested:name=>bar.menu=name
-            }
         }
-
-        AppLauncher {
-            id:launcherPanel
-            visible:bar.menu==="Launcher"
-            x:(parent.width-width)/2;y:Math.max(Theme.barHeight+8,Math.min(parent.height*0.16,parent.height-height-92))
-            shell:bar.shell
-            onCloseRequested:bar.menu=""
+        // Keep unopened popup graphs out of compilation and construction at login.
+        DeferredWindow {
+            id:lazySystemPanel;source:Qt.resolvedUrl("SystemPanels.qml");visualParent:systemViewport.contentItem
+            initialProperties:({kind:Qt.binding(()=>bar.systemMenu),shell:bar.shell,today:Qt.binding(()=>bar.clockDate),maximumWidth:Qt.binding(()=>Math.max(1,dismiss.width-24))})
+            onFailed:message=>bar.shell.reportApplicationError(message)
         }
-        AppPreview {
-            id:previewPanel
-            visible:bar.menu==="Files"
-            anchors.centerIn:parent;anchors.verticalCenterOffset:(Theme.barHeight-92)/2
-            kind:visible?bar.menu:""
-            onCloseRequested:bar.menu=""
+        Connections {target:lazySystemPanel.item
+            function onSettingsRequested(){bar.shell.openSettings(bar.menu==="Sound"?"Sound":bar.menu==="Date"?"Notifications":"");}
+            function onPanelRequested(name){bar.menu=name;}
         }
+        DeferredWindow {
+            id:lazyLauncher;source:Qt.resolvedUrl("AppLauncher.qml");visualParent:popupContents
+            initialProperties:({shell:bar.shell,visible:Qt.binding(()=>bar.menu==="Launcher"),x:Qt.binding(()=>(popupContents.width-(lazyLauncher.item?lazyLauncher.item.width:0))/2),y:Qt.binding(()=>Math.max(Theme.barHeight+8,Math.min(popupContents.height*0.16,popupContents.height-(lazyLauncher.item?lazyLauncher.item.height:0)-92)))})
+            onFailed:message=>bar.shell.reportApplicationError(message)
+        }
+        Connections {target:lazyLauncher.item;function onCloseRequested(){bar.menu="";}}
+        DeferredWindow {
+            id:lazyPreview;source:Qt.resolvedUrl("AppPreview.qml");visualParent:popupContents
+            initialProperties:({visible:Qt.binding(()=>bar.menu==="Files"),kind:Qt.binding(()=>bar.menu==="Files"?bar.menu:""),x:Qt.binding(()=>(popupContents.width-(lazyPreview.item?lazyPreview.item.width:0))/2),y:Qt.binding(()=>(popupContents.height-(lazyPreview.item?lazyPreview.item.height:0))/2+(Theme.barHeight-92)/2)})
+            onFailed:message=>bar.shell.reportApplicationError(message)
+        }
+        Connections {target:lazyPreview.item;function onCloseRequested(){bar.menu="";}}
         PanelSurface {
             id:builtinPanel
             Accessible.role:Accessible.PopupMenu

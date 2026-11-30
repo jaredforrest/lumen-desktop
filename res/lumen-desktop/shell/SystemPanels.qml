@@ -12,7 +12,14 @@ Item {
     property string editingFocus: ""
     readonly property var internet:NetworkState.internet(root.shell.systemState && root.shell.systemState.internet)
     readonly property var focusState:root.shell.notifications.focusState || ({profiles:[],active:"",name:"",until:0,scheduled:false})
-    function dateStatus(){return datePanel.status();}
+    function dateStatus(){return datePanel.get()?.status() || null;}
+    property bool complete:false
+    function ensureKind(){
+        const panel=({Controls:controlsPanel,Date:datePanel,"Wi-Fi":connectivityPanel,Bluetooth:connectivityPanel,VPN:vpnPanel,Calendar:calendarPanel})[kind];
+        if(panel)panel.get();
+    }
+    onKindChanged:if(complete)ensureKind()
+    Component.onCompleted:{complete=true;ensureKind();}
     signal settingsRequested()
     signal panelRequested(string name)
     property real maximumWidth:344
@@ -22,8 +29,23 @@ Item {
     height:implicitHeight
     // Notification cards and widgets own their individual materials.
     PanelSurface {anchors.fill:parent;visible:root.enclosingMaterial && root.kind!=="Date"}
+    DeferredWindow {id:controlsPanel;source:Qt.resolvedUrl("ControlCentre.qml");visualParent:controlsSlot
+        initialProperties:({shell:root.shell,width:Qt.binding(()=>panelContents.width),visible:Qt.binding(()=>root.kind==="Controls")})}
+    Connections {target:controlsPanel.item;function onSettingsRequested(){root.settingsRequested();}function onPanelRequested(name){root.panelRequested(name);}}
+    DeferredWindow {id:datePanel;source:Qt.resolvedUrl("NotificationPanel.qml");visualParent:panelContents
+        initialProperties:({shell:root.shell,today:Qt.binding(()=>root.today),width:Qt.binding(()=>panelContents.width),visible:Qt.binding(()=>root.kind==="Date")})}
+    DeferredWindow {id:connectivityPanel;source:Qt.resolvedUrl("ConnectivityPanel.qml");visualParent:panelContents
+        initialProperties:({controls:root.shell.systemState,kind:Qt.binding(()=>root.kind),width:Qt.binding(()=>panelContents.width),visible:Qt.binding(()=>["Wi-Fi","Bluetooth"].includes(root.kind))})}
+    Connections {target:connectivityPanel.item;function onBackRequested(){root.panelRequested("Controls");}}
+    DeferredWindow {id:vpnPanel;source:Qt.resolvedUrl("VpnPanel.qml");visualParent:panelContents
+        initialProperties:({service:root.shell.vpn,compact:true,width:Qt.binding(()=>panelContents.width),visible:Qt.binding(()=>root.kind==="VPN")})}
+    Connections {target:vpnPanel.item;function onBackRequested(){root.panelRequested("Controls");}function onSettingsRequested(){root.shell.openSettings("VPN");}}
+    DeferredWindow {id:calendarPanel;source:Qt.resolvedUrl("CalendarCard.qml");visualParent:panelContents
+        initialProperties:({today:Qt.binding(()=>root.today),compact:true,width:Qt.binding(()=>panelContents.width),visible:Qt.binding(()=>root.kind==="Calendar")})}
+    Connections {target:calendarPanel.item;function onOpenCalendar(day){root.shell.openCalendarAt(day,null);}function onEventRequested(event,day){root.shell.openCalendarAt(day,event);}}
     Column {id:panelContents;x:root.enclosingMaterial?12:0;y:x;width:parent.width-x*2;spacing:12
-    ControlCentre {visible:root.kind==="Controls";width:parent.width;shell:root.shell;onSettingsRequested:root.settingsRequested();onPanelRequested:name=>root.panelRequested(name)}
+    Item {id:controlsSlot;width:parent.width;height:controlsPanel.item?controlsPanel.item.height:0;visible:root.kind==="Controls"}
+
     PanelSurface {visible:root.kind==="Internet";width:parent.width;height:internetBody.height+28
       Column {id:internetBody;x:14;y:14;width:parent.width-28;spacing:8
         ControlRow {width:parent.width;text:"‹  Control Centre";onClicked:root.panelRequested("Controls")}
@@ -94,13 +116,9 @@ Item {
         }
     }
     CaptureReport {visible:root.kind==="Capture";width:parent.width;state:root.shell.capture || null}
-    NotificationPanel {id:datePanel;visible:root.kind==="Date";width:parent.width;shell:root.shell;today:root.today}
-    ConnectivityPanel {width:parent.width;visible:root.kind==="Wi-Fi" || root.kind==="Bluetooth";kind:root.kind;controls:root.shell.systemState;onBackRequested:root.panelRequested("Controls")}
-    VpnPanel {visible:root.kind==="VPN";width:parent.width;compact:true;service:root.shell.vpn;onBackRequested:root.panelRequested("Controls");onSettingsRequested:root.shell.openSettings("VPN")}
-    CalendarCard {
-        visible:root.kind==="Calendar"
-        width:parent.width;today:root.today;compact:true;onOpenCalendar:day=>root.shell.openCalendarAt(day,null);onEventRequested:(event,day)=>root.shell.openCalendarAt(day,event)
-    }
+
+
+
 
     Column {visible:root.kind==="Now Playing";width:parent.width;spacing:8
         ControlRow {width:parent.width;text:"‹  Control Centre";onClicked:root.panelRequested("Controls")}

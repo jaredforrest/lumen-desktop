@@ -638,7 +638,7 @@ fn setup(
         &json!({"font":palettes["font"],"palette":palettes["light"],"preferences":defaults,"searchPreferences":search_policy}),
     )?;
     let mut transforms = Vec::new();
-    transforms.push(transform(&source.join("MenuBar.qml"),"function launcherStatus() {return launcherPanel.status();}","function launcherStatus() {return launcherPanel.status();}\n    function historyAuditLauncher() {return launcherPanel;}","Read-only accessor to the actual nested popup launcher")?);
+    transforms.push(transform(&source.join("MenuBar.qml"),"function launcherStatus() {return lazyLauncher.get()?.status() || null;}","function launcherStatus() {return lazyLauncher.get()?.status() || null;}\n    function historyAuditLauncher() {return launcherPanel;}","Read-only accessor to the actual nested popup launcher")?);
     let shell_path = source.join("shell.qml");
     let original = fs::read_to_string(&shell_path)?;
     let (head, tail) = original.rsplit_once('}').ok_or("Shell root missing")?;

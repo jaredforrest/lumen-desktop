@@ -16,9 +16,11 @@ fn deferred_window() {
         let source_path = std::path::Path::new(file!()).canonicalize()?;
         let shell = source_path.parent().unwrap().parent().unwrap().parent().unwrap().join("res/lumen-desktop/shell");
         fs::write(root.join("TestWindow.qml"), "import QtQuick\nimport Quickshell\nFloatingWindow { required property int token; visible:false; implicitWidth:80; implicitHeight:80; property int uses:0; function touch(){uses++;} }\n")?;
+        fs::write(root.join("TestPanel.qml"), "import QtQuick\nRectangle { required property int token; width:parent?parent.width/2:0; height:20; property int uses:0; function touch(){uses++;} }\n")?;
         fs::write(
             root.join("shell.qml"),
             include_str!("deferred_window_fixture.qml").replace("LUMEN_ASSETS", &format!("file:{}", shell.display()))
+                .replace("TEST_PANEL", &format!("file:{}/TestPanel.qml", root.display()))
                 .replace("TEST_WINDOW", &format!("file:{}/TestWindow.qml", root.display())),
         )?;
         let runtime = root.join("runtime");

@@ -4,6 +4,8 @@ import "LUMEN_ASSETS" as Lumen
 ShellRoot {
     Lumen.DeferredWindow { id: first; source: "TEST_WINDOW"; initialProperties: ({token:42}) }
     Lumen.DeferredWindow { id: second; source: "TEST_WINDOW"; initialProperties: ({token:7}) }
+    Item {id:host;width:240;height:120}
+    Lumen.DeferredWindow {id:panel;source:"TEST_PANEL";visualParent:host;initialProperties:({token:9})}
     Timer { interval:50; running:true; onTriggered: {
         try {
             function check(value,message){if(!value)throw Error(message);}
@@ -14,6 +16,9 @@ ShellRoot {
             const b=second.get();check(!!b && b!==a && b.token===7,"Independent window state shared or missing");
             a.visible=true;check(a.visible && !b.visible,"First window failed to open independently");
             a.visible=false;check(first.get()===a && a.uses===1,"Closing discarded retained state");
+            check(panel.item===null,"Hidden panel constructed at startup");
+            const p=panel.get();check(p.parent===host && p.width===120 && p.token===9,"Panel lost visual parent, geometry or required properties");
+            p.touch();host.width=300;check(p.width===150 && panel.get()===p && p.uses===1,"Panel lost responsive geometry or retained state");
             console.log("DEFERRED_WINDOW_PASS");Qt.quit();
         } catch(error) {console.error("DEFERRED_WINDOW_FAIL "+error);Qt.quit();}
     }}

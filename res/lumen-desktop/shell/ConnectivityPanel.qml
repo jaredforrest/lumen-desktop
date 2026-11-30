@@ -36,7 +36,7 @@ PanelSurface {
             ControlRow {width:parent.width;text:!root.adapter?"Bluetooth unavailable":root.adapter.enabled?"Turn Bluetooth Off":"Turn Bluetooth On";enabled:!root.controls.busy && !!root.adapter && !root.radio.hard;onClicked:root.controls.act(root.adapter.enabled?"bluetooth-off":"bluetooth-on",root.adapter.dbusPath)}
             PanelLabel {visible:!!root.adapter && (!!root.radio.hard || !!root.radio.soft);text:root.radio.hard?"Bluetooth is blocked by a hardware switch":"Bluetooth is turned off in software. Turn it on to find devices.";width:parent.width;wrapMode:Text.WordWrap;color:Theme.colors.muted}
             Repeater {
-                model:root.adapter ? root.adapter.devices.values.filter(d=>d.paired) : []
+                model:root.visible && root.kind==="Bluetooth" && root.adapter ? root.adapter.devices.values.filter(d=>d.paired) : []
                 ControlRow {
                     required property var modelData
                     width:content.width;text:modelData.name
@@ -46,7 +46,7 @@ PanelSurface {
                 }
             }
             ControlRow {width:parent.width;text:root.adapter && root.adapter.discovering?"Stop Finding Devices":"Find Nearby Devices";enabled:!!root.adapter && root.adapter.enabled && !root.controls.busy;onClicked:{const stop=root.adapter.discovering;root.discoveryOwned=!stop;root.adapter.discovering=!stop;}}
-            Repeater {model:root.adapter && root.adapter.discovering?root.adapter.devices.values.filter(d=>!d.paired):[]
+            Repeater {model:root.visible && root.kind==="Bluetooth" && root.adapter && root.adapter.discovering?root.adapter.devices.values.filter(d=>!d.paired):[]
                 ControlRow {required property var modelData;width:content.width;text:modelData.name;detail:"Pair…";enabled:!pairing.running;onClicked:{root.pairingName=modelData.name;root.pairingPath=modelData.dbusPath;root.promptKind="";root.pairingMessage="Connecting…";root.passcode="";pairDialog.open();pairing.running=true;}}
             }
             ControlRow {width:parent.width;text:"Bluetooth Settings…";detail:"Additional Bluetooth options";onClicked:AppLaunch.run(["blueman-manager"])}
