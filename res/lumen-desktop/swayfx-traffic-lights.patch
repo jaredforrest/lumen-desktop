@@ -222,7 +222,7 @@
  #include "sway/tree/workspace.h"
  #include "log.h"
  #include "util.h"
-@@ -26,6 +28,10 @@
+@@ -26,6 +30,11 @@
  	uint32_t pressed_buttons[SWAY_CURSOR_PRESSED_BUTTONS_CAP];
  	size_t pressed_button_count;
  	struct gesture_tracker gestures;
@@ -230,16 +230,38 @@
 +	uint64_t traffic_id;
 +	int traffic_action;
 +	uint64_t layout_hover_id;
++	struct sway_container *traffic_hover;
  };
  
  /*-----------------------------------------\
-@@ -329,6 +334,19 @@
+@@ -329,6 +338,40 @@
  	return false;
  }
  
++static void clear_traffic_hover(struct seatop_default_event *e) {
++	struct sway_container *con = e->traffic_hover;
++	e->traffic_hover = NULL;
++	if (con) {
++		for (int i = 0; i < 3; i++) {
++			sway_traffic_node_hover(con->title_bar.traffic[i], false);
++		}
++	}
++}
++
++static void default_unref(struct sway_seat *seat, struct sway_container *con) {
++	struct seatop_default_event *e = seat->seatop_data;
++	if (e->traffic_hover == con) {
++		clear_traffic_hover(e);
++	}
++}
++
++static void default_end(struct sway_seat *seat) {
++	clear_traffic_hover(seat->seatop_data);
++}
++
 +static int traffic_hit(struct sway_container *con, struct sway_cursor *cursor) {
 +	int x, y;
-+	if (!con || !con->view || con->title_width < 96 ||
++	if (!con || con->node.destroying || !con->view || con->title_width < 96 ||
 +			!wlr_scene_node_coords(&con->title_bar.tree->node, &x, &y)) return -1;
 +	double cx = cursor->cursor->x - x, cy = cursor->cursor->y - y;
 +	int top = (container_titlebar_height() - 12) / 2;
@@ -253,7 +275,7 @@
  static void handle_button(struct sway_seat *seat, uint32_t time_msec,
  		struct wlr_input_device *device, uint32_t button,
  		enum wl_pointer_button_state state) {
-@@ -363,6 +381,40 @@
+@@ -363,6 +406,40 @@
  	bool mod_resize_btn_pressed = mod_pressed && button == mod_resize_btn;
  	bool titlebar_left_btn_pressed = on_titlebar && button == BTN_LEFT;
  
@@ -294,16 +316,20 @@
  	// Handle mouse bindings
  	if (trigger_pointer_button_binding(seat, device, button, state, modifiers,
  			on_titlebar, on_border, on_contents, on_workspace)) {
-@@ -607,6 +648,21 @@
+@@ -607,6 +684,25 @@
  	double sx, sy;
  	struct sway_node *node = node_at_coords(seat,
  			cursor->cursor->x, cursor->cursor->y, &surface, &sx, &sy);
 +
-+	if (e->previous_node && e->previous_node->type == N_CONTAINER) {
-+		for (int i = 0; i < 3; i++) sway_traffic_node_hover(e->previous_node->sway_container->title_bar.traffic[i], false);
-+	}
 +	struct sway_container *hover_con = node && node->type == N_CONTAINER ? node->sway_container : NULL;
 +	int hovered = surface ? -1 : traffic_hit(hover_con, cursor);
++	if (hovered < 0) {
++		hover_con = NULL;
++	}
++	if (e->traffic_hover != hover_con) {
++		clear_traffic_hover(e);
++		e->traffic_hover = hover_con;
++	}
 + uint64_t layout_id = hovered == 2 && container_lumen_action_enabled(hover_con, 2) ? hover_con->node.id : 0;
 + if (layout_id != e->layout_hover_id) {
 +  char payload[256];
@@ -316,6 +342,12 @@
  
  	if (config->focus_follows_mouse != FOLLOWS_NO) {
  		check_focus_follows_mouse(seat, e, node);
+@@ -1138,3 +1234,5 @@
+ 	.touch_down = handle_touch_down,
+ 	.rebase = handle_rebase,
++	.unref = default_unref,
++	.end = default_end,
+ 	.allow_set_cursor = true,
 --- a/sway/ipc-json.c
 +++ b/sway/ipc-json.c
 @@ -233,7 +233,13 @@
