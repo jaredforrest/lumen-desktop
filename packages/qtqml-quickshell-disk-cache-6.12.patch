@@ -1,0 +1,42 @@
+--- a/src/qml/common/qv4compileddata.cpp
++++ b/src/qml/common/qv4compileddata.cpp
+@@ -119,7 +119,9 @@
+ {
+     static const QByteArray envCachePath = qgetenv("QML_DISK_CACHE_PATH");
+ 
+-    const QString localSourcePath = QQmlFile::urlToLocalFileOrQrc(url);
++    // Quickshell's virtual source URLs are validated by the source checksum below.
++    const QString localSourcePath = url.scheme() == QLatin1String("qs")
++            ? url.toString(QUrl::FullyEncoded) : QQmlFile::urlToLocalFileOrQrc(url);
+     const QString cacheFileSuffix
+             = QFileInfo(localSourcePath + QLatin1Char('c')).completeSuffix();
+     QCryptographicHash fileNameHash(QCryptographicHash::Sha1);
+@@ -137,7 +139,7 @@
+         const QUrl &url, const QDateTime &sourceTimeStamp,
+         qxp::function_ref<QByteArray() const> sourceChecksum, QString *errorString)
+ {
+-    if (!QQmlFile::isLocalFile(url)) {
++    if (!QQmlFile::isLocalFile(url) && url.scheme() != QLatin1String("qs")) {
+         *errorString = QStringLiteral("File has to be a local file.");
+         return false;
+     }
+@@ -145,7 +147,9 @@
+     const QString sourcePath = QQmlFile::urlToLocalFileOrQrc(url);
+     auto cacheFile = std::make_unique<CompilationUnitMapper>();
+ 
+-    const QStringList cachePaths = { sourcePath + QLatin1Char('c'), localCacheFilePath(url) };
++    const QStringList cachePaths = sourcePath.isEmpty()
++            ? QStringList{localCacheFilePath(url)}
++            : QStringList{sourcePath + QLatin1Char('c'), localCacheFilePath(url)};
+     for (const QString &cachePath : cachePaths) {
+         Unit *mappedUnit = cacheFile->get(cachePath, sourceTimeStamp, errorString);
+         if (!mappedUnit)
+@@ -198,7 +202,7 @@
+         const QUrl &unitUrl, qxp::function_ref<QByteArray() const> sourceChecksum,
+         QString *errorString) const
+ {
+-    if (!QQmlFile::isLocalFile(unitUrl)) {
++    if (!QQmlFile::isLocalFile(unitUrl) && unitUrl.scheme() != QLatin1String("qs")) {
+         *errorString = QStringLiteral("File has to be a local file.");
+         return false;
+     }

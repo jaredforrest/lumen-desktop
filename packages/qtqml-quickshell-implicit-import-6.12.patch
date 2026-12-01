@@ -1,0 +1,52 @@
+--- a/src/qml/qml/qqmltypedata.cpp
++++ b/src/qml/qml/qqmltypedata.cpp
+@@ -115,22 +115,34 @@
+             if (!loadImplicitImport())
+                 return false;
+ 
+-            // find the implicit import
+-            for (quint32 i = 0, count = m_compiledData->importCount(); i < count; ++i) {
+-                const QV4::CompiledData::Import *import = m_compiledData->importAt(i);
+-                if (m_compiledData->stringAt(import->uriIndex) == QLatin1String(".")
+-                    && import->qualifierIndex == 0
+-                    && !import->version.hasMajorVersion()
+-                    && !import->version.hasMinorVersion()) {
+-                    QList<QQmlError> errors;
+-                    auto pendingImport = std::make_shared<PendingImport>(
+-                                this, import, QQmlImports::ImportNoFlag);
+-                    pendingImport->precedence = QQmlImportInstance::Implicit;
+-                    if (!fetchQmldir(qmldirUrl, std::move(pendingImport), 1, &errors)) {
+-                        setError(errors);
+-                        return false;
++            // Quickshell needs this qmldir even without an explicit directory import.
++            if (finalUrl().scheme() == QLatin1String("qs")) {
++                auto implicitImport = std::make_shared<PendingImport>();
++                implicitImport->uri = QLatin1String(".");
++                implicitImport->version = QTypeRevision();
++                QList<QQmlError> errors;
++                if (!fetchQmldir(qmldirUrl, implicitImport, 1, &errors)) {
++                    setError(errors);
++                    return false;
++                }
++            } else {
++                // find the implicit import
++                for (quint32 i = 0, count = m_compiledData->importCount(); i < count; ++i) {
++                    const QV4::CompiledData::Import *import = m_compiledData->importAt(i);
++                    if (m_compiledData->stringAt(import->uriIndex) == QLatin1String(".")
++                        && import->qualifierIndex == 0
++                        && !import->version.hasMajorVersion()
++                        && !import->version.hasMinorVersion()) {
++                        QList<QQmlError> errors;
++                        auto pendingImport = std::make_shared<PendingImport>(
++                                    this, import, QQmlImports::ImportNoFlag);
++                        pendingImport->precedence = QQmlImportInstance::Implicit;
++                        if (!fetchQmldir(qmldirUrl, std::move(pendingImport), 1, &errors)) {
++                            setError(errors);
++                            return false;
++                        }
++                        break;
+                     }
+-                    break;
+                 }
+             }
+         }

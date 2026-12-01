@@ -138,6 +138,12 @@ in {
       rofiPackage = config.programs.rofi.package;
     };
     inherit (session) readerCommand hotCorners spaces wallpaperPreferences inputPreferences networkLocations quickshell nixSettings appearance qtTheme qtTheme5 palette menuRuntime personalServices fileClipboard displayLayout fileOperations focusWindow desktopState clipboardHistory launchApp shellLauncher audioKey mediaKey notifications menuCommand desktopDoctor desktopAction appLauncher filesLauncher remoteDesktopLauncher calendarLauncher settingsLauncher;
+    shellCache = if lib.versions.majorMinor pkgs.qt6.qtdeclarative.version == "6.12" then
+      import ../packages/compiled-shell-cache.nix {
+        inherit pkgs assets;
+        launcher = shellLauncher;
+        quickshell = import ../packages/quickshell-runtime.nix { inherit pkgs; cache = true; };
+      } else null;
     shellRecovery = if cfg.integrations.shellRecovery.fallbackPackage == null then import ../packages/session-recovery.nix { inherit pkgs; } else cfg.integrations.shellRecovery.fallbackPackage;
     readerBindings = lib.optionalAttrs cfg.integrations.readerCommands.enable (lib.mapAttrs (_: command:
       "exec ${readerCommand}/bin/lumen-reader-command ${command}") cfg.shortcuts.readerBindings);
@@ -408,6 +414,23 @@ in {
             else "${shellLauncher}/bin/lumen-desktop-shell";
           Restart = "on-failure";
           RestartSec = 2;
+        } // lib.optionalAttrs (shellCache != null) {
+          Environment = [ "QML_DISK_CACHE_PATH=${config.xdg.cacheHome}/lumen/qml/${builtins.baseNameOf shellCache}" ];
+          ExecStartPre = pkgs.writeShellScript "seed-compiled-shell-cache" ''
+            set -euo pipefail
+            cache="$QML_DISK_CACHE_PATH"
+            if ! mkdir -p -m700 "$cache"; then
+              echo "Compiled cache unavailable; using normal QML compilation." >&2
+              exit 0
+            fi
+            if [[ ! -e "$cache/.precompiled" ]]; then
+              if ${pkgs.coreutils}/bin/install -m600 ${shellCache}/* "$cache/"; then
+                touch "$cache/.precompiled" || :
+              else
+                echo "Compiled cache could not be seeded; using normal QML compilation." >&2
+              fi
+            fi
+          '';
         };
         Install.WantedBy = [ "sway-session.target" ];
       };

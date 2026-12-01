@@ -3,6 +3,7 @@ let
   lib = pkgs.lib;
   remoteClient = import ./remote-client.nix { inherit pkgs; };
   quickshell = import ./quickshell-runtime.nix { inherit pkgs; };
+  shellQuickshell = import ./quickshell-runtime.nix { inherit pkgs; cache = true; };
   backgroundRemoval = import ./rembg-local.nix { inherit pkgs; };
   desktopTimeZone = timeZone;
   readerCommand = import ./reader-commands.nix { inherit pkgs assets; enabled = readerCommandsEnabled; };
@@ -211,7 +212,7 @@ let
         if ($args.0? | default "") == "--print-env0" {
           exec ${pkgs.coreutils}/bin/env -0
         }
-        exec ${quickshell}/bin/quickshell --no-duplicate --path ${assets}/shell ...$args
+        exec ${shellQuickshell}/bin/quickshell --no-duplicate --path ${assets}/shell ...$args
       '';
     };
     audioKey = nuLauncher {
