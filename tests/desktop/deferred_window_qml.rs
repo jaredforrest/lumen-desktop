@@ -1,4 +1,4 @@
-//! Exercise the visible and accessible connectivity states in real QML.
+//! Check deferred windows and complete application-entry snapshots in real QML.
 mod private_qml_root;
 use std::fs;
 use std::os::unix::fs::PermissionsExt;
@@ -20,6 +20,7 @@ fn deferred_window() {
         fs::write(
             root.join("shell.qml"),
             include_str!("deferred_window_fixture.qml").replace("LUMEN_ASSETS", &format!("file:{}", shell.display()))
+                .replace("TEST_DESKTOP_ENTRY", root.join("data/applications/fixture-0.desktop").to_str().unwrap())
                 .replace("TEST_PANEL", &format!("file:{}/TestPanel.qml", root.display()))
                 .replace("TEST_WINDOW", &format!("file:{}/TestWindow.qml", root.display())),
         )?;
@@ -28,6 +29,12 @@ fn deferred_window() {
         fs::set_permissions(&runtime, fs::Permissions::from_mode(0o700))?;
         let home = root.join("home");
         fs::create_dir(&home)?;
+        let applications = root.join("data/applications");
+        fs::create_dir_all(&applications)?;
+        for index in 0..30 {
+            fs::write(applications.join(format!("fixture-{index}.desktop")),
+                format!("[Desktop Entry]\nType=Application\nName=Fixture {index}\nExec=true\n"))?;
+        }
         let mut child = Command::new("quickshell")
             .args(["-p", root.to_str().unwrap()])
             .process_group(0)
@@ -37,6 +44,7 @@ fn deferred_window() {
             .env("QT_QPA_PLATFORMTHEME", "")
             .env("QT_QUICK_BACKEND", "software")
             .env("XDG_DATA_HOME", root.join("data"))
+            .env("XDG_DATA_DIRS", root.join("data"))
             .env("XDG_CONFIG_HOME", root.join("config"))
             .env("XDG_CACHE_HOME", root.join("cache"))
             .env("QT_ACCESSIBILITY", "0")

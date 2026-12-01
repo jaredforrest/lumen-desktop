@@ -221,7 +221,8 @@ ShellRoot {
         applicationHistoryWindows=witnesses;
         if (active) {activationHistory=[active].concat(activationHistory.filter(w=>w!==active && windows.includes(w)));const recent=entryFor(active);const identity=recent?recent.id:active.appId;if(identity)applicationActivationHistory=[identity].concat(applicationActivationHistory.filter(id=>id!==identity)).slice(0,512);if(recent)recentAppIds=[recent.id].concat(recentAppIds.filter(id=>!DockModel.sameEntry(id,recent.id))).slice(0,12);}
     }
-    property var entries: DesktopEntries.applications.values
+    ApplicationEntriesState { id: applicationEntries }
+    readonly property var entries: applicationEntries.entries
     property var runningExtras: {
         let result = [];
         for (const w of windows) {
