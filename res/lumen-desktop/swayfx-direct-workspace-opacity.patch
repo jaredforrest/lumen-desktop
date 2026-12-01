@@ -1,0 +1,17 @@
+--- a/sway/desktop/transaction.c
++++ b/sway/desktop/transaction.c
+@@ -891,6 +891,14 @@
+ 		&& output->wlr_output->enabled && config->animation_duration_ms > 0 &&
+ 		!(old_active->current.fullscreen || new_active->current.fullscreen);
+ 
++	if (new_active && old_active != new_active && !is_ws_switch) {
++		/* A direct switch must discard any previous workspace fade-out. */
++		finish_animation(&new_active->animation_state.animation);
++		new_active->animation_state.from_alpha = 1.0f;
++		new_active->animation_state.to_alpha = 1.0f;
++		workspace_fade_update_callback(new_active);
++	}
++
+ 	if (is_ws_switch) {
+ 		new_active->animation_state.from_alpha = 0.0f;
+ 
