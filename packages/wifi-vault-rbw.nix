@@ -1,7 +1,10 @@
 { pkgs }:
-# Upstream new-device email verification support, pinned for rbw 1.15.0.
-# https://github.com/doy/rbw/pull/319 (2485ba6)
-# Keeps verification enabled and prompts for the code sent by Bitwarden.
+# New-device verification is under review in https://github.com/doy/rbw/pull/319.
 pkgs.rbw.overrideAttrs (old: {
-  patches = (old.patches or []) ++ [ ../res/patches/rbw-new-device-verification.patch ];
+  src = assert old.version == "1.15.0"; pkgs.fetchFromGitHub {
+    owner = "hans00";
+    repo = "rbw";
+    rev = "2485ba6a3860f8e13ca56cf83a9f002e7342331e";
+    hash = "sha256-fhTRsmVfNwY3eUVOJOBvkWxFj6BplzI0hraLbq9ZMf8=";
+  };
 })
