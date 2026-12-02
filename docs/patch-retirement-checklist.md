@@ -9,7 +9,7 @@
 
 ## Lumen and host overrides
 
-The verified Lumen baseline `7ee6211` has 38 patch files. The first cleanup branch has 25. The fixture follow-up has 23. Each removal needs a checked source pin, an upstream release that contains the fix, or a test showing the old behavior is unnecessary.
+The verified Lumen baseline `7ee6211` has 38 patch files. The first cleanup branch has 25. The fixture follow-up has 21. Each removal needs a checked source pin, an upstream release that contains the fix, or a test showing the old behavior is unnecessary.
 
 - [x] Replace the rbw copy with the exact commit from [rbw PR #319](https://github.com/doy/rbw/pull/319) and build the package.
 - [x] Move the image-only rembg CLI into its source branch and run the packaged CLI checks.
@@ -20,8 +20,10 @@ The verified Lumen baseline `7ee6211` has 38 patch files. The first cleanup bran
 - [ ] Port and test the Deckcraft, Gridcraft, and Wordcraft changes by feature against each current release. Their 16 patches conflict with newer sources.
 - [x] Move the five isolated pointer patches into source pins and remove the unused hold fixture. Build the remaining pointer variants.
 - [x] Pin the x11vnc and dasbus fixture fixes to source commits. Both fixture expressions evaluate and the source contract check passes.
-- [ ] Build the x11vnc and Orca fixtures and verify private clipboard and screen reader behavior.
-- [ ] Move the remaining Orca and Speech Dispatcher fixture changes to their sources.
+- [x] Build the x11vnc and Orca fixtures on jalio-desk. Pass the isolated legacy clipboard scenario and Orca's 80 package tests.
+- [x] Pass the private Speech Dispatcher transport and Gio closure callback tests.
+- [ ] Complete the Orca screen-reader workflow. The optional reader-command checks still need the Orca 51 D-Bus contract.
+- [x] Pin the ported Orca 51.1 changes and the configurable Speech Dispatcher shell to their source commits. All four fixture patch files are retired.
 - [x] Move the inline Owly changes into Owly and AirDrop helper source commits. Keep adapter selection in the desktop host configuration and preserve the compatible legacy helper interface.
 - [x] Verify the packaged Desktop wrapper defaults to hci1 and keeps an explicit adapter override.
 - [x] Build both NixOS closures at bb8756e on jalio-desk with the Lumen and Owly source pins. Keep both build results rooted.
