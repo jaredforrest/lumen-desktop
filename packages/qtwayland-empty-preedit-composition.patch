@@ -1,9 +1,0 @@
---- a/src/plugins/platforms/wayland/qwaylandtextinputv3.cpp
-+++ b/src/plugins/platforms/wayland/qwaylandtextinputv3.cpp
-@@ -176,2 +176,5 @@
-     QList<QInputMethodEvent::Attribute> attributes;
--    {
-+    // An empty preedit finishes composition. Cursor/format attributes would
-+    // keep QQuickTextInput's hasImState set even after the committed text has
-+    // arrived, preventing applications from resuming ordinary key handling.
-+    if (!m_pendingPreeditString.text.isEmpty()) {

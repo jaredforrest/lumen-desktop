@@ -28,17 +28,16 @@ let
     "-DSCREENCOPY_HYPRLAND_TOPLEVEL=OFF"
     "-DLUMEN_TOPLEVEL_IDENTITY_TESTS=ON"
   ];
-  patches = (old.patches or [ ]) ++ [
-    ./quickshell-private-profile.patch
-    ./quickshell-accessibility-lifecycle.patch
-    ./quickshell-compiler-corrections.patch
-    ./quickshell-cmake-registry-policy.patch
-    ./quickshell-toplevel-identity.patch
-  ] ++ pkgs.lib.optional (pkgs.lib.versionOlder old.version "0.3.2")
-    ./quickshell-peak-moc-0.3.1.patch;
+  src = pkgs.fetchFromGitHub {
+    owner = "jaredforrest";
+    repo = "quickshell";
+    rev = "155e0e583ff95057546738912ec4f5a8d434e628";
+    hash = "sha256-ipbA0mGGnSpht0nbiUHyoxKyCgqrBDQ8DL4FlrD9yBM=";
+  };
 });
   cachedQml = import ./qtqml-cache-runtime.nix { inherit pkgs; };
-in if !cache || pkgs.lib.versions.majorMinor pkgs.qt6.qtdeclarative.version != "6.12" then runtime
+in assert pkgs.quickshell.version == "0.3.2";
+if !cache || pkgs.lib.versions.majorMinor pkgs.qt6.qtdeclarative.version != "6.12" then runtime
 else pkgs.runCommand "lumen-quickshell-cached-${runtime.version}" {
   nativeBuildInputs = [ pkgs.patchelf pkgs.rustc pkgs.stdenv.cc pkgs.qt6.wrapQtAppsHook ];
   inherit (runtime) buildInputs;

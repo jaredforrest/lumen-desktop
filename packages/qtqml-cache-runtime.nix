@@ -1,13 +1,14 @@
 { pkgs }:
 let qt = pkgs.qt6.qtdeclarative;
-in assert pkgs.lib.versions.majorMinor qt.version == "6.12";
+in assert qt.version == "6.12.0";
 qt.overrideAttrs (old: {
   pname = "lumen-qt-qml-cache-runtime";
-  patches = (old.patches or []) ++ [
-    ./qtqml-quickshell-disk-cache-6.12.patch
-    ./qtqml-quickshell-source-url-6.12.patch
-    ./qtqml-quickshell-implicit-import-6.12.patch
-  ];
+  src = pkgs.fetchFromGitHub {
+    owner = "jaredforrest";
+    repo = "qtdeclarative";
+    rev = "b571a62825d6b64412616a017fc016913b9c358e";
+    hash = "sha256-NrB7Tprg8eoJM5yWt1YGU36iWuHMY4sKSrqMv93NMyY=";
+  };
   nativeBuildInputs = (old.nativeBuildInputs or []) ++ [ pkgs.patchelf pkgs.binutils ];
   doCheck = false;
   buildPhase = ''

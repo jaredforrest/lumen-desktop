@@ -1,15 +1,17 @@
 { pkgs }:
 let qt = pkgs.qt6.qtbase;
-in pkgs.stdenv.mkDerivation {
+in assert qt.version == "6.12.0";
+pkgs.stdenv.mkDerivation {
   dontWrapQtApps = true;
   pname = "lumen-qt-wayland-client-runtime";
-  inherit (qt) version src;
-  patches = (qt.patches or [ ]) ++ [
-    (if pkgs.lib.versionAtLeast qt.version "6.12"
-     then ./qtwayland-destroyed-focus-release-6.12.patch
-     else ./qtwayland-destroyed-focus-release.patch)
-    ./qtwayland-empty-preedit-composition.patch
-  ];
+  inherit (qt) version;
+  src = pkgs.fetchFromGitHub {
+    owner = "jaredforrest";
+    repo = "qtbase";
+    rev = "549dae3d9264025071d87aac9730b5a1ea3f1468";
+    hash = "sha256-gwDaruhg4fxb1koXbQ+PHtub6TDfZyL5hRhTJ3Zbul0=";
+  };
+  patches = qt.patches or [ ];
   nativeBuildInputs = (qt.nativeBuildInputs or [ ]) ++ [ pkgs.cmake pkgs.ninja pkgs.pkg-config pkgs.wayland-scanner pkgs.patchelf pkgs.binutils qt ];
   buildInputs = (qt.buildInputs or [ ]) ++ (qt.propagatedBuildInputs or [ ]) ++ [ qt pkgs.wayland pkgs.wayland-protocols pkgs.libxkbcommon ];
   NIX_CFLAGS_COMPILE = qt.NIX_CFLAGS_COMPILE or "";
