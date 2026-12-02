@@ -724,8 +724,8 @@ impl Harness {
             .then_some(()))
         })?;
         self.call(&["wtype".into(), "-k".into(), "Tab".into()])?;
-        wait("modal keyboard continue speech", || {
-            Ok(self.spoken(&tool, &protocol, "Continue", 0)?.then_some(()))
+        wait("modal keyboard restart speech", || {
+            Ok(self.spoken(&tool, &protocol, "Restart", 0)?.then_some(()))
         })?;
         self.call(&["wtype".into(), "-k".into(), "Return".into()])?;
         wait("real actionable modal error", || {
@@ -759,8 +759,8 @@ impl Harness {
             error_messages == 1,
             "Unchanged error was repeatedly announced",
         )?;
-        let continuation = wait("original continuation control", || {
-            self.find_named(&a11y, "Continue")
+        let continuation = wait("original restart control", || {
+            self.find_named(&a11y, "Restart")
         })?;
         ensure(
             self.state_has(&continuation, 12)?,
@@ -906,7 +906,7 @@ impl Harness {
             "Sentinel Harbour",
             "Restart confirmation",
             "Cancel",
-            "Continue",
+            "Restart",
             "Application observation is unavailable",
         ];
         let positions: Vec<usize> = ordered
