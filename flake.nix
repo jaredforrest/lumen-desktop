@@ -1,7 +1,7 @@
 {
   description = "Lumen desktop shell, session services and compositor integration";
-  inputs.nixpkgs.url = "github:NixOS/nixpkgs/39ad350a0602fa0a58a544344e3e9187526ea45c";
-  inputs.compositor-packages.url = "github:NixOS/nixpkgs/e7439b6b14ad3cc35d05608ebca9bce01a25f5f8";
+  inputs.nixpkgs.url = "github:NixOS/nixpkgs/19160084b0cc42000496021458929aa1b5c34f81";
+  inputs.compositor-packages.url = "github:NixOS/nixpkgs/e713fda5ec9fad59317d86214b1ee646a11896ea";
   outputs = { self, nixpkgs, compositor-packages }:
     let
       system = "x86_64-linux";
