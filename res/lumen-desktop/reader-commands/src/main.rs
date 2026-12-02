@@ -12,6 +12,8 @@ use zbus::Connection;
 type Result<T> = std::result::Result<T, String>;
 const SERVICE:&str="org.gnome.Orca.Service";
 const INTERFACE:&str="org.gnome.Orca.Module";
+const SERVICE_51:&str="org.gnome.Orca1.Service";
+const BASE_51:&str="/org/gnome/Orca1/Service/";
 const BASE:&str="/org/gnome/Orca/Service/";
 
 fn monotonic() -> f64 {
@@ -35,7 +37,7 @@ fn command_kind(value:&str) -> Option<(&'static str,&'static str)> {
         "stop"=>Some(("SpeechManager","InterruptSpeech")),_=>None}
 }
 #[derive(PartialEq,Eq)]
-struct Owner {name:String,uid:u32,pid:u32,start:u64}
+struct Owner {service:&'static str,name:String,uid:u32,pid:u32,start:u64}
 struct Reader {connection:Connection,authority:LockAuthority,deadline:Instant,dispatched:bool}
 impl Reader {
     fn remaining(&self) -> Result<Duration> {
@@ -45,7 +47,10 @@ impl Reader {
     async fn owner(&self) -> Result<Owner> {
         let proxy=zbus::Proxy::new(&self.connection,"org.freedesktop.DBus","/org/freedesktop/DBus","org.freedesktop.DBus")
             .await.map_err(|_|"reader_unavailable")?;
-        let name:String=timeout(self.remaining()?,proxy.call("GetNameOwner",&(SERVICE,)))
+        let modern:bool=timeout(self.remaining()?,proxy.call("NameHasOwner",&(SERVICE_51,)))
+            .await.map_err(|_|"provider_timeout")?.map_err(|_|"reader_unavailable")?;
+        let service=if modern {SERVICE_51}else{SERVICE};
+        let name:String=timeout(self.remaining()?,proxy.call("GetNameOwner",&(service,)))
             .await.map_err(|_|"provider_timeout")?.map_err(|_|"reader_unavailable")?;
         if !name.starts_with(':') {return Err("reader_unavailable".into());}
         let uid:u32=timeout(self.remaining()?,proxy.call("GetConnectionUnixUser",&(name.as_str(),)))
@@ -53,7 +58,7 @@ impl Reader {
         let pid:u32=timeout(self.remaining()?,proxy.call("GetConnectionUnixProcessID",&(name.as_str(),)))
             .await.map_err(|_|"provider_timeout")?.map_err(|_|"reader_unavailable")?;
         if uid!=unsafe{libc::geteuid()} {return Err("reader_unavailable".into());}
-        Ok(Owner {name,uid,pid,start:process_start(pid)?})
+        Ok(Owner {service,name,uid,pid,start:process_start(pid)?})
     }
     fn unlocked(&mut self) -> Result<String> {
         if self.authority.snapshot()!=json!({"known":true,"locked":false}) {
@@ -65,18 +70,27 @@ impl Reader {
         let (module,action)=command_kind(command).ok_or("unsupported_command")?;
         let lock=if command=="stop" {None}else{Some(self.unlocked()?)};
         let captured=self.owner().await?;
-        let path=format!("{BASE}{module}");
-        let proxy=zbus::Proxy::new(&self.connection,captured.name.as_str(),path.as_str(),INTERFACE)
+        let modern=captured.service==SERVICE_51;
+        let base=if modern {BASE_51}else{BASE};
+        let path=format!("{base}{module}");
+        let interface=if modern {format!("org.gnome.Orca1.{module}")}else{INTERFACE.into()};
+        let proxy=zbus::Proxy::new(&self.connection,captured.name.as_str(),path.as_str(),interface.as_str())
             .await.map_err(|_|"reader_unavailable")?;
-        let available:Vec<(String,String)>=timeout(self.remaining()?,proxy.call("ListCommands",&()))
-            .await.map_err(|_|"provider_timeout")?.map_err(|_|"reader_unavailable")?;
-        if !available.iter().any(|(name,_)|name==action) {return Err("unsupported_command".into());}
+        if !modern {
+            let available:Vec<(String,String)>=timeout(self.remaining()?,proxy.call("ListCommands",&()))
+                .await.map_err(|_|"provider_timeout")?.map_err(|_|"reader_unavailable")?;
+            if !available.iter().any(|(name,_)|name==action) {return Err("unsupported_command".into());}
+        }
         if self.owner().await?!=captured || lock.as_ref().is_some_and(|before|self.unlocked().as_ref()!=Ok(before)) {
             return Err("source_changed".into());
         }
         self.dispatched=true;
-        let accepted:bool=timeout(self.remaining()?,proxy.call("ExecuteCommand",&(action,false)))
-            .await.map_err(|_|"provider_timeout")?.map_err(|_|"reader_unavailable")?;
+        let reply=if modern {
+            timeout(self.remaining()?,proxy.call(action,&(false,))).await
+        } else {
+            timeout(self.remaining()?,proxy.call("ExecuteCommand",&(action,false))).await
+        };
+        let accepted:bool=reply.map_err(|_|"provider_timeout")?.map_err(|_|"reader_unavailable")?;
         if self.owner().await?!=captured || lock.as_ref().is_some_and(|before|self.unlocked().as_ref()!=Ok(before)) {
             return Err("dispatch_state_changed".into());
         }

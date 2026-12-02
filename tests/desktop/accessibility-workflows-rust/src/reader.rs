@@ -396,6 +396,27 @@ impl Harness {
         self.env
             .insert("GSETTINGS_SCHEMA_DIR".into(), schemas.display().to_string());
         self.reader_sway(reader_command.as_deref())?;
+        let installed_modal = fs::read_to_string(source.join("SessionOptions.qml"))?;
+        let execute_action = concat!(
+            "if(!executeActions){visible=false;return;}",
+            "\n  error=\"\";worker.command=commands[action];worker.running=true;",
+        );
+        ensure(
+            installed_modal.matches(execute_action).count() == 1,
+            "Review the installed session action guard before simulating failure",
+        )?;
+        let modal = self.opt.output.join("SessionOptions.qml");
+        fs::write(
+            &modal,
+            format!(
+                "import \"file:{}\"\n{}",
+                source.display(),
+                installed_modal.replace(
+                    execute_action,
+                    "error='Simulated restart failure';",
+                ),
+            ),
+        )?;
         let fixture = self.qml(include_str!("../reader.qml"), &source)?;
         let installed = [
             "AppLauncher.qml",
@@ -420,7 +441,7 @@ impl Harness {
         };
         save(
             &self.opt.output.join("runtime-manifest.json"),
-            &json!({"launcher":self.opt.launcher,"launcherSha256":hash(&self.opt.launcher)?,"fixtureSha256":hash(&fixture)?,"installedComponents":installed,"providers":"Synthetic application/notification/lifecycle boundary only; production controls imported unchanged","reader":orca,"readerCommand":command_proof,"lockClient":lock_client,"atspi":self.opt.atspi,"dispatcher":dispatcher,"namespace":"Private PID, mount/proc, user and network namespaces"}),
+            &json!({"launcher":self.opt.launcher,"launcherSha256":hash(&self.opt.launcher)?,"fixtureSha256":hash(&fixture)?,"simulatedModalSha256":hash(&modal)?,"installedComponents":installed,"providers":"Synthetic application and notification providers; session action failure simulated with execution disabled","reader":orca,"readerCommand":command_proof,"lockClient":lock_client,"atspi":self.opt.atspi,"dispatcher":dispatcher,"namespace":"Private PID, mount/proc, user and network namespaces"}),
         )?;
         let orca_pid = self.launch(
             &[
@@ -739,7 +760,7 @@ impl Harness {
                 .spoken(
                     &tool,
                     &protocol,
-                    "Application observation is unavailable",
+                    "Simulated restart failure",
                     0,
                 )?
                 .then_some(()))
@@ -752,7 +773,7 @@ impl Harness {
             .filter(|message| {
                 message["plainText"]
                     .as_str()
-                    .is_some_and(|v| v.contains("Application observation is unavailable"))
+                    .is_some_and(|v| v.contains("Simulated restart failure"))
             })
             .count();
         ensure(
@@ -791,9 +812,7 @@ impl Harness {
             state["launched"]
                 .as_array()
                 .is_some_and(|rows| rows.is_empty())
-                && state["finalActions"]
-                    .as_array()
-                    .is_some_and(|rows| rows.is_empty()),
+                && state["restartAttempts"] == 2,
             "Modal caused an unintended action",
         )?;
         checks.push("production modal context error and keyboard cancellation are spoken without final action".into());
@@ -907,7 +926,7 @@ impl Harness {
             "Restart confirmation",
             "Cancel",
             "Restart button",
-            "Application observation is unavailable",
+            "Simulated restart failure",
         ];
         let positions: Vec<usize> = ordered
             .iter()
@@ -955,7 +974,7 @@ impl Harness {
                 event["member"] == "Announcement"
                     && event["arguments"]
                         .as_str()
-                        .is_some_and(|v| v.contains("Application observation is unavailable"))
+                        .is_some_and(|v| v.contains("Simulated restart failure"))
             }),
             "Timestamped announcement event missing",
         )?;
