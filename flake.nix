@@ -278,6 +278,7 @@
           builder = "${pkgs.nushell}/bin/nu";
           args = [ "${./tests/project/shortcut_hints.nu}" "${defaults}" "${rebound}" "${removed}" "${replaced}" ];
         };
+        reference-icon-cache = import ./tests/desktop/icon-cache.nix { inherit pkgs; };
         offscreen-qml = builtins.derivation {
           name = "lumen-offscreen-qml";
           inherit system;

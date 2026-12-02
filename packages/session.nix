@@ -166,6 +166,7 @@ let
         $env.LUMEN_NEARBY_SHARING_PROVIDER = ${builtins.toJSON (if nearbySharingProvider == null then "" else "${nearbySharingProvider}/bin/lumen-nearby-provider")}
         $env.LUMEN_NOTIFICATION_HELPER = "${notificationRuntime}/bin/lumen-notifications"
         $env.LUMEN_DESKTOP_ASSETS = "${assets}"
+        $env.LUMEN_REFERENCE_ICON_CACHE = "1"
         $env.LUMEN_LAUNCH_SCOPES = "1"
         $env.LUMEN_NATIVE_WINDOW_CONTROLS = "0"
         $env.LUMEN_COMPOSITOR_EFFECTS = "0"

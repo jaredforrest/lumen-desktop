@@ -1,4 +1,5 @@
 import QtQuick
+import Quickshell
 
 Image {
     id: root
@@ -10,13 +11,21 @@ Image {
     }
     readonly property bool usingDarkVariant: variantName !== "" && (Theme.iconAppearance === "dark" || (Theme.iconAppearance === "auto" && Theme.dark))
     readonly property url desiredSource: usingDarkVariant ? Qt.resolvedUrl("reference-icons/dark/"+variantName+".svg") : iconSource
+    readonly property url cachedSource: Quickshell.env("LUMEN_REFERENCE_ICON_CACHE") === "1"
+        && String(desiredSource).startsWith(String(Qt.resolvedUrl("reference-icons/")))
+        && String(desiredSource).endsWith(".svg") ? String(desiredSource) + ".png" : desiredSource
+    property bool cacheFailed: false
     property bool failed: false
     readonly property bool calendarFallback:failed && variantName === "calendar"
-    onDesiredSourceChanged: failed = false
-    source: calendarFallback ? "" : failed || String(desiredSource)==="" ? Qt.resolvedUrl("icons/application.svg") : desiredSource
+    onDesiredSourceChanged: { failed = false; cacheFailed = false; }
+    source: calendarFallback ? "" : failed || String(desiredSource)==="" ? Qt.resolvedUrl("icons/application.svg") : cacheFailed ? desiredSource : cachedSource
     onStatusChanged: if (status === Image.Error && !failed) {
         const expected=String(desiredSource);
-        Qt.callLater(()=>{if(root.status===Image.Error && String(root.desiredSource)===expected)root.failed=true;});
+        Qt.callLater(()=>{
+            if(root.status!==Image.Error || String(root.desiredSource)!==expected)return;
+            if(!root.cacheFailed && String(root.cachedSource)!==String(root.desiredSource))root.cacheFailed=true;
+            else root.failed=true;
+        });
     }
 
     // Magnification and fractional output scales shrink the same texture by
