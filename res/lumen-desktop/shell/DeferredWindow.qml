@@ -5,6 +5,8 @@ QtObject {
     required property url source
     property var initialProperties: ({})
     property Item visualParent: null
+    property bool requested: false
+    property bool initialized: false
     readonly property var item: loader.item
     signal failed(string message)
     function get() {
@@ -19,4 +21,6 @@ QtObject {
     }
     // URL loading keeps hidden applications and their imports out of shell startup.
     property Loader loader: Loader { active: false }
+    onRequestedChanged: if (initialized && requested) get()
+    Component.onCompleted: { initialized = true; if (requested) get(); }
 }

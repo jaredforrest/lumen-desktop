@@ -404,7 +404,7 @@ in {
           StartLimitBurst = 3;
           OnFailure = lib.optional cfg.integrations.shellRecovery.enableFallback "lumen-desktop-recovery.service";
           PartOf = [ "graphical-session.target" ];
-          After = [ "graphical-session.target" "lumen-notifications.service" "lumen-file-operations.service" "lumen-nix-settings.service" ];
+          After = [ "graphical-session.target" "lumen-file-operations.service" "lumen-nix-settings.service" ];
           Wants = [ "lumen-notifications.service" "lumen-file-operations.service" ];
           Requires = [ "lumen-nix-settings.service" ];
         };
