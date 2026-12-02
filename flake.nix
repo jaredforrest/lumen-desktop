@@ -87,8 +87,13 @@
         });
         test-remote-x11vnc = pkgs.symlinkJoin {
           name = "lumen-private-x11vnc";
-          paths = [ (pkgs.x11vnc.overrideAttrs (old: {
-            patches = (old.patches or [ ]) ++ [ ./tests/desktop/fixtures/x11vnc-selection-target-type.patch ];
+          paths = [ (pkgs.x11vnc.overrideAttrs (_: {
+            src = pkgs.fetchFromGitHub {
+              owner = "jaredforrest";
+              repo = "x11vnc";
+              rev = "6d7c005469996e9030dbe39282bda283e729f47b";
+              hash = "sha256-XABDrhaUx6b9d6dyD+8gubD+xZLF8kZzTrvzkXsQsQQ=";
+            };
           })) ];
           nativeBuildInputs = [ pkgs.makeWrapper ];
           postBuild = ''

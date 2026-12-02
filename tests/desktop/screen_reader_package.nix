@@ -6,8 +6,13 @@ let
     packageOverrides = final: previous: {
       inherit (desktopPython.pkgs) pygobject3 dbus-python;
       at-spi2-core = readerAtspi;
-      dasbus = previous.dasbus.overrideAttrs (old: {
-        patches = (old.patches or [ ]) ++ [ ./dasbus-closures.patch ];
+      dasbus = previous.dasbus.overrideAttrs (_: {
+        src = pkgs.fetchFromGitHub {
+          owner = "jaredforrest";
+          repo = "dasbus";
+          rev = "10b27ed31e7d867dde70ef016eafefff26d7137e";
+          hash = "sha256-TWqt2nzkiJyVDygZyto540UdQHsjuFCuZjTRuMHiuec=";
+        };
       });
     };
   };
