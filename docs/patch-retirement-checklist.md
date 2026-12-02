@@ -11,8 +11,8 @@
 
 The verified Lumen baseline `7ee6211` has 38 patch files. Each removal needs a checked source pin, an upstream release that contains the fix, or a test showing the old behavior is unnecessary.
 
-- [ ] Replace the rbw copy with the exact commit from [rbw PR #319](https://github.com/doy/rbw/pull/319) and build the package.
-- [ ] Move the image-only rembg CLI into its source branch and run the packaged CLI checks.
+- [x] Replace the rbw copy with the exact commit from [rbw PR #319](https://github.com/doy/rbw/pull/319) and build the package.
+- [x] Move the image-only rembg CLI into its source branch and run the packaged CLI checks.
 - [ ] Move the two Remmina and two LibVNCServer patches into source branches and run the remote-client tests.
 - [ ] Review and retire or upstream the five Python binding patches, qgnomeplatform live palette, and polkit password visibility changes.
 - [ ] Port and test the Deckcraft, Gridcraft, and Wordcraft changes by feature against each current release. Their 16 patches conflict with newer sources.
@@ -22,7 +22,7 @@ The verified Lumen baseline `7ee6211` has 38 patch files. Each removal needs a c
 
 ## FFmpeg RVRA
 
-- [x] Identify the FFmpeg 8.1.2 patch and check it against FFmpeg development HEAD. The patch needs a source port.
+- [x] Port the FFmpeg 8.1.2 patch to development HEAD and compile its HEVC decoder object. Keep the prototype out of the deployed dependency graph.
 - [ ] Ask rPlayHub's patch authors to confirm contribution and sample permissions. A documented link to a local iPhone capture does not make the clip publishable.
 - [ ] Obtain a short capture of a synthetic screen with at least one RVRA resolution transition, and verify stock FFmpeg reproduces the corruption.
 - [ ] Agree on detection or an explicit decoder option, threading behavior, and hardware decoder handling with FFmpeg maintainers.
