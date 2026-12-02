@@ -1,5 +1,4 @@
 import QtQuick
-import Quickshell
 
 Image {
     id: root
@@ -11,9 +10,10 @@ Image {
     }
     readonly property bool usingDarkVariant: variantName !== "" && (Theme.iconAppearance === "dark" || (Theme.iconAppearance === "auto" && Theme.dark))
     readonly property url desiredSource: usingDarkVariant ? Qt.resolvedUrl("reference-icons/dark/"+variantName+".svg") : iconSource
-    readonly property url cachedSource: Quickshell.env("LUMEN_REFERENCE_ICON_CACHE") === "1"
-        && String(desiredSource).startsWith(String(Qt.resolvedUrl("reference-icons/")))
-        && String(desiredSource).endsWith(".svg") ? String(desiredSource) + ".png" : desiredSource
+    readonly property string referencePrefix: String(Qt.resolvedUrl("reference-icons/"))
+    readonly property url cachedSource: String(desiredSource).startsWith(referencePrefix)
+        && Theme.cachedReferenceIcons.includes(String(desiredSource).substring(referencePrefix.length))
+        ? String(desiredSource) + ".png" : desiredSource
     property bool cacheFailed: false
     property bool failed: false
     readonly property bool calendarFallback:failed && variantName === "calendar"

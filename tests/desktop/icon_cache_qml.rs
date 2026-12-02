@@ -25,6 +25,7 @@ fn cached_icons_preserve_pixels_dates_and_fallbacks() {
     for file in ["AppIcon.qml","Theme.qml","ConfigValues.js","MenuVisibilityPolicy.js","icons/application.svg"] {
         fs::copy(assets.join("shell").join(file),root.join("fallback").join(file)).unwrap();
     }
+    fs::write(root.join("fallback/qmldir"),"singleton Theme 1.0 Theme.qml\nAppIcon 1.0 AppIcon.qml\n").unwrap();
     let mut files=Vec::new();let reference=assets.join("shell/reference-icons");svgs(&reference,&mut files);files.sort();
     assert!(files.len()>20,"The complete icon set must be exercised");
     let mut jobs=Vec::new();
@@ -39,6 +40,10 @@ fn cached_icons_preserve_pixels_dates_and_fallbacks() {
     fs::write(fallback.join("corrupt-cache.svg.png"),"not a PNG").unwrap();
     fs::copy(format!("{}.png",files[0].display()),fallback.join("valid-cache.svg.png")).unwrap();
     fs::write(fallback.join("calendar.svg"),"not an SVG").unwrap();
+    fs::write(fallback.join("fonted.svg"),r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><text x="10" y="80">Runtime font</text></svg>"##).unwrap();
+    let mut cache_names=files.iter().map(|file|file.strip_prefix(&reference).unwrap().to_str().unwrap().to_owned()).collect::<Vec<_>>();
+    cache_names.extend(["missing-cache.svg","corrupt-cache.svg","valid-cache.svg"].map(str::to_owned));
+    let cache_json=format!("[{}]",cache_names.iter().map(|name|format!("{name:?}")).collect::<Vec<_>>().join(","));
     let fixture=include_str!("icon_cache_fixture.qml")
         .replace("LUMEN_ASSETS",&format!("file:{}/shell",assets.display()))
         .replace("FALLBACK_ASSETS",&format!("file:{}/fallback",root.display()))
@@ -53,7 +58,7 @@ fn cached_icons_preserve_pixels_dates_and_fallbacks() {
         .env("DBUS_SYSTEM_BUS_ADDRESS",format!("unix:path={}/no-system",root.display()))
         .env("QT_QPA_PLATFORM","offscreen").env("QT_QPA_PLATFORMTHEME","").env("QT_QUICK_BACKEND","software")
         .env("QT_ACCESSIBILITY","0").env("QT_LINUX_ACCESSIBILITY_ALWAYS_ON","0").env("NO_AT_BRIDGE","1").env("GTK_A11Y","none")
-        .env("PIPEWIRE_REMOTE","absent").env("PULSE_SERVER",format!("unix:{}/absent",root.display())).env("LUMEN_REFERENCE_ICON_CACHE","1")
+        .env("PIPEWIRE_REMOTE","absent").env("PULSE_SERVER",format!("unix:{}/absent",root.display())).env("LUMEN_REFERENCE_ICON_CACHE",cache_json)
         .env_remove("WAYLAND_DISPLAY").env_remove("DISPLAY").env_remove("SWAYSOCK").env_remove("AT_SPI_BUS_ADDRESS")
         .stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().unwrap();
     let start=Instant::now();

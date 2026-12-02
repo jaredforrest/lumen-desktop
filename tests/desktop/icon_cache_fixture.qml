@@ -55,9 +55,14 @@ ShellRoot {
                 if(stage===3){
                     if(fallback.status!==Image.Ready)return;
                     check(!fallback.cacheFailed && !fallback.failed && String(fallback.source).endsWith("valid-cache.svg.png"),"new source retained failed-cache state");
-                    fallback.iconSource="FALLBACK_ASSETS/reference-icons/calendar.svg";stage=4;return;
+                    fallback.iconSource="FALLBACK_ASSETS/reference-icons/fonted.svg";stage=4;return;
                 }
                 if(stage===4){
+                    if(fallback.status!==Image.Ready)return;
+                    check(!fallback.cacheFailed && !fallback.failed && String(fallback.source).endsWith("fonted.svg"),"uncached artwork did not keep runtime rendering");
+                    fallback.iconSource="FALLBACK_ASSETS/reference-icons/calendar.svg";stage=5;return;
+                }
+                if(stage===5){
                     if(!fallback.calendarFallback)return;
                     check(fallback.children.some(child=>child.visible && child.text!==undefined),"broken calendar lost live fallback labels");
                     console.log("ICON_CACHE_PASS "+jobs.length);Qt.quit();

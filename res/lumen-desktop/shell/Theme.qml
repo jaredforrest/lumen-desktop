@@ -7,6 +7,10 @@ import Quickshell.Io
 Singleton {
     id: root
     property var utcOffsetSeconds:null
+    readonly property var cachedReferenceIcons: {
+        try { const names=JSON.parse(Quickshell.env("LUMEN_REFERENCE_ICON_CACHE") || "[]"); return Array.isArray(names)?names:[]; }
+        catch(error) { return []; }
+    }
     readonly property var fileIconOverrides:{try{const value=JSON.parse(Quickshell.env("LUMEN_FILE_ICON_OVERRIDES") || "{}");return value && typeof value==="object" && !Array.isArray(value)?value:({});}catch(error){return ({});}}
     property var preferences: ({mode:"auto",accent:"blue",iconAppearance:"auto",switchToAppSpace:true,dockMagnification:true,reduceMotion:false})
     property var desktopPreferences: ({showFiles:false,fileSort:"name",fileDescending:false})

@@ -29,7 +29,10 @@ def main [source: path, wallpaper: path, mark: string, icons: string, quickshell
     $env.NO_AT_BRIDGE = "1"
     $env.GTK_A11Y = "none"
     hide-env -i SWAYSOCK WAYLAND_DISPLAY DISPLAY AT_SPI_BUS_ADDRESS
-    let jobs = (glob $"($env.out)/shell/reference-icons/**/*.svg" | each {|file| {source: $file, target: $"($file).png"}})
+    let jobs = ($env.referenceIconCache | from json | each {|name|
+        let file = ($env.out | path join shell reference-icons $name)
+        {source: $file, target: $"($file).png"}
+    })
     $env.LUMEN_ICON_RENDER_JOBS = ($jobs | to json --raw)
     let policy = ($scratch | path join bus.conf)
     '<busconfig><type>session</type><listen>unix:tmpdir=/tmp</listen><policy context="default"><allow send_destination="*"/><allow receive_sender="*"/><allow own="*"/></policy></busconfig>' | save $policy
