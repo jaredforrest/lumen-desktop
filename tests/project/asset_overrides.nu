@@ -17,6 +17,12 @@ def main [icons: path, mark: path, wallpaper: path, assets: path] {
     assert_same $mark ($assets | path join shell icons lumen.svg)
     assert_same $wallpaper ($assets | path join shell wallpaper.png)
     assert_nonempty ($assets | path join shell reference-icons calendar.svg)
+    assert_nonempty ($assets | path join shell reference-icons calendar.svg.png)
+    for name in [fonted.svg external.svg] {
+        assert_same ($icons | path join $name) ($assets | path join shell reference-icons $name)
+        let cache = ($assets | path join shell reference-icons $"($name).png")
+        if ($cache | path exists) { error make {msg: $"Dynamic artwork was cached: ($name)"} }
+    }
     assert_nonempty ($assets | path join auth lock.qml)
     mkdir $env.out
 }
