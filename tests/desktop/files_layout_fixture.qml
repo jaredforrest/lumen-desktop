@@ -25,7 +25,7 @@ ShellRoot {
  function folderRevealed(){const view=columns(),list=walk(view).find(item=>item.objectName==="files-column-"+service.path),label=list?walk(list).find(item=>item.text==="selected.txt"):null;if(!label)return false;const point=label.mapToItem(view,0,0);return point.x>=-1 && point.x+label.width<=view.width+1;}
  Timer {interval:60;running:true;repeat:true;onTriggered:{try {
   if(++ticks>240)throw Error("Files layout timeout phase="+phase+" busy="+service.busy+" error="+service.error);
-  if(!service.ready || service.busy || service.rowsPath!==service.path)return;
+  if(!service.ready || service.busy || (phase!==0 && service.rowsPath!==service.path))return;
   if(phase===0){
    if(!customIcon.hasPreview || !brokenIcon.overrideFailed)return;
    check(customIcon.activeOverride.endsWith("/icons/folder.svg"),"Private file artwork was not used");
