@@ -21,8 +21,8 @@ The verified Lumen baseline `7ee6211` has 38 patch files. The cleanup branch has
 - [x] Move the five isolated pointer patches into source pins and remove the unused hold fixture. Build the remaining pointer variants.
 - [ ] Move the four remaining test-only patches into fixture sources or pin dependencies that need real fixes.
 - [x] Move the inline Owly changes into Owly and AirDrop helper source commits. Keep adapter selection in the desktop host configuration and preserve the compatible legacy helper interface.
-- [ ] Build the host configurations and verify the packaged adapter wrapper.
-- [ ] Build both NixOS closures after changing the Lumen pin. Preserve the ability to isolate and roll back each source update.
+- [x] Verify the packaged Desktop wrapper defaults to hci1 and keeps an explicit adapter override.
+- [x] Build both NixOS closures at bb8756e on jalio-desk with the Lumen and Owly source pins. Keep both build results rooted.
 
 ## FFmpeg RVRA
 
