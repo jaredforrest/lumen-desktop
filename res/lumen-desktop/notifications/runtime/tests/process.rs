@@ -179,9 +179,20 @@ async fn private() {
     let bus=Proxy::new(&conn,"org.freedesktop.DBus","/org/freedesktop/DBus","org.freedesktop.DBus").await.unwrap();
     let mut peer:Option<LockPeer>=None;
     for iteration in 0..2 {
+        let mut early=Service(fixture.command().args(["watch","9"])
+            .stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().unwrap());
+        thread::sleep(Duration::from_millis(150));
+        assert!(early.0.try_wait().unwrap().is_none(),"watch exited before the notification service started");
         let child=fixture.command().arg("serve").stdout(Stdio::null()).stderr(Stdio::piped()).spawn().unwrap();
         let mut service=Service(child);
         wait_owner(&bus,true).await;
+        let mut line=String::new();
+        std::io::BufReader::new(early.0.stdout.take().unwrap()).read_line(&mut line).unwrap();
+        let initial:Value=serde_json::from_str(&line).unwrap();
+        assert_eq!(initial["transport"],"9");
+        assert_eq!(initial["ready"],true);
+        assert_eq!(initial["previewsVisible"],false);
+        drop(early);
         let ui=Proxy::new(&conn,BUS,PATH,UI).await.unwrap();
         let standard=Proxy::new(&conn,BUS,PATH,BUS).await.unwrap();
         let state=snapshot(&ui).await;
@@ -270,6 +281,9 @@ async fn private() {
         wait_owner(&bus,false).await;
     }
     drop(peer);
+    let unavailable=fixture.command().args(["watch","9"]).stdin(Stdio::null()).output().unwrap();
+    assert!(!unavailable.status.success());
+    assert!(String::from_utf8_lossy(&unavailable.stderr).contains("Notification service did not start"));
     assert_eq!(fs::metadata(fixture.root.join("state/focus.json")).unwrap().permissions().mode()&0o777,0o600);
 }
 

@@ -53,8 +53,8 @@ ShellRoot {
     DeferredWindow {id:remoteDesktopWindow;source:Qt.resolvedUrl("RemoteDesktopWindow.qml");initialProperties:({shell:root});onFailed:message=>root.reportApplicationError(message)}
     function openRemoteDesktop(){remoteDesktopWindow.get()?.show();focusOwnedWindow("Remote Desktop");}
     WindowLayoutMenu {id:windowLayoutMenu;shell:root}
-    WindowPairPicker {id:windowPairPicker;shell:root}
-    function pairWindow(id,side){windowPairPicker.open(id,side);}
+    DeferredWindow {id:windowPairPicker;source:Qt.resolvedUrl("WindowPairPicker.qml");initialProperties:({shell:root});onFailed:message=>root.reportApplicationError(message)}
+    function pairWindow(id,side){windowPairPicker.get()?.open(id,side);}
     readonly property bool nativeShowDesktop:windowLayoutMenu.showDesktopSupported
     function revealDesktop() {
         if(!nativeShowDesktop)return "unsupported";
@@ -422,8 +422,21 @@ ShellRoot {
         model: Quickshell.screens
         Scope {
             required property var modelData
-            DesktopFilesSurface {screen:modelData;outputName:modelData.name;shell:root;showFiles:Theme.desktopPreferences.showFiles===true && Quickshell.screens.length>0 && modelData.name===Quickshell.screens[0].name}
-            DesktopWidgets {screen:modelData;outputName:modelData.name;shell:root}
+            DeferredWindow {
+                id: desktopFiles
+                readonly property bool shouldShow: Theme.desktopPreferences.showFiles === true
+                    && Quickshell.screens.length > 0 && modelData.name === Quickshell.screens[0].name
+                source: Qt.resolvedUrl("DesktopFilesSurface.qml")
+                requested: shouldShow
+                initialProperties: ({screen: Qt.binding(() => modelData), outputName: Qt.binding(() => modelData.name), shell: root, showFiles: Qt.binding(() => desktopFiles.shouldShow)})
+                onFailed: message => root.reportApplicationError(message)
+            }
+            DeferredWindow {
+                source: Qt.resolvedUrl("DesktopWidgets.qml")
+                requested: root.widgets.preferences.desktopVisible
+                initialProperties: ({screen: Qt.binding(() => modelData), outputName: Qt.binding(() => modelData.name), shell: root})
+                onFailed: message => root.reportApplicationError(message)
+            }
             MenuBar { screen: modelData; shell: root; clockDate: clock.date }
             Dock { screen: modelData; shell: root }
             WindowGroupSelector {screen:modelData;outputName:modelData.name;shell:root;service:windowGroupState}

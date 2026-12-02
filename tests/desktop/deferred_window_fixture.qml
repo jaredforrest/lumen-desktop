@@ -12,6 +12,10 @@ ShellRoot {
     Lumen.DeferredWindow { id: second; source: "TEST_WINDOW"; initialProperties: ({token:7}) }
     Item {id:host;width:240;height:120}
     Lumen.DeferredWindow {id:panel;source:"TEST_PANEL";visualParent:host;initialProperties:({token:9})}
+    property bool wantSurface:false
+    property int surfaceToken:11
+    Lumen.DeferredWindow {id:surface;source:"TEST_PANEL";requested:wantSurface;initialProperties:({token:Qt.binding(()=>surfaceToken)})}
+    Lumen.DeferredWindow {id:initialSurface;source:"TEST_PANEL";requested:true;initialProperties:({token:23})}
     Timer { interval:50; running:true; repeat:true; onTriggered: {
         try {
             function check(value,message){if(!value)throw Error(message);}
@@ -36,6 +40,13 @@ ShellRoot {
             check(panel.item===null,"Hidden panel constructed at startup");
             const p=panel.get();check(p.parent===host && p.width===120 && p.token===9,"Panel lost visual parent, geometry or required properties");
             p.touch();host.width=300;check(p.width===150 && panel.get()===p && p.uses===1,"Panel lost responsive geometry or retained state");
+            check(surface.item===null,"Disabled surface constructed at startup");
+            check(initialSurface.item && initialSurface.item.token===23,"Initially requested surface lost required properties");
+            wantSurface=true;
+            const deferred=surface.item;check(deferred && deferred.token===11,"Enabling a surface did not load it");
+            surfaceToken=19;check(deferred.token===19,"Deferred surface lost its property binding");
+            deferred.touch();wantSurface=false;wantSurface=true;
+            check(surface.item===deferred && deferred.uses===1,"Toggling a surface discarded retained state");
             console.log("DEFERRED_WINDOW_PASS");Qt.quit();
         } catch(error) {console.error("DEFERRED_WINDOW_FAIL "+error);Qt.quit();}
     }}
