@@ -448,20 +448,20 @@ impl Harness {
                 process.0.try_wait()?.is_none(),
                 "Orca exited before readiness",
             )?;
-            if !self.name_owner(&session, "org.gnome.Orca.Service")? {
+            if !self.name_owner(&session, "org.gnome.Orca1.Service")? {
                 return Ok(None);
             }
             let version: String = self.rt.block_on(async {
                 let proxy = Proxy::new(
                     &session,
-                    "org.gnome.Orca.Service",
-                    "/org/gnome/Orca/Service",
-                    "org.gnome.Orca.Service",
+                    "org.gnome.Orca1.Service",
+                    "/org/gnome/Orca1/Service",
+                    "org.gnome.Orca1.Service",
                 )
                 .await?;
                 proxy.call("GetVersion", &()).await
             })?;
-            Ok((version == "50.2").then_some(()))
+            Ok((version.split_whitespace().next() == Some("51.1")).then_some(()))
         })?;
         let shell_pid = self.launch(
             &[
