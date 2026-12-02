@@ -10,13 +10,13 @@ in pkgs.rustPlatform.buildRustPackage {
   pname = "wordcraft-native";
   version = "0.5.0";
   src = pkgs.fetchFromGitHub {
-    owner = "storytold";
+    owner = "jaredforrest";
     repo = "wordcraft";
-    rev = "e4b7d155f15a7784197ba34eeea0b54490d70eb2";
-    hash = "sha256-yJk5hzvvjwJXJkZFc/dO+Llf70w7xZnoX7zI3ifIuoY=";
+    rev = "1295877f75a353c1a665a64a5e9f14d02d63172b";
+    hash = "sha256-xBlGn9HiHRrKN3B8LtxdHN2DVa9yBcdtnp+yUuzuhZo=";
   };
   cargoHash = "sha256-OljEFWaPOT3nmWU/xVTcbn3ePAdEYkhG6/U4ysVG9Kc=";
-  patches = [ ./patches/wordcraft-print-failure.patch ./patches/wordcraft-version-ownership.patch ./patches/wordcraft-atomic-output.patch ./patches/wordcraft-chooser-ownership.patch ./patches/wordcraft-export-copy.patch ./patches/wordcraft-durable-history.patch ];
+  patches = [ ./patches/wordcraft-atomic-output.patch ./patches/wordcraft-chooser-ownership.patch ./patches/wordcraft-export-copy.patch ./patches/wordcraft-durable-history.patch ];
   postPatch = ''
     cp ${../res/office/atomic_output.rs} crates/engine/src/lumen_atomic_output.rs
     cp ${../res/office/word_history.rs} crates/engine/src/lumen_history.rs
