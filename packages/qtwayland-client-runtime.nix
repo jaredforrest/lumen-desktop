@@ -26,6 +26,8 @@ pkgs.stdenv.mkDerivation {
 cmake_minimum_required(VERSION 3.22)
 include(.cmake.conf)
 project(QtWaylandClientRuntime VERSION ${qt.version} LANGUAGES C CXX)
+# Qt otherwise selects the deprecated OLD linker-deduplication policy.
+set(QT_FORCE_CMP0156_TO_VALUE NEW)
 find_package(Qt6 ${qt.version} EXACT CONFIG REQUIRED COMPONENTS BuildInternals Core CorePrivate Gui GuiPrivate Network DBus OpenGL)
 find_package(Wayland REQUIRED COMPONENTS Client Cursor)
 find_package(WaylandScanner REQUIRED)
