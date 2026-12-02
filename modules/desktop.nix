@@ -415,7 +415,7 @@ in {
           Restart = "on-failure";
           RestartSec = 2;
         } // lib.optionalAttrs (shellCache != null) {
-          Environment = [ "QML_DISK_CACHE_PATH=${config.xdg.cacheHome}/lumen/qml/${builtins.baseNameOf shellCache}" ];
+          Environment = [ "QML_DISK_CACHE_PATH=%C/lumen/qml/${builtins.baseNameOf shellCache}" ];
           ExecStartPre = pkgs.writeShellScript "seed-compiled-shell-cache" ''
             set -euo pipefail
             cache="$QML_DISK_CACHE_PATH"
