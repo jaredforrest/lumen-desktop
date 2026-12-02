@@ -1,14 +1,18 @@
 { pkgs }:
 let
   vnc = pkgs.libvncserver.overrideAttrs (old: {
-    patches = (old.patches or []) ++ [ ../res/lumen-desktop/remote-client/vnc-peer-identity.patch ../res/lumen-desktop/remote-client/vnc-clipboard-request.patch ];
+    src = assert old.version == "0.9.15"; pkgs.fetchFromGitHub {
+      owner = "jaredforrest";
+      repo = "libvncserver";
+      rev = "ac5fea4618421ac558a39a1a72fef4abdc420eab";
+      hash = "sha256-xtL69u/PMjPURvJQB/t6QXEWxMg2nrQ+bzUObUwsRCo=";
+    };
   });
 in (pkgs.remmina.override { libvncserver = vnc; }).overrideAttrs (old: {
-  patches = (old.patches or []) ++ [ ../res/lumen-desktop/remote-client/rdp-certificate-name.patch ../res/lumen-desktop/remote-client/vnc-unicode-clipboard.patch ];
+  src = assert old.version == "1.4.44"; pkgs.fetchzip {
+    url = "https://codeload.github.com/jaredforrest/remmina/legacy.tar.gz/669b1dc56f03369ffc27c0e065841c68c94a7495";
+    extension = "tar.gz";
+    hash = "sha256-MCTCyC92tFP88Sqh8TbAafrU3lfvHO39BSYBIkKtwJg=";
+  };
   passthru = (old.passthru or {}) // { lumenVnc = vnc; };
-  postPatch = (old.postPatch or "") + ''
-    substituteInPlace src/remmina_ssh.c \
-      --replace-fail 'remmina_file_get_int(remminafile, is_tunnel ? "ssh_tunnel_stricthostkeycheck" : "ssh_stricthostkeycheck", 0)' \
-        'remmina_file_get_int(remminafile, is_tunnel ? "ssh_tunnel_stricthostkeycheck" : "ssh_stricthostkeycheck", 1)'
-  '';
 })

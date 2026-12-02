@@ -16,7 +16,8 @@ The verified Lumen baseline `7ee6211` has 38 patch files. Each removal needs a c
 - [ ] Move the two Remmina and two LibVNCServer patches into source branches and run the remote-client tests.
 - [ ] Review and retire or upstream the five Python binding patches, qgnomeplatform live palette, and polkit password visibility changes.
 - [ ] Port and test the Deckcraft, Gridcraft, and Wordcraft changes by feature against each current release. Their 16 patches conflict with newer sources.
-- [ ] Move the nine test-only patches into fixture sources or pin the dependencies that need real fixes.
+- [x] Move the five isolated pointer patches into source pins and remove the unused hold fixture. Build the remaining pointer variants.
+- [ ] Move the four remaining test-only patches into fixture sources or pin dependencies that need real fixes.
 - [ ] Move the inline Owly changes to the owning source. Verify the newer packaging and keep the desktop's adapter selection in host configuration.
 - [ ] Build both NixOS closures after changing the Lumen pin. Preserve the ability to isolate and roll back each source update.
 
@@ -26,6 +27,7 @@ The verified Lumen baseline `7ee6211` has 38 patch files. Each removal needs a c
 - [ ] Ask rPlayHub's patch authors to confirm contribution and sample permissions. A documented link to a local iPhone capture does not make the clip publishable.
 - [ ] Obtain a short capture of a synthetic screen with at least one RVRA resolution transition, and verify stock FFmpeg reproduces the corruption.
 - [ ] Agree on detection or an explicit decoder option, threading behavior, and hardware decoder handling with FFmpeg maintainers.
+- [x] Compile a local prototype with an explicit, default-off decoder option and single-thread guard. The existing trailer heuristic and shared reference-buffer ownership still need review.
 - [ ] Validate regular HEVC and RVRA with FATE before submitting to [FFmpeg](https://ffmpeg.org/developer.html). Keep the existing rPlayHub build pin until a supported release decodes the sample correctly.
 
 ## Deployment
