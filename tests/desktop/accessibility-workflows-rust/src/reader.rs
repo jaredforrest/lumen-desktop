@@ -725,7 +725,7 @@ impl Harness {
         })?;
         self.call(&["wtype".into(), "-k".into(), "Tab".into()])?;
         wait("modal keyboard restart speech", || {
-            Ok(self.spoken(&tool, &protocol, "Restart", 0)?.then_some(()))
+            Ok(self.spoken(&tool, &protocol, "Restart button", 0)?.then_some(()))
         })?;
         self.call(&["wtype".into(), "-k".into(), "Return".into()])?;
         wait("real actionable modal error", || {
@@ -906,7 +906,7 @@ impl Harness {
             "Sentinel Harbour",
             "Restart confirmation",
             "Cancel",
-            "Restart",
+            "Restart button",
             "Application observation is unavailable",
         ];
         let positions: Vec<usize> = ordered
