@@ -22,7 +22,7 @@ The verified Lumen baseline `7ee6211` has 38 patch files. The first cleanup bran
 - [x] Pin the x11vnc and dasbus fixture fixes to source commits. Both fixture expressions evaluate and the source contract check passes.
 - [x] Build the x11vnc and Orca fixtures on jalio-desk. Pass the isolated legacy clipboard scenario and Orca's 80 package tests.
 - [x] Pass the private Speech Dispatcher transport and Gio closure callback tests.
-- [ ] Complete the Orca screen-reader workflow. The optional reader-command checks still need the Orca 51 D-Bus contract.
+- [ ] Complete the Orca screen-reader workflow. Orca 51.1 starts and speaks through the isolated search, navigation, and restart-button checks. The restart fixture disables execution and now closes on confirmation, so the old modal error assertion needs a deterministic inert failure path. The optional reader-command checks still need the Orca 51 D-Bus contract.
 - [x] Pin the ported Orca 51.1 changes and the configurable Speech Dispatcher shell to their source commits. All four fixture patch files are retired.
 - [x] Move the inline Owly changes into Owly and AirDrop helper source commits. Keep adapter selection in the desktop host configuration and preserve the compatible legacy helper interface.
 - [x] Verify the packaged Desktop wrapper defaults to hci1 and keeps an explicit adapter override.
