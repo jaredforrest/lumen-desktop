@@ -874,12 +874,19 @@ pub fn inside(o: Options) -> Result<()> {
         f.launch_s(
             f.o.tool("at-spi-prefix")
                 .join("libexec/at-spi-bus-launcher"),
-            &["--launch-immediately", "--a11y=1", "--screen-reader=1"],
+            &["--launch-immediately"],
             "a11y-bus.log",
         )?;
         wait("private accessibility bus", || {
             Ok(owned(&f.bus, "org.a11y.Bus")?.then_some(()))
         })?;
+        Proxy::new(
+            &f.bus,
+            "org.a11y.Bus",
+            "/org/a11y/bus",
+            "org.a11y.Status",
+        )?
+        .set_property("IsEnabled", true)?;
         let accessibility_address: String =
             Proxy::new(&f.bus, "org.a11y.Bus", "/org/a11y/bus", "org.a11y.Bus")?
                 .call("GetAddress", &())?;

@@ -221,8 +221,6 @@ impl Harness {
                     .display()
                     .to_string(),
                 "--launch-immediately".into(),
-                "--a11y=1".into(),
-                "--screen-reader=1".into(),
             ],
             "a11y-bus.log",
         )?;
@@ -230,6 +228,14 @@ impl Harness {
             Ok(self.name_owner(&bus, "org.a11y.Bus")?.then_some(()))
         })?;
         let address: String = self.rt.block_on(async {
+            let status = Proxy::new(
+                &bus,
+                "org.a11y.Bus",
+                "/org/a11y/bus",
+                "org.a11y.Status",
+            )
+            .await?;
+            status.set_property("IsEnabled", true).await?;
             let proxy = Proxy::new(&bus, "org.a11y.Bus", "/org/a11y/bus", "org.a11y.Bus").await?;
             proxy.call("GetAddress", &()).await
         })?;
