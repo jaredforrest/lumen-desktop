@@ -18,14 +18,21 @@ let
       };
     }) ];
   };
-  home = consumer.config.home-manager.users.fixture { config = {}; lib = nixpkgs.lib; };
+  homeArgs = {
+    config = {
+      home = { username = "fixture"; homeDirectory = "/home/fixture"; };
+      programs.rofi.package = pkgs.rofi;
+    };
+    lib = nixpkgs.lib;
+  };
+  home = consumer.config.home-manager.users.fixture homeArgs;
   shell = home.systemd.user.services.lumen-desktop-shell;
   fallback = (nixpkgs.lib.evalModules { modules = [ ({ lib, ... }: {
     options.value = lib.mkOption { type = lib.types.attrs; };
     config.value = home.systemd.user.services.lumen-desktop-recovery;
   }) ]; }).config.value;
   disabled = (consumer.extendModules { modules = [ {services.lumen-desktop.integrations.shellRecovery.enableFallback = false;} ]; }).config;
-  disabledHome = disabled.home-manager.users.fixture { config = {}; lib = nixpkgs.lib; };
+  disabledHome = disabled.home-manager.users.fixture homeArgs;
   disabledShell = disabledHome.systemd.user.services.lumen-desktop-shell;
   driver = pkgs.runCommand "lumen-recovery-policy-driver" {
     nativeBuildInputs = [ pkgs.rustc pkgs.stdenv.cc ];
