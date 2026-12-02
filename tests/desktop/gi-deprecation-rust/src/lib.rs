@@ -1,3 +1,4 @@
+use std::collections::BTreeMap;
 use pyo3::prelude::*;
 use pyo3::types::PyDict;
 
@@ -42,13 +43,13 @@ pub fn modern_imports_are_quiet_and_legacy_use_reports_once() -> PyResult<()> {
             deprecated.call1(("LumenFixture", "alias", "OldTarget"))?;
             deprecated.call1(("LumenFixture", "other", "OtherTarget"))?;
             deprecated.call1(("LumenFixture", "alias", "LatestTarget"))?;
-            let entries: Vec<(String, String)> = registered.get_item("LumenFixture")?.extract()?;
+            let entries: BTreeMap<String, String> = registered.get_item("LumenFixture")?.extract()?;
             assert_eq!(
                 entries,
-                [
+                BTreeMap::from([
                     ("alias".into(), "LatestTarget".into()),
                     ("other".into(), "OtherTarget".into())
-                ]
+                ])
             );
             Ok(())
         })();
