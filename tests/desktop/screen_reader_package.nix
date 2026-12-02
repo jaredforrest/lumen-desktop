@@ -17,7 +17,12 @@ let
     };
   };
 in (pkgs.orca.override { python3 = readerPython; at-spi2-core = readerAtspi; }).overrideAttrs (old: {
-  patches = (old.patches or [ ]) ++ [ ./orca-glib-unix.patch ];
+  src = pkgs.fetchFromGitHub {
+    owner = "jaredforrest";
+    repo = "orca";
+    rev = "76c64db893aab2a48f82239361894493a311d681";
+    hash = "sha256-4JZAbZq21KMbEyZ7JDHtIUY4RbwPiGvPbKl1jXOowzo=";
+  };
   preFixup = (old.preFixup or "") + ''
     makeWrapperArgs+=(--prefix GI_TYPELIB_PATH : ${readerAtspi}/lib/girepository-1.0)
   '';
