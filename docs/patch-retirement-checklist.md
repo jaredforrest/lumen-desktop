@@ -1,0 +1,37 @@
+# Patch retirement and rollout checklist
+
+## Verified baseline
+
+- [x] Build NixOS candidate `2973e97` for both machines on `jalio-desk`.
+- [x] Move compositor, Qt, Quickshell, receiver consent, phone integration, and Dell PID 1 changes into source commits.
+- [x] Drop the unused Realtek experiment and the bundled json-c, SwayFX opacity, systemd console, and Remmina toolbar backports.
+- [x] Preserve the Dell's pending local edits. NixOS candidate `2973e97` has zero tracked patch files.
+
+## Lumen and host overrides
+
+The verified Lumen baseline `7ee6211` has 38 patch files. Each removal needs a checked source pin, an upstream release that contains the fix, or a test showing the old behavior is unnecessary.
+
+- [ ] Replace the rbw copy with the exact commit from [rbw PR #319](https://github.com/doy/rbw/pull/319) and build the package.
+- [ ] Move the image-only rembg CLI into its source branch and run the packaged CLI checks.
+- [ ] Move the two Remmina and two LibVNCServer patches into source branches and run the remote-client tests.
+- [ ] Review and retire or upstream the five Python binding patches, qgnomeplatform live palette, and polkit password visibility changes.
+- [ ] Port and test the Deckcraft, Gridcraft, and Wordcraft changes by feature against each current release. Their 16 patches conflict with newer sources.
+- [ ] Move the nine test-only patches into fixture sources or pin the dependencies that need real fixes.
+- [ ] Move the inline Owly changes to the owning source. Verify the newer packaging and keep the desktop's adapter selection in host configuration.
+- [ ] Build both NixOS closures after changing the Lumen pin. Preserve the ability to isolate and roll back each source update.
+
+## FFmpeg RVRA
+
+- [x] Identify the FFmpeg 8.1.2 patch and check it against FFmpeg development HEAD. The patch needs a source port.
+- [ ] Ask rPlayHub's patch authors to confirm contribution and sample permissions. A documented link to a local iPhone capture does not make the clip publishable.
+- [ ] Obtain a short capture of a synthetic screen with at least one RVRA resolution transition, and verify stock FFmpeg reproduces the corruption.
+- [ ] Agree on detection or an explicit decoder option, threading behavior, and hardware decoder handling with FFmpeg maintainers.
+- [ ] Validate regular HEVC and RVRA with FATE before submitting to [FFmpeg](https://ffmpeg.org/developer.html). Keep the existing rPlayHub build pin until a supported release decodes the sample correctly.
+
+## Deployment
+
+- [ ] Confirm the fresh restore-verified backup and known-good boot for each machine.
+- [ ] Rehearse the signed boot-manager and TPM policy update. Verify both the new boot path and the fallback keep disk unlock and the current PCR protection.
+- [ ] Update the Dell through the supported maintenance procedure with local recovery available. Verify the physical boot and recovery entry.
+- [ ] Update `jalio-desk` only once its running and staged boot state is understood and recovery has been rehearsed locally.
+- [ ] Advance the shared release branch only when publishing it is safe for both automatic updaters.
