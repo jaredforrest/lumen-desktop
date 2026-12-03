@@ -3,14 +3,14 @@ pkgs.rustPlatform.buildRustPackage {
   pname = "gridcraft-native";
   version = "0.5.0";
   src = pkgs.fetchFromGitHub {
-    owner = "storytold";
+    owner = "jaredforrest";
     repo = "gridcraft";
-    rev = "9f896c1249f40d18bf182199dc03042959be5f3f";
-    hash = "sha256-TFziJLqG7Jmf5DD0xsS4H3WzX7FXeyyezj0kSA7TFw0=";
+    rev = "b91292029e116bbc98ef4a9d8c5d159d657ec4d6";
+    hash = "sha256-Pyehdg1KNEdGGVTHB1IYtfITAbrRPfRPkiU0T4mDjAc=";
   };
   cargoHash = "sha256-UxRu5rY+cH/uxbT+c7j2r+t4jbV7V6rd/ZgVGML87Yc=";
   cargoPatches = [ ./patches/gridcraft-history-lock.patch ];
-  patches = [ ./patches/gridcraft-native-close.patch ./patches/gridcraft-pdf-output.patch ./patches/gridcraft-atomic-output.patch ./patches/gridcraft-durable-history.patch ];
+  patches = [ ./patches/gridcraft-pdf-output.patch ./patches/gridcraft-atomic-output.patch ./patches/gridcraft-durable-history.patch ];
   postPatch = ''
     cp ${../res/office/atomic_output.rs} crates/engine/src/lumen_atomic_output.rs
     cp ${../res/office/atomic_output.rs} crates/atomic_output.rs
