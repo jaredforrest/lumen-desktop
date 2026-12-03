@@ -12,16 +12,10 @@ in pkgs.rustPlatform.buildRustPackage {
   src = pkgs.fetchFromGitHub {
     owner = "jaredforrest";
     repo = "wordcraft";
-    rev = "0646b41dc07353f462d6acb6be1639b325f5dfca";
-    hash = "sha256-dzqVF0BLaj+NJ2Tk6/fPD3TLC90xyBaRp+7QpHUVrTU=";
+    rev = "0b696bdc7a19e1fa48c8ba4bbf8737cdbdf1c20d";
+    hash = "sha256-jYJ0aRbphIMhVLmY+TxlRsRc/lqtuR05+dK4EJlEROU=";
   };
   cargoHash = "sha256-OljEFWaPOT3nmWU/xVTcbn3ePAdEYkhG6/U4ysVG9Kc=";
-  patches = [ ./patches/wordcraft-durable-history.patch ];
-  postPatch = ''
-    cp ${../res/office/atomic_output.rs} crates/engine/src/lumen_atomic_output.rs
-    cp ${../res/office/word_history.rs} crates/engine/src/lumen_history.rs
-    cp ${../res/office/word_history_ui.rs} crates/ui-egui/src/history_ui.rs
-  '';
   nativeBuildInputs = [ pkgs.pkg-config ];
   buildInputs = [ pkgs.wayland pkgs.libxkbcommon pkgs.libGL pkgs.alsa-lib ];
   cargoBuildFlags = [ "--package" "wordcraft" "--package" "wordcraft-cli" ];
