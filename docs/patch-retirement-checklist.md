@@ -23,7 +23,7 @@ The verified Lumen baseline `7ee6211` has 38 patch files. The first cleanup bran
 - [x] Pass the WordCraft v0.19.1 upstream version ownership tests and the GridCraft v0.20.0 native-close regression on jalio-desk.
 - [x] Build and test Lumen’s current GridCraft package with the native-close fix supplied by its source pin. Keep that pin until the other GridCraft changes are verified on v0.20.0.
 - [x] Port GridCraft PDF output to v0.20.0 and pass 1,181 engine tests and 22 File menu integration tests on jalio-desk. Build and test the current Lumen GridCraft package from the PDF source pin until its remaining changes are ported.
-- [ ] Finish the DeckCraft v0.20.0 output-format port. Verify supported formats, rejected destinations, and native and export command behavior.
+- [ ] Finish the DeckCraft v0.20.0 output-format port. Five engine tests passed on jalio-desk, including rejection of unsupported and mismatched outputs without overwriting existing files. Verify the remaining supported formats and UI paths before removing the Lumen patch.
 - [x] Move the five isolated pointer patches into source pins and remove the unused hold fixture. Build the remaining pointer variants.
 - [x] Pin the x11vnc and dasbus fixture fixes to source commits. Both fixture expressions evaluate and the source contract check passes.
 - [x] Build the x11vnc and Orca fixtures on jalio-desk. Pass the isolated legacy clipboard scenario and Orca's 80 package tests.
