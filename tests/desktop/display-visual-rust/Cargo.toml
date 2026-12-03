@@ -18,3 +18,7 @@ path = "src/bin/mixed-output.rs"
 [[bin]]
 name = "lumen-live-transparency-fixture"
 path = "src/bin/live-transparency.rs"
+
+[[bin]]
+name = "lumen-dock-wallpaper-blur-fixture"
+path = "src/bin/dock-wallpaper-blur.rs"
