@@ -12,19 +12,10 @@ in pkgs.rustPlatform.buildRustPackage {
   src = pkgs.fetchFromGitHub {
     owner = "jaredforrest";
     repo = "deckcraft";
-    rev = "89da6ea517d0a12959b560a0d7978e9d269f9206";
-    hash = "sha256-pyZQ2DJYrqWIB0UPjQyHdr0gtoYG/75iNZBfFenl4os=";
+    rev = "0f3b8036dac7660ff3d516d25358ac1d15526a71";
+    hash = "sha256-FqtfmGyOexV0SGKfLrqmk+/FL1a9jCjraLCkN6j3Hzg=";
   };
   cargoHash = "sha256-RqOeQpB7m4/9X74YC3gdrwUQfBGctVUIRIkREjzMEoI=";
-  cargoPatches = [ ./patches/deckcraft-history-lock.patch ];
-  patches = [ ./patches/deckcraft-durable-history.patch ];
-  postPatch = ''
-    cp ${../res/office/atomic_output.rs} crates/engine/src/lumen_atomic_output.rs
-    cp ${../res/office/atomic_output.rs} crates/atomic_output.rs
-    cp ${../res/office/deck_history.rs} crates/engine/src/lumen_history.rs
-    cp ${../res/office/deck_history_ui.rs} crates/ui-egui/src/history_ui.rs
-    cp -r ${../res/office/document-history} crates/lumen-document-history
-  '';
   nativeBuildInputs = [ pkgs.pkg-config ];
   buildInputs = [ pkgs.wayland pkgs.libxkbcommon pkgs.libGL pkgs.alsa-lib ];
   cargoBuildFlags = [ "--package" "deckcraft" "--package" "deckcraft-cli" ];
