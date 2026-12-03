@@ -9,18 +9,26 @@
 
 ## Lumen and host overrides
 
-The verified Lumen baseline `7ee6211` has 38 patch files. The first cleanup branch has 25. The first cleanup landed on main with 21 patch files. The WordCraft source pins bring the count to 19. Each removal needs a checked source pin, an upstream release that contains the fix, or a test showing the old behavior is unnecessary.
+The verified Lumen baseline `7ee6211` has 38 patch files. The first cleanup branch has 25. The first cleanup landed on main with 21 patch files. The WordCraft source pins brought the count to 19. The GridCraft source pins brought it to 17. The DeckCraft source pin brought it to 14. The WordCraft chooser pin brought it to 13. The WordCraft export-copy and GridCraft atomic publication pins brought it to 10. The three Craft history source pins brought it to five. The PyGObject, QGnomePlatform, and polkit-gnome source pins bring it to zero. Each removal needs a checked source pin, an upstream release that contains the fix, or a test showing the old behavior is unnecessary.
 
 - [x] Replace the rbw copy with the exact commit from [rbw PR #319](https://github.com/doy/rbw/pull/319) and build the package.
 - [x] Move the image-only rembg CLI into its source branch and run the packaged CLI checks.
 - [x] Move the two Remmina and two LibVNCServer patches into source branches. Build the remote client and pass the peer identity check.
 - [x] Pin the D-Bus Python source fix and retire the duplicate-registration patch covered by PyGObject 3.58.1. Build both bindings.
-- [ ] Port the three remaining PyGObject patches, including the separately pinned Meson test dependency.
-- [ ] Review qgnomeplatform live palette and polkit password visibility for upstream or source pins.
-- [ ] Port and test the Deckcraft, Gridcraft, and Wordcraft changes by feature against each current release. Fourteen Craft patch files remain. Keep the current WordCraft package until its remaining behavior is verified on the new release.
+- [x] Pin the three PyGObject fixes and the release’s bundled Meson test dependencies to source. Verify the binding-test scope, GI deprecations, GLib asyncio, Gio callbacks, and Orca package tests on jalio-desk.
+- [x] Pin QGnomePlatform live palette and polkit-gnome password visibility to source. Build both Qt variants and the authorization agent and pass the appearance fixture on jalio-desk.
+- [ ] Port and test the Deckcraft, Gridcraft, and Wordcraft changes by feature against each current release. The packaged Craft builds use source pins. Keep the current WordCraft package until its remaining behavior is verified on the new release.
 - [x] Port the WordCraft print handoff to v0.19.1 and pass the keyboard regression test on jalio-desk. Keep the current package pinned to source commits carrying the print and version ownership fixes.
 - [x] Build the current WordCraft package and pass its print, chooser, atomic output, version ownership, copy confirmation, and durable history tests after the two source pins.
-- [ ] Verify the upstream version ownership tests on WordCraft v0.19.1 and the dirty workbook close workflow on GridCraft v0.20.0.
+- [x] Pass the WordCraft v0.19.1 upstream version ownership tests and the GridCraft v0.20.0 native-close regression on jalio-desk.
+- [x] Build and test Lumen’s current GridCraft package with the native-close fix supplied by its source pin. Keep that pin until the other GridCraft changes are verified on v0.20.0.
+- [x] Port GridCraft PDF output to v0.20.0 and pass 1,181 engine tests and 22 File menu integration tests on jalio-desk. Build and test the current Lumen GridCraft package from the PDF source pin until its remaining changes are ported.
+- [x] Verify DeckCraft v0.20.0 output formats, Save As, Export, and host save on jalio-desk. Build and test Lumen’s current DeckCraft package after moving its output-format, PDF, and atomic-output patch files into source commits.
+- [x] Pass the WordCraft v0.19.1 chooser regression suite on jalio-desk, with 36 dialog and 19 built-in browser tests. The broader UI run reproduced the same nine failures as the pre-port baseline. Build and test Lumen’s current package after replacing its chooser patch with a source pin.
+- [x] Verify packaged WordCraft export-copy and atomic publication on jalio-desk. The checks cover format-loss cancellation and continuation, preserving the draft, and existing or changed overwrite destinations. Both patches now come from the WordCraft source pin.
+- [ ] Finish the WordCraft v0.19.1 confirmed overwrite and Save As port. The export-format prompt and native DOCX copy passed the 78 file-related tests on jalio-desk.
+- [x] Verify the GridCraft v0.20.0 staging-file regression and all 52 I/O tests on jalio-desk. Build and test the current GridCraft package after moving its atomic workbook publication patch into the source pin.
+- [x] Build and test the packaged WordCraft, GridCraft, and DeckCraft history source pins on jalio-desk. Their source trees reproduce the existing history behavior, and no Craft patch files remain in Lumen.
 - [x] Move the five isolated pointer patches into source pins and remove the unused hold fixture. Build the remaining pointer variants.
 - [x] Pin the x11vnc and dasbus fixture fixes to source commits. Both fixture expressions evaluate and the source contract check passes.
 - [x] Build the x11vnc and Orca fixtures on jalio-desk. Pass the isolated legacy clipboard scenario and Orca's 80 package tests.

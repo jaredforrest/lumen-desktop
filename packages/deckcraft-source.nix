@@ -10,21 +10,12 @@ in pkgs.rustPlatform.buildRustPackage {
   pname = "deckcraft-native";
   version = "0.5.0";
   src = pkgs.fetchFromGitHub {
-    owner = "storytold";
+    owner = "jaredforrest";
     repo = "deckcraft";
-    rev = "a98df49b21632d69a3da994d35df1ea91dab41af";
-    hash = "sha256-B+kuyp/5j/yKqaQgood7VL4Vhf0gnOSTqT43VYa1LwE=";
+    rev = "0f3b8036dac7660ff3d516d25358ac1d15526a71";
+    hash = "sha256-FqtfmGyOexV0SGKfLrqmk+/FL1a9jCjraLCkN6j3Hzg=";
   };
   cargoHash = "sha256-RqOeQpB7m4/9X74YC3gdrwUQfBGctVUIRIkREjzMEoI=";
-  cargoPatches = [ ./patches/deckcraft-history-lock.patch ];
-  patches = [ ./patches/deckcraft-pdf-output.patch ./patches/deckcraft-atomic-output.patch ./patches/deckcraft-output-formats.patch ./patches/deckcraft-durable-history.patch ];
-  postPatch = ''
-    cp ${../res/office/atomic_output.rs} crates/engine/src/lumen_atomic_output.rs
-    cp ${../res/office/atomic_output.rs} crates/atomic_output.rs
-    cp ${../res/office/deck_history.rs} crates/engine/src/lumen_history.rs
-    cp ${../res/office/deck_history_ui.rs} crates/ui-egui/src/history_ui.rs
-    cp -r ${../res/office/document-history} crates/lumen-document-history
-  '';
   nativeBuildInputs = [ pkgs.pkg-config ];
   buildInputs = [ pkgs.wayland pkgs.libxkbcommon pkgs.libGL pkgs.alsa-lib ];
   cargoBuildFlags = [ "--package" "deckcraft" "--package" "deckcraft-cli" ];
