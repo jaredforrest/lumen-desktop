@@ -5,12 +5,12 @@ pkgs.rustPlatform.buildRustPackage {
   src = pkgs.fetchFromGitHub {
     owner = "jaredforrest";
     repo = "gridcraft";
-    rev = "25c614227138ba86cc7e5f084af9bd9fb5713031";
-    hash = "sha256-j/WfBezICOf9sVaEJ7FiTgHvcTylHYqMxyYIWBu0sKo=";
+    rev = "d0268eaf95457335bf5d376f19609ad286f426e1";
+    hash = "sha256-avTjPfywSJjyah+NlfTWIlXGbhKfPhM1itrQrmP6edY=";
   };
   cargoHash = "sha256-UxRu5rY+cH/uxbT+c7j2r+t4jbV7V6rd/ZgVGML87Yc=";
   cargoPatches = [ ./patches/gridcraft-history-lock.patch ];
-  patches = [ ./patches/gridcraft-atomic-output.patch ./patches/gridcraft-durable-history.patch ];
+  patches = [ ./patches/gridcraft-durable-history.patch ];
   postPatch = ''
     cp ${../res/office/atomic_output.rs} crates/engine/src/lumen_atomic_output.rs
     cp ${../res/office/atomic_output.rs} crates/atomic_output.rs
