@@ -10,14 +10,14 @@ in pkgs.rustPlatform.buildRustPackage {
   pname = "deckcraft-native";
   version = "0.5.0";
   src = pkgs.fetchFromGitHub {
-    owner = "storytold";
+    owner = "jaredforrest";
     repo = "deckcraft";
-    rev = "a98df49b21632d69a3da994d35df1ea91dab41af";
-    hash = "sha256-B+kuyp/5j/yKqaQgood7VL4Vhf0gnOSTqT43VYa1LwE=";
+    rev = "89da6ea517d0a12959b560a0d7978e9d269f9206";
+    hash = "sha256-pyZQ2DJYrqWIB0UPjQyHdr0gtoYG/75iNZBfFenl4os=";
   };
   cargoHash = "sha256-RqOeQpB7m4/9X74YC3gdrwUQfBGctVUIRIkREjzMEoI=";
   cargoPatches = [ ./patches/deckcraft-history-lock.patch ];
-  patches = [ ./patches/deckcraft-pdf-output.patch ./patches/deckcraft-atomic-output.patch ./patches/deckcraft-output-formats.patch ./patches/deckcraft-durable-history.patch ];
+  patches = [ ./patches/deckcraft-durable-history.patch ];
   postPatch = ''
     cp ${../res/office/atomic_output.rs} crates/engine/src/lumen_atomic_output.rs
     cp ${../res/office/atomic_output.rs} crates/atomic_output.rs
