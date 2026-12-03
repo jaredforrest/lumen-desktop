@@ -1,7 +1,12 @@
 { pkgs }:
 let
   agent = pkgs.polkit_gnome.overrideAttrs (old: {
-    patches = (old.patches or [ ]) ++ [ ../res/auth/polkit-password-visibility.patch ];
+    src = assert old.version == "0.105"; pkgs.fetchFromGitHub {
+      owner = "jaredforrest";
+      repo = "polkit-gnome";
+      rev = "${auth[0]}";
+      hash = "${auth[1]}";
+    };
   });
   schemaDir = "${pkgs.gsettings-desktop-schemas}/share/gsettings-schemas/${pkgs.gsettings-desktop-schemas.name}/glib-2.0/schemas";
   bridge = pkgs.runCommand "gtk-session-appearance" {
