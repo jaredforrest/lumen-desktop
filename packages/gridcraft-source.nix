@@ -5,19 +5,10 @@ pkgs.rustPlatform.buildRustPackage {
   src = pkgs.fetchFromGitHub {
     owner = "jaredforrest";
     repo = "gridcraft";
-    rev = "d0268eaf95457335bf5d376f19609ad286f426e1";
-    hash = "sha256-avTjPfywSJjyah+NlfTWIlXGbhKfPhM1itrQrmP6edY=";
+    rev = "16c5ad06dd07d0efef2160a1fe174173658fbf06";
+    hash = "sha256-hJaBp3d7oEcmnVGvjwVm31d1qkwRW4xA3p3AF7Hh6Xg=";
   };
   cargoHash = "sha256-UxRu5rY+cH/uxbT+c7j2r+t4jbV7V6rd/ZgVGML87Yc=";
-  cargoPatches = [ ./patches/gridcraft-history-lock.patch ];
-  patches = [ ./patches/gridcraft-durable-history.patch ];
-  postPatch = ''
-    cp ${../res/office/atomic_output.rs} crates/engine/src/lumen_atomic_output.rs
-    cp ${../res/office/atomic_output.rs} crates/atomic_output.rs
-    cp ${../res/office/grid_history.rs} crates/engine/src/lumen_history.rs
-    cp ${../res/office/grid_history_ui.rs} crates/ui-egui/src/history_ui.rs
-    cp -r ${../res/office/document-history} crates/lumen-document-history
-  '';
   nativeBuildInputs = [ pkgs.pkg-config ];
   buildInputs = [ pkgs.wayland pkgs.libxkbcommon pkgs.libGL pkgs.alsa-lib ];
   cargoBuildFlags = [ "--package" "gridcraft" "--package" "gridcraft-cli" ];
