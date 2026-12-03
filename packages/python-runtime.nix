@@ -10,7 +10,12 @@ pkgs.python3.override {
       };
     });
     pygobject3 = previous.pygobject3.overrideAttrs (old: {
-      patches = (old.patches or [ ]) ++ [ ./pygobject-python-headers-first.patch ./pygobject-unused-warnlib-target.patch ./pygobject-lazy-legacy-policy.patch ];
+      src = assert old.version == "3.58.1"; pkgs.fetchFromGitHub {
+        owner = "jaredforrest";
+        repo = "pygobject";
+        rev = "1b45efbd597d60983484dadd484cd9459206514a";
+        hash = "sha256-f+A7gBbU2rth0DMRTJiHxK+LsV89yviM6jUI3TIZc7Y=";
+      };
       nativeBuildInputs = (old.nativeBuildInputs or [ ]) ++ [ pkgs.nushell ];
       postPatch = (old.postPatch or "") + ''
         ${pkgs.nushell}/bin/nu ${./check-pygobject-test-scope.nu} .
