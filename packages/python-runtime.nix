@@ -13,8 +13,8 @@ pkgs.python3.override {
       src = assert old.version == "3.58.1"; pkgs.fetchFromGitHub {
         owner = "jaredforrest";
         repo = "pygobject";
-        rev = "${pyg[0]}";
-        hash = "${pyg[1]}";
+        rev = "1b45efbd597d60983484dadd484cd9459206514a";
+        hash = "sha256-f+A7gBbU2rth0DMRTJiHxK+LsV89yviM6jUI3TIZc7Y=";
       };
       nativeBuildInputs = (old.nativeBuildInputs or [ ]) ++ [ pkgs.nushell ];
       postPatch = (old.postPatch or "") + ''

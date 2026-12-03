@@ -4,8 +4,8 @@ let
     src = assert old.version == "0.105"; pkgs.fetchFromGitHub {
       owner = "jaredforrest";
       repo = "polkit-gnome";
-      rev = "${auth[0]}";
-      hash = "${auth[1]}";
+      rev = "0846f56f6cf660531ac4e6c405231d5d00029791";
+      hash = "sha256-U7G3l8xhe+YJ9yBN2ftlp3zcLwkTqFIY1z2DKJz5pV8=";
     };
   });
   schemaDir = "${pkgs.gsettings-desktop-schemas}/share/gsettings-schemas/${pkgs.gsettings-desktop-schemas.name}/glib-2.0/schemas";

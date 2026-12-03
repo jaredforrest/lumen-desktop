@@ -5,7 +5,7 @@
   src = assert old.version == "0.8.4"; pkgs.fetchFromGitHub {
     owner = "jaredforrest";
     repo = "QGnomePlatform";
-    rev = "${qt[0]}";
-    hash = "${qt[1]}";
+    rev = "4f0072ca0a11f1a5a179ce62d2e905c9138a5a10";
+    hash = "sha256-Lizn5PbsSpmpkLgkv7DC8QDVB6Y0prD7yHGY+rp4Doo=";
   };
 })
