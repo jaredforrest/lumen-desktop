@@ -9,14 +9,14 @@
 
 ## Lumen and host overrides
 
-The verified Lumen baseline `7ee6211` has 38 patch files. The first cleanup branch has 25. The first cleanup landed on main with 21 patch files. The WordCraft source pins brought the count to 19. The GridCraft source pins brought it to 17. The DeckCraft source pin brought it to 14. The WordCraft chooser pin brought it to 13. The WordCraft export-copy and GridCraft atomic publication pins brought it to 10. The three Craft history source pins bring it to five, all outside Craft. Each removal needs a checked source pin, an upstream release that contains the fix, or a test showing the old behavior is unnecessary.
+The verified Lumen baseline `7ee6211` has 38 patch files. The first cleanup branch has 25. The first cleanup landed on main with 21 patch files. The WordCraft source pins brought the count to 19. The GridCraft source pins brought it to 17. The DeckCraft source pin brought it to 14. The WordCraft chooser pin brought it to 13. The WordCraft export-copy and GridCraft atomic publication pins brought it to 10. The three Craft history source pins brought it to five. The PyGObject, QGnomePlatform, and polkit-gnome source pins bring it to zero. Each removal needs a checked source pin, an upstream release that contains the fix, or a test showing the old behavior is unnecessary.
 
 - [x] Replace the rbw copy with the exact commit from [rbw PR #319](https://github.com/doy/rbw/pull/319) and build the package.
 - [x] Move the image-only rembg CLI into its source branch and run the packaged CLI checks.
 - [x] Move the two Remmina and two LibVNCServer patches into source branches. Build the remote client and pass the peer identity check.
 - [x] Pin the D-Bus Python source fix and retire the duplicate-registration patch covered by PyGObject 3.58.1. Build both bindings.
-- [ ] Port the three remaining PyGObject patches, including the separately pinned Meson test dependency.
-- [ ] Review qgnomeplatform live palette and polkit password visibility for upstream or source pins.
+- [x] Pin the three PyGObject fixes and the release’s bundled Meson test dependencies to source. Verify the binding-test scope, GI deprecations, GLib asyncio, Gio callbacks, and Orca package tests on jalio-desk.
+- [x] Pin QGnomePlatform live palette and polkit-gnome password visibility to source. Build both Qt variants and the authorization agent and pass the appearance fixture on jalio-desk.
 - [ ] Port and test the Deckcraft, Gridcraft, and Wordcraft changes by feature against each current release. The packaged Craft builds use source pins. Keep the current WordCraft package until its remaining behavior is verified on the new release.
 - [x] Port the WordCraft print handoff to v0.19.1 and pass the keyboard regression test on jalio-desk. Keep the current package pinned to source commits carrying the print and version ownership fixes.
 - [x] Build the current WordCraft package and pass its print, chooser, atomic output, version ownership, copy confirmation, and durable history tests after the two source pins.
