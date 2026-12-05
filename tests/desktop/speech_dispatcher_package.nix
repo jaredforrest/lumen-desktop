@@ -9,13 +9,17 @@ let
   };
   dispatcher = base.overrideAttrs (old: {
     src = pkgs.fetchFromGitHub {
-      owner = "jaredforrest";
+      owner = "brailcom";
       repo = "speechd";
-      rev = "005bab264c5f1676a87767e732413321ecd1c9fa";
-      hash = "sha256-QbP54q4PjzyunbFqPrd8gYsjqg6OIcXdxSwPG9rRq3Q=";
+      rev = "c289e42b8cea16f531079644f117093c2e1f3e0e";
+      hash = "sha256-dCnY9YGvtWmhhcUzOeJSGkdiijeaVvw2hAbfTZZGkVE=";
     };
-    # This source already includes the Nixpkgs shell backport.
-    patches = builtins.filter (patch: (patch.name or "") != "use-binsh.patch") old.patches;
+    # Upstream includes the shell backport and changed the service patch context.
+    patches = builtins.filter (patch: !(builtins.elem (patch.name or "") [ "use-binsh.patch" "fix-paths.patch" ])) old.patches;
+    postPatch = (old.postPatch or "") + ''
+      substituteInPlace speech-dispatcher.service.in speech-dispatcherd.service.in \
+        --replace-fail /bin/kill ${pkgs.lib.getBin pkgs.util-linux}/bin/kill
+    '';
     configureFlags = old.configureFlags ++ [ "--with-generic-shell=${shell}" ];
   });
   proof = pkgs.writeTextDir "share/lumen-fixtures/speech-shell.json" (
