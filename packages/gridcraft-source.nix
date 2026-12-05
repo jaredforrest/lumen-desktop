@@ -5,8 +5,8 @@ pkgs.rustPlatform.buildRustPackage {
   src = pkgs.fetchFromGitHub {
     owner = "jaredforrest";
     repo = "gridcraft";
-    rev = "16c5ad06dd07d0efef2160a1fe174173658fbf06";
-    hash = "sha256-hJaBp3d7oEcmnVGvjwVm31d1qkwRW4xA3p3AF7Hh6Xg=";
+    rev = "4d772064243871332a828916bd74e4853f77da91";
+    hash = "sha256-bnmayXp2ZJm/+NbH8SeT+F6+J/MBmQGDrJ5dU3dL9TA=";
   };
   cargoHash = "sha256-UxRu5rY+cH/uxbT+c7j2r+t4jbV7V6rd/ZgVGML87Yc=";
   nativeBuildInputs = [ pkgs.pkg-config ];
