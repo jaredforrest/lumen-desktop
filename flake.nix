@@ -250,6 +250,7 @@
         prism = import ./packages/prism-nix-profile.nix { inherit pkgs profileBridge; };
       };
       checks.${system} = {
+        exec-launcher = import ./tests/desktop/exec-launcher.nix { inherit pkgs; };
         artifact-staging = pkgs.callPackage ./packages/artifact-staging.nix { };
         recovery-policy-vm = import ./tests/desktop/recovery-policy-vm.nix { inherit nixpkgs system; };
         document-history-safety = import ./packages/document-history.nix { inherit pkgs; };
