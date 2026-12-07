@@ -21,3 +21,18 @@ the normal on-failure policy restarts it without profiling. An existing attempte
 marker prevents every subsequent launch from enabling profiling. Disable the
 option after collection. Do not use instrumented timings to claim a speed gain;
 compare repeated normal logins after the measured change.
+
+The separate `resources PID READY_FILE` mode does not attach a QML profiler,
+open a listener, stop a process, or request debugging. It samples CPU, scheduler
+wait, page-fault and I/O counters every100ms for at most8seconds. Start it before
+the authenticated compositor to capture the interval omitted by a shell-only
+profile. READY_FILE must contain this boot's ID after the normal functional
+desktop-ready check passes; a stale marker does not end the capture.
+
+Output is private under login-resources-v1/BOOT_ID alongside login-profile-v1.
+Each boot is attempted once. Metadata identifies the observed Sway process;
+samples also include user/system service CPU counters and per-thread counters
+for the shell, WirePlumber and AirPods companion (at most64threads per process,
+with an explicit truncation flag). Process arguments, input and window contents
+are not collected. Use the counters to separate CPU work, runnable delay and
+file faults; do not infer a boot improvement from a quiet private session.
