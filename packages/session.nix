@@ -154,70 +154,52 @@ let
         $env.LUMEN_SHARE_DESTINATIONS = "${shareDestinationManifest}"
       '';
     };
-    shellLauncher = nuLauncher {
+    shellLauncher = import ./shell-launcher.nix {
+      inherit pkgs user assets;
+      quickshell = shellQuickshell;
       name = "lumen-desktop-shell";
       # Desktop entries launched through Rofi inherit this service's PATH.
       # Entries such as ChatGPT use `env` from coreutils in their Exec command.
       runtimeInputs = [ shortcutLayout shortcutSettings shareDestinations filePreviewRust fileSurfacesRust batchRenameRust contextTools nearbySharing desktopLayoutRust remoteDesktopRust windowPairRust captureObservationRust portalPermissionsRust remoteClient pkgs.fontconfig pkgs.hyprpicker personalServices backgroundRemoval pkgs.whisper-cpp pkgs.pipewire (pkgs.tesseract.override { enableLanguages = [ "eng" ]; }) (pkgs.aspellWithDicts (d: [ d.en ])) pkgs.wordnet pkgs.espeak-ng pkgs.wtype pkgs.poppler-utils pkgs.ffmpeg-headless pkgs.util-linux fileClipboard fileClipboardClient bluetoothPower bluetoothPair desktopFiles privacyStatus powerStatus networkConnectivity systemControls textTools searchHistory vpnControl pkgs.wl-clipboard pkgs.glib pkgs.udisks2 launchApp pkgs.ddcutil pkgs.blueman pkgs.coreutils pkgs.jq pkgs.sway focusWindow menuVisibility windowGeometry quickshell pkgs.foot pkgs.wireplumber pkgs.pavucontrol
         hotCorners spaces windowOverview networkLocations trashActions fileTagsRust fileWatchRust clipboardHistory groupControlRust desktopState shellIpc dockDrop displaySettingsRust screenSaverRust inputSettingsRust wallpaperSettingsRust applicationControl applicationLifecycle fileAlias auth.lock pkgs.swaylock pkgs.xdg-utils pkgs.trash-cli appearance nixSettings rofiPackage ];
-      body = ''
-        # The systemd service does not inherit the interactive login PATH.
-        # Desktop entries may name installed commands without absolute paths.
-        $env.PATH = ($env.PATH ++ ["/etc/profiles/per-user/${user}/bin" "/run/current-system/sw/bin" "/run/wrappers/bin"])
-        $env.LUMEN_SEARCH_ROOTS = ${builtins.toJSON (builtins.toJSON (map (name: "${homeDirectory}/${name}") [ "Desktop" "Documents" "Downloads" "Pictures" "Music" "Videos" "data" ]))}
-        $env.LUMEN_NEARBY_SHARING_LABEL = ${builtins.toJSON nearbySharingLabel}
-        $env.LUMEN_NEARBY_SHARING_PROVIDER = ${builtins.toJSON (if nearbySharingProvider == null then "" else "${nearbySharingProvider}/bin/lumen-nearby-provider")}
-        $env.LUMEN_NOTIFICATION_HELPER = "${notificationRuntime}/bin/lumen-notifications"
-        $env.LUMEN_DESKTOP_ASSETS = "${assets}"
-        $env.LUMEN_REFERENCE_ICON_CACHE = ${builtins.toJSON (if builtins.isAttrs assets then assets.referenceIconCache or "[]" else "[]")}
-        $env.LUMEN_LAUNCH_SCOPES = "1"
-        $env.LUMEN_NATIVE_WINDOW_CONTROLS = "0"
-        $env.LUMEN_COMPOSITOR_EFFECTS = "0"
-        $env.LUMEN_UNIFIED_OWNED_HEADERS = "1"
-        $env.LUMEN_NATIVE_WINDOW_ACTIONS = "0"
-        if ($env.SWAYSOCK? | default "") != "" {
-          let version = (^swaymsg -t get_version -r | complete)
-          if $version.exit_code == 0 {
-            let capabilities = (try { $version.stdout | from json } catch { {} })
-            if ($capabilities.native_window_actions? | default false) == true { $env.LUMEN_NATIVE_WINDOW_ACTIONS = "1" }
-            if ($capabilities.compositor_effects? | default false) == true { $env.LUMEN_COMPOSITOR_EFFECTS = "1" }
-            if ($capabilities.native_window_controls? | default false) == true { $env.LUMEN_NATIVE_WINDOW_CONTROLS = "1" }
-          }
-        }
-        $env.U2NET_HOME = "${pkgs.linkFarm "desktop-subject-model" [{ name = "u2netp.onnx"; path = pkgs.fetchurl {
+      environment = {
+        LUMEN_SEARCH_ROOTS = builtins.toJSON (map (name: "${homeDirectory}/${name}") [ "Desktop" "Documents" "Downloads" "Pictures" "Music" "Videos" "data" ]);
+        LUMEN_NEARBY_SHARING_LABEL = nearbySharingLabel;
+        LUMEN_NEARBY_SHARING_PROVIDER = if nearbySharingProvider == null then "" else "${nearbySharingProvider}/bin/lumen-nearby-provider";
+        LUMEN_NOTIFICATION_HELPER = "${notificationRuntime}/bin/lumen-notifications";
+        LUMEN_DESKTOP_ASSETS = "${assets}";
+        LUMEN_REFERENCE_ICON_CACHE = if builtins.isAttrs assets then assets.referenceIconCache or "[]" else "[]";
+        LUMEN_LAUNCH_SCOPES = "1";
+        LUMEN_UNIFIED_OWNED_HEADERS = "1";
+        U2NET_HOME = "${pkgs.linkFarm "desktop-subject-model" [{ name = "u2netp.onnx"; path = pkgs.fetchurl {
           url = "https://github.com/danielgatis/rembg/releases/download/v0.0.0/u2netp.onnx";
           hash = "sha256-MJyEaSWN2nQnk9zg6+qObdOTF0+Jk0cz7MixTHb03dg=";
-        }; }]}"
-        $env.LUMEN_DICTATION_MODEL = "${pkgs.fetchurl {
+        }; }]}";
+        LUMEN_DICTATION_MODEL = "${pkgs.fetchurl {
           url = "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-base.en.bin";
           hash = "sha256-oDd5yG3zMjB19eeWyyzlAp8A7Ihp7uP9+4l6/jbG0AI=";
-        }}"
-        $env.LUMEN_FILE_SERVICE = "1"
-        $env.LUMEN_FILE_JOBS_BIN = "${fileJobsRust}/bin/lumen-file-jobs"
-        $env.LUMEN_FILES_BIN = "${fileSurfacesRust}/bin/lumen-files-rust-wip"
-        $env.LUMEN_DISPLAY_SPACES_BIN = "${spacesRust}/bin/lumen-display-spaces"
-        $env.LUMEN_NIX_SETTINGS_BIN = "${nixSettings}/bin/lumen-nix-settings"
-        $env.LUMEN_SEARCH_BIN = "${fileSurfacesRust}/bin/lumen-search-rust-wip"
-        $env.LUMEN_OWNED_PREVIEW_BIN = "${fileSurfacesRust}/bin/lumen-owned-preview-rust-wip"
-        $env.LUMEN_FILE_PREVIEW_BIN = "${filePreviewRust}/bin/lumen-file-preview"
-        $env.LUMEN_FILE_TAGS_BIN = "${fileTagsRust}/bin/lumen-file-tags"
-        $env.LUMEN_BATCH_RENAME_BIN = "${batchRenameRust}/bin/lumen-batch-rename"
-        $env.LUMEN_FILE_WATCH_BIN = "${fileWatchRust}/bin/lumen-file-watch"
-        $env.GLOBAL_MENU_ENABLED = "1"
-        $env.LUMEN_CONTEXT_TOOLS = "${contextTools}/bin/lumen-context-tools"
-        $env.GLOBAL_MENU_BRIDGE = "${menuRuntime}/share/global-menu/bridge"
-        $env.QT_QPA_PLATFORMTHEME = "gnome"
-        $env.QT_PLUGIN_PATH = $"${qtTheme}/${pkgs.qt6.qtbase.qtPluginPrefix}:${qtTheme5}/${pkgs.qt5.qtbase.qtPluginPrefix}:${pkgs.qt6.qtmultimedia}/lib/qt-6/plugins:${pkgs.qt6.qtimageformats}/${pkgs.qt6.qtbase.qtPluginPrefix}:($env.QT_PLUGIN_PATH? | default "")"
-        $env.QML_IMPORT_PATH = $"${pkgs.qt6.qtmultimedia}/lib/qt-6/qml:($env.QML_IMPORT_PATH? | default "")"
-        hide-env -i NO_AT_BRIDGE GTK_A11Y
-        $env.QT_LINUX_ACCESSIBILITY_ALWAYS_ON = "1"
-        $env.QT_QPA_PLATFORM = "wayland"
-        $env.QSG_RHI_BACKEND = "opengl"
-        if ($args.0? | default "") == "--print-env0" {
-          exec ${pkgs.coreutils}/bin/env -0
-        }
-        exec ${shellQuickshell}/bin/quickshell --no-duplicate --path ${assets}/shell ...$args
-      '';
+        }}";
+        LUMEN_FILE_SERVICE = "1";
+        LUMEN_FILE_JOBS_BIN = "${fileJobsRust}/bin/lumen-file-jobs";
+        LUMEN_FILES_BIN = "${fileSurfacesRust}/bin/lumen-files-rust-wip";
+        LUMEN_DISPLAY_SPACES_BIN = "${spacesRust}/bin/lumen-display-spaces";
+        LUMEN_NIX_SETTINGS_BIN = "${nixSettings}/bin/lumen-nix-settings";
+        LUMEN_SEARCH_BIN = "${fileSurfacesRust}/bin/lumen-search-rust-wip";
+        LUMEN_OWNED_PREVIEW_BIN = "${fileSurfacesRust}/bin/lumen-owned-preview-rust-wip";
+        LUMEN_FILE_PREVIEW_BIN = "${filePreviewRust}/bin/lumen-file-preview";
+        LUMEN_FILE_TAGS_BIN = "${fileTagsRust}/bin/lumen-file-tags";
+        LUMEN_BATCH_RENAME_BIN = "${batchRenameRust}/bin/lumen-batch-rename";
+        LUMEN_FILE_WATCH_BIN = "${fileWatchRust}/bin/lumen-file-watch";
+        GLOBAL_MENU_ENABLED = "1";
+        LUMEN_CONTEXT_TOOLS = "${contextTools}/bin/lumen-context-tools";
+        GLOBAL_MENU_BRIDGE = "${menuRuntime}/share/global-menu/bridge";
+        QT_QPA_PLATFORMTHEME = "gnome";
+        LUMEN_LAUNCH_QT_PLUGIN_PREFIX = "${qtTheme}/${pkgs.qt6.qtbase.qtPluginPrefix}:${qtTheme5}/${pkgs.qt5.qtbase.qtPluginPrefix}:${pkgs.qt6.qtmultimedia}/lib/qt-6/plugins:${pkgs.qt6.qtimageformats}/${pkgs.qt6.qtbase.qtPluginPrefix}";
+        LUMEN_LAUNCH_QML_IMPORT_PREFIX = "${pkgs.qt6.qtmultimedia}/lib/qt-6/qml";
+        QT_LINUX_ACCESSIBILITY_ALWAYS_ON = "1";
+        QT_QPA_PLATFORM = "wayland";
+        QSG_RHI_BACKEND = "opengl";
+      };
     };
     audioKey = nuLauncher {
       name = "lumen-audio-key";
