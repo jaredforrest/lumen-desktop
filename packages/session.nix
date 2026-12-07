@@ -68,13 +68,16 @@ let
         }
       '';
     };
-    nuExec = { name, command, runtimeInputs ? [ ], arguments ? "...$args", setup ? "" }: nuLauncher {
-      inherit name runtimeInputs;
-      body = ''
-        ${setup}
-        exec ${command} ${arguments}
-      '';
-    };
+    nuExec = { name, command, runtimeInputs ? [ ], arguments ? "...$args", setup ? "" }:
+      if arguments == "...$args" && setup == "" then
+        (import ./exec-launcher.nix { inherit pkgs; }) { inherit name command runtimeInputs; }
+      else nuLauncher {
+        inherit name runtimeInputs;
+        body = ''
+          ${setup}
+          exec ${command} ${arguments}
+        '';
+      };
     hotCorners = nuExec { name = "lumen-hot-corners"; command = "${hotCornersRust}/bin/lumen-hot-corners"; runtimeInputs = [ pkgs.sway desktopAction appLauncher auth.lock ]; };
     spaces = nuExec { name = "lumen-spaces"; command = "${spacesRust}/bin/lumen-spaces"; runtimeInputs = [ pkgs.sway ]; };
     windowOverview = nuExec { name = "lumen-window-overview"; command = "${spacesRust}/bin/lumen-window-overview"; };
