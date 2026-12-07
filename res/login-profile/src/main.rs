@@ -5,7 +5,7 @@ use std::{
     io::{self, Write},
     net::TcpListener,
     os::unix::{
-        fs::{OpenOptionsExt, PermissionsExt},
+        fs::{MetadataExt, OpenOptionsExt, PermissionsExt},
         process::CommandExt,
     },
     path::{Path, PathBuf},
@@ -62,6 +62,20 @@ fn clock() -> f64 {
 fn read(path: impl AsRef<Path>) -> String {
     fs::read_to_string(path).unwrap_or_default()
 }
+fn threads(pid: u32) -> serde_json::Value {
+    let mut rows = serde_json::Map::new();
+    let mut truncated = false;
+    if let Ok(entries) = fs::read_dir(format!("/proc/{pid}/task")) {
+        for (index, entry) in entries.flatten().enumerate() {
+            if index == 64 { truncated = true; break; }
+            rows.insert(entry.file_name().to_string_lossy().into_owned(), json!({
+                "stat":read(entry.path().join("stat")),
+                "schedstat":read(entry.path().join("schedstat")),
+            }));
+        }
+    }
+    json!({"rows":rows,"truncated":truncated})
+}
 fn sample(pid: u32, profiler_pid: u32) -> serde_json::Value {
     let mut services = serde_json::Map::new();
     // Read counters directly: spawning systemctl repeatedly distorts the workload.
@@ -82,7 +96,63 @@ fn sample(pid: u32, profiler_pid: u32) -> serde_json::Value {
             }
         }
     }
-    json!({"monotonic":clock(), "shell_stat":read(format!("/proc/{pid}/stat")), "profiler_stat":read(format!("/proc/{profiler_pid}/stat")), "services":services, "cpu_pressure":read("/proc/pressure/cpu"), "io_pressure":read("/proc/pressure/io")})
+    let mut system_services = serde_json::Map::new();
+    if let Ok(entries) = fs::read_dir("/sys/fs/cgroup/system.slice") {
+        for entry in entries.flatten() {
+            let name = entry.file_name().to_string_lossy().into_owned();
+            if name.ends_with(".service") {
+                let cpu = read(entry.path().join("cpu.stat"));
+                if !cpu.is_empty() { system_services.insert(name, json!(cpu)); }
+            }
+        }
+    }
+    let mut processes = serde_json::Map::new();
+    let uid = unsafe { libc::getuid() };
+    for unit in ["lumen-desktop-shell.service", "wireplumber.service", "airpods-companion.service"] {
+        let group = format!("/sys/fs/cgroup/user.slice/user-{uid}.slice/user@{uid}.service/app.slice/{unit}");
+        for pid in read(Path::new(&group).join("cgroup.procs")).split_whitespace().filter_map(|v| v.parse::<u32>().ok()) {
+            processes.insert(format!("{unit}/{pid}"), json!({
+                "stat":read(format!("/proc/{pid}/stat")),
+                "schedstat":read(format!("/proc/{pid}/schedstat")),
+                "io":read(format!("/proc/{pid}/io")),
+                "threads":threads(pid),
+            }));
+        }
+    }
+    json!({"monotonic":clock(), "shell_stat":read(format!("/proc/{pid}/stat")), "shell_schedstat":read(format!("/proc/{pid}/schedstat")), "profiler_stat":read(format!("/proc/{profiler_pid}/stat")), "services":services, "system_services":system_services, "processes":processes, "cpu_pressure":read("/proc/pressure/cpu"), "io_pressure":read("/proc/pressure/io"), "energy_preference":read("/sys/devices/system/cpu/cpu0/cpufreq/energy_performance_preference")})
+}
+
+fn resources_capture(pid: u32, ready_file: &Path, directory: &Path, boot_id: &str, limit: Duration) -> io::Result<()> {
+    private_dir(directory)?;
+    if !claim(&directory.join("attempted"))? { return Ok(()); }
+    let mut samples = OpenOptions::new().write(true).create_new(true).mode(0o600).open(directory.join("samples.jsonl"))?;
+    let mut metadata = OpenOptions::new().write(true).create_new(true).mode(0o600).open(directory.join("metadata.json"))?;
+    writeln!(metadata, "{}", json!({"boot_id":boot_id,"system":fs::read_link("/run/current-system").ok(),"sway_pid":pid,"started_monotonic":clock(),"mode":"resources-only"}))?;
+    let start = Instant::now();
+    let mut ready = false;
+    let mut count = 0;
+    loop {
+        let mut row = sample(pid, std::process::id());
+        row["sway_threads"] = threads(pid);
+        writeln!(samples, "{row}")?;
+        count += 1;
+        if read(ready_file).trim() == boot_id { ready = true; break; }
+        if start.elapsed() >= limit || !Path::new(&format!("/proc/{pid}")).exists() { break; }
+        thread::sleep(Duration::from_millis(100));
+    }
+    let mut result = OpenOptions::new().write(true).create_new(true).mode(0o600).open(directory.join("result.json"))?;
+    writeln!(result, "{}", json!({"ready":ready,"samples":count,"finished_monotonic":clock()}))
+}
+
+fn resources(pid: u32, ready_file: &Path) -> io::Result<()> {
+    if pid == 0 || fs::metadata(format!("/proc/{pid}"))?.uid() != unsafe { libc::getuid() } {
+        return Err(io::Error::other("Resource sampling requires an owned process"));
+    }
+    let boot_id = read("/proc/sys/kernel/random/boot_id").trim().to_string();
+    if boot_id.is_empty() { return Err(io::Error::other("Boot identity unavailable")); }
+    let state = env::var_os("XDG_STATE_HOME").map(PathBuf::from)
+        .unwrap_or_else(|| PathBuf::from(env::var_os("HOME").unwrap_or_default()).join(".local/state"));
+    resources_capture(pid, ready_file, &state.join("lumen-desktop/login-resources-v1").join(&boot_id), &boot_id, Duration::from_secs(8))
 }
 fn collect(
     pid: u32,
@@ -253,6 +323,8 @@ fn launch(launcher: &str, profiler: &str, systemctl: &str) -> io::Result<()> {
 fn main() {
     let args: Vec<String> = env::args().collect();
     let result = match args.get(1).map(String::as_str) {
+        Some("resources") if args.len() == 4 => args[2].parse::<u32>().map_err(io::Error::other)
+            .and_then(|pid| resources(pid, Path::new(&args[3]))),
         Some("launch") if args.len() == 5 => launch(&args[2], &args[3], &args[4]),
         Some("collect") if args.len() == 7 => args[2]
             .parse::<u32>()
@@ -305,5 +377,32 @@ mod tests {
             0o600
         );
         fs::remove_dir_all(dir).unwrap();
+    }
+    #[test]
+    fn resources_are_bounded_once_private_and_do_not_need_a_qml_profiler() {
+        let root = env::temp_dir().join(format!("lumen-resources-test-{}", std::process::id()));
+        private_dir(&root).unwrap();
+        let ready = root.join("ready");
+        fs::write(&ready, "another-boot").unwrap();
+        let directory = root.join("capture");
+        resources_capture(std::process::id(), &ready, &directory, "fixture-boot", Duration::ZERO).unwrap();
+        let result: serde_json::Value = serde_json::from_str(&read(directory.join("result.json"))).unwrap();
+        assert_eq!(result["ready"], false);
+        assert_eq!(result["samples"], 1);
+        let captured = read(directory.join("samples.jsonl"));
+        let sample: serde_json::Value = serde_json::from_str(captured.trim()).unwrap();
+        assert!(sample["services"].is_object());
+        assert!(sample["system_services"].is_object());
+        assert!(sample["shell_schedstat"].is_string());
+        resources_capture(std::process::id(), &ready, &directory, "fixture-boot", Duration::ZERO).unwrap();
+        assert_eq!(read(directory.join("samples.jsonl")), captured);
+        for file in ["attempted","metadata.json","samples.jsonl","result.json"] {
+            assert_eq!(fs::metadata(directory.join(file)).unwrap().permissions().mode() & 0o777, 0o600);
+        }
+        fs::write(&ready, "fixture-boot").unwrap();
+        resources_capture(std::process::id(), &ready, &root.join("ready-capture"), "fixture-boot", Duration::ZERO).unwrap();
+        let result: serde_json::Value = serde_json::from_str(&read(root.join("ready-capture/result.json"))).unwrap();
+        assert_eq!(result["ready"], true);
+        fs::remove_dir_all(root).unwrap();
     }
 }
