@@ -23,9 +23,13 @@ fn main() {
         let pid = child.id();
         let output = child.wait_with_output().unwrap();
         assert_eq!(output.status.code(), Some(23), "{:?}", output);
-        let expected_path = match inherited { Some(p) if !p.is_empty() => format!("{prefix}:{p}"), _ => prefix.to_string() };
-        let expected = format!("pid={pid}\nargs={forwarded:?}\npath={:?}\nvalue={:?}\n", Some(OsString::from(expected_path)), Some(OsString::from("preserved")));
-        assert_eq!(output.stdout, expected.as_bytes());
+        let expected_path: Option<OsString> = match (prefix.is_empty(), inherited) {
+            (true, path) => path.map(OsString::from),
+            (false, None) => Some(prefix.into()),
+            (false, Some(path)) => Some(format!("{prefix}:{path}").into()),
+        };
+        let expected = format!("pid={pid}\nargs={forwarded:?}\npath={expected_path:?}\nvalue={:?}\n", Some(OsString::from("preserved")));
+        assert_eq!(String::from_utf8(output.stdout).unwrap(), expected);
         assert!(output.stderr.is_empty(), "{:?}", output.stderr);
     }
     println!("Native launcher preserved PID, arguments, environment, PATH precedence and exit status");
