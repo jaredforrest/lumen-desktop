@@ -12,9 +12,22 @@ ShellRoot {
     property bool busy: false
     property bool responseReady: false
     property bool echoResponse: false
+    readonly property bool startupTiming: Quickshell.env("LUMEN_AUTH_STARTUP_TIMING") === "1"
+    property bool waitingForInput: false
+    // Fixed labels only. Journal timestamps are a queued frame/input proxy, not physical scanout.
+    function recordStartup(phase) {
+        if (startupTiming) console.info("lumen-auth-startup phase=" + phase);
+    }
+    function focusedPromptFrame() {
+        if (busy || waitingForInput) return;
+        waitingForInput = true;
+        recordStartup("focused-frame");
+    }
     Component.onCompleted: Quickshell.watchFiles = false
     function submit(response) {
         if (busy) return;
+        waitingForInput = false;
+        recordStartup("submitted");
         errorMessage = "";
         busy = true;
         if (responseReady) {
@@ -30,6 +43,7 @@ ShellRoot {
         function onAuthMessage(message, error, responseRequired, echoResponse) {
             if (error) root.errorMessage = message;
             if (!responseRequired) return;
+            root.recordStartup("challenge");
             root.echoResponse = echoResponse;
             if (root.pending.length) {
                 const response = root.pending;
@@ -42,15 +56,18 @@ ShellRoot {
             }
         }
         function onAuthFailure(message) {
+            root.recordStartup("denied");
             root.pending = ""; root.busy = false; root.responseReady = false; root.echoResponse = false;
             root.prompt = "Enter Password";
             root.errorMessage = "Password not recognised. Try again.";
         }
         function onError(error) {
+            root.recordStartup("error");
             root.pending = ""; root.busy = false; root.responseReady = false; root.echoResponse = false;
             root.errorMessage = "Unable to sign in. Please try again.";
         }
         function onReadyToLaunch() {
+            root.recordStartup("authenticated");
             const command = [Quickshell.env("LUMEN_AUTH_SESSION") || "sway"];
             if (Quickshell.env("LUMEN_AUTH_UNSUPPORTED_GPU") === "1") command.push("--unsupported-gpu");
             Greetd.launch(command);
@@ -70,6 +87,8 @@ ShellRoot {
             WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
             AuthView {
                 anchors.fill: parent
+                observePromptFrames: root.startupTiming
+                onFocusedFrame: root.focusedPromptFrame()
                 errorMessage: root.errorMessage
                 prompt: root.prompt
                 busy: root.busy

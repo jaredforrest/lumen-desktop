@@ -90,6 +90,7 @@ def main [] {
     let pipewire = (artifact 'capture-pipewire/bin')
     let atspi = (artifact 'screen-reader-atspi-package')
     ^nu tests/ci/run-native.nu auth_render -- (artifact 'auth-render-fixture/bin/lumen-auth-render-fixture') --source $env.PWD --launcher $shell --sway $basic --output artifacts/auth-render
+    ^nu tests/ci/run-native.nu auth_render_timing -- (artifact 'auth-render-fixture/bin/lumen-auth-render-fixture') --source $env.PWD --launcher $shell --sway $basic --startup-timing --output artifacts/auth-render-timing
     ^nu tests/ci/run-native.nu app_switcher_model -- (artifact 'switcher-fixture/bin/lumen-switcher-fixture') model --sway $basic --wtype wtype --output artifacts/app-switcher-model
     ^nu tests/ci/run-native.nu application_isolation_native -- (artifact 'application-isolation-package/bin/lumen-application-isolation') probe --source $env.PWD --output artifacts/application-isolation
     build test-capture-pipewire capture-pipewire

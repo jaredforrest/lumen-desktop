@@ -1,6 +1,6 @@
-{ pkgs, lib ? pkgs.lib, swayPackage ? pkgs.sway, user ? "user", displayName ? user, assets ? ../res/lumen-desktop, greeterExtraConfig ? "", allowUnsupportedGpu ? false }:
+{ pkgs, lib ? pkgs.lib, swayPackage ? pkgs.sway, user ? "user", displayName ? user, assets ? ../res/lumen-desktop, greeterExtraConfig ? "", allowUnsupportedGpu ? false, startupTiming ? false, quickshellPackage ? null }:
 let
-  quickshell = import ./quickshell-runtime.nix { inherit pkgs; };
+  quickshell = if quickshellPackage == null then import ./quickshell-runtime.nix { inherit pkgs; } else quickshellPackage;
   lockLauncher = import ./lock-launcher.nix { inherit pkgs; };
   authAssets = builtins.derivation {
     name = "lumen-auth-assets";
@@ -36,7 +36,10 @@ let
       def main [] {
         $env.FONTCONFIG_FILE = "${fontConfig}"
         try {
-          ^${quickshell}/bin/quickshell --path ${authAssets}/greeter.qml
+          ${if startupTiming then ''
+            $env.LUMEN_AUTH_STARTUP_TIMING = "1"
+            ^${pkgs.systemd}/bin/systemd-cat --identifier=lumen-greeter-startup -- ${quickshell}/bin/quickshell --no-color --path ${authAssets}/greeter.qml
+          '' else ''^${quickshell}/bin/quickshell --path ${authAssets}/greeter.qml''}
           ^${pkgs.coreutils}/bin/touch $env.LUMEN_AUTH_SUCCESS
         } catch {}
         ^${swayPackage}/bin/swaymsg exit

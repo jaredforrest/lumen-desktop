@@ -55,6 +55,10 @@ struct Options {
     lock_wrapper: Option<PathBuf>,
     output: Option<PathBuf>,
     inside: bool,
+    startup_timing: bool,
+    greeter_startup: bool,
+    system_sway_fonts: bool,
+    quickshell: Option<PathBuf>,
 }
 impl Options {
     fn parse() -> Result<Self> {
@@ -86,6 +90,12 @@ impl Options {
                     options.output = Some(PathBuf::from(args.next().ok_or("Missing --output")?))
                 }
                 Some("--inside") => options.inside = true,
+                Some("--startup-timing") => options.startup_timing = true,
+                Some("--greeter-startup") => options.greeter_startup = true,
+                Some("--system-sway-fonts") => options.system_sway_fonts = true,
+                Some("--quickshell") => {
+                    options.quickshell = Some(PathBuf::from(args.next().ok_or("Missing --quickshell")?))
+                }
                 _ => return Err(fail(format!("Unknown option: {}", arg.to_string_lossy()))),
             }
         }
@@ -96,6 +106,13 @@ impl Options {
                 && options.sway.is_some(),
             "--source, --output, --launcher and --sway required",
         )?;
+        if options.greeter_startup {
+            require(options.assets.is_some() && options.font_config.is_some() && options.quickshell.is_some(),
+                "Startup probe requires --assets, --font-config and --quickshell")?;
+        } else {
+            require(!options.system_sway_fonts && options.quickshell.is_none(),
+                "Runtime/font controls require --greeter-startup")?;
+        }
         Ok(options)
     }
 }
@@ -325,8 +342,13 @@ fn outer(options: &Options) -> Result<()> {
     fs::write(
         &bus_config,
         format!(
-            "<busconfig><type>session</type><listen>unix:tmpdir={}</listen><policy context=\"default\"><allow own=\"*\"/><allow send_destination=\"*\"/><allow receive_sender=\"*\"/></policy></busconfig>",
-            runtime.path().display()
+            "<busconfig><type>session</type><listen>unix:tmpdir={}</listen>{}<policy context=\"default\"><allow own=\"*\"/><allow send_destination=\"*\"/><allow receive_sender=\"*\"/></policy></busconfig>",
+            runtime.path().display(),
+            if options.greeter_startup {
+                let services = fs::canonicalize(env::var("LUMEN_TEST_A11Y_SERVICES")?)?;
+                require(!path(&services).chars().any(|c| matches!(c, '<' | '>' | '&' | '"' | '\'')), "Unsafe service directory")?;
+                format!("<servicedir>{}</servicedir>", services.display())
+            } else { String::new() }
         ),
     )?;
     let mut command = Command::new("dbus-run-session");
@@ -345,6 +367,12 @@ fn outer(options: &Options) -> Result<()> {
         .arg(&out)
         .env("HOME", runtime.path())
         .env("XDG_RUNTIME_DIR", runtime.path());
+    if options.startup_timing {
+        command.arg("--startup-timing");
+    }
+    if options.greeter_startup { command.arg("--greeter-startup"); }
+    if options.system_sway_fonts { command.arg("--system-sway-fonts"); }
+    if let Some(value) = &options.quickshell { command.arg("--quickshell").arg(fs::canonicalize(value)?); }
     for key in ["CONFIG", "STATE", "CACHE", "DATA"] {
         command.env(format!("XDG_{key}_HOME"), out.join(key.to_lowercase()));
     }
@@ -401,6 +429,7 @@ fn unique_pixels(path: &Path) -> Result<usize> {
         .len())
 }
 fn inner(options: &Options) -> Result<()> {
+    if options.greeter_startup { return greeter_startup(options); }
     let out = options.output.as_ref().unwrap();
     let runtime = PathBuf::from(env::var("XDG_RUNTIME_DIR")?);
     let assets = out.join("assets");
@@ -515,6 +544,10 @@ fn inner(options: &Options) -> Result<()> {
     let server = thread::spawn(move || serve_greetd(listener, server_requests));
     f.env
         .insert("GREETD_SOCK".into(), path(&f.runtime.join("greetd.sock")));
+    f.env.remove("LUMEN_AUTH_STARTUP_TIMING");
+    if options.startup_timing {
+        f.env.insert("LUMEN_AUTH_STARTUP_TIMING".into(), "1".into());
+    }
     let greeterfile = assets.join("auth/greeter.qml");
     let original = fs::read_to_string(&greeterfile)?;
     let end = original.rfind('}').ok_or("Greeter root not found")?;
@@ -555,10 +588,8 @@ fn inner(options: &Options) -> Result<()> {
             .any(|v| v["type"] == "start_session"),
         "Wrong password started a session",
     )?;
-    require(
-        f.ipc(&greeterfile, "fixture", "passwordMasked")? == "true",
-        "Password masking not reset",
-    )?;
+    let masked = f.ipc(&greeterfile, "fixture", "passwordMasked")?;
+    require(masked == "true", format!("Password masking not reset: {masked:?}"))?;
     let mut checks = vec![
         "visible challenge failure resets password masking",
         "incorrect greetd response rejected",
@@ -597,6 +628,20 @@ fn inner(options: &Options) -> Result<()> {
         format!("Unexpected session command: {start_commands:?}"),
     )?;
     checks.push("correct greetd response launches configured session");
+    let greeter_log = fs::read_to_string(out.join("greeter.log"))?;
+    let phases: Vec<&str> = greeter_log
+        .lines()
+        .filter_map(|line| line.split_once("lumen-auth-startup phase="))
+        .filter_map(|(_, phase)| phase.split_whitespace().next())
+        .collect();
+    let expected = if options.startup_timing {
+        vec!["focused-frame", "submitted", "challenge", "denied", "focused-frame",
+             "submitted", "challenge", "authenticated"]
+    } else {
+        vec![]
+    };
+    require(phases == expected, format!("Unexpected authentication timing labels: {phases:?}"))?;
+    checks.push("authentication timing is opt-in, ordered, and contains only fixed labels");
     f.env.remove("GREETD_SOCK");
     let preview = assets.join("auth/preview.qml");
     fs::write(&preview, include_str!("../preview.qml"))?;
@@ -820,6 +865,102 @@ fn inner(options: &Options) -> Result<()> {
     server
         .join()
         .map_err(|_| fail("Greetd server panicked"))??;
+    Ok(())
+}
+fn shell_quote(value: &Path) -> String {
+    format!("'{}'", path(value).replace('\'', "'\\''"))
+}
+#[test]
+fn compositor_command_keeps_metacharacters_literal() {
+    let value = Path::new("/tmp/a'\"$(printf substituted)\nend");
+    let output = Command::new("bash").args(["-c", &format!("printf %s {}", shell_quote(value))]).output().unwrap();
+    assert!(output.status.success());
+    assert_eq!(output.stdout, path(value).as_bytes());
+}
+fn greeter_startup(options: &Options) -> Result<()> {
+    let out = options.output.as_ref().unwrap();
+    let runtime = PathBuf::from(env::var("XDG_RUNTIME_DIR")?);
+    let mut base = env::vars().collect::<BTreeMap<_, _>>();
+    let printed = Command::new(options.launcher.as_ref().unwrap()).arg("--print-env0").output()?;
+    require(printed.status.success(), "Tool environment unavailable")?;
+    base.insert("PATH".into(), parse_env0(&printed.stdout).remove("PATH").ok_or("Tool PATH unavailable")?);
+    for key in ["QT_QPA_PLATFORMTHEME", "QT_STYLE_OVERRIDE", "QT_PLUGIN_PATH", "QML_IMPORT_PATH", "FONTCONFIG_FILE", "FONTCONFIG_PATH", "DISPLAY", "WAYLAND_DISPLAY", "SWAYSOCK", "AT_SPI_BUS_ADDRESS", "NO_AT_BRIDGE", "GTK_A11Y"] {
+        base.remove(key);
+    }
+    for (key, value) in [("WLR_BACKENDS", "headless"), ("WLR_RENDERER", "pixman"), ("WLR_LIBINPUT_NO_DEVICES", "1"),
+        ("QT_QPA_PLATFORM", "wayland"), ("QT_ACCESSIBILITY", "1"), ("QT_LINUX_ACCESSIBILITY_ALWAYS_ON", "1"),
+        ("LUMEN_AUTH_USER", "test-user"), ("LUMEN_AUTH_NAME", "Test User"), ("LUMEN_AUTH_SESSION", "/bin/true"),
+        ("LUMEN_AUTH_STARTUP_TIMING", "1"), ("LUMEN_SWAY_STARTUP_TIMING", "1")] {
+        base.insert(key.into(), value.into());
+    }
+    if !options.system_sway_fonts { base.insert("FONTCONFIG_FILE".into(), path(options.font_config.as_ref().unwrap())); }
+    base.insert("GREETD_SOCK".into(), path(&runtime.join("greetd.sock")));
+    let listener = UnixListener::bind(runtime.join("greetd.sock"))?;
+    let requests = Arc::new(Mutex::new(Vec::<Value>::new()));
+    let server = thread::spawn(move || serve_greetd(listener, requests));
+    let mut f = Fixture { out: out.clone(), runtime, env: base, children: Vec::new() };
+    let client = options.quickshell.as_ref().unwrap();
+    let qml = options.assets.as_ref().unwrap().join("greeter.qml");
+    require(qml.is_file(), "Packaged greeter entry missing")?;
+    let conf = out.join("sway.conf");
+    fs::write(&conf, format!("output HEADLESS-1 resolution 1920x1080\nxwayland disable\ninput * xkb_layout gb\nexec env FONTCONFIG_FILE={} {} --path {} >{} 2>&1\n",
+        shell_quote(options.font_config.as_ref().unwrap()), shell_quote(client), shell_quote(&qml), shell_quote(&out.join("greeter.log"))))?;
+    let started = Instant::now();
+    let deadline = started + Duration::from_secs(20);
+    let address_reply = f.call(&["gdbus", "call", "--session", "--dest", "org.a11y.Bus", "--object-path", "/org/a11y/bus", "--method", "org.a11y.Bus.GetAddress"])?;
+    let address = regex::Regex::new("'(unix:[^']+)'")?;
+    let address = address.captures(&address_reply)
+        .map(|capture| capture[1].to_owned()).ok_or("Accessibility bus address missing")?;
+    require(address.starts_with(&format!("unix:path={}/", f.runtime.display())), "Accessibility bus escaped private runtime")?;
+    f.env.insert("AT_SPI_BUS_ADDRESS".into(), address.clone());
+    let services = PathBuf::from(env::var("LUMEN_TEST_A11Y_SERVICES")?);
+    let atspi = services.ancestors().nth(3).ok_or("Accessibility package root missing")?;
+    f.launch(&[&path(&atspi.join("libexec/at-spi2-registryd"))], "registry")?;
+    loop {
+        let owned = f.call(&["gdbus", "call", "--address", &address, "--dest", "org.freedesktop.DBus", "--object-path", "/org/freedesktop/DBus", "--method", "org.freedesktop.DBus.NameHasOwner", "org.a11y.atspi.Registry"])?;
+        if owned.contains("true") { break; }
+        require(Instant::now() < deadline, "Accessibility registry missing")?;
+        thread::sleep(Duration::from_millis(5));
+    }
+    let compositor_offset_ms = started.elapsed().as_secs_f64() * 1000.0;
+    let compositor = f.children.len();
+    f.launch(&[&path(options.sway.as_ref().unwrap()), "--unsupported-gpu", "-c", &path(&conf)], "sway")?;
+    let (socket, display) = loop {
+        let display = fs::read_dir(&f.runtime)?.filter_map(|entry| entry.ok()).map(|entry| entry.file_name().to_string_lossy().into_owned())
+            .find(|name| name.starts_with("wayland-") && !name.ends_with(".lock"));
+        if let (Ok(socket), Some(display)) = (f.socket("sway-ipc"), display) { break (socket, display); }
+        require(Instant::now() < deadline, "Private compositor endpoints missing")?;
+        thread::sleep(Duration::from_millis(5));
+    };
+    f.env.insert("SWAYSOCK".into(), path(&socket));
+    f.env.insert("WAYLAND_DISPLAY".into(), display);
+    // A real machine already has a keyboard. Attach one without sending input.
+    f.launch(&["wtype", "-s", "20000"], "keyboard")?;
+    loop {
+        let log = fs::read_to_string(out.join("greeter.log")).unwrap_or_default();
+        if log.contains("lumen-auth-startup phase=focused-frame") { break; }
+        require(Instant::now() < deadline, format!("Focused prompt missing: {log}"))?;
+        require(f.children[compositor].try_wait()?.is_none(), "Compositor exited before prompt")?;
+        thread::sleep(Duration::from_millis(5));
+    }
+    let prompt_ms = started.elapsed().as_secs_f64() * 1000.0;
+    loop {
+        let apps = f.call(&["gdbus", "call", "--address", &address, "--dest", "org.a11y.atspi.Registry", "--object-path", "/org/a11y/atspi/accessible/root", "--method", "org.a11y.atspi.Accessible.GetChildren"])?;
+        if apps.contains("/org/a11y/atspi/accessible/") { break; }
+        require(Instant::now() < deadline, "Prompt not exposed on accessibility bus")?;
+        thread::sleep(Duration::from_millis(5));
+    }
+    let joint_ms = started.elapsed().as_secs_f64() * 1000.0;
+    f.screenshot("first-prompt.png")?;
+    require(unique_pixels(&out.join("first-prompt.png"))? > 100, "Prompt frame empty")?;
+    save(&out.join("startup-result.json"), &json!({"passed":true, "prompt_upper_ms":prompt_ms, "prompt_and_a11y_upper_ms":joint_ms,
+        "observation_poll_ms":5, "compositor_offset_ms":compositor_offset_ms, "a11y_application_exposed":true,
+        "quickshell":client, "assets":options.assets, "system_sway_fonts":options.system_sway_fonts,
+        "scope":"Private headless compositor through focused prompt plus real accessibility bus; excludes PAM, logind, physical scanout and greeter's outer launcher."}))?;
+    f.stop(compositor)?;
+    drop(f);
+    server.join().map_err(|_| fail("Greetd server panicked"))??;
+    println!("{}", out.join("startup-result.json").display());
     Ok(())
 }
 fn main() -> Result<()> {

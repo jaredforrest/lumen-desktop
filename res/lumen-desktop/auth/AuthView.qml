@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Effects
+import QtQuick.Window
 import Quickshell
 
 Item {
@@ -10,6 +11,21 @@ Item {
     property string errorMessage: ""
     property string prompt: "Enter Password"
     property bool busy: false
+    property bool observePromptFrames: false
+    readonly property bool promptInteractive: observePromptFrames && visible && !busy
+        && password.enabled && password.activeFocus && !!view.Window.window && view.Window.window.active
+    property bool promptFrameReported: false
+    onPromptInteractiveChanged: promptFrameReported = false
+    signal focusedFrame()
+    Connections {
+        target: view.Window.window
+        enabled: view.observePromptFrames
+        function onFrameSwapped() {
+            if (!view.promptInteractive || view.promptFrameReported) return;
+            view.promptFrameReported = true;
+            view.focusedFrame();
+        }
+    }
     onBusyChanged: {if(busy && password){password.clear();passwordVisible=false;}else Qt.callLater(() => password.forceActiveFocus());}
     property alias passwordVisible: visibilityToggle.checked
     property bool echoResponse: false
