@@ -235,12 +235,15 @@ where
                     }
                 }
                 if loaded["online"] != true {
+                    eprintln!("calendar-backend stage=calendar-offline");
                     errors.push(
                         "Google is offline or still syncing; displaying calendar service cache.",
                     );
                 }
             }
-            Err(_) => {
+            Err(reason) => {
+                // EDS returns fixed diagnostic text, not event or account content.
+                eprintln!("calendar-backend stage=calendar-fetch reason={reason}");
                 errors
                     .push("A Google calendar could not sync. Its previous download was retained.");
                 if !previous["calendars"][uid].is_null() {
