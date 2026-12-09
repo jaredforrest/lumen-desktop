@@ -454,6 +454,11 @@ fn inner(options: &Options) -> Result<()> {
             }),
         )?;
     }
+    // Screenshot comparisons must not fail when login and lock straddle a minute.
+    let auth_view = assets.join("auth/AuthView.qml");
+    let original = fs::read_to_string(&auth_view)?;
+    require(original.matches("new Date()").count() == 2, "Clock fixture needs review")?;
+    fs::write(&auth_view, original.replace("new Date()", "new Date(2026, 0, 2, 3, 4, 5)"))?;
     fs::create_dir(assets.join("shell"))?;
     let wallpaper = options
         .source
