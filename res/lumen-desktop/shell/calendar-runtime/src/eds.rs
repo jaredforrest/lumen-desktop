@@ -25,6 +25,13 @@ struct GSList {
     next: *mut GSList,
 }
 
+#[repr(C)]
+struct GError {
+    domain: u32,
+    code: c_int,
+    message: *mut c_char,
+}
+
 unsafe extern "C" {
     fn goa_client_new_sync(cancellable: *mut c_void, error: *mut *mut c_void) -> *mut c_void;
     fn goa_client_get_accounts(client: *mut c_void) -> *mut GList;
@@ -126,6 +133,7 @@ unsafe extern "C" {
     fn g_object_unref(object: *mut c_void);
     fn g_list_free_full(list: *mut GList, free_func: Option<unsafe extern "C" fn(*mut c_void)>);
     fn g_error_free(error: *mut c_void);
+    fn g_quark_to_string(quark: u32) -> *const c_char;
     fn g_free(memory: *mut c_void);
     fn g_cancellable_new() -> *mut c_void;
     fn g_cancellable_cancel(cancellable: *mut c_void);
@@ -185,10 +193,22 @@ impl Drop for TimedCall {
     }
 }
 
-fn fixed_error(error: *mut c_void) -> String {
+fn fixed_error(stage: &str, error: *mut c_void) -> String {
     if !error.is_null() {
+        // Log only the GLib error domain and code. Its message may contain
+        // calendar content or account details and must not enter the journal.
+        let native = unsafe { &*(error as *const GError) };
+        let domain = unsafe { g_quark_to_string(native.domain) };
+        let domain = if domain.is_null() {
+            "unknown"
+        } else {
+            unsafe { CStr::from_ptr(domain) }.to_str().unwrap_or("unknown")
+        };
+        eprintln!("calendar-backend stage={stage} domain={domain} code={}", native.code);
         // SAFETY: A failed GLib call gives this function ownership of GError.
         unsafe { g_error_free(error) };
+    } else {
+        eprintln!("calendar-backend stage={stage} domain=none code=none");
     }
     "Online Accounts or the calendar service is unavailable. Cached events were kept.".into()
 }
@@ -223,7 +243,7 @@ pub fn discover() -> Result<Value, String> {
         let goa = Object(goa_client_new_sync(timed.ptr(), &mut error));
         drop(timed);
         if goa.0.is_null() {
-            return Err(fixed_error(error));
+            return Err(fixed_error("account-discovery", error));
         }
         let mut accounts = Vec::new();
         let mut account_ids = BTreeSet::new();
@@ -249,7 +269,7 @@ pub fn discover() -> Result<Value, String> {
         let registry = Object(e_source_registry_new_sync(timed.ptr(), &mut error));
         drop(timed);
         if registry.0.is_null() {
-            return Err(fixed_error(error));
+            return Err(fixed_error("source-discovery", error));
         }
         let mut calendars = Vec::new();
         let mut seen_accounts = BTreeSet::new();
@@ -467,7 +487,7 @@ pub fn load(uid: &str, month: NaiveDate, tz: Tz, refresh_remote: bool) -> Result
         let registry = Object(e_source_registry_new_sync(timed.ptr(), &mut error));
         drop(timed);
         if registry.0.is_null() {
-            return Err(fixed_error(error));
+            return Err(fixed_error("calendar-registry", error));
         }
         let source = Object(e_source_registry_ref_source(registry.0, uid.as_ptr()));
         if source.0.is_null() || e_source_registry_check_enabled(registry.0, source.0) == 0 {
@@ -484,7 +504,7 @@ pub fn load(uid: &str, month: NaiveDate, tz: Tz, refresh_remote: bool) -> Result
         ));
         drop(timed);
         if client.0.is_null() {
-            return Err(fixed_error(error));
+            return Err(fixed_error("calendar-connect", error));
         }
         let online = e_client_is_online(client.0) != 0;
         if refresh_remote && online {
@@ -508,7 +528,7 @@ pub fn load(uid: &str, month: NaiveDate, tz: Tz, refresh_remote: bool) -> Result
         );
         drop(timed);
         if loaded == 0 {
-            return Err(fixed_error(error));
+            return Err(fixed_error("calendar-query", error));
         }
         let base = ObjectList(base);
         let mut entries = Vec::new();
@@ -542,7 +562,7 @@ pub fn load(uid: &str, month: NaiveDate, tz: Tz, refresh_remote: bool) -> Result
                 );
                 drop(timed);
                 if loaded == 0 {
-                    return Err(fixed_error(error));
+                    return Err(fixed_error("recurrence-query", error));
                 }
                 let series = ObjectList(series);
                 let mut item = series.0;
@@ -596,7 +616,7 @@ impl WriteClient {
             let registry = Object(e_source_registry_new_sync(timed.ptr(), &mut error));
             drop(timed);
             if registry.0.is_null() {
-                return Err(fixed_error(error));
+                return Err(fixed_error("edit-registry", error));
             }
             let source = Object(e_source_registry_ref_source(registry.0, uid.as_ptr()));
             if source.0.is_null() || e_source_registry_check_enabled(registry.0, source.0) == 0 {
@@ -613,7 +633,7 @@ impl WriteClient {
             ));
             drop(timed);
             if client.0.is_null() {
-                return Err(fixed_error(error));
+                return Err(fixed_error("edit-connect", error));
             }
             if e_client_is_online(client.0) == 0 || e_client_is_readonly(client.0) != 0 {
                 return Err("Connect to the network and choose a writable Google calendar.".into());
@@ -636,7 +656,7 @@ impl WriteClient {
             let refreshed = e_client_refresh_sync(self.client.0, timed.ptr(), &mut error);
             drop(timed);
             if refreshed == 0 {
-                return Err(fixed_error(error));
+                return Err(fixed_error("edit-refresh", error));
             }
             let mut component = ptr::null_mut();
             error = ptr::null_mut();
