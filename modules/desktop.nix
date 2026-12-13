@@ -13,6 +13,11 @@ let
 in {
   options.services.lumen-desktop = {
     enable = lib.mkEnableOption "Lumen desktop session";
+    packageSet = lib.mkOption {
+      type = lib.types.pkgs;
+      default = pkgs;
+      description = "Package set for the desktop session, independently of the host OS package set.";
+    };
     user = lib.mkOption { type = lib.types.str; description = "Desktop login user."; };
     displayName = lib.mkOption { type = lib.types.str; default = cfg.user; description = "Name shown by the greeter and lock screen."; };
     diagnostics.profileLogin = lib.mkEnableOption "one private QML login trace (subsequent logins run normally)";
@@ -120,6 +125,7 @@ in {
 
   home-manager.users.${desktopUser} = { config, lib, ... }:
   let
+    pkgs = cfg.packageSet;
     session = import ../packages/session.nix {
       inherit pkgs settingsPackage assets;
       readerCommandsEnabled = cfg.integrations.readerCommands.enable;

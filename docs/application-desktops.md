@@ -147,3 +147,12 @@ Overview captures and the result manifest. The fixture uses private HOME/XDG,
 activation-free D-Bus, synthetic application processes and nested outputs. It
 uses the production Overview assignment control with real keyboard input and
 never contacts a host compositor or personal application.
+
+## Session package baseline
+
+Consumers on an older OS package set can set `services.lumen-desktop.packageSet`
+to Lumen's locked `nixpkgs` input. Session applications and their Qt runtime then
+use that validated baseline without changing the host kernel or base packages.
+Keep the Lumen `nixpkgs` input independent rather than making it follow the host
+input when using this option. Use Lumen's exported `compositor` and
+`compositor-basic` packages for the separately pinned compositor baseline.
