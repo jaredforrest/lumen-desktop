@@ -257,8 +257,9 @@ let
         exec ${rofiPackage}/bin/rofi -show drun
       '';
     };
+    archiveLauncher = nuExec { name = "lumen-extract-archive"; command = "${fileJobsRust}/bin/lumen-extract-archive"; arguments = "--files-launcher ${filesLauncher}/bin/lumen-files ...$args"; runtimeInputs = [ pkgs.libnotify ]; };
     filesLauncher = nuExec { name = "lumen-files"; command = "${openFolder}/bin/lumen-open-folder"; arguments = "--ipc-command ${shellIpc}/bin/lumen-shell-ipc -- ...$args"; };
     remoteDesktopLauncher = nuExec { name = "lumen-remote-desktop"; command = "${shellIpc}/bin/lumen-shell-ipc"; arguments = "call desktop remoteDesktop"; };
     calendarLauncher = nuExec { name = "lumen-calendar-app"; command = "${shellIpc}/bin/lumen-shell-ipc"; arguments = "call desktop calendar"; };
     settingsLauncher = nuExec { name = "lumen-system-settings"; command = "${shellIpc}/bin/lumen-shell-ipc"; arguments = "call desktop settings \"\""; };
-in { inherit readerCommand hotCorners spaces windowOverview wallpaperPreferences inputPreferences networkLocations quickshell nixSettings appearance qtTheme qtTheme5 palette menuRuntime personalServices fileClipboard displayLayout trashActions fileOperations focusWindow windowGeometry dockDrop applicationControl applicationLifecycle fileAlias desktopState shellIpc clipboardHistory launchApp openFolder shellLauncher audioKey mediaKey notifications menuCommand desktopDoctor desktopAction appLauncher filesLauncher remoteDesktopLauncher calendarLauncher settingsLauncher systemControls; }
+in { inherit readerCommand hotCorners spaces windowOverview wallpaperPreferences inputPreferences networkLocations quickshell nixSettings appearance qtTheme qtTheme5 palette menuRuntime personalServices fileClipboard displayLayout trashActions fileOperations focusWindow windowGeometry dockDrop applicationControl applicationLifecycle fileAlias desktopState shellIpc clipboardHistory launchApp openFolder shellLauncher audioKey mediaKey notifications menuCommand desktopDoctor desktopAction appLauncher filesLauncher archiveLauncher remoteDesktopLauncher calendarLauncher settingsLauncher systemControls; }

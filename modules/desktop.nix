@@ -137,7 +137,7 @@ in {
       swayPackage = hostSwayPackage;
       rofiPackage = config.programs.rofi.package;
     };
-    inherit (session) readerCommand hotCorners spaces wallpaperPreferences inputPreferences networkLocations quickshell nixSettings appearance qtTheme qtTheme5 palette menuRuntime personalServices fileClipboard displayLayout fileOperations focusWindow desktopState clipboardHistory launchApp shellLauncher audioKey mediaKey notifications menuCommand desktopDoctor desktopAction appLauncher filesLauncher remoteDesktopLauncher calendarLauncher settingsLauncher;
+    inherit (session) readerCommand hotCorners spaces wallpaperPreferences inputPreferences networkLocations quickshell nixSettings appearance qtTheme qtTheme5 palette menuRuntime personalServices fileClipboard displayLayout fileOperations focusWindow desktopState clipboardHistory launchApp shellLauncher audioKey mediaKey notifications menuCommand desktopDoctor desktopAction appLauncher filesLauncher archiveLauncher remoteDesktopLauncher calendarLauncher settingsLauncher;
     shellCache = if lib.versions.majorMinor pkgs.qt6.qtdeclarative.version == "6.12" then
       import ../packages/compiled-shell-cache.nix {
         inherit pkgs assets;
@@ -297,6 +297,17 @@ in {
       icon = "${assets}/shell/reference-icons/files.svg";
       terminal = false; categories = [ "System" "FileManager" ];
     };
+    xdg.mimeApps.defaultApplications = lib.genAttrs
+      [ "application/zip" "application/x-zip" "application/x-zip-compressed" ]
+      (_: lib.mkDefault [ "lumen-extract-archive.desktop" ]);
+    xdg.desktopEntries.lumen-extract-archive = {
+      name = "Extract ZIP";
+      genericName = "Extract an archive in Files";
+      exec = "${archiveLauncher}/bin/lumen-extract-archive %U";
+      mimeType = [ "application/zip" "application/x-zip" "application/x-zip-compressed" ];
+      icon = "${assets}/shell/reference-icons/files.svg";
+      terminal = false; noDisplay = true;
+    };
     xdg.desktopEntries.lumen-system-settings = {
       name = "System Settings";
       genericName = "Desktop preferences";
@@ -328,7 +339,7 @@ in {
     qt.enable = true;
     home.sessionVariables.QT_QPA_PLATFORMTHEME = "gnome";
     systemd.user.sessionVariables.QT_QPA_PLATFORMTHEME = "gnome";
-    home.packages = [ readerCommand networkLocations clipboardHistory desktopState remoteDesktopLauncher auth.lock calendarLauncher personalServices qtTheme qtTheme5 desktopDoctor menuCommand desktopAction launchApp notifications audioKey pkgs.trash-cli filesLauncher settingsLauncher pkgs.ddcutil pkgs.foot quickshell shellLauncher appearance nixSettings appLauncher ];
+    home.packages = [ readerCommand networkLocations clipboardHistory desktopState remoteDesktopLauncher auth.lock calendarLauncher personalServices qtTheme qtTheme5 desktopDoctor menuCommand desktopAction launchApp notifications audioKey pkgs.trash-cli filesLauncher archiveLauncher settingsLauncher pkgs.ddcutil pkgs.foot quickshell shellLauncher appearance nixSettings appLauncher ];
     # Consumers explicitly opt in to replacing competing bar services.
     programs.waybar.systemd.enable = lib.mkIf cfg.integrations.replaceExistingShell (lib.mkForce false);
     wayland.windowManager.sway.config.output."*".bg = lib.mkDefault "${assets}/shell/wallpaper.png fill";

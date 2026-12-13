@@ -18,6 +18,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 pub type JobResult<T> = Result<T, String>;
 pub mod trash;
+pub mod archive;
 mod copy_undo;
 
 fn now() -> JobResult<f64> {
@@ -568,7 +569,7 @@ impl Jobs {
             .as_str()
             .ok_or("Unknown file operation")?
             .to_owned();
-        if !["copy", "move", "trash", "restore", "undo"].contains(&action.as_str()) {
+        if !["copy", "move", "trash", "restore", "undo", "extract"].contains(&action.as_str()) {
             return Err("Unknown file operation".into());
         }
         let mut paths = Vec::new();
@@ -969,6 +970,15 @@ impl Jobs {
                             return Err("This location cannot be modified".into());
                         }
                         match action {
+                            "extract" => {
+                                let mut current=PathBuf::new();
+                                archive::extract(&path, |entry,count| {
+                                    self.check(id)?;
+                                    if count>0 {self.add_bytes(id,count);}
+                                    if current!=entry {self.update(id,json!({"current":entry.file_name().unwrap_or_default().to_string_lossy()}));current=entry.to_owned();}
+                                    Ok(())
+                                }).map(Some)
+                            }
                             "copy" | "move" => {
                                 let destination = local_path(
                                     data["destination"].as_str().ok_or("Missing destination")?,

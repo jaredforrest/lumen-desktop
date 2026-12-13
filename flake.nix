@@ -46,6 +46,8 @@
         app-launcher = session.appLauncher;
         launch-app = session.launchApp;
         open-folder = session.openFolder;
+        extract-archive = session.archiveLauncher;
+        file-jobs = pkgs.callPackage ./packages/file-jobs-rust.nix { };
         settings-adapter = settings;
         test-settings-runtime = pkgs.callPackage ./packages/settings-runtime.nix { };
         test-nix-settings-fixture = import ./tests/desktop/nix-settings-rust { inherit pkgs; };
@@ -269,6 +271,8 @@
         file-watch = import ./packages/file-watch.nix { inherit pkgs; };
         launch-app = session.launchApp;
         open-folder = session.openFolder;
+        extract-archive = session.archiveLauncher;
+        file-jobs = pkgs.callPackage ./packages/file-jobs-rust.nix { };
         shortcut-registry = import ./tests/project/shortcuts.nix { inherit nixpkgs system; };
         shortcut-hints = let
           defaults = import ./tests/project/shortcuts.nix { inherit nixpkgs system; bundle = true; editable = true; };
