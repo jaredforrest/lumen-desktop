@@ -30,18 +30,42 @@ fn configure(mut environment: Environment, capabilities: Option<&Value>) -> Envi
             environment.insert(target.into(), value);
         }
     }
+    environment.remove(std::ffi::OsStr::new("LUMEN_SWAY_STARTUP"));
     environment.remove(std::ffi::OsStr::new("NO_AT_BRIDGE"));
     environment.remove(std::ffi::OsStr::new("GTK_A11Y"));
     environment
 }
 
+// Sway can publish its three static feature flags before serving IPC.
+// A different socket or an incomplete handoff must use get_version.
+fn startup_caps(socket: &std::ffi::OsStr, hint: &str) -> Option<Value> {
+    use std::os::unix::fs::{FileTypeExt, MetadataExt};
+    let (identity, flags) = hint.rsplit_once(':')?;
+    let metadata = std::fs::symlink_metadata(socket).ok()?;
+    if !metadata.file_type().is_socket() || identity != format!("{}:{}", metadata.dev(), metadata.ino()) {
+        return None;
+    }
+    let [actions, controls, effects] = *flags.as_bytes() else { return None };
+    if !flags.bytes().all(|v| matches!(v, b'0' | b'1')) { return None; }
+    Some(serde_json::json!({
+        "native_window_actions": actions == b'1',
+        "native_window_controls": controls == b'1',
+        "compositor_effects": effects == b'1',
+    }))
+}
+
 fn main() -> io::Result<()> {
     timing("entry");
-    let capabilities = if env::var_os("SWAYSOCK").is_some_and(|v| !v.is_empty()) {
+    let socket = env::var_os("SWAYSOCK").filter(|v| !v.is_empty());
+    let hint = env::var("LUMEN_SWAY_STARTUP").ok();
+    let early = socket.as_deref().zip(hint.as_deref()).and_then(|(s, h)| startup_caps(s, h));
+    if early.is_some() { timing("capabilities-inherited"); }
+    let capabilities = early.or_else(|| {
+        socket?;
         Command::new(env!("LUMEN_SHELL_SWAYMSG")).args(["-t", "get_version", "-r"]).output().ok()
             .filter(|v| v.status.success() && v.stdout.len() <= 65_536)
             .and_then(|v| serde_json::from_slice::<Value>(&v.stdout).ok())
-    } else { None };
+    });
     timing("capabilities-ready");
     let environment = configure(env::vars_os().collect(), capabilities.as_ref());
     let args: Vec<OsString> = env::args_os().skip(1).collect();
@@ -64,6 +88,24 @@ fn main() -> io::Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn startup_caps_require_the_matching_socket_and_complete_flags() {
+        use std::os::unix::{fs::MetadataExt, net::UnixListener};
+        let path = env::temp_dir().join(format!("shell-{}.sock", std::process::id()));
+        let listener = UnixListener::bind(&path).unwrap();
+        let meta = path.metadata().unwrap();
+        let identity = format!("{}:{}", meta.dev(), meta.ino());
+        let read = |flags| startup_caps(path.as_os_str(), &format!("{identity}:{flags}"));
+        let caps = read("101").unwrap();
+        assert_eq!(caps, serde_json::json!({"native_window_actions":true,"native_window_controls":false,"compositor_effects":true}));
+        for invalid in ["", "10", "1110", "10x", "1:1"] { assert!(read(invalid).is_none()); }
+        std::fs::remove_file(&path).unwrap();
+        assert!(read("111").is_none());
+        let _other = UnixListener::bind(&path).unwrap();
+        assert!(read("111").is_none());
+        drop(listener);
+        std::fs::remove_file(path).unwrap();
+    }
     #[test]
     fn capabilities_accept_only_actual_booleans_and_reset_inherited_flags() {
         let inherited = BTreeMap::from([("LUMEN_NATIVE_WINDOW_ACTIONS".into(), "1".into())]);
