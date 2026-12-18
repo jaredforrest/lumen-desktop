@@ -39,6 +39,7 @@ Item {
     }
     MediaPlayer {
         id: player
+        readonly property bool playbackStopped: playbackState === MediaPlayer.StoppedState
         source: root.active && root.media ? root.result.uri || "" : ""
         audioOutput: AudioOutput { volume: 1 }
         videoOutput: video

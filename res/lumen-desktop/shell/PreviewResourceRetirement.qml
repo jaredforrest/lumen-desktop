@@ -1,5 +1,4 @@
 import QtQuick
-import QtMultimedia
 Item {
     id:root
     property var consumers:[]
@@ -7,7 +6,7 @@ Item {
     readonly property bool busy:pending.length>0
     signal retired(var requestIds)
     function source(object){const value=object && object.source!==undefined?object.source.toString():"";return value?Qt.resolvedUrl(value).toString():"";}
-    function held(target){return target.object && target.object.source!==undefined && (source(target.object)===target.uri || (target.media && target.object.playbackState!==MediaPlayer.StoppedState));}
+    function held(target){return target.object && target.object.source!==undefined && (source(target.object)===target.uri || (target.media && target.object.playbackStopped!==true));}
     function targets(entry){
         if(!entry.owner)return entry.targets;
         return entry.objects.map(object=>({object:object,uri:source(object),media:entry.media.includes(object)})).filter(target=>!!target.uri);

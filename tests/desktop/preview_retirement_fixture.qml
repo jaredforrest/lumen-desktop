@@ -43,7 +43,7 @@ ShellRoot {
   Image {id:second;source:root.uri;asynchronous:true}
   D.PreviewResourceConsumer {manager:leaseRegistry;sourceObjects:[first]}
   D.PreviewResourceConsumer {id:secondConsumer;manager:leaseRegistry;sourceObjects:[second]}
-  QtObject {id:media;property string source:"";property bool stopped:true;property int playbackState:stopped?0:1}
+  QtObject {id:media;property string source:"";property bool stopped:true;readonly property bool playbackStopped:stopped}
   D.PreviewResourceConsumer {manager:leaseRegistry;sourceObjects:[media];mediaObjects:[media]}
  }
  Timer {interval:20;repeat:true;running:root.phase===0;onTriggered:{
