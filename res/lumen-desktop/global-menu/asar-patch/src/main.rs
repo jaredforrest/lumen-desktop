@@ -49,7 +49,7 @@ fn replace(data: &[u8], needle: &[u8], replacement: &[u8]) -> Vec<u8> {
 fn digest(data: &[u8]) -> String { format!("{:x}", Sha256::digest(data)) }
 
 fn native_window_frames(data: &[u8]) -> Result<Option<Vec<u8>>, String> {
-    let variants: [(&[u8], &[u8], &[u8], &[u8], &[u8], &[u8]); 2] = [
+    let variants: [(&[u8], &[u8], &[u8], &[u8], &[u8], &[u8]); 3] = [
         (b"titleBarStyle:`hidden`,titleBarOverlay:j9(r)",
          b"n.setTitleBarOverlay(j9(t))",
          b"if(process.platform!==`win32`&&process.platform!==`linux`||t!==`primary`",
@@ -61,6 +61,12 @@ fn native_window_frames(data: &[u8]) -> Result<Option<Vec<u8>>, String> {
          b"if(\"win32\"!==process.platform&&\"linux\"!==process.platform||\"primary\"!==t&&\"detached\"!==t)",
          b"titleBarStyle:\"default\",titleBarOverlay:!1",
          b"(process.platform!==\"linux\"&&r.setTitleBarOverlay(eAy(t)))",
+         b"if(\"win32\"!==process.platform||\"primary\"!==t&&\"detached\"!==t)"),
+        (b"titleBarStyle:\"hidden\",titleBarOverlay:eYW(i)",
+         b"r.setTitleBarOverlay(eYW(t))",
+         b"if(\"win32\"!==process.platform&&\"linux\"!==process.platform||\"primary\"!==t&&\"detached\"!==t)",
+         b"titleBarStyle:\"default\",titleBarOverlay:!1",
+         b"(process.platform!==\"linux\"&&r.setTitleBarOverlay(eYW(t)))",
          b"if(\"win32\"!==process.platform||\"primary\"!==t&&\"detached\"!==t)"),
     ];
     let mut result = None;
@@ -155,10 +161,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 mod tests {
     use super::*;
     #[test]
-    fn supports_both_frame_layouts_and_rejects_partial_matches() {
+    fn supports_frame_layouts_and_rejects_partial_matches() {
         for (overlay, zoom, sync) in [
             ("titleBarStyle:`hidden`,titleBarOverlay:j9(r)", "n.setTitleBarOverlay(j9(t))", "if(process.platform!==`win32`&&process.platform!==`linux`||t!==`primary`"),
             ("titleBarStyle:\"hidden\",titleBarOverlay:eAy(n)", "r.setTitleBarOverlay(eAy(t))", "if(\"win32\"!==process.platform&&\"linux\"!==process.platform||\"primary\"!==t&&\"detached\"!==t)"),
+            ("titleBarStyle:\"hidden\",titleBarOverlay:eYW(i)", "r.setTitleBarOverlay(eYW(t))", "if(\"win32\"!==process.platform&&\"linux\"!==process.platform||\"primary\"!==t&&\"detached\"!==t)"),
         ] {
             let source = format!("{overlay};{overlay};{zoom};{sync}");
             let patched = native_window_frames(source.as_bytes()).unwrap().unwrap();
