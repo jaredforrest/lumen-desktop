@@ -150,6 +150,7 @@ in {
         launcher = shellLauncher;
         quickshell = import ../packages/quickshell-runtime.nix { inherit pkgs; cache = true; };
       } else null;
+    shellCachePath = "%C/lumen/qml/${builtins.baseNameOf shellCache}";
     shellRecovery = if cfg.integrations.shellRecovery.fallbackPackage == null then import ../packages/session-recovery.nix { inherit pkgs; } else cfg.integrations.shellRecovery.fallbackPackage;
     readerBindings = lib.optionalAttrs cfg.integrations.readerCommands.enable (lib.mapAttrs (_: command:
       "exec ${readerCommand}/bin/lumen-reader-command ${command}") cfg.shortcuts.readerBindings);
@@ -414,6 +415,35 @@ in {
         };
         Install.WantedBy = [ "sway-session.target" ];
       };
+      # Prepare a new cache alongside settings. A shell started on its own
+      # also requests the job. Cache failure leaves Qt free to compile normally.
+      lumen-shell-cache = lib.mkIf (shellCache != null) {
+        Unit = {
+          Description = "Prepare the compiled Lumen shell cache";
+          ConditionPathExists = "!${shellCachePath}/.precompiled";
+          Before = [ "lumen-desktop-shell.service" ];
+        };
+        Service = {
+          Type = "oneshot";
+          Environment = [ "QML_DISK_CACHE_PATH=${shellCachePath}" ];
+          ExecStart = pkgs.writeShellScript "seed-compiled-shell-cache" ''
+            set -euo pipefail
+            cache="$QML_DISK_CACHE_PATH"
+            if ! mkdir -p -m700 "$cache"; then
+              echo "Compiled cache unavailable; using normal QML compilation." >&2
+              exit 0
+            fi
+            if [[ ! -e "$cache/.precompiled" ]]; then
+              if ${pkgs.coreutils}/bin/install -m600 ${shellCache}/* "$cache/"; then
+                touch "$cache/.precompiled" || :
+              else
+                echo "Compiled cache could not be seeded; using normal QML compilation." >&2
+              fi
+            fi
+          '';
+        };
+        Install.WantedBy = [ "lumen-nix-settings.service" "lumen-desktop-shell.service" ];
+      };
       lumen-desktop-shell = {
         Unit = {
           Description = "Lumen-style desktop menu bar and Dock";
@@ -432,22 +462,7 @@ in {
           Restart = "on-failure";
           RestartSec = 2;
         } // lib.optionalAttrs (shellCache != null) {
-          Environment = [ "QML_DISK_CACHE_PATH=%C/lumen/qml/${builtins.baseNameOf shellCache}" ];
-          ExecStartPre = pkgs.writeShellScript "seed-compiled-shell-cache" ''
-            set -euo pipefail
-            cache="$QML_DISK_CACHE_PATH"
-            if ! mkdir -p -m700 "$cache"; then
-              echo "Compiled cache unavailable; using normal QML compilation." >&2
-              exit 0
-            fi
-            if [[ ! -e "$cache/.precompiled" ]]; then
-              if ${pkgs.coreutils}/bin/install -m600 ${shellCache}/* "$cache/"; then
-                touch "$cache/.precompiled" || :
-              else
-                echo "Compiled cache could not be seeded; using normal QML compilation." >&2
-              fi
-            fi
-          '';
+          Environment = [ "QML_DISK_CACHE_PATH=${shellCachePath}" ];
         };
         Install.WantedBy = [ "sway-session.target" ];
       };
