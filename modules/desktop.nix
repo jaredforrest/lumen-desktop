@@ -9,7 +9,14 @@ let
   assets = import ../packages/assets.nix { inherit pkgs; inherit (cfg.appearance) icons wallpaper brandMark; };
   desktopTimeZone = config.time.timeZone;
   authorizationAgent = import ../packages/lumen-authorization-agent.nix { inherit pkgs; };
-  auth = import ../packages/lumen-auth.nix { inherit pkgs lib assets; inherit (cfg.integrations.greeter) greeterExtraConfig allowUnsupportedGpu; user = desktopUser; displayName = cfg.displayName; swayPackage = config.programs.sway.package; };
+  auth = import ../packages/lumen-auth.nix {
+    inherit pkgs lib assets;
+    quickshellPackage = import ../packages/quickshell-runtime.nix { pkgs = cfg.packageSet; };
+    inherit (cfg.integrations.greeter) greeterExtraConfig allowUnsupportedGpu;
+    user = desktopUser;
+    displayName = cfg.displayName;
+    swayPackage = config.programs.sway.package;
+  };
 in {
   options.services.lumen-desktop = {
     enable = lib.mkEnableOption "Lumen desktop session";
