@@ -6,7 +6,11 @@ let
     name = "lumen-auth-assets";
     system = pkgs.stdenv.hostPlatform.system;
     builder = "${pkgs.nushell}/bin/nu";
-    args = [ "${./auth-assets.nu}" "${assets}" ];
+    args = [
+      "${./auth-assets.nu}"
+      (assets.authSource or "${assets}/auth")
+      (assets.authWallpaper or "${assets}/shell/wallpaper.png")
+    ];
     PATH = pkgs.lib.makeBinPath [ pkgs.coreutils ];
   };
   fontConfig = (import ./font-configuration.nix { inherit pkgs; }) {

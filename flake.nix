@@ -451,11 +451,17 @@
           mark = ./tests/project/fixtures/mark.svg;
           wallpaper = ./res/lumen-desktop/shell/wallpaper.png;
           assets = import ./packages/assets.nix { inherit pkgs icons wallpaper; brandMark = mark; };
-        in builtins.derivation {
+          login = import ./packages/lumen-auth.nix { inherit pkgs assets; };
+          plain = import ./packages/lumen-auth.nix {
+            inherit pkgs;
+            assets = import ./packages/assets.nix { inherit pkgs wallpaper; };
+          };
+        in assert login.greeter == plain.greeter && login.lock == plain.lock;
+        builtins.derivation {
           name = "lumen-asset-overrides";
           inherit system;
           builder = "${pkgs.nushell}/bin/nu";
-          args = [ "${./tests/project/asset_overrides.nu}" "${icons}" "${mark}" "${wallpaper}" "${assets}" ];
+          args = [ "${./tests/project/asset_overrides.nu}" "${icons}" "${mark}" "${wallpaper}" "${assets}" "${login.assets}" ];
           PATH = pkgs.lib.makeBinPath [ pkgs.diffutils pkgs.coreutils ];
         };
         font-configuration = import ./tests/project/font-configuration.nix { inherit pkgs; };

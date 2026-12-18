@@ -1,7 +1,7 @@
-def main [assets: path] {
+def main [source: path, wallpaper: path] {
     mkdir $env.out
-    for file in (glob $"($assets)/auth/*.qml") {
+    for file in (glob $"($source)/*.qml") {
         ^cp $file $env.out
     }
-    ^ln -s ($assets | path join shell wallpaper.png) ($env.out | path join wallpaper.png)
+    ^ln -s $wallpaper ($env.out | path join wallpaper.png)
 }

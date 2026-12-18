@@ -30,4 +30,8 @@ builtins.derivation {
   PATH = pkgs.lib.makeBinPath [ pkgs.coreutils pkgs.dbus ];
   # Font-dependent or external artwork keeps its original runtime rendering.
   referenceIconCache = builtins.toJSON (builtins.filter cacheable (builtins.attrNames sources));
+} // {
+  # A shell-only revision must not change the greeter embedded in a boot image.
+  authSource = ../res/lumen-desktop/auth;
+  authWallpaper = wallpaper;
 }

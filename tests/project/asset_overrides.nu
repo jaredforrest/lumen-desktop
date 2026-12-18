@@ -12,7 +12,7 @@ def assert_nonempty [file: path] {
     }
 }
 
-def main [icons: path, mark: path, wallpaper: path, assets: path] {
+def main [icons: path, mark: path, wallpaper: path, assets: path, login: path] {
     assert_same ($icons | path join files.svg) ($assets | path join shell reference-icons files.svg)
     assert_same $mark ($assets | path join shell icons lumen.svg)
     assert_same $wallpaper ($assets | path join shell wallpaper.png)
@@ -23,6 +23,9 @@ def main [icons: path, mark: path, wallpaper: path, assets: path] {
         let cache = ($assets | path join shell reference-icons $"($name).png")
         if ($cache | path exists) { error make {msg: $"Dynamic artwork was cached: ($name)"} }
     }
-    assert_nonempty ($assets | path join auth lock.qml)
+    assert_same $wallpaper ($login | path join wallpaper.png)
+    for file in [AuthView.qml greeter.qml lock.qml] {
+        assert_same ($assets | path join auth $file) ($login | path join $file)
+    }
     mkdir $env.out
 }
