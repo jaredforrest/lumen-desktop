@@ -11,6 +11,7 @@ let
     nixSettings = settingsPackage;
     appearance = import ../packages/lumen-appearance.nix { inherit pkgs nixSettings searchHistory; };
     qtTheme = import ../packages/lumen-qt-theme.nix { inherit pkgs; };
+    shellTheme = import ./lumen-qt-theme.nix { inherit pkgs; shell = true; };
     qtTheme5 = import ../packages/lumen-qt-theme.nix { inherit pkgs; qt6 = false; };
     palette = builtins.fromJSON (builtins.readFile ../res/lumen-desktop/appearance/palette.json);
     menuRuntime = import ../packages/global-menu-runtime.nix { inherit pkgs; };
@@ -194,7 +195,9 @@ let
         LUMEN_CONTEXT_TOOLS = "${contextTools}/bin/lumen-context-tools";
         GLOBAL_MENU_BRIDGE = "${menuRuntime}/share/global-menu/bridge";
         QT_QPA_PLATFORMTHEME = "gnome";
-        LUMEN_LAUNCH_QT_PLUGIN_PREFIX = "${qtTheme}/${pkgs.qt6.qtbase.qtPluginPrefix}:${qtTheme5}/${pkgs.qt5.qtbase.qtPluginPrefix}:${pkgs.qt6.qtmultimedia}/lib/qt-6/plugins:${pkgs.qt6.qtimageformats}/${pkgs.qt6.qtbase.qtPluginPrefix}";
+        # The shell reads GNOME fonts, icons and colours before its first GTK dialog.
+        QGNOMEPLATFORM_DEFER_GTK = "1";
+        LUMEN_LAUNCH_QT_PLUGIN_PREFIX = "${shellTheme}/${pkgs.qt6.qtbase.qtPluginPrefix}:${qtTheme5}/${pkgs.qt5.qtbase.qtPluginPrefix}:${pkgs.qt6.qtmultimedia}/lib/qt-6/plugins:${pkgs.qt6.qtimageformats}/${pkgs.qt6.qtbase.qtPluginPrefix}";
         LUMEN_LAUNCH_QML_IMPORT_PREFIX = "${pkgs.qt6.qtmultimedia}/lib/qt-6/qml";
         QT_LINUX_ACCESSIBILITY_ALWAYS_ON = "1";
         QT_QPA_PLATFORM = "wayland";
