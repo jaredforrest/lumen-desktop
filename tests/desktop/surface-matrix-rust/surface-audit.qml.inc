@@ -6,7 +6,7 @@
     IpcHandler {target:"surfaceAudit"
         function open(name:string):void {
             root.claimPopup("");auditFocus.visible=false;root.hudVisible=false;notificationState.rows=[];applicationSwitcher.visible=false;windowLayoutMenu.visible=false;
-            for(const window of [helpWindow,sessionOptions,remoteDesktopWindow,overview,textTools,quickLook,auditInfo,forceQuitDialog,downloadsStack])window.visible=false;
+            for(const window of [helpWindow,sessionOptions,remoteDesktopWindow,overview,textTools,quickLook,auditInfo,forceQuitDialog.item,downloadsStack.item])if(window)window.visible=false;
             if(name==="help")root.openHelp();
             else if(name==="session"){sessionOptions.executeActions=false;root.sessionAction("suspend");}
             else if(name==="remote")root.openRemoteDesktop();
@@ -15,8 +15,8 @@
             else if(name==="quick")quickLook.show(__EXAMPLE__,null);
             else if(name==="info")auditInfo.show({name:"Example document.txt",path:"/fixture/Example document.txt",size:"123 bytes",type:"Text document",modified:"Today",permissions:"Read and write"});
             else if(name==="focus-editor"){notificationState.focusState={profiles:[{id:"work",name:"Work",allowedApps:[],allowCritical:false,schedules:[{days:[0,1,2,3,4],start:540,end:1020}]}],active:"",name:"",until:0,scheduled:false};auditFocus.visible=true;}
-            else if(name==="forcequit")forceQuitDialog.show("Fixture Application",[]);
-            else if(name==="folder")downloadsStack.show(__DOCS__,root.preferredOutput(),{presentation:"list"});
+            else if(name==="forcequit")forceQuitDialog.get().show("Fixture Application",[]);
+            else if(name==="folder")downloadsStack.get().show(__DOCS__,root.preferredOutput(),{presentation:"list"});
             else if(name==="switcher"){applicationSwitcher.items=[{key:"fixture",window:null,label:"Fixture Application",icon:Qt.resolvedUrl("icons/application.svg")}];applicationSwitcher.selected=0;applicationSwitcher.visible=true;}
             else if(name==="layout"){windowLayoutMenu.event(JSON.stringify({lumen_layout:1,id:42,x:300,y:100}));windowLayoutMenu.open();}
             else if(name==="hud"){root.hudOutput=root.preferredOutput();root.hudVisible=true;}
@@ -24,9 +24,9 @@
             else root.showMenu(name);
         }
         function geometry(name:string):string {
-            const window=({forcequit:forceQuitDialog,folder:downloadsStack,switcher:applicationSwitcher,layout:windowLayoutMenu,"focus-editor":auditFocus})[name];
+            const window=({forcequit:forceQuitDialog.item,folder:downloadsStack.item,switcher:applicationSwitcher,layout:windowLayoutMenu,"focus-editor":auditFocus})[name];
             if(!window || !window.visible)return "null";
-            if(name==="folder" && downloadsStack.rows.length===0)return "null";
+            if(name==="folder" && window.rows.length===0)return "null";
             if(name==="focus-editor")return JSON.stringify({x:0,y:0,width:300,height:auditFocusPanel.height});
             let result=null;
             function visit(item){if(!item.visible)return;if(item.color!==undefined && item.color.a>0.1 && item.width>100 && item.height>70 && !(item.width>=window.width-2 && item.height>=window.height-2)){const at=item.mapToItem(window.contentItem,0,0);if(!result || item.width*item.height>result.width*result.height)result={x:at.x,y:at.y,width:item.width,height:item.height};}for(const child of item.children || [])visit(child);}

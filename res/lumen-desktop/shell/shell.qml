@@ -75,7 +75,7 @@ ShellRoot {
     DeferredWindow {id:helpWindow;source:Qt.resolvedUrl("HelpWindow.qml");initialProperties:({shell:root});onFailed:message=>root.reportApplicationError(message)}
     function sessionAction(action){claimPopup("");sessionOptions.show(action);focusOwnedWindow("Session Options");}
     function openHelp(){claimPopup("");helpWindow.get()?.show();focusOwnedWindow("Desktop Help");}
-    FolderStack {id:downloadsStack;shell:root}
+    DeferredWindow {id:downloadsStack;source:Qt.resolvedUrl("FolderStack.qml");initialProperties:({shell:root});onFailed:message=>root.reportApplicationError(message)}
     OwnedWindowContext {id:ownedWindowContext}
     property alias ownedContext:ownedWindowContext
     property var ownedToplevelAssociations:[]
@@ -96,9 +96,9 @@ ShellRoot {
     DeferredWindow {id:textTools;source:Qt.resolvedUrl("TextToolsWindow.qml");initialProperties:({shell:root});onFailed:message=>root.reportApplicationError(message)}
     readonly property var textToolsWindow:textTools.item
     AppSwitcher {id:applicationSwitcher;shell:root}
-    ForceQuitDialog {id:forceQuitDialog;shell:root}
+    DeferredWindow {id:forceQuitDialog;source:Qt.resolvedUrl("ForceQuitDialog.qml");initialProperties:({shell:root});onFailed:message=>root.reportApplicationError(message)}
     function canForceQuit(entry){const matches=windowsFor(entry);return matches.length>0 && matches.every(window=>window.appId!=="org.quickshell");}
-    function forceQuit(entry){forceQuitDialog.show(appLabel(entry),windowsFor(entry).map(window=>({appId:window.appId,title:window.title || ""})));}
+    function forceQuit(entry){forceQuitDialog.get()?.show(appLabel(entry),windowsFor(entry).map(window=>({appId:window.appId,title:window.title || ""})));}
     WindowGroupState {id:windowGroupState}
     readonly property var windowGroupPresentation:windowGroupState.state
     readonly property string windowGroupPresentationError:windowGroupState.presentationError
@@ -279,8 +279,8 @@ ShellRoot {
         }
         if (item.entry) activate(item.entry, newWindow);
         else if (item.action === "file") openFileAlias(item.path);
-        else if (item.action === "folder") downloadsStack.show(item.folder.path,outputName || preferredOutput(),item.folder);
-        else if (item.key === "downloads") downloadsStack.show(Quickshell.env("HOME")+"/Downloads",outputName || preferredOutput());
+        else if (item.action === "folder") downloadsStack.get()?.show(item.folder.path,outputName || preferredOutput(),item.folder);
+        else if (item.key === "downloads") downloadsStack.get()?.show(Quickshell.env("HOME")+"/Downloads",outputName || preferredOutput());
         else if (item.key === "trash") openFiles("trash:");
         else if (item.action === "launcher") showMenu("Launcher",outputName);
         else if (item.action === "calendar") openCalendar();
@@ -415,7 +415,7 @@ ShellRoot {
         function textToolsStatus():string {if(!textTools.get())return JSON.stringify({error:"The window could not be opened."});return JSON.stringify({visible:root.textToolsWindow.visible,error:root.textToolsWindow.error,page:root.textToolsWindow.page,snippets:root.textToolsWindow.snippets.length});}
         function textTools():void {root.openTextTools();}
         function recognizeImage(path:string):void {root.claimPopup("");const window=quickLook.get();if(!window)return;window.show(path,null);window.recognizeOnLoad=true;root.focusOwnedWindow("Quick Look");}
-        function folderStackStatus():string {return JSON.stringify({visible:downloadsStack.visible,count:downloadsStack.rows.length,error:downloadsStack.error});}
+        function folderStackStatus():string {return JSON.stringify({visible:downloadsStack.item?.visible ?? false,count:downloadsStack.item?.rows.length ?? 0,error:downloadsStack.item?.error ?? ""});}
         function focusDock():void {root.requestDockFocus(root.displaySpaces.dockOutput(root.preferredOutput()));}
         function cycleWindow(direction:string):void {if(["next","previous"].includes(direction))root.cycleAppWindow(direction);}
         function appSwitcher(action:string):string {root.appSwitcherCommand(action);return applicationSwitcher.status();}
