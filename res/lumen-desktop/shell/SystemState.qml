@@ -50,6 +50,6 @@ Item {
         }}
         onExited:(code,status)=>{if(code!==0)root.internet=({status:"unknown",reason:"unavailable",message:"Network monitoring is unavailable."});}
     }
-    Timer {interval:3000;running:true;repeat:true;triggeredOnStart:true;onTriggered:root.refresh()}
-    Timer {interval:5000;running:true;repeat:true;triggeredOnStart:true;onTriggered:root.refreshInternet(false)}
+    Timer {interval:3000;running:true;repeat:true;onTriggered:root.refresh()}
+    Timer {interval:5000;running:true;repeat:true;onTriggered:root.refreshInternet(false)}
 }

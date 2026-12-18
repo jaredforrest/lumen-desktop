@@ -314,6 +314,17 @@ ShellRoot {
     AudioState { id: audio }
     property alias systemState: controls
     SystemState {id:controls}
+    // Poll once after the menu bar presents its first frame. Hidden bars
+    // and sessions without an output still need the initial status.
+    property bool statusStarted: false
+    function startStatus() {
+        if (statusStarted) return;
+        statusStarted = true;
+        controls.refresh();
+        controls.refreshInternet(false);
+        vpnState.refresh();
+    }
+    Timer { interval: 1000; running: !root.statusStarted; onTriggered: root.startStatus() }
     CaptureState {id:captureState}
     property alias capture:captureState
     property alias search: searchState
@@ -437,7 +448,11 @@ ShellRoot {
                 initialProperties: ({screen: Qt.binding(() => modelData), outputName: Qt.binding(() => modelData.name), shell: root})
                 onFailed: message => root.reportApplicationError(message)
             }
-            MenuBar { screen: modelData; shell: root; clockDate: clock.date }
+            MenuBar { id: menuBar; screen: modelData; shell: root; clockDate: clock.date }
+            Connections {
+                target: root.statusStarted ? null : menuBar.contentItem.Window.window
+                function onFrameSwapped() { root.startStatus(); }
+            }
             Dock { screen: modelData; shell: root }
             WindowGroupSelector {screen:modelData;outputName:modelData.name;shell:root;service:windowGroupState}
             NotificationBanners {screen:modelData;outputName:modelData.name;outputWidth:modelData.width;outputHeight:modelData.height;shell:root}

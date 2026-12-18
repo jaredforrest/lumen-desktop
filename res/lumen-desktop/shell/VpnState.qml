@@ -18,7 +18,6 @@ Item {
         if (worker.running) return;
         error="";request=Object.assign({action:action},values || {});worker.running=true;
     }
-    Component.onCompleted:refresh()
     Process {
         id: worker
         stdinEnabled: true
