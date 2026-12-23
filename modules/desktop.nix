@@ -107,6 +107,11 @@ in {
       networkLocations.enable = lib.mkEnableOption "network location providers supplied by the host GVfs service";
       accessibility.enable = lib.mkEnableOption "desktop accessibility bus";
       readerCommands.enable = lib.mkEnableOption "typed commands to an already running session reader";
+      sessionLockStatus.enable = lib.mkOption {
+        type = lib.types.bool;
+        default = true;
+        description = "Report compositor locks over the session bus. Disable when another service owns org.freedesktop.ScreenSaver.";
+      };
       replaceExistingShell = lib.mkEnableOption "replacement of existing bar and notification services";
     };
   };
@@ -133,6 +138,7 @@ in {
   home-manager.users.${desktopUser} = { config, lib, ... }:
   let
     pkgs = cfg.packageSet;
+    lockStatus = pkgs.callPackage ../packages/session-lock-status.nix { };
     session = import ../packages/session.nix {
       inherit pkgs settingsPackage assets;
       readerCommandsEnabled = cfg.integrations.readerCommands.enable;
@@ -368,6 +374,27 @@ in {
     # Sway's idle manager issues swaymsg commands, so keep it in the Sway session.
     services.swayidle.systemdTargets = [ "sway-session.target" ];
     systemd.user.services = {
+      lumen-session-lock-status = lib.mkIf cfg.integrations.sessionLockStatus.enable {
+        Unit = {
+          Description = "Publish Lumen session lock state";
+          PartOf = [ "sway-session.target" ];
+          After = [ "graphical-session-pre.target" ];
+          Before = [ "sway-session.target" "lumen-desktop-shell.service" ];
+        };
+        Service = {
+          Type = "dbus";
+          BusName = "org.freedesktop.ScreenSaver";
+          ExecStart = "${lockStatus}/bin/lumen-session-lock-status";
+          Restart = "on-failure";
+          RestartSec = 2;
+          TimeoutStartSec = 5;
+          TimeoutStopSec = 4;
+          NoNewPrivileges = true;
+          RestrictAddressFamilies = "AF_UNIX";
+          UMask = "0077";
+        };
+        Install.WantedBy = [ "sway-session.target" ];
+      };
       lumen-hot-corners = {
         Unit = { Description = "Native corner action policy"; PartOf = [ "sway-session.target" ]; After = [ "sway-session.target" ]; };
         Service = { ExecStart = "${hotCorners}/bin/lumen-hot-corners watch"; Restart = "on-failure"; RestartSec = 2; UMask = "0077"; Environment = [ "XDG_STATE_HOME=${config.xdg.stateHome}" ]; };

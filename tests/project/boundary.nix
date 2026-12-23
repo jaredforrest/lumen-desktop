@@ -50,9 +50,19 @@ let
     config = { home.username = "test-user"; home.homeDirectory = "/home/test-user"; };
     lib = nixpkgs.lib;
   };
+  statusDisabled = (evaluated.extendModules { modules = [ {
+    services.lumen-desktop.integrations.sessionLockStatus.enable = false;
+  } ]; }).config;
+  statusUnit = defaultHome.systemd.user.services.lumen-session-lock-status;
   defaultHome = c.home-manager.users.test-user { config = {}; lib = nixpkgs.lib; };
   optedInHome = optedIn.home-manager.users.test-user { config = {}; lib = nixpkgs.lib; };
 in
+assert statusUnit.condition;
+assert !(readerHome statusDisabled).systemd.user.services.lumen-session-lock-status.condition;
+assert statusUnit.content.Service.Type == "dbus";
+assert statusUnit.content.Service.BusName == "org.freedesktop.ScreenSaver";
+assert statusUnit.content.Install.WantedBy == [ "sway-session.target" ];
+assert builtins.elem "lumen-desktop-shell.service" statusUnit.content.Unit.Before;
 assert (defaultHome.wayland.windowManager.sway.config.input or {}) == {};
 assert defaultHome.systemd.user.services.lumen-desktop-shell.Unit.StartLimitIntervalSec == 60;
 assert defaultHome.systemd.user.services.lumen-desktop-shell.Unit.StartLimitBurst == 3;
