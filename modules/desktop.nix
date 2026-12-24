@@ -2,6 +2,10 @@
 { config, pkgs, lib, ... }:
 let
   cfg = config.services.lumen-desktop;
+  recovery = cfg.integrations.shellRecovery;
+  sessionOwners = [ "graphical-session.target" ] ++ lib.optional recovery.supervise "sway-session.target";
+  guard = pkgs.callPackage ../packages/session-lock-status.nix { };
+  guardPath = lib.makeBinPath [ pkgs.systemd pkgs.coreutils pkgs.procps hostSwayPackage pkgs.wayland-utils auth.lock ];
   desktopUser = cfg.user;
   settingsPackage = cfg.settingsPackage;
   hostGvfsPackage = config.services.gvfs.package;
@@ -87,6 +91,9 @@ in {
         label = lib.mkOption { type = lib.types.str; default = "Nearby Sharing"; description = "Consumer-selected sharing control label."; };
       };
       shellRecovery = {
+        supervise = lib.mkEnableOption "supervised Lumen shell recovery for one Sway login per user";
+        terminateOnFailure = lib.mkEnableOption "end the affected login after sustained compositor failure or shell restart exhaustion (can discard unsaved work)";
+        requireLockBeforeSleep = lib.mkEnableOption "require a confirmed Lumen compositor lock before systemd sleep";
         enableFallback = lib.mkOption { type = lib.types.bool; default = true; description = "Open an independent recovery terminal when the shell exhausts its restart limit."; };
         fallbackPackage = lib.mkOption { type = lib.types.nullOr lib.types.package; default = null; description = "Optional consumer package exposing bin/lumen-session-recovery. The default terminal only explains recovery and never restarts the session automatically."; };
       };
@@ -116,7 +123,23 @@ in {
     };
   };
   config = lib.mkIf cfg.enable {
+  systemd.services.lumen-lock-before-sleep = lib.mkIf recovery.requireLockBeforeSleep {
+    description = "Require compositor lock before sleep";
+    requiredBy = [ "sleep.target" ];
+    before = [ "sleep.target" ];
+    serviceConfig = {
+      User = desktopUser;
+      Type = "oneshot";
+      ExecStart = "${guard}/bin/lumen-session-guard prepare";
+      TimeoutStartSec = 12;
+      NoNewPrivileges = true;
+    };
+    environment.PATH = lib.mkForce guardPath;
+  };
   assertions = [ {
+    assertion = !recovery.terminateOnFailure || recovery.supervise;
+    message = "Automatic logout requires shellRecovery.supervise.";
+  } {
     assertion = !cfg.integrations.clipboard.enable || (cfg.integrations.clipboard.retentionSeconds != null && cfg.integrations.clipboard.maxItems != null);
     message = "Clipboard integration requires an explicit consumer retentionSeconds and maxItems policy.";
   } {
@@ -266,11 +289,11 @@ in {
       $DRY_RUN_CMD ${appearance}/bin/lumen-appearance
     '';
     systemd.user.services.lumen-appearance = {
-      Unit = { Description = "Scheduled desktop appearance"; After = [ "graphical-session.target" ]; PartOf = [ "graphical-session.target" ]; };
+      Unit = { Description = "Scheduled desktop appearance"; After = [ "graphical-session.target" ]; PartOf = sessionOwners; };
       Service = { Type = "oneshot"; ExecStart = "${appearance}/bin/lumen-appearance"; };
     };
     systemd.user.timers.lumen-appearance = {
-      Unit.PartOf = [ "graphical-session.target" ];
+      Unit.PartOf = sessionOwners;
       Timer = { OnActiveSec = "2s"; OnUnitActiveSec = "60s"; AccuracySec = "1s"; };
       Install.WantedBy = [ "graphical-session.target" ];
     };
@@ -280,6 +303,14 @@ in {
     };
     # Adopt the same owned unit names after a live, per-user installation.
     xdg.configFile = {
+      "systemd/user/app-lumen-desktop-.scope.d/session.conf" = lib.mkIf recovery.supervise {
+        text = ''
+          [Unit]
+          PartOf=sway-session.target
+          Requisite=sway-session.target
+          After=sway-session.target
+        '';
+      };
       "foot/foot.ini".source = "${assets}/foot.ini";
       "lumen-desktop/shortcuts.json".source = shortcutRegistry;
       "lumen-desktop/shortcut-editor.json".source = shortcutEditor;
@@ -296,7 +327,7 @@ in {
       Unit = {
         Description = "Sync connected iCloud and Google calendars";
         After = [ "graphical-session.target" ];
-        PartOf = [ "graphical-session.target" ];
+        PartOf = sessionOwners;
       };
       Service = {
         Type = "oneshot";
@@ -306,7 +337,7 @@ in {
       };
     };
     systemd.user.timers.lumen-calendar-sync = lib.mkIf cfg.integrations.calendar.enable {
-      Unit.PartOf = [ "graphical-session.target" ];
+      Unit.PartOf = sessionOwners;
       Timer = { OnActiveSec = "2min"; OnUnitInactiveSec = "15min"; RandomizedDelaySec = "30s"; };
       Install.WantedBy = [ "graphical-session.target" ];
     };
@@ -374,6 +405,25 @@ in {
     # Sway's idle manager issues swaymsg commands, so keep it in the Sway session.
     services.swayidle.systemdTargets = [ "sway-session.target" ];
     systemd.user.services = {
+      lumen-session-guard = lib.mkIf recovery.supervise {
+        Unit = {
+          Description = "Supervise the active Lumen desktop";
+          PartOf = [ "sway-session.target" ];
+          After = [ "sway-session.target" ];
+        };
+        Service = {
+          ExecStart = "${guard}/bin/lumen-session-guard ${if recovery.terminateOnFailure then "recover" else "monitor"}";
+          Environment = [ "PATH=${quickshell}/bin:${guardPath}" ];
+          WatchdogSec = 24;
+          WatchdogSignal = "SIGKILL";
+          Restart = "on-failure";
+          RestartSec = 3;
+          TimeoutStopSec = 4;
+          NoNewPrivileges = true;
+          UMask = "0077";
+        };
+        Install.WantedBy = [ "sway-session.target" ];
+      };
       lumen-session-lock-status = lib.mkIf cfg.integrations.sessionLockStatus.enable {
         Unit = {
           Description = "Publish Lumen session lock state";
@@ -406,12 +456,12 @@ in {
         Install.WantedBy = [ "sway-session.target" ];
       };
       lumen-clipboard-history = lib.mkIf cfg.integrations.clipboard.enable {
-        Unit = { Description = "Opt-in ephemeral text clipboard history"; PartOf = [ "graphical-session.target" ]; After = [ "sway-session.target" ]; ConditionPathExists = "${config.xdg.stateHome}/lumen-desktop/clipboard/consent"; };
+        Unit = { Description = "Opt-in ephemeral text clipboard history"; PartOf = sessionOwners; After = [ "sway-session.target" ]; ConditionPathExists = "${config.xdg.stateHome}/lumen-desktop/clipboard/consent"; };
         Service = { ExecStart = "${clipboardHistory}/bin/lumen-clipboard-history watch"; Restart = "on-failure"; RestartSec = 2; UMask = "0077"; Environment = [ "XDG_STATE_HOME=${config.xdg.stateHome}" ]; StandardOutput = "null"; };
         Install.WantedBy = [ "sway-session.target" ];
       };
       lumen-nix-settings = {
-        Unit = { Description = "Build authoritative desktop Nix settings"; PartOf = [ "graphical-session.target" ]; Before = [ "lumen-desktop-shell.service" "lumen-display-layout.service" "lumen-appearance.service" ]; };
+        Unit = { Description = "Build authoritative desktop Nix settings"; PartOf = sessionOwners; Before = [ "lumen-desktop-shell.service" "lumen-display-layout.service" "lumen-appearance.service" ]; };
         Service = { Type = "oneshot"; ExecStart = "${nixSettings}/bin/lumen-nix-settings sync"; RemainAfterExit = true; };
         Install.WantedBy = [ "sway-session.target" ];
       };
@@ -431,12 +481,12 @@ in {
         Install.WantedBy = [ "sway-session.target" ];
       };
       lumen-file-operations = {
-        Unit = { Description = "Files background file operations"; PartOf = [ "graphical-session.target" ]; };
+        Unit = { Description = "Files background file operations"; PartOf = sessionOwners; };
         Service = { ExecStart = "${fileOperations}/bin/lumen-file-operations"; Restart = "on-failure"; UMask = "0077"; TimeoutStopSec = 120; };
         Install.WantedBy = [ "sway-session.target" ];
       };
       lumen-notifications = {
-        Unit = { Description = "Desktop notification service and history"; PartOf = [ "graphical-session.target" ]; After = [ "lumen-nix-settings.service" ]; Requires = [ "lumen-nix-settings.service" ]; };
+        Unit = { Description = "Desktop notification service and history"; PartOf = sessionOwners; After = [ "lumen-nix-settings.service" ]; Requires = [ "lumen-nix-settings.service" ]; };
         Service = {
           Type = "dbus";
           BusName = "org.freedesktop.Notifications";
@@ -484,7 +534,7 @@ in {
           StartLimitIntervalSec = 60;
           StartLimitBurst = 3;
           OnFailure = lib.optional cfg.integrations.shellRecovery.enableFallback "lumen-desktop-recovery.service";
-          PartOf = [ "graphical-session.target" ];
+          PartOf = sessionOwners;
           After = [ "graphical-session.target" "lumen-file-operations.service" "lumen-nix-settings.service" ];
           Wants = [ "lumen-notifications.service" "lumen-file-operations.service" ];
           Requires = [ "lumen-nix-settings.service" ];
@@ -493,7 +543,8 @@ in {
           ExecStart = if cfg.diagnostics.profileLogin then
             "${import ../packages/login-profile.nix { inherit pkgs; }}/bin/lumen-login-profile launch ${shellLauncher}/bin/lumen-desktop-shell ${pkgs.qt6.qtdeclarative}/bin/qmlprofiler ${pkgs.systemd}/bin/systemctl"
             else "${shellLauncher}/bin/lumen-desktop-shell";
-          Restart = "on-failure";
+          Restart = if recovery.supervise then "always" else "on-failure";
+          TimeoutStopSec = lib.mkIf recovery.supervise 4;
           RestartSec = 2;
         } // lib.optionalAttrs (shellCache != null) {
           Environment = [ "QML_DISK_CACHE_PATH=${shellCachePath}" ];
@@ -501,8 +552,8 @@ in {
         Install.WantedBy = [ "sway-session.target" ];
       };
       lumen-desktop-recovery = lib.mkIf cfg.integrations.shellRecovery.enableFallback {
-        Unit = { Description = "Independent desktop recovery terminal"; PartOf = [ "graphical-session.target" ]; };
-        Service = { Type = "exec"; ExecStart = "${shellRecovery}/bin/lumen-session-recovery"; Restart = "no"; UMask = "0077"; };
+        Unit = { Description = "Independent desktop recovery terminal"; PartOf = sessionOwners; };
+        Service = { Environment = lib.optional recovery.terminateOnFailure "LUMEN_RECOVERY_LOGOUT=1"; Type = "exec"; ExecStart = "${shellRecovery}/bin/lumen-session-recovery"; Restart = "no"; UMask = "0077"; };
       };
     };
   };

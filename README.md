@@ -16,6 +16,8 @@ The default package is `nix build .#shell`; the patched compositor is `nix build
 
 The NixOS module requires Home Manager, an existing Wayland configuration, a desktop user and a settings command. See [integration](docs/integration.md), [architecture](docs/architecture.md) and [contributing](CONTRIBUTING.md).
 
+See [session recovery](docs/session-recovery.md) for opt-in supervision, logout and sleep admission.
+
 The default standalone settings adapter uses immutable defaults. A host injects its own adapter to enable durable settings edits; this project does not own or authorize a host's privileged rebuild command.
 
 Public source does not yet carry a blanket redistribution licence. Original geometric artwork is included; fetched dependencies retain their own licences. A project-wide licence needs to be chosen before presenting this as a generally reusable distribution.

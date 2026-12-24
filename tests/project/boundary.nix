@@ -23,6 +23,12 @@ let
       };
     }) ];
   }).config;
+  supervised = (evaluated.extendModules { modules = [ {
+    services.lumen-desktop.integrations.shellRecovery = {
+      supervise = true; terminateOnFailure = true; requireLockBeforeSleep = true;
+    };
+  } ]; }).config;
+  units = (readerHome supervised).systemd.user.services;
   recoveryDisabled = (evaluated.extendModules { modules = [ {
     services.lumen-desktop.integrations.shellRecovery.enableFallback = false;
   } ]; }).config;
@@ -68,6 +74,13 @@ assert defaultHome.systemd.user.services.lumen-desktop-shell.Unit.StartLimitInte
 assert defaultHome.systemd.user.services.lumen-desktop-shell.Unit.StartLimitBurst == 3;
 assert defaultHome.systemd.user.services.lumen-desktop-shell.Unit.OnFailure == [ "lumen-desktop-recovery.service" ];
 assert defaultHome.systemd.user.services.lumen-desktop-shell.Service.Restart == "on-failure";
+assert !defaultHome.systemd.user.services.lumen-session-guard.condition;
+assert !(c.systemd.services ? lumen-lock-before-sleep);
+assert units.lumen-desktop-shell.Service.Restart == "always";
+assert builtins.elem "sway-session.target" units.lumen-desktop-shell.Unit.PartOf;
+assert units.lumen-session-guard.content.Service.WatchdogSec == 24;
+assert supervised.systemd.services.lumen-lock-before-sleep.serviceConfig.User == "test-user";
+assert builtins.elem "sleep.target" supervised.systemd.services.lumen-lock-before-sleep.requiredBy;
 assert c.services.lumen-desktop.integrations.shellRecovery.enableFallback;
 assert recoveryDisabledHome.systemd.user.services.lumen-desktop-shell.Unit.OnFailure == [];
 assert recoveryDisabledHome.systemd.user.services.lumen-desktop-shell.Unit.StartLimitBurst == 3;
