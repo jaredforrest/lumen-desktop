@@ -23,12 +23,14 @@ let
       };
     }) ];
   }).config;
-  supervised = (evaluated.extendModules { modules = [ {
-    services.lumen-desktop.integrations.shellRecovery = {
-      supervise = true; terminateOnFailure = true; requireLockBeforeSleep = true;
-    };
+  withRecovery = settings: (evaluated.extendModules { modules = [ {
+    services.lumen-desktop.integrations.shellRecovery = settings;
   } ]; }).config;
-  units = (readerHome supervised).systemd.user.services;
+  unsupervised = withRecovery { supervise = false; };
+  manual = withRecovery { terminateOnFailure = false; };
+  noSleepGate = withRecovery { requireLockBeforeSleep = false; };
+  units = (readerHome c).systemd.user.services;
+  legacy = (readerHome unsupervised).systemd.user.services;
   recoveryDisabled = (evaluated.extendModules { modules = [ {
     services.lumen-desktop.integrations.shellRecovery.enableFallback = false;
   } ]; }).config;
@@ -73,14 +75,21 @@ assert (defaultHome.wayland.windowManager.sway.config.input or {}) == {};
 assert defaultHome.systemd.user.services.lumen-desktop-shell.Unit.StartLimitIntervalSec == 60;
 assert defaultHome.systemd.user.services.lumen-desktop-shell.Unit.StartLimitBurst == 3;
 assert defaultHome.systemd.user.services.lumen-desktop-shell.Unit.OnFailure == [ "lumen-desktop-recovery.service" ];
-assert defaultHome.systemd.user.services.lumen-desktop-shell.Service.Restart == "on-failure";
-assert !defaultHome.systemd.user.services.lumen-session-guard.condition;
-assert !(c.systemd.services ? lumen-lock-before-sleep);
+assert units.lumen-session-guard.condition;
+assert nixpkgs.lib.hasSuffix " recover" units.lumen-session-guard.content.Service.ExecStart;
+assert !legacy.lumen-session-guard.condition;
+assert legacy.lumen-desktop-shell.Service.Restart == "on-failure";
+assert !unsupervised.services.lumen-desktop.integrations.shellRecovery.terminateOnFailure;
+assert unsupervised.systemd.services ? lumen-lock-before-sleep;
+assert (readerHome manual).systemd.user.services.lumen-session-guard.condition;
+assert nixpkgs.lib.hasSuffix " monitor" (readerHome manual).systemd.user.services.lumen-session-guard.content.Service.ExecStart;
+assert !(noSleepGate.systemd.services ? lumen-lock-before-sleep);
+assert noSleepGate.services.lumen-desktop.integrations.shellRecovery.terminateOnFailure;
 assert units.lumen-desktop-shell.Service.Restart == "always";
 assert builtins.elem "sway-session.target" units.lumen-desktop-shell.Unit.PartOf;
 assert units.lumen-session-guard.content.Service.WatchdogSec == 24;
-assert supervised.systemd.services.lumen-lock-before-sleep.serviceConfig.User == "test-user";
-assert builtins.elem "sleep.target" supervised.systemd.services.lumen-lock-before-sleep.requiredBy;
+assert c.systemd.services.lumen-lock-before-sleep.serviceConfig.User == "test-user";
+assert builtins.elem "sleep.target" c.systemd.services.lumen-lock-before-sleep.requiredBy;
 assert c.services.lumen-desktop.integrations.shellRecovery.enableFallback;
 assert recoveryDisabledHome.systemd.user.services.lumen-desktop-shell.Unit.OnFailure == [];
 assert recoveryDisabledHome.systemd.user.services.lumen-desktop-shell.Unit.StartLimitBurst == 3;

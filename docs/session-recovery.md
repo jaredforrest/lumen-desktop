@@ -1,18 +1,16 @@
 # Shell recovery
 
-The shell is a compositor client. Ordinary applications run independently. The user service restarts a failed shell after two seconds, with at most three starts within sixty seconds. After repeated failures, an independent recovery terminal explains how to inspect logs and manually retry the shell. The default policy preserves applications and the graphical session. The terminal service has no automatic restart and only opens when the shell reports `start-limit-hit`.
+The shell is a compositor client. Ordinary applications run independently. The user service restarts a failed shell after two seconds, with at most three starts within sixty seconds. After repeated failures, an independent recovery terminal explains how to inspect logs and manually retry the shell. Applications survive an ordinary shell restart. Persistent failure can end the login. The terminal service has no automatic restart and only opens when the shell reports `start-limit-hit`.
 
 Consumers can disable the automatic terminal with `services.lumen-desktop.integrations.shellRecovery.enableFallback = false` while retaining the restart bound. `fallbackPackage` may supply a different package exposing `bin/lumen-session-recovery`.
 
 ## Supervised recovery
 
-The consumer can enable these options independently, except that automatic logout requires supervision. All three default to false.
+Lumen enables supervision, automatic logout and lock confirmation before sleep by default. The example below keeps recovery and sleep protection while disabling forced logout. Setting `supervise = false` also disables automatic logout unless explicitly overridden. Explicitly enabling logout without supervision is invalid. Set `requireLockBeforeSleep = false` independently to leave sleep policy to the host.
 
 ```nix
 services.lumen-desktop.integrations.shellRecovery = {
-  supervise = true;
   terminateOnFailure = false;
-  requireLockBeforeSleep = true;
 };
 ```
 
