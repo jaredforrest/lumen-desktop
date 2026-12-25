@@ -202,36 +202,36 @@ PanelWindow {
     Item {
         width: parent.width; anchors.bottom:parent.bottom; height:dock.shelfThickness
         Repeater {
-            model:shell.referenceDock
+            model:shell.referenceDock.length
             Item {
                 id: tile
-                required property var modelData
+                readonly property var itemData: shell.referenceDock[index] || ({key:"",canvas:0,name:"",entry:null})
                 required property int index
                 x:12+(dock.position==="right"?shell.referenceDock.length-1-index:index)*dock.slot; width:dock.slot; height:dock.shelfThickness
-                readonly property var appWindows: shell.dockWindows(modelData)
-                Rectangle {visible:tile.modelData.separatorBefore===true || (tile.modelData.key==="downloads" && tile.modelData.separatorBefore===undefined);x:-5;y:15;width:1;height:42;color:Theme.outline}
+                readonly property var appWindows: shell.dockWindows(itemData)
+                Rectangle {visible:tile.itemData.separatorBefore===true || (tile.itemData.key==="downloads" && tile.itemData.separatorBefore===undefined);x:-5;y:15;width:1;height:42;color:Theme.outline}
                 readonly property real magnification: !Theme.preferences.dockMagnification || dock.hovered<0 ? 0 : Math.max(0,1-Math.abs(index-dock.pointerSlot)*0.48)
                 Rectangle {anchors.fill:parent;anchors.margins:2;radius:10;color:"transparent";border.width:2;border.color:Theme.colors.accent;visible:dock.keyboardMode && dock.keyboardIndex===tile.index}
                 AppIcon {
                     id: icon
                     rotation:-surface.rotation;anchors.horizontalCenter:parent.horizontalCenter; anchors.bottom:parent.bottom; anchors.bottomMargin:13
-                    width:tile.modelData.canvas*dock.artworkScale+18*tile.magnification; height:width
-                    iconSource:(tile.modelData.key==="downloads" || tile.modelData.action==="folder") ? Qt.resolvedUrl("icons/folder.svg") : tile.modelData.action==="file"?Quickshell.iconPath("text-x-generic",true): tile.modelData.image ? Qt.resolvedUrl("reference-icons/"+tile.modelData.image) : Quickshell.iconPath(tile.modelData.entry.icon,true)
+                    width:tile.itemData.canvas*dock.artworkScale+18*tile.magnification; height:width
+                    iconSource:(tile.itemData.key==="downloads" || tile.itemData.action==="folder") ? Qt.resolvedUrl("icons/folder.svg") : tile.itemData.action==="file"?Quickshell.iconPath("text-x-generic",true): tile.itemData.image ? Qt.resolvedUrl("reference-icons/"+tile.itemData.image) : (tile.itemData.entry && tile.itemData.entry.icon ? Quickshell.iconPath(tile.itemData.entry.icon,true) : Qt.resolvedUrl("icons/application.svg"))
                     calendarDate:shell.currentDate
 
                     Behavior on width { NumberAnimation { duration:Theme.preferences.reduceMotion?0:150; easing.type:Easing.OutCubic } }
                 }
-                Rectangle {visible:tile.modelData.action==="minimized-window";x:icon.x+icon.width-18;y:icon.y+icon.height-16;width:18;height:14;radius:3;color:Theme.colors.background;border.color:Theme.colors.text;border.width:1;Accessible.ignored:true
+                Rectangle {visible:tile.itemData.action==="minimized-window";x:icon.x+icon.width-18;y:icon.y+icon.height-16;width:18;height:14;radius:3;color:Theme.colors.background;border.color:Theme.colors.text;border.width:1;Accessible.ignored:true
                     Rectangle {x:2;y:3;width:14;height:1;color:Theme.colors.text}
                 }
-                Rectangle { anchors.horizontalCenter:parent.horizontalCenter; y:dock.shelfThickness-8; width:4; height:4; radius:2; color:Theme.colors.text; visible:tile.modelData.action!=="minimized-window" && Theme.preferences.dockIndicators!==false && (tile.appWindows.length>0 || (!!tile.modelData.entry && dock.applicationRunning(tile.modelData.entry))) }
+                Rectangle { anchors.horizontalCenter:parent.horizontalCenter; y:dock.shelfThickness-8; width:4; height:4; radius:2; color:Theme.colors.text; visible:tile.itemData.action!=="minimized-window" && Theme.preferences.dockIndicators!==false && (tile.appWindows.length>0 || (!!tile.itemData.entry && dock.applicationRunning(tile.itemData.entry))) }
                 DropArea {anchors.fill:parent;keys:["text/uri-list"]
-                    enabled:tile.modelData.action!=="minimized-window" && !!tile.modelData.entry && !dock.dragging
+                    enabled:tile.itemData.action!=="minimized-window" && !!tile.itemData.entry && !dock.dragging
                     onEntered:drag=>{if(dropWorker.running){dock.refuseBusyDrop();drag.accepted=false;}else if(!drag.hasUrls || !(drag.supportedActions & Qt.CopyAction))drag.accepted=false;}
-                    onDropped:drop=>{if(drop.hasUrls && tile.modelData.entry && dock.dropFiles(tile.modelData.entry,drop.urls))drop.accept(Qt.CopyAction);else drop.accepted=false;}
+                    onDropped:drop=>{if(drop.hasUrls && tile.itemData.entry && dock.dropFiles(tile.itemData.entry,drop.urls))drop.accept(Qt.CopyAction);else drop.accepted=false;}
                 }
-                Accessible.role:Accessible.Button; Accessible.name:shell.dockLabel(modelData)
-                Accessible.onPressAction:shell.activateDock(modelData,false,dock.outputName)
+                Accessible.role:Accessible.Button; Accessible.name:shell.dockLabel(itemData) || itemData.key || ""
+                Accessible.onPressAction:shell.activateDock(itemData,false,dock.outputName)
             }
         }
     }
