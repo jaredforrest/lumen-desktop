@@ -2,6 +2,20 @@
 
 Use the pinned environment and work in this repository. Desktop implementation changes do not belong in a consuming machine's configuration repository.
 
+### Everyday changes
+
+Run the smallest check that exercises the edit and its failure cases first.
+For example, a change to lock notifications can start with
+`nix build .#checks.x86_64-linux.session-lock-status --no-link`.
+For shell UI iteration use a nested fixture and the shell package below.
+For migrations and refactors also build
+`nix build .#checks.x86_64-linux.source-contracts --no-link`.
+Keep broader validation separate from the edit and test loop. Run expensive
+checks in the background and check their exit status before release.
+Deploy through the consumer's own update mechanism only when needed.
+
+### Broader validation
+
 ```sh
 nix flake check --print-build-logs --option abort-on-warn true
 nix build .#shell --out-link artifacts/shell-package --option abort-on-warn true
