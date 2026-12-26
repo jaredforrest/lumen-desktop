@@ -76,6 +76,7 @@ in {
     };
     integrations = {
       wifiVault.enable = lib.mkEnableOption "Bitwarden-authoritative Wi-Fi passwords with a NetworkManager offline cache";
+      wifiDesktopPackage = lib.mkOption { type = lib.types.nullOr lib.types.package; default = null; description = "Bitwarden Desktop with Lumen Wi-Fi enrollment support. Requires an independent machine policy."; };
       greeter = {
         enable = lib.mkEnableOption "Lumen greetd greeter";
         greeterExtraConfig = lib.mkOption { type = lib.types.lines; default = ""; };
@@ -176,6 +177,7 @@ in {
     pkgs = cfg.packageSet;
     lockStatus = pkgs.callPackage ../packages/session-lock-status.nix { };
     session = import ../packages/session.nix {
+      desktopVaultPackage = cfg.integrations.wifiDesktopPackage;
       inherit pkgs settingsPackage assets;
       readerCommandsEnabled = cfg.integrations.readerCommands.enable;
       nearbySharingProvider = cfg.integrations.nearbySharing.providerPackage;
@@ -270,6 +272,12 @@ in {
     };
   in {
     assertions = [{
+      assertion = cfg.integrations.wifiDesktopPackage == null || !cfg.integrations.wifiVault.enable;
+      message = "Choose only one Wi-Fi vault provider.";
+    } {
+      assertion = cfg.integrations.wifiDesktopPackage == null || (cfg.integrations.wifiDesktopPackage.lumenWifiEnrollmentVersion or null) == 1;
+      message = "The selected Bitwarden package must support Lumen Wi-Fi enrollment v1.";
+    } {
       assertion = builtins.intersectAttrs readerBindings baseDesktopKeybindings == {};
       message = "Reader command bindings must not replace desktop shortcuts.";
     }];
@@ -403,7 +411,7 @@ in {
     qt.enable = true;
     home.sessionVariables.QT_QPA_PLATFORMTHEME = "gnome";
     systemd.user.sessionVariables.QT_QPA_PLATFORMTHEME = "gnome";
-    home.packages = [ readerCommand networkLocations clipboardHistory desktopState remoteDesktopLauncher auth.lock calendarLauncher personalServices qtTheme qtTheme5 desktopDoctor menuCommand desktopAction launchApp notifications audioKey pkgs.trash-cli filesLauncher archiveLauncher settingsLauncher pkgs.ddcutil pkgs.foot quickshell shellLauncher appearance nixSettings appLauncher ];
+    home.packages = [ readerCommand networkLocations clipboardHistory desktopState remoteDesktopLauncher auth.lock calendarLauncher personalServices qtTheme qtTheme5 desktopDoctor menuCommand desktopAction launchApp notifications audioKey pkgs.trash-cli filesLauncher archiveLauncher settingsLauncher pkgs.ddcutil pkgs.foot quickshell shellLauncher appearance nixSettings appLauncher ] ++ lib.optionals (cfg.integrations.wifiDesktopPackage != null) [ cfg.integrations.wifiDesktopPackage (import ../packages/wifi-enrollment.nix { inherit pkgs; }) ];
     # Consumers explicitly opt in to replacing competing bar services.
     programs.waybar.systemd.enable = lib.mkIf cfg.integrations.replaceExistingShell (lib.mkForce false);
     wayland.windowManager.sway.config.output."*".bg = lib.mkDefault "${assets}/shell/wallpaper.png fill";

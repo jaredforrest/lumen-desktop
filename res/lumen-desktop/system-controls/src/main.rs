@@ -1,5 +1,6 @@
 use serde_json::{Value, json};
 mod wifi;
+#[cfg_attr(feature = "desktop-vault", path = "wifi_desktop.rs")]
 mod wifi_vault;
 use std::env;
 use std::fs::{self, OpenOptions};

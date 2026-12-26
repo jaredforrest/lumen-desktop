@@ -22,6 +22,13 @@ ShellRoot {
     }
     Timer {interval:100;running:true;onTriggered:{
         try {
+            const legacy=find(pane,"wifi-vault-sync");
+            const desktop=find(pane,"wifi-desktop-open");
+            if(!legacy.visible || desktop.visible)throw Error("Unexpected default Wi-Fi provider");
+            const original=controls.wifi;
+            controls.wifi=Object.assign({},original,{vault:{state:"desktop",message:"Choose an item",executable:"/nonexistent"}});
+            if(legacy.visible || !desktop.visible || desktop.text!=="Open Bitwarden…" || controls.calls.length)throw Error("Desktop provider is not isolated");
+            controls.wifi=original;
             const toggle=find(pane,"wifi-power");
             if(!toggle || !toggle.checked || !toggle.enabled)throw Error("Wi-Fi toggle is not usable");
             const refresh=find(pane,"wifi-refresh");

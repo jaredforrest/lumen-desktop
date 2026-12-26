@@ -1,3 +1,4 @@
+#![cfg(not(feature = "desktop-vault"))]
 use std::{fs, os::unix::fs::PermissionsExt, path::PathBuf, process::Command, time::{SystemTime,UNIX_EPOCH}};
 fn fixture(vault:bool,locked:bool,local:bool)->(PathBuf, std::process::Output){
     let root=std::env::temp_dir().join(format!("wifi-vault-{}-{}",std::process::id(),SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos()));

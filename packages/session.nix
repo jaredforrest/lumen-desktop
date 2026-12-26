@@ -1,4 +1,4 @@
-{ pkgs, settingsPackage, user ? "user", displayName ? user, homeDirectory ? "/home/${user}", timeZone ? "UTC", swayPackage ? pkgs.sway, rofiPackage ? pkgs.rofi, assets ? ../res/lumen-desktop, emojiFamily ? "Noto Color Emoji", clipboardRetentionSeconds ? 3600, clipboardMaxItems ? 100, networkProviderPackage ? null, readerCommandsEnabled ? false, nearbySharingProvider ? null, nearbySharingLabel ? "Nearby Sharing", shareProviders ? [] }:
+{ pkgs, settingsPackage, user ? "user", displayName ? user, homeDirectory ? "/home/${user}", timeZone ? "UTC", swayPackage ? pkgs.sway, rofiPackage ? pkgs.rofi, assets ? ../res/lumen-desktop, emojiFamily ? "Noto Color Emoji", clipboardRetentionSeconds ? 3600, clipboardMaxItems ? 100, networkProviderPackage ? null, readerCommandsEnabled ? false, nearbySharingProvider ? null, nearbySharingLabel ? "Nearby Sharing", desktopVaultPackage ? null, shareProviders ? [] }:
 let
   lib = pkgs.lib;
   remoteClient = import ./remote-client.nix { inherit pkgs; };
@@ -31,7 +31,7 @@ let
     privacyStatus = pkgs.callPackage ./privacy-status.nix { };
     powerStatus = pkgs.callPackage ./power-status.nix { };
     networkConnectivity = pkgs.callPackage ./network-connectivity.nix { };
-    systemControls = pkgs.callPackage ./system-controls.nix { inherit bluetoothPower powerStatus networkConnectivity; };
+    systemControls = pkgs.callPackage ./system-controls.nix { inherit desktopVaultPackage bluetoothPower powerStatus networkConnectivity; };
     contextTools = pkgs.callPackage ./context-tools.nix { };
     textTools = pkgs.callPackage ./text-tools.nix { inherit nixSettings contextTools; };
     searchHistory = pkgs.callPackage ./search-history.nix { inherit nixSettings; };

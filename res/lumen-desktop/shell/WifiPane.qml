@@ -74,7 +74,8 @@ Column {
         Column {id:vaultContent;x:8;y:8;width:parent.width-16;spacing:3
             PanelLabel {width:parent.width;text:"Wi-Fi Passwords";font.weight:Font.DemiBold;font.pixelSize:11}
             PanelLabel {width:parent.width;text:root.vault.message || "Saved in Bitwarden; available offline";wrapMode:Text.WordWrap;font.pixelSize:11;color:root.vault.state==="error"?Theme.errorText:Theme.colors.muted}
-            ControlRow {objectName:"wifi-vault-sync";width:parent.width;text:root.vault.state==="locked"?"Unlock Bitwarden & Sync…":"Sync with Bitwarden";enabled:!root.controls.busy;onClicked:root.controls.act(root.vault.state==="locked"?"wifi-vault-unlock":"wifi-vault-sync")}
+            ControlRow {objectName:"wifi-desktop-open";visible:root.vault.state==="desktop";width:parent.width;text:"Open Bitwarden…";onClicked:AppLaunch.run([root.vault.executable])}
+            ControlRow {objectName:"wifi-vault-sync";visible:root.vault.state!=="desktop";width:parent.width;text:root.vault.state==="locked"?"Unlock Bitwarden & Sync…":"Sync with Bitwarden";enabled:!root.controls.busy;onClicked:root.controls.act(root.vault.state==="locked"?"wifi-vault-unlock":"wifi-vault-sync")}
         }
     }
     ControlRow {width:parent.width;text:"Advanced Wi-Fi Settings…";detail:"Saved networks and enterprise sign-in";onClicked:AppLaunch.run(["foot","--app-id=lumen-network-settings","--title=Wi-Fi Settings","nmtui","connect"])}
@@ -85,7 +86,7 @@ Column {
         background:Rectangle {radius:12;color:Theme.colors.background;border.color:Theme.outline}
         contentItem:Column {spacing:12;width:joinDialog.width-28
             PanelLabel {width:parent.width;text:"Join “"+(root.joining.name || "")+"”";wrapMode:Text.WordWrap;font.weight:Font.DemiBold}
-            PanelLabel {width:parent.width;text:root.joining.enterprise?"Configure this network in Advanced Wi-Fi Settings.":"Leave blank to use the saved password. New passwords sync to Bitwarden when unlocked; Wi-Fi stays available offline.";wrapMode:Text.WordWrap;color:Theme.colors.muted;font.pixelSize:11}
+            PanelLabel {width:parent.width;text:root.joining.enterprise?"Configure this network in Advanced Wi-Fi Settings.":root.vault.state==="desktop"?"Saved passwords stay on this machine. Use Bitwarden Desktop to import a password.":"Leave blank to use the saved password. New passwords sync to Bitwarden when unlocked; Wi-Fi stays available offline.";wrapMode:Text.WordWrap;color:Theme.colors.muted;font.pixelSize:11}
             DesktopTextField {id:password;objectName:"wifi-password";width:parent.width;visible:!root.joining.enterprise;echoMode:TextInput.Password;placeholderText:"Password";Accessible.name:"Wi-Fi password";onAccepted:join.clicked()}
             Row {spacing:8
                 DialogButton {width:96;text:"Cancel";onClicked:joinDialog.close()}
