@@ -13,3 +13,19 @@ focused commands in CONTRIBUTING.md. Keep implementation work moving while
 broader checks run in the background. A consumer system rebuild, fleet
 publication and reboot are separate deployment steps. Run required release
 checks before publication and preserve the consumer's activation safeguards.
+
+## Engineering Showcase
+
+At handoff, check whether the change affects the project's description,
+supported behavior, limitations, attribution, demo, evidence or links.
+For Lumen, distinguish desktop behavior from compositor patches and host policy.
+Separate isolated fixtures, nested renders and checks on a live desktop.
+
+If the showcase needs an update, add or refresh one entry in the private
+Obsidian note “Homepage plan and project updates” under “Project updates”
+when available and authorized. Include the project, revision or PR, what
+changed, checks and limitations, and a proposed sentence for the website.
+If the note is unavailable, include the same details in the task summary.
+For work with no impact, say so briefly in the summary and skip the entry.
+Keep private notes out of this repository. A handoff does not authorize
+editing the frozen preview or publishing website changes.
