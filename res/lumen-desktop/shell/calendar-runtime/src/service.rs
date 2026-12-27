@@ -226,6 +226,13 @@ pub fn handle(request: &Value, options: &Options<'_>) -> Result<Value, String> {
                 }
             }
             let mut status = read_status(root, false);
+            // Provider stderr stays isolated, including native library output.
+            let google = &status["providers"][1];
+            if google["configured"] == true && google["syncError"] != "" {
+                for category in google["categories"].as_array().into_iter().flatten() {
+                    eprintln!("calendar-backend stage=calendar-fetch category={category}");
+                }
+            }
             if status["syncError"].as_str().unwrap_or("").is_empty() {
                 status["syncError"] = json!(errors.join("; "));
             }

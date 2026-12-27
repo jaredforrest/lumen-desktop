@@ -8,7 +8,8 @@ use std::os::fd::AsRawFd;
 use std::os::unix::fs::{OpenOptionsExt, PermissionsExt};
 use std::path::{Path, PathBuf};
 
-use crate::eds;
+use crate::eds::{self, FetchError};
+use std::time::{Duration, Instant};
 
 const MAX_RESPONSE: u64 = 8 * 1024 * 1024;
 
@@ -118,6 +119,18 @@ pub fn cached_status(settings: &Path) -> Value {
     status_with(settings, false, || unreachable!())
 }
 
+// Cache files are untrusted. Only fixed labels may reach the parent journal.
+fn categories(saved: &Value) -> Vec<&'static str> {
+    ["temporary", "authentication", "offline", "unknown"]
+        .into_iter()
+        .filter(|name| {
+            saved["categories"]
+                .as_array()
+                .is_some_and(|values| values.iter().any(|item| item.as_str() == Some(*name)))
+        })
+        .collect()
+}
+
 fn status_with<D>(settings: &Path, refresh: bool, discover: D) -> Value
 where
     D: FnOnce() -> Result<Value, String>,
@@ -162,7 +175,7 @@ where
         "configured":manifest["accounts"].as_array().is_some_and(|items|!items.is_empty()),
         "calendars":manifest["calendars"],"generation":generation(&manifest),
         "lastSuccess":saved["lastSuccess"].as_str().unwrap_or(""),
-        "error":error,"mode":"eds"
+        "error":error,"mode":"eds","categories":categories(&saved)
     })
 }
 
@@ -179,10 +192,15 @@ pub(crate) fn refresh_manifest(settings: &Path, mut discovered: Value) -> Result
     Ok(discovered)
 }
 
-fn sync_month_with<D, L>(root: &Path, month: NaiveDate, discover: D, load: L) -> Result<(), String>
+fn sync_month_with<D, L>(
+    root: &Path,
+    month: NaiveDate,
+    discover: D,
+    mut load: L,
+) -> Result<(), String>
 where
     D: FnOnce() -> Result<Value, String>,
-    L: Fn(&str) -> Result<Value, String>,
+    L: FnMut(&str) -> Result<Value, FetchError>,
 {
     let settings = root.join("google-settings");
     let discovered = discover()?;
@@ -219,6 +237,7 @@ where
     let mut result = json!({"calendars":{},"month":month.to_string()});
     let mut updated = manifest.clone();
     let mut errors = Vec::new();
+    let mut categories = std::collections::BTreeSet::new();
     for calendar in calendars {
         let Some(uid) = calendar["id"].as_str() else {
             continue;
@@ -235,17 +254,25 @@ where
                     }
                 }
                 if loaded["online"] != true {
-                    eprintln!("calendar-backend stage=calendar-offline");
+                    categories.insert("offline");
                     errors.push(
                         "Google is offline or still syncing; displaying calendar service cache.",
                     );
                 }
             }
             Err(reason) => {
-                // EDS returns fixed diagnostic text, not event or account content.
-                eprintln!("calendar-backend stage=calendar-fetch reason={reason}");
-                errors
-                    .push("A Google calendar could not sync. Its previous download was retained.");
+                categories.insert(reason.category());
+                errors.push(match reason {
+                    FetchError::Temporary => {
+                        "Google Calendar is temporarily unavailable. Saved events were kept."
+                    }
+                    FetchError::Authentication => {
+                        "Google Calendar needs sign-in. Saved events were kept."
+                    }
+                    FetchError::Other(_) => {
+                        "A Google calendar could not sync. Its previous download was retained."
+                    }
+                });
                 if !previous["calendars"][uid].is_null() {
                     result["calendars"][uid] = previous["calendars"][uid].clone();
                 }
@@ -272,7 +299,7 @@ where
     errors.dedup();
     private_write(
         &directory.join("status.json"),
-        &json!({"lastSuccess":last_success,"error":errors.join("; ")}),
+        &json!({"lastSuccess":last_success,"error":errors.join("; "),"categories":categories}),
     )?;
     if errors.is_empty() {
         Ok(())
@@ -284,6 +311,31 @@ where
     }
 }
 
+// One extra read across the entire remote sync. Leave time for the other
+// calendars and atomic cache writes before the parent stops us at 100s.
+fn retry_once<F>(
+    remote: bool,
+    start: Instant,
+    mut fetch: F,
+) -> impl FnMut(&str) -> Result<Value, FetchError>
+where
+    F: FnMut(&str, Option<Instant>) -> Result<Value, FetchError>,
+{
+    let mut available = remote;
+    move |uid| {
+        let first = fetch(uid, None);
+        if !available
+            || start.elapsed() >= Duration::from_secs(70)
+            || !matches!(first, Err(FetchError::Temporary))
+        {
+            return first;
+        }
+        available = false;
+        std::thread::sleep(Duration::from_millis(250));
+        fetch(uid, Some(Instant::now() + Duration::from_secs(15)))
+    }
+}
+
 pub fn sync_month(root: &Path, month: NaiveDate, refresh_remote: bool) -> Result<(), String> {
     #[cfg(feature = "color")]
     let tz = std::env::var("LUMEN_CALENDAR_TIMEZONE")
@@ -292,14 +344,21 @@ pub fn sync_month(root: &Path, month: NaiveDate, refresh_remote: bool) -> Result
         .unwrap_or(chrono_tz::Europe::London);
     #[cfg(not(feature = "color"))]
     let tz = chrono_tz::Europe::London;
-    sync_month_with(root, month, eds::discover, |uid| {
-        eds::load(uid, month, tz, refresh_remote)
-    })
+    let load = retry_once(refresh_remote, Instant::now(), |uid, deadline| {
+        eds::fetch(uid, month, tz, refresh_remote, deadline)
+    });
+    sync_month_with(root, month, eds::discover, load)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn cached_diagnostics_never_forward_arbitrary_values() {
+        let saved = json!({"categories":["temporary","private fixture",42,"temporary"]});
+        assert_eq!(categories(&saved), vec!["temporary"]);
+        assert!(categories(&json!({})).is_empty());
+    }
     #[test]
     fn fingerprint_matches_existing_cache_generation() {
         let value = json!({"accounts":[{"id":"account"}],"calendars":[{"accountId":"account","id":"calendar"}]});
@@ -322,7 +381,28 @@ mod tests {
         let bytes = fs::read(month_file(root.path(), month)).unwrap();
         let success = cached_status(&root.path().join("google-settings"))["lastSuccess"].clone();
         assert!(!success.as_str().unwrap().is_empty());
-        let failed = sync_month_with(root.path(), month, discovery, |_| Err("offline".into()));
+        let mut attempts = 0;
+        let failed = sync_month_with(
+            root.path(),
+            month,
+            discovery,
+            retry_once(true, Instant::now(), |_, deadline| {
+                attempts += 1;
+                assert_eq!(deadline.is_some(), attempts == 2);
+                Err(FetchError::Temporary)
+            }),
+        );
+        assert_eq!(attempts, 2);
+        assert_eq!(
+            cached_status(&root.path().join("google-settings"))["categories"],
+            json!(["temporary"])
+        );
+        assert!(
+            cached_status(&root.path().join("google-settings"))["error"]
+                .as_str()
+                .unwrap()
+                .contains("temporarily")
+        );
         assert!(failed.is_err());
         let retained = read_json(&month_file(root.path(), month), json!({}));
         assert_eq!(fs::read(month_file(root.path(), month)).unwrap(), bytes);
@@ -334,6 +414,54 @@ mod tests {
             cached_status(&root.path().join("google-settings"))["lastSuccess"],
             success
         );
+        let mut calls = 0;
+        sync_month_with(
+            root.path(),
+            month,
+            discovery,
+            retry_once(true, Instant::now(), |_, _| {
+                calls += 1;
+                if calls == 1 {
+                    return Err(FetchError::Temporary);
+                }
+                Ok(json!({"events":[],"accessRole":"reader","online":true}))
+            }),
+        )
+        .unwrap();
+        assert_eq!(calls, 2);
+        let recovered = cached_status(&root.path().join("google-settings"));
+        assert_eq!(recovered["error"], "");
+        assert_eq!(recovered["categories"], json!([]));
+        assert_ne!(recovered["lastSuccess"], success);
+    }
+    #[test]
+    fn only_remote_transient_reads_with_budget_retry() {
+        let mut calls = 0;
+        {
+            let mut load = retry_once(true, Instant::now(), |uid, _| {
+                calls += 1;
+                Err(match uid {
+                    "auth" => FetchError::Authentication,
+                    "unknown" => FetchError::Other("private fixture".into()),
+                    _ => FetchError::Temporary,
+                })
+            });
+            for uid in ["auth", "unknown", "first", "second"] {
+                assert!(load(uid).is_err());
+            }
+        }
+        assert_eq!(calls, 5);
+        for (remote, age) in [(false, 0), (true, 71)] {
+            let mut load = retry_once(
+                remote,
+                Instant::now() - Duration::from_secs(age),
+                |_, deadline| {
+                    assert!(deadline.is_none());
+                    Err(FetchError::Temporary)
+                },
+            );
+            assert!(load("fixture").is_err());
+        }
     }
     #[test]
     fn status_distinguishes_pending_and_disabled_sources() {

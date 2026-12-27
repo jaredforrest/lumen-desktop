@@ -7,7 +7,7 @@ use std::ffi::{CStr, CString, c_char, c_int, c_void};
 use std::ptr;
 use std::sync::mpsc::{self, Sender};
 use std::thread::{self, JoinHandle};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 const MAX_EVENTS: usize = 10_000;
 const MAX_RESPONSE: usize = 8 * 1024 * 1024;
@@ -164,12 +164,23 @@ struct TimedCall {
 }
 impl TimedCall {
     fn new() -> Self {
+        Self::with_timeout(Duration::from_secs(12))
+    }
+    fn bounded(deadline: Option<Instant>) -> Result<Self, FetchError> {
+        let limit = Duration::from_secs(12);
+        let remaining = deadline.map_or(limit, |end| end.saturating_duration_since(Instant::now()));
+        if remaining.is_zero() {
+            return Err(FetchError::Temporary);
+        }
+        Ok(Self::with_timeout(remaining.min(limit)))
+    }
+    fn with_timeout(timeout: Duration) -> Self {
         // SAFETY: GCancellable is a GObject with a full returned reference.
         let cancellable = Object(unsafe { g_cancellable_new() });
         let address = cancellable.0 as usize;
         let (done, receiver) = mpsc::channel();
         let timer = thread::spawn(move || {
-            if receiver.recv_timeout(Duration::from_secs(12)).is_err() {
+            if receiver.recv_timeout(timeout).is_err() {
                 // SAFETY: TimedCall keeps this GCancellable referenced until join.
                 unsafe { g_cancellable_cancel(address as *mut c_void) };
             }
@@ -193,24 +204,94 @@ impl Drop for TimedCall {
     }
 }
 
-fn fixed_error(stage: &str, error: *mut c_void) -> String {
-    if !error.is_null() {
-        // Log only the GLib error domain and code. Its message may contain
-        // calendar content or account details and must not enter the journal.
-        let native = unsafe { &*(error as *const GError) };
-        let domain = unsafe { g_quark_to_string(native.domain) };
-        let domain = if domain.is_null() {
-            "unknown"
-        } else {
-            unsafe { CStr::from_ptr(domain) }.to_str().unwrap_or("unknown")
-        };
-        eprintln!("calendar-backend stage={stage} domain={domain} code={}", native.code);
-        // SAFETY: A failed GLib call gives this function ownership of GError.
-        unsafe { g_error_free(error) };
-    } else {
-        eprintln!("calendar-backend stage={stage} domain=none code=none");
+#[derive(Debug, PartialEq)]
+pub(crate) enum FetchError {
+    Temporary,
+    Authentication,
+    Other(String),
+}
+
+impl From<String> for FetchError {
+    fn from(value: String) -> Self {
+        Self::Other(value)
     }
-    "Online Accounts or the calendar service is unavailable. Cached events were kept.".into()
+}
+impl From<&str> for FetchError {
+    fn from(value: &str) -> Self {
+        Self::Other(value.to_owned())
+    }
+}
+
+impl FetchError {
+    fn message(self) -> String {
+        match self {
+            Self::Temporary => {
+                "Calendar service temporarily unavailable. Cached events were kept.".into()
+            }
+            Self::Authentication => "Calendar sign-in is required. Cached events were kept.".into(),
+            Self::Other(message) => message,
+        }
+    }
+
+    pub(crate) fn category(&self) -> &'static str {
+        match self {
+            Self::Temporary => "temporary",
+            Self::Authentication => "authentication",
+            Self::Other(_) => "unknown",
+        }
+    }
+}
+
+fn classify(domain: &str, code: c_int) -> FetchError {
+    // GLib GIOErrorEnum and EDS EClientError ABI values. Never inspect
+    // native messages or assume an unknown domain means an account problem.
+    match (domain, code) {
+        ("e-client-error-quark", 4 | 5) => FetchError::Authentication,
+        ("e-client-error-quark", 1 | 6 | 7 | 9 | 15) // busy, offline, cancelled, search timeout
+        | ("g-io-error-quark", 19 | 24 | 26 | 28 | 37..=39 | 44 | 45) => FetchError::Temporary,
+        _ => "Online Accounts or the calendar service is unavailable. Cached events were kept.".into(),
+    }
+}
+
+fn fetch_error(stage: &'static str, error: *mut c_void) -> FetchError {
+    let failure = if error.is_null() {
+        classify("", 0)
+    } else {
+        // SAFETY: GLib transfers ownership of the error. The interned domain
+        // lives for the process lifetime. Its text and message stay private.
+        unsafe {
+            let native = &*(error as *const GError);
+            let domain = g_quark_to_string(native.domain);
+            let domain = if domain.is_null() {
+                ""
+            } else {
+                CStr::from_ptr(domain).to_str().unwrap_or("")
+            };
+            let failure = classify(domain, native.code);
+            g_error_free(error);
+            failure
+        }
+    };
+    eprintln!(
+        "calendar-backend stage={stage} category={}",
+        failure.category()
+    );
+    failure
+}
+
+fn fixed_error(stage: &'static str, error: *mut c_void) -> String {
+    fetch_error(stage, error).message()
+}
+
+#[test]
+fn native_categories_are_domain_specific_and_private() {
+    assert_eq!(classify("g-io-error-quark", 24), FetchError::Temporary);
+    assert_eq!(
+        classify("e-client-error-quark", 5),
+        FetchError::Authentication
+    );
+    assert_eq!(classify("g-io-error-quark", 5).category(), "unknown");
+    assert_eq!(classify("private fixture", 24).category(), "unknown");
 }
 
 unsafe fn string(value: *const c_char) -> String {
@@ -235,15 +316,19 @@ unsafe fn owned_string(value: *mut c_char) -> Option<String> {
 /// Return the same account/calendar summary shape as the Python discovery path.
 /// This function does not fetch event data or inspect authentication material.
 pub fn discover() -> Result<Value, String> {
+    discover_with_deadline(None).map_err(FetchError::message)
+}
+
+fn discover_with_deadline(deadline: Option<Instant>) -> Result<Value, FetchError> {
     // SAFETY: The declarations above mirror the installed GOA/EDS C headers.
     // GObject and GList ownership is released at the end of each scope.
     unsafe {
         let mut error = ptr::null_mut();
-        let timed = TimedCall::new();
+        let timed = TimedCall::bounded(deadline)?;
         let goa = Object(goa_client_new_sync(timed.ptr(), &mut error));
         drop(timed);
         if goa.0.is_null() {
-            return Err(fixed_error("account-discovery", error));
+            return Err(fetch_error("account-discovery", error));
         }
         let mut accounts = Vec::new();
         let mut account_ids = BTreeSet::new();
@@ -265,11 +350,11 @@ pub fn discover() -> Result<Value, String> {
         g_list_free_full(objects, Some(g_object_unref));
 
         error = ptr::null_mut();
-        let timed = TimedCall::new();
+        let timed = TimedCall::bounded(deadline)?;
         let registry = Object(e_source_registry_new_sync(timed.ptr(), &mut error));
         drop(timed);
         if registry.0.is_null() {
-            return Err(fixed_error("source-discovery", error));
+            return Err(fetch_error("source-discovery", error));
         }
         let mut calendars = Vec::new();
         let mut seen_accounts = BTreeSet::new();
@@ -445,10 +530,20 @@ fn append_component(
 /// Fetch a bounded month from EDS. The caller is responsible for caching and
 /// generation checks before publishing the result.
 pub fn load(uid: &str, month: NaiveDate, tz: Tz, refresh_remote: bool) -> Result<Value, String> {
+    fetch(uid, month, tz, refresh_remote, None).map_err(FetchError::message)
+}
+
+pub(crate) fn fetch(
+    uid: &str,
+    month: NaiveDate,
+    tz: Tz,
+    refresh_remote: bool,
+    deadline: Option<Instant>,
+) -> Result<Value, FetchError> {
     if uid.is_empty() || uid.len() > 512 || !uid.bytes().all(|byte| byte.is_ascii_graphic()) {
         return Err("This Google calendar was disconnected. Reopen the calendar.".into());
     }
-    let discovery = discover()?;
+    let discovery = discover_with_deadline(deadline)?;
     if !discovery["calendars"].as_array().is_some_and(|calendars| {
         calendars
             .iter()
@@ -483,18 +578,18 @@ pub fn load(uid: &str, month: NaiveDate, tz: Tz, refresh_remote: bool) -> Result
     // list is released after its components have been converted to Rust data.
     unsafe {
         let mut error = ptr::null_mut();
-        let timed = TimedCall::new();
+        let timed = TimedCall::bounded(deadline)?;
         let registry = Object(e_source_registry_new_sync(timed.ptr(), &mut error));
         drop(timed);
         if registry.0.is_null() {
-            return Err(fixed_error("calendar-registry", error));
+            return Err(fetch_error("calendar-registry", error));
         }
         let source = Object(e_source_registry_ref_source(registry.0, uid.as_ptr()));
         if source.0.is_null() || e_source_registry_check_enabled(registry.0, source.0) == 0 {
             return Err("This Google calendar was disconnected. Reopen the calendar.".into());
         }
         error = ptr::null_mut();
-        let timed = TimedCall::new();
+        let timed = TimedCall::bounded(deadline)?;
         let client = Object(e_cal_client_connect_sync(
             source.0,
             0,
@@ -504,21 +599,26 @@ pub fn load(uid: &str, month: NaiveDate, tz: Tz, refresh_remote: bool) -> Result
         ));
         drop(timed);
         if client.0.is_null() {
-            return Err(fixed_error("calendar-connect", error));
+            return Err(fetch_error("calendar-connect", error));
         }
         let online = e_client_is_online(client.0) != 0;
         if refresh_remote && online {
             error = ptr::null_mut();
-            let timed = TimedCall::new();
+            let timed = TimedCall::bounded(deadline)?;
             let refreshed = e_client_refresh_sync(client.0, timed.ptr(), &mut error);
             drop(timed);
-            if refreshed == 0 && !error.is_null() {
-                g_error_free(error);
+            if refreshed == 0 {
+                // Some sources do not support explicit refresh. Keep reading
+                // those sources, but never report a known outage as success.
+                let failure = fetch_error("calendar-refresh", error);
+                if matches!(failure, FetchError::Temporary | FetchError::Authentication) {
+                    return Err(failure);
+                }
             }
         }
         let mut base = ptr::null_mut();
         error = ptr::null_mut();
-        let timed = TimedCall::new();
+        let timed = TimedCall::bounded(deadline)?;
         let loaded = e_cal_client_get_object_list_sync(
             client.0,
             query.as_ptr(),
@@ -528,7 +628,7 @@ pub fn load(uid: &str, month: NaiveDate, tz: Tz, refresh_remote: bool) -> Result
         );
         drop(timed);
         if loaded == 0 {
-            return Err(fixed_error("calendar-query", error));
+            return Err(fetch_error("calendar-query", error));
         }
         let base = ObjectList(base);
         let mut entries = Vec::new();
@@ -552,7 +652,7 @@ pub fn load(uid: &str, month: NaiveDate, tz: Tz, refresh_remote: bool) -> Result
                     CString::new(event_uid).map_err(|_| "Invalid calendar event identity")?;
                 let mut series = ptr::null_mut();
                 error = ptr::null_mut();
-                let timed = TimedCall::new();
+                let timed = TimedCall::bounded(deadline)?;
                 let loaded = e_cal_client_get_objects_for_uid_sync(
                     client.0,
                     event_uid.as_ptr(),
@@ -562,7 +662,7 @@ pub fn load(uid: &str, month: NaiveDate, tz: Tz, refresh_remote: bool) -> Result
                 );
                 drop(timed);
                 if loaded == 0 {
-                    return Err(fixed_error("recurrence-query", error));
+                    return Err(fetch_error("recurrence-query", error));
                 }
                 let series = ObjectList(series);
                 let mut item = series.0;
