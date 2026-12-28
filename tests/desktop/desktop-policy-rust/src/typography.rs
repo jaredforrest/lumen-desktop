@@ -39,7 +39,7 @@ mod role_contract {
                 .unwrap()
                 .contains("font.pixelSize: Theme.textRole(textRole)")
         );
-        for name in ["FilesWindow.qml", "CalendarWindow.qml", "ColumnView.qml"] {
+        for name in include_str!("typography-components.txt").lines() {
             let source = fs::read_to_string(root.join(name)).unwrap();
             for line in source.lines() {
                 let text = line.trim();

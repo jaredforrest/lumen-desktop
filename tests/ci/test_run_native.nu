@@ -5,12 +5,14 @@ def require [condition: bool, message: string] {
 def main [] {
     let root = ($env.FILE_PWD | path dirname | path dirname)
     let runner = ($root | path join tests ci run-native.nu)
+    let native_sources = [integration-native.nu native-builds.nu native-visuals.nu]
+        | each {|file| $root | path join tests ci $file }
     let sources = [
-        ($root | path join .github workflows check.yml)
+        ([$"($root)/.github/workflows/check.yml" $"($root)/.github/workflows/check.yml.disabled"] | where {|file| $file | path exists } | first)
         ($root | path join tests ci integration-smoke.nu)
         ($root | path join tests ci integration-effects.nu)
         ($root | path join tests ci integration-network.nu)
-        ($root | path join tests ci integration-native.nu)
+        ...$native_sources
         ($root | path join tests ci material-hierarchy.nu)
     ]
     let invocations = ($sources | each {|source| open --raw $source | lines } | flatten | where { |line| ($line | str contains 'run-native.nu ') and ($line | str contains ' -- ') })
@@ -19,7 +21,7 @@ def main [] {
         require (($line | str contains 'nix develop --command nu tests/ci/run-native.nu ') or ($line | str contains '^nu tests/ci/run-native.nu ')) 'Native invocation skipped the diagnostic guard'
         require ($line | str contains ' -- ') 'Native invocation lost the guarded command boundary'
     }
-    let native = (open --raw ($root | path join tests ci integration-native.nu))
+    let native = ($native_sources | each {|path| open --raw $path } | str join (char nl))
     require ($native | str contains '^nu tests/ci/run-native.nu gi_closure_callbacks -- (artifact') 'Rust Gio closure fixture lost its diagnostic guard'
     require ($native | str contains '^nu tests/ci/run-native.nu atspi_action_metadata -- (artifact') 'Rust GI action fixture lost its diagnostic guard'
     require ($native | str contains '^nu tests/ci/run-native.nu accessibility_protocol -- (artifact') 'Rust AT-SPI protocol fixture lost its diagnostic guard'

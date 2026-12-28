@@ -10,7 +10,8 @@ if not ($theme | str contains 'return textSize(typography[role]') { error make {
 if not ((open --raw ($shell | path join PanelLabel.qml)) | str contains 'font.pixelSize: Theme.textRole(textRole)') {
     error make {msg: 'Panel labels bypass the shared text roles'}
 }
-for name in [FilesWindow.qml CalendarWindow.qml ColumnView.qml] {
+let components = ($env.FILE_PWD | path join desktop-policy-rust src typography-components.txt)
+for name in (open --raw $components | lines) {
     let source = (open --raw ($shell | path join $name) | str replace 'font.pixelSize:10/* fixed mark symbol */' '' | str replace 'text:FileLinks.badge(modelData);font.pixelSize:16' 'text:FileLinks.badge(modelData);')
     if (($source | parse --regex 'font\.pixelSize:\s*\d') | length) > 0 {
         error make {msg: $'Ordinary text in ($name) bypasses named roles'}
