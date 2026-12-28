@@ -60,7 +60,17 @@ ShellRoot {
  }
  function find(item,name){if(item.objectName===name || (item.Accessible && item.Accessible.name===name))return item;for(const child of item.children || []){const found=find(child,name);if(found)return found;}if(item.contentItem && item.contentItem!==item){const found=find(item.contentItem,name);if(found)return found;}return null;}
  function owner(){return ({remote:remote,help:help,session:session,panel:popover,calendar:calendarPopup,notification:banner,dock:dock})[active];}
- function selectedTarget(){const window=owner();return active==="remote"?find(remote.contentItem,"VNC"):active==="help"?find(help.contentItem,"Search Help"):active==="session"?find(session.contentItem,"Cancel"):active==="panel"?panelAction:active==="calendar"?find(calendar,"calendar-open-related"):active==="notification"?card:null;}
+ function selectedTarget(){
+  switch(active){
+   case "remote":return find(remote.contentItem,"VNC");
+   case "help":return find(help.contentItem,"Search Help");
+   case "session":return find(session.contentItem,"Cancel");
+   case "panel":return panelAction;
+   case "calendar":return find(calendar,"calendar-open-related");
+   case "notification":return card;
+   default:return null;
+  }
+ }
  function rect(item,reference){const at=item.mapToItem(reference || root.owner().contentItem,0,0);return {x:at.x,y:at.y,width:item.width,height:item.height};}
  function dockMaterial(item){if(!item.visible)return null;if(item.radius===22 && item.width===dock.width && item.height===dock.shelfThickness && item.color && item.color.a>0)return item.color;for(const child of item.children || []){const color=dockMaterial(child);if(color)return color;}return null;}
  function material(){if(active==="panel")return panel.color;if(active==="calendar")return calendar.color;if(active==="notification")return card.color;if(active==="remote")return D.Theme.sidebarMaterial;if(active==="dock")return dockMaterial(dock.contentItem) || Qt.color(D.Theme.colors.background);return Qt.color(D.Theme.colors.background);}
