@@ -102,7 +102,7 @@ FloatingWindow {
                 PanelLabel {width:parent.width;visible:root.applications.length===0;text:"No applications registered for this file";wrapMode:Text.WordWrap}
             }
         }
-        PanelLabel {x:110;y:42;width:parent.width-140;text:root.actionMessage;visible:!!text;elide:Text.ElideRight;color:Theme.colors.muted;font.pixelSize:11}
+        PanelLabel {x:110;y:42;width:parent.width-140;text:root.actionMessage;visible:!!text;elide:Text.ElideRight;color:Theme.colors.muted;textRole:"metadata"}
         Popup {id:subjectPopup;parent:content;anchors.centerIn:parent;width:Math.min(600,content.width-24);height:Math.min(400,content.height-24);modal:true;focus:true;padding:16
             background:Rectangle {radius:12;color:Theme.colors.background;border.color:Theme.outline}
             contentItem:Column {spacing:8
@@ -114,7 +114,7 @@ FloatingWindow {
                     CapturedActionButton {text:"Save…";selection:root.subjectSelection;enabled:!!selection && !subject.running;onActivatedIntent:captured=>root.saveSubject(captured)}
                     DialogButton {text:"Done";onClicked:subjectPopup.close()}
                 }
-                PanelLabel {text:root.subjectMessage;width:parent.width;wrapMode:Text.WrapAnywhere;font.pixelSize:11;color:Theme.colors.muted}
+                PanelLabel {text:root.subjectMessage;width:parent.width;wrapMode:Text.WrapAnywhere;textRole:"metadata";color:Theme.colors.muted}
             }
         }
         Popup {id:recognized;parent:content;anchors.centerIn:parent;width:Math.min(580,content.width-24);height:Math.min(380,content.height-24);modal:true;focus:true;padding:16

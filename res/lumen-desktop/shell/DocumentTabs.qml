@@ -34,7 +34,7 @@ Item {
                     readonly property real captionScale:Math.max(Theme.textScale,baselineCaption.implicitWidth>0?caption.implicitWidth/baselineCaption.implicitWidth:1)
                     width:Math.max(baseWidth,Math.ceil((baseWidth-35)*captionScale)+35);height:root.tabRowHeight
                     onWidthChanged:root.scheduleReveal()
-                    Text {id:baselineCaption;visible:false;text:caption.text;font.family:Theme.font;font.pixelSize:12}
+                    Text {id:baselineCaption;visible:false;text:caption.text;font.family:Theme.font;font.pixelSize:Theme.typography.label}
                     activeFocusOnTab:true
                     Accessible.role:Accessible.PageTab;Accessible.name:modelData.path;Accessible.selected:modelData.id===root.activeId
                     Accessible.description:"Control Shift Left or Right to reorder; Control W to close"

@@ -9,6 +9,9 @@ BatteryState 1.0 BatteryState.qml
 BatteryGlyph 1.0 BatteryGlyph.qml
 BatteryMenuButton 1.0 BatteryMenuButton.qml
 Dock 1.0 Dock.qml
+DockKeyboard 1.0 DockKeyboard.qml
+DockPointerArea 1.0 DockPointerArea.qml
+DockContextMenu 1.0 DockContextMenu.qml
 GlobalMenu 1.0 GlobalMenu.qml
 MenuBar 1.0 MenuBar.qml
 MenuButton 1.0 MenuButton.qml
@@ -51,6 +54,11 @@ SettingsToggle 1.0 SettingsToggle.qml
 FilesState 1.0 FilesState.qml
 OwnedWindowContext 1.0 OwnedWindowContext.qml
 FilesWindow 1.0 FilesWindow.qml
+FilesWindowBase 1.0 FilesWindowBase.qml
+FilesContent 1.0 FilesContent.qml
+FilesToolbar 1.0 FilesToolbar.qml
+FilesViews 1.0 FilesViews.qml
+FilesDialogs 1.0 FilesDialogs.qml
 DesktopScrollBar 1.0 DesktopScrollBar.qml
 DialogButton 1.0 DialogButton.qml
 WindowControls 1.0 WindowControls.qml

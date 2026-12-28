@@ -4,7 +4,7 @@ import QtQuick.Effects
 import Quickshell
 import Quickshell.Wayland
 import Quickshell.Io
-import "DockInteraction.js" as DockInteraction
+
 
 PanelWindow {
     id: dock
@@ -70,66 +70,14 @@ PanelWindow {
     }
     function clearPointer() { if (!keyboardMode) { hovered = -1; pointerSlot = -1; } }
     readonly property real artworkScale: iconSize/68
-    property var contextEntry: null
-    property var contextAlias:null
-    property real contextX: 0
-    property real contextY:0
-    property int contextIndex:-1
-    property var contextSelection:null
-    property var contextWindowSnapshot:[]
-    property string contextInstanceSnapshot:""
-    property int contextGeneration:0
-    function contextValid(){if(!contextEntry)return true;if(typeof shell.applicationInstanceKey==="function" && shell.applicationInstanceKey(contextEntry)!==contextInstanceSnapshot)return false;const live=shell.windowsFor(contextEntry);return live.length===contextWindowSnapshot.length && contextWindowSnapshot.every(w=>w && live.includes(w));}
-    Connections {target:shell;ignoreUnknownSignals:true;function onWindowsChanged(){if(dock.contextEntry && !dock.contextValid())dock.closeContext();}function onRunningApplicationsChanged(){if(dock.contextEntry && !dock.contextValid())dock.closeContext();}}
-    function closeContext(){contextGeneration++;contextEntry=null;contextAlias=null;contextSelection=null;}
-    function captureContext(row,generation){return {generation:generation===undefined?contextGeneration:generation,row:row,entry:contextEntry,appId:contextEntry?contextEntry.id:"",instanceKey:contextEntry && typeof shell.applicationInstanceKey==="function"?shell.applicationInstanceKey(contextEntry):"",alias:contextAlias,aliasKey:contextAlias?contextAlias.key:"",windows:contextEntry?shell.windowsFor(contextEntry).slice():[]};}
-    function contextSelected(row){return !!contextSelection && (row.action==="window"?contextSelection.row.action==="window" && row.win===contextSelection.row.win:row.action===contextSelection.row.action);}
-    function selectContext(index){contextIndex=index;const row=contextItems.model[index];contextSelection=row?captureContext(row):null;}
-    function openContext(item,index){
-        if(item.action==="minimized-window")return;
-        contextGeneration++;contextIndex=-1;contextSelection=null;
-        contextWindowSnapshot=item.entry?shell.windowsFor(item.entry).slice():[];contextInstanceSnapshot=item.entry && typeof shell.applicationInstanceKey==="function"?shell.applicationInstanceKey(item.entry):"";
-        dock.keyboardMode=false;contextEntry=item.entry || null;contextAlias=item.entry?null:item;
-        contextY=((screen?screen.height:1000)-height)/2+12+(index+0.5)*slot;
-        contextX=((screen?screen.width:1440)-width)/2+12+(index+0.5)*slot;
-    }
-    onContextAliasChanged:{contextIndex=-1;contextSelection=null;if(contextAlias)shell.claimPopup("dock:"+outputName);else if(!contextEntry){if(shell.popupOwner==="dock:"+outputName)shell.popupOwner="";hideTimer.restart();}}
-    function stepContext(delta) {
-        if(!contextValid()){closeContext();return;}
-        const count=contextItems.count;if(!count)return;
-        let next=contextIndex;
-        for(let i=0;i<count;i++){next=next<0?(delta>0?0:count-1):(next+delta+count)%count;if(contextItems.model[next].enabled!==false)break;}
-        if(contextItems.model[next].enabled===false)return;
-        selectContext(next);
-        contextScroll.contentY=Math.max(0,Math.min(contextScroll.contentHeight-contextScroll.height,next*(Theme.menuRowHeight+2)-contextScroll.height/2));
-        const item=contextItems.itemAt(next);if(item)item.forceActiveFocus();
-    }
+    property alias contextEntry: contextMenu.contextEntry
+    property alias contextAlias: contextMenu.contextAlias
+    readonly property alias contextIndex: contextMenu.contextIndex
+    readonly property alias contextSelection: contextMenu.contextSelection
+    function openContext(item, index) { contextMenu.openContext(item, index); }
+    function closeContext() { contextMenu.closeContext(); }
     function applicationRunning(entry){return typeof shell.runningFor==="function"?shell.runningFor(entry):shell.windowsFor(entry).length>0;}
-    function activateContext(row,captured) {
-        if(!row || row.enabled===false)return;
-        const intent=captured || captureContext(row),entry=intent.entry,alias=intent.alias;
-        if(intent.generation!==contextGeneration || entry!==contextEntry || alias!==contextAlias || (entry && entry.id!==intent.appId) || (alias && alias.key!==intent.aliasKey))return;
-        if(entry && !contextValid()){closeContext();return;}
-        const currentInstances=entry && typeof shell.applicationInstanceKey==="function"?shell.applicationInstanceKey(entry):"";
-        if(row.action==="quit" && !intent.instanceKey)return;
-        if(["quit","force-quit"].includes(row.action) && currentInstances!==intent.instanceKey)return;
-        if(row.action==="force-quit" && (intent.windows.length!==shell.windowsFor(entry).length || intent.windows.some(w=>!shell.windowsFor(entry).includes(w))))return;
-        closeContext();
-        if(alias){if(row.action==="alias-open")shell.activateDock(alias,false,outputName);else if(row.action==="alias-reveal")shell.revealDockAlias(alias);else if(row.action==="alias-remove")shell.removeDockAlias(alias);return;}
-        if(!entry)return;
-        const live=shell.windowsFor(entry);
-        if(row.action==="window"){if(row.win && live.includes(row.win))shell.focusWindow(row.win);}
-        else if(row.action==="new")shell.activate(entry,true);
-        else if(row.action==="force-quit")shell.forceQuit(entry);
-        else if(row.action==="quit")shell.quitApplication(entry,intent.instanceKey);
-        else if(["pin","remove","earlier","later"].includes(row.action))shell.updateDockPin(entry,row.action);
-        else if(row.action==="close")intent.windows.filter(w=>w && live.includes(w)).forEach(w=>w.close());
-    }
-    onContextEntryChanged: {
-        contextIndex=-1;contextSelection=null;contextWindowSnapshot=contextEntry?shell.windowsFor(contextEntry).slice():[];contextInstanceSnapshot=contextEntry && typeof shell.applicationInstanceKey==="function"?shell.applicationInstanceKey(contextEntry):"";
-        if(contextEntry)shell.claimPopup("dock:"+outputName);
-        else {if(shell.popupOwner==="dock:"+outputName)shell.popupOwner="";hideTimer.restart();}
-    }
+
     Connections {target:shell; function onDismissPopups(owner) {if(owner!=="dock:"+dock.outputName){dock.cancelDrag();dock.closeContext();dock.keyboardMode=false;dock.hovered=-1;dock.pointerSlot=-1;tooltipLifecycle.dismiss();hideTimer.restart();}} }
     readonly property real slot: (surface.width-24)/Math.max(1,shell.referenceDock.length)
     readonly property real iconSize: Math.max(12,Math.min(requestedSize,slot-8))
@@ -146,24 +94,7 @@ PanelWindow {
     color: "transparent"
     WlrLayershell.namespace: "lumen-dock"
     WlrLayershell.keyboardFocus:(keyboardMode || dragging)?WlrKeyboardFocus.Exclusive:WlrKeyboardFocus.None
-    Item {id:keyboard;focus:dock.keyboardMode || dock.dragging
-        Keys.onPressed:event=>{
-            if(dock.dragging){
-                if(event.key===Qt.Key_Escape){dock.cancelDrag();}
-                event.accepted=true;return;
-            }
-            if(!dock.keyboardMode)return;
-            if(!shell.referenceDock.length){dock.leaveKeyboard();event.accepted=true;return;}
-            if(event.key===Qt.Key_F1){tooltipLifecycle.help();event.accepted=true;return;}
-            if(event.key===Qt.Key_Escape){dock.leaveKeyboard();event.accepted=true;}
-            else if([Qt.Key_Home,Qt.Key_End].includes(event.key) || (dock.vertical?[Qt.Key_Up,Qt.Key_Down]:[Qt.Key_Left,Qt.Key_Right]).includes(event.key)){
-                const n=shell.referenceDock.length;
-                dock.keyboardIndex=event.key===Qt.Key_Home?0:event.key===Qt.Key_End?n-1:(dock.keyboardIndex+([Qt.Key_Right,Qt.Key_Down].includes(event.key)?1:-1)+n)%n;
-                dock.hovered=dock.keyboardIndex;dock.pointerSlot=dock.keyboardIndex;event.accepted=true;
-            } else if(event.key===Qt.Key_Return || event.key===Qt.Key_Space){const item=shell.referenceDock[dock.keyboardIndex];dock.leaveKeyboard();shell.activateDock(item,!!(event.modifiers & Qt.ShiftModifier),dock.outputName,event.modifiers);event.accepted=true;}
-            else if(event.key===Qt.Key_Menu || (!dock.vertical && event.key===Qt.Key_Up) || (dock.vertical && event.key===(dock.position==="left"?Qt.Key_Right:Qt.Key_Left))){const item=shell.referenceDock[dock.keyboardIndex];if(item.entry || ["file","folder"].includes(item.action))dock.openContext(item,dock.keyboardIndex);event.accepted=true;}
-        }
-    }
+    DockKeyboard {id:keyboard; controller:dock; tooltip:tooltipLifecycle}
     // Keep the shelf/icon hit region stable while moving between neighbours.
     mask: Region {
         x:dock.vertical?(dock.position==="left"?0:(dock.autoHide && !dock.revealed?dock.width-6:0)):0
@@ -243,53 +174,7 @@ PanelWindow {
         PanelLabel {anchors.fill:parent;anchors.margins:8;text:shell.applicationCommandError || dock.dropError || shell.aliasError || "";wrapMode:Text.WordWrap;font.pixelSize:11;color:Theme.colors.text}
     }
     // A single stable hit area avoids pointer-grab and region transitions between tiles.
-    MouseArea {
-        id: pointerArea
-        x: 0; y: 28; width: surface.width; height: surface.height-28
-        hoverEnabled: true; acceptedButtons: Qt.LeftButton | Qt.RightButton
-        onEntered:{dock.revealed=true;hideTimer.stop();dock.trackPointer(mouseX, mouseY);}
-        onPositionChanged: mouse => {
-            dock.trackPointer(mouse.x, mouse.y);
-            if((mouse.buttons & Qt.LeftButton) && dock.pressedKey && Math.hypot(mouse.x-dock.pressX,mouse.y-dock.pressY)>12 && !shell.dockPreferencesBusy){
-                const item=dock.dragIntentValid()?dock.pressIntent.item:null;
-                if(item && ((item.action!=="minimized-window" && item.entry && shell.canConfigureDockEntry(item.entry)) || ["file","folder"].includes(item.action)) && !["files","applications","downloads","trash"].includes(item.key)){dock.dragging=true;keyboard.forceActiveFocus();}
-            }
-        }
-        onExited:{dock.clearPointer();hideTimer.restart();}
-        onCanceled: { dock.cancelDrag(); dock.clearPointer(); }
-        onPressed: mouse => {
-            tooltipLifecycle.dismiss();
-            dock.trackPointer(mouse.x,mouse.y);dock.pressX=mouse.x;dock.pressY=mouse.y;dock.dragCompleted=false;
-            dock.pressedKey=dock.hovered>=0?shell.referenceDock[dock.hovered].key:"";
-            dock.pressIntent=mouse.button===Qt.LeftButton && dock.hovered>=0 && !shell.dockPreferencesBusy?{items:shell.referenceDock,item:shell.referenceDock[dock.hovered]}:null;
-        }
-        onReleased: mouse => {
-            dock.trackPointer(mouse.x,mouse.y);
-            if(dock.dragging){
-                const source=dock.dragIntentValid()?dock.pressIntent.item:null;
-                const target=shell.referenceDock[dock.hovered];
-                if(source && !containsMouse){
-                    if(["file","folder"].includes(source.action))shell.removeDockAlias(source);
-                    else if(source.action!=="minimized-window" && source.entry && shell.canConfigureDockEntry(source.entry) && shell.isDockPinned(source.entry))shell.updateDockPin(source.entry,"remove");
-                }else if(containsMouse && source && target && source.action!=="minimized-window" && target.action!=="minimized-window" && source.entry && target.entry && shell.isDockPinned(target.entry))shell.reorderDockPin(source.entry,target.entry);
-                dock.cancelDrag();
-            }
-            if(!containsMouse){dock.pressIntent=null;dock.pressedKey="";dock.clearPointer();}
-        }
-        onClicked: mouse => {
-            if(dock.dragCompleted){dock.dragCompleted=false;return;}
-            dock.trackPointer(mouse.x, mouse.y);
-            if (dock.hovered < 0) {dock.pressedKey="";dock.pressIntent=null;return;}
-            const index = dock.hovered;
-            const item = DockInteraction.releaseTarget(shell.referenceDock,dock.pressedKey,index);
-            dock.pressedKey="";dock.pressIntent=null;
-            if (!item) return;
-            if(item.action==="minimized-window" && (mouse.button===Qt.RightButton || (mouse.modifiers & Qt.ControlModifier)))return;
-            if ((mouse.button === Qt.RightButton || (mouse.modifiers & Qt.ControlModifier)) && (item.entry || ["file","folder"].includes(item.action))) {
-                dock.openContext(item,index);
-            } else shell.activateDock(item, !!(mouse.modifiers & Qt.ShiftModifier), dock.outputName, mouse.modifiers);
-        }
-    }
+    DockPointerArea {id:pointerArea; controller:dock; keys:keyboard; tipState:tooltipLifecycle; hideDelay:hideTimer}
 
     }
     PanelWindow {
@@ -305,53 +190,5 @@ PanelWindow {
             y:Math.max(8,Math.min(parent.height-height-8,dock.vertical?((parent.height-dock.height)/2+12+(dock.hovered+0.5)*dock.slot-height/2):parent.height-dock.shelfThickness-height-18))
         }
     }
-    PanelWindow {
-        screen:dock.screen; visible:dock.displayAllowed && (dock.contextEntry!==null || dock.contextAlias!==null)
-        anchors {top:true;bottom:true;left:true;right:true}
-        exclusionMode:ExclusionMode.Ignore; color:"transparent"
-        WlrLayershell.layer:WlrLayer.Overlay; WlrLayershell.namespace:"lumen-dock-popup"
-        WlrLayershell.keyboardFocus:WlrKeyboardFocus.Exclusive
-        MouseArea {anchors.fill:parent;onClicked:{dock.contextEntry=null;dock.contextAlias=null;}}
-        Item {anchors.fill:parent;focus:true
-            Shortcut {sequence:"Escape";enabled:dock.contextEntry!==null || dock.contextAlias!==null;onActivated:dock.closeContext()}
-            Shortcut {sequence:"Down";enabled:dock.contextEntry!==null || dock.contextAlias!==null;onActivated:dock.stepContext(1)}
-            Shortcut {sequence:"Up";enabled:dock.contextEntry!==null || dock.contextAlias!==null;onActivated:dock.stepContext(-1)}
-            Shortcut {sequence:"Return";enabled:dock.contextEntry!==null || dock.contextAlias!==null;onActivated:if(dock.contextSelection)dock.activateContext(dock.contextSelection.row,dock.contextSelection)}
-        }
-        PanelSurface {
-            id:contextPanel
-            Accessible.role:Accessible.PopupMenu;Accessible.name:"Dock options for "+(dock.contextEntry?dock.contextEntry.name:dock.contextAlias?dock.contextAlias.name:"item")
-            FontMetrics {id:contextMetrics;font.family:Theme.font;font.pixelSize:13}
-            x:dock.vertical?(dock.position==="left"?dock.shelfThickness+20:parent.width-width-dock.shelfThickness-20):Math.max(8,Math.min(parent.width-width-8,dock.contextX-width/2)); y:dock.vertical?Math.max(Theme.barHeight+8,Math.min(parent.height-height-8,dock.contextY-height/2)):Math.max(Theme.barHeight+8,parent.height-height-dock.shelfThickness-18)
-            width:Math.max(220,Math.min(380,contextItems.model.reduce((w,n)=>Math.max(w,contextMetrics.advanceWidth(n.label)+36),0)));height:Math.min(contextColumn.height+16,parent.height-Theme.barHeight-108);radius:Theme.menuRadius;color:Theme.colors.background;border.color:Theme.outline
-            MouseArea {anchors.fill:parent}
-            Flickable {
-                id:contextScroll;anchors.fill:parent;anchors.margins:8;contentWidth:width;contentHeight:contextColumn.height;clip:true;boundsBehavior:Flickable.StopAtBounds
-            Column {
-                id:contextColumn;spacing:2
-                Repeater {
-                    id:contextItems
-                    model:dock.contextAlias?[{label:"Open",action:"alias-open"},{label:"Show in Files",action:"alias-reveal"},{label:"Remove from Dock",action:"alias-remove",enabled:!shell.dockPreferencesBusy}]:dock.contextEntry ? [{label:"Open New",action:"new"}].concat(shell.windowsFor(dock.contextEntry).map(w=>({label:(w.minimized?"Minimized — ":"")+(w.title || "Window"),action:"window",win:w}))).concat(!shell.canConfigureDockEntry(dock.contextEntry)?[]:shell.dockPreferencesBusy?[{label:"Saving Dock settings…",enabled:false}]:shell.isDockPinned(dock.contextEntry)?[{label:"Remove from Dock",action:"remove"},{label:"Move Earlier",action:"earlier"},{label:"Move Later",action:"later"}]:[{label:"Keep in Dock",action:"pin"}]).concat([{label:"Close Windows",action:"close",enabled:shell.windowsFor(dock.contextEntry).length>0},{label:"Request Quit",action:"quit",enabled:dock.applicationRunning(dock.contextEntry) && typeof shell.applicationInstanceKey==="function" && !!shell.applicationInstanceKey(dock.contextEntry)}]).concat(shell.canForceQuit(dock.contextEntry)?[{label:"Force Quit…",action:"force-quit"}]:[]) : []
-                    AbstractButton {
-                        id:contextButton;required property var modelData
-                        required property int index
-                        property var pressedContext:null
-                        property int menuGeneration:0
-                        Component.onCompleted:menuGeneration=dock.contextGeneration
-                        width:contextPanel.width-16;height:Theme.menuRowHeight;enabled:modelData.enabled!==false
-                        leftPadding:10;rightPadding:10;topPadding:0;bottomPadding:0;opacity:enabled?1:.45
-                        Accessible.role:Accessible.MenuItem;Accessible.name:modelData.label;Accessible.selected:dock.contextSelected(modelData)
-                        onActiveFocusChanged:if(activeFocus){if(dock.contextValid())dock.selectContext(index);else dock.closeContext();}
-                        onHoveredChanged:if(hovered)dock.selectContext(index)
-                        onPressed:pressedContext=dock.captureContext(modelData,menuGeneration)
-                        onCanceled:pressedContext=null
-                        onClicked:{const intent=pressedContext || dock.captureContext(modelData,menuGeneration);pressedContext=null;dock.activateContext(intent.row,intent);}
-                        contentItem:Text {verticalAlignment:Text.AlignVCenter;textFormat:Text.PlainText;text:contextButton.modelData.label;elide:Text.ElideRight;color:dock.contextSelected(contextButton.modelData)?Theme.colors.selectedText:Theme.colors.text;font.family:Theme.font;font.pixelSize:13;Accessible.ignored:true}
-                        background:Rectangle {radius:5;color:dock.contextSelected(contextButton.modelData)?Theme.colors.accent:"transparent"}
-                    }
-                }
-            }
-        }
-    }
-}
+    DockContextMenu {id:contextMenu; controller:dock; hideDelay:hideTimer}
 }
