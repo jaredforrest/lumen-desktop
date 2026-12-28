@@ -12,7 +12,29 @@ ShellRoot {
  D.FilesState {id:service;persistViewPreferences:false;path:__DOCS_JSON__}
  D.FilesWindow {id:files;shell:stub;service:service;visible:true}
  D.QuickLookWindow {id:quick}
- function find(item,text,seen){if(!item || seen.includes(item))return null;seen.push(item);if((item.text===text || (text==="Private Preview Observer" && item.text===text+" (default)")) && item.visible && item.enabled && item.Window.window && item.Window.window.visible)return item;for(const child of [...(item.children || []),...(item.data || []),...(item.contentData || [])]){const found=find(child,text,seen);if(found)return found;}if(item.contentItem && item.contentItem!==item)return find(item.contentItem,text,seen);return null;}
+ function matchesButton(item, text) {
+     const labelMatches = item.text === text ||
+         (text === "Private Preview Observer" && item.text === text + " (default)")
+     return labelMatches && item.visible && item.enabled &&
+         item.Window.window && item.Window.window.visible
+ }
+
+ function find(item, text, seen) {
+     if (!item || seen.includes(item))
+         return null
+     seen.push(item)
+     if (matchesButton(item, text))
+         return item
+     const children = [...(item.children || []), ...(item.data || []), ...(item.contentData || [])]
+     for (const child of children) {
+         const found = find(child, text, seen)
+         if (found)
+             return found
+     }
+     if (item.contentItem && item.contentItem !== item)
+         return find(item.contentItem, text, seen)
+     return null
+ }
  function controller(item){if(item.objectName==="owned-preview-state")return item;for(const child of item.children || []){const found=controller(child);if(found)return found;}return null;}
  IpcHandler {target:"fixture"
   function startPreview(path:string):void{quick.show(path,files);}
