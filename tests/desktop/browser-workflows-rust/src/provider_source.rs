@@ -26,6 +26,35 @@ mod tests {
         panic!("Unterminated pinned upstream function")
     }
 
+    fn accepted_responses<'a>(gtk: &'a str, header: &str) -> Vec<(&'a str, i32)> {
+        let predicate = body(gtk, "is_stock_accept_response_id (gint response_id)");
+        let expression = predicate
+            .trim()
+            .strip_prefix("return (")
+            .unwrap()
+            .strip_suffix(";")
+            .unwrap()
+            .strip_suffix(')')
+            .unwrap();
+        expression
+            .split("||")
+            .map(|clause| {
+                let name = clause
+                    .trim()
+                    .strip_prefix("response_id == ")
+                    .expect("Unsupported upstream predicate grammar");
+                let value = header
+                    .lines()
+                    .find_map(|line| {
+                        let (left, right) = line.split_once('=')?;
+                        (left.trim() == name)
+                            .then(|| right.trim().trim_end_matches(',').parse::<i32>().unwrap())
+                    })
+                    .expect("Pinned GTK response enum");
+                (name, value)
+            })
+            .collect::<Vec<_>>()
+    }
     #[test]
     fn pinned_direct_chooser_response_contract_is_incompatible() {
         let browser = fs::read_to_string(env!("LUMEN_BROWSER_GTK_SOURCE")).unwrap();
@@ -46,33 +75,7 @@ mod tests {
             .unwrap()
             .parse()
             .unwrap();
-        let predicate = body(&gtk, "is_stock_accept_response_id (gint response_id)");
-        let expression = predicate
-            .trim()
-            .strip_prefix("return (")
-            .unwrap()
-            .strip_suffix(";")
-            .unwrap()
-            .strip_suffix(')')
-            .unwrap();
-        let accepted = expression
-            .split("||")
-            .map(|clause| {
-                let name = clause
-                    .trim()
-                    .strip_prefix("response_id == ")
-                    .expect("Unsupported upstream predicate grammar");
-                let value = header
-                    .lines()
-                    .find_map(|line| {
-                        let (left, right) = line.split_once('=')?;
-                        (left.trim() == name)
-                            .then(|| right.trim().trim_end_matches(',').parse::<i32>().unwrap())
-                    })
-                    .expect("Pinned GTK response enum");
-                (name, value)
-            })
-            .collect::<Vec<_>>();
+        let accepted = accepted_responses(&gtk, &header);
         assert_eq!(response, 0);
         assert!(
             !accepted.iter().any(|(_, value)| *value == response),
