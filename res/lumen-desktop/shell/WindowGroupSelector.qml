@@ -104,11 +104,20 @@ PanelWindow {
             onDropped:drop=>{if(root.membershipMode && root.membership.accepts(drop)){root.membership.commit({kind:"new"});drop.accept(Qt.MoveAction);}else drop.accepted=false;}
         }
     }
+    function moveSelection(key) {
+        const n=root.rows.length;
+        if (!n) return;
+        if (key===Qt.Key_Home) root.selected=0;
+        else if (key===Qt.Key_End) root.selected=n-1;
+        else root.selected=(root.selected+(key===Qt.Key_Down?1:-1)+n)%n;
+        list.positionViewAtIndex(root.selected,ListView.Contain);
+    }
     Item {id:keys;focus:root.keyboardMode
         Keys.onPressed:event=>{
             if(event.key===Qt.Key_Escape){if(root.membershipMode)root.membership.cancel();root.dismiss();event.accepted=true;}
             else if([Qt.Key_Up,Qt.Key_Down,Qt.Key_Home,Qt.Key_End].includes(event.key)){
-                const n=root.rows.length;if(n){root.selected=event.key===Qt.Key_Home?0:event.key===Qt.Key_End?n-1:(root.selected+(event.key===Qt.Key_Down?1:-1)+n)%n;list.positionViewAtIndex(root.selected,ListView.Contain);}event.accepted=true;
+                root.moveSelection(event.key);
+                event.accepted=true;
             }else if([Qt.Key_Return,Qt.Key_Enter,Qt.Key_Space].includes(event.key)){root.commit(root.target(root.selected));event.accepted=true;}
         }
     }

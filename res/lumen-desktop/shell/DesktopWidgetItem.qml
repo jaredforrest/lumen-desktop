@@ -21,6 +21,12 @@ FocusScope {
     objectName:"desktop-widget-"+descriptor.id
     x:preview?preview.x:geometry.x;y:preview?preview.y:geometry.y;width:geometry.width;height:geometry.height
     opacity:monochrome && !reduceTransparency?0.84:1
+    function moveByKey(event) {
+        const step=event.modifiers & Qt.ShiftModifier ? 1 : 10;
+        const dx=event.key===Qt.Key_Left ? -step : event.key===Qt.Key_Right ? step : 0;
+        const dy=event.key===Qt.Key_Up ? -step : event.key===Qt.Key_Down ? step : 0;
+        root.moveTo(root.x+dx, root.y+dy);
+    }
     function cancelMove(){gesture=null;preview=null;}
     function beginMove(point){gesture={point:point,x:x,y:y};preview={x:x,y:y};}
     function moveTo(x,y){if(!gesture)return;preview=Model.placed(descriptor,outputName,widgetIndex,availableWidth,availableHeight,Theme.barHeight,{x:x/Math.max(1,availableWidth-width),y:y/Math.max(1,availableHeight-height-80)});}
@@ -59,7 +65,10 @@ FocusScope {
         Keys.onPressed:event=>{
             if(event.key===Qt.Key_Escape && root.gesture){root.cancelMove();event.accepted=true;}
             else if(event.key===Qt.Key_Space || event.key===Qt.Key_Return){if(root.gesture)root.commitMove();else root.beginMove(null);event.accepted=true;}
-            else if(root.gesture && [Qt.Key_Left,Qt.Key_Right,Qt.Key_Up,Qt.Key_Down].includes(event.key)){const step=event.modifiers & Qt.ShiftModifier?1:10;root.moveTo(root.x+(event.key===Qt.Key_Left?-step:event.key===Qt.Key_Right?step:0),root.y+(event.key===Qt.Key_Up?-step:event.key===Qt.Key_Down?step:0));event.accepted=true;}
+            else if(root.gesture && [Qt.Key_Left,Qt.Key_Right,Qt.Key_Up,Qt.Key_Down].includes(event.key)){
+                root.moveByKey(event);
+                event.accepted=true;
+            }
         }
         MouseArea {id:drag;anchors.fill:parent
             onPressed:mouse=>{handle.forceActiveFocus();root.beginMove(drag.mapToItem(root.parent,mouse.x,mouse.y));}

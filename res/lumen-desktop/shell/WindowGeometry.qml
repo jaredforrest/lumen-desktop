@@ -23,6 +23,33 @@ Item {
     property string error:""
     property int completedRequests:0
     readonly property bool busy:worker.running || ownedFitPending || pending!==null
+    function observeGeometry(message) {
+        if(root.persistenceKey && message.observer!==root.watchEpoch)return;
+        if(message.ready){
+            root.watchReady=true;
+            root.persistenceSupported=message.persistenceSupported===true;
+            root.restorationAttempted=true;
+            root.persistenceError=message.restorationError || "";
+            if(root.pending)drain.restart();
+            return;
+        }
+        if(message.fitted){
+            root.ownedFitPending=false;
+            root.completedRequests++;
+            if(message.error)root.error=message.error;
+            else root.result=message.result;
+            if(root.pending)drain.restart();
+            return;
+        }
+        if(message.storageError){root.persistenceError=message.storageError;return;}
+        if(message.remembered){root.persistenceError="";return;}
+        if(matchesOwner(message))root.ownerWindow.fitScreen();
+        else if(message.error)root.error=message.error;
+    }
+    function matchesOwner(message) {
+        return message.changed && message.app===root.appId && message.title===root.ownerWindow.title
+            && (!root.containerId || message.container===root.containerId);
+    }
     function fitWorkspace(width,height){widthMargin=width;heightMargin=height;fit(1,1);}
     function restartWatch(){watchEpoch++;watcher.running=false;watchReady=false;Qt.callLater(()=>{if(ownerWindow.visible && marginMode)watcher.running=true;});}
     function fit(outerWidth,outerHeight) {
@@ -66,7 +93,12 @@ Item {
     Process {id:watcher
         stdinEnabled:!!root.persistenceKey
         command:root.watchCommand()
-        stdout:SplitParser {onRead:line=>{try{const message=JSON.parse(line);if(root.persistenceKey && message.observer!==root.watchEpoch)return;if(message.ready){root.watchReady=true;root.persistenceSupported=message.persistenceSupported===true;root.restorationAttempted=true;root.persistenceError=message.restorationError || "";if(root.pending)drain.restart();}else if(message.fitted){root.ownedFitPending=false;root.completedRequests++;if(message.error)root.error=message.error;else root.result=message.result;if(root.pending)drain.restart();}else if(message.storageError){root.persistenceError=message.storageError;}else if(message.remembered){root.persistenceError="";}else if(message.changed && message.app===root.appId && message.title===root.ownerWindow.title && (!root.containerId || message.container===root.containerId)){root.ownerWindow.fitScreen();}else if(message.error)root.error=message.error;}catch(e){root.error="Invalid geometry observer response";}}}
+        stdout:SplitParser {
+            onRead:line=>{
+                try { root.observeGeometry(JSON.parse(line)); }
+                catch(e){root.error="Invalid geometry observer response";}
+            }
+        }
         onExited:(code,status)=>{root.watchReady=false;root.ownedFitPending=false;}
     }
     Connections {target:root.ownerWindow

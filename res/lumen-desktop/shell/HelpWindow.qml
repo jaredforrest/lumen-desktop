@@ -19,7 +19,18 @@ FloatingWindow {
  ]
  readonly property var matches:topics.filter(t=>(t.title+" "+t.body).toLowerCase().includes(query.toLowerCase()))
  function show(){visible=true;Qt.callLater(()=>{search.forceActiveFocus();if(body.Window.window)body.Window.window.requestActivate();});}
- function openTopic(action){if(!action)return;visible=false;if(action==="search")shell.launchApps();else if(action==="files")shell.openFiles("");else if(action==="overview")shell.openOverview(false);else if(action==="calendar")shell.showMenu("Date");else if(action==="settings")shell.openSettings("Appearance");else if(action==="dock")shell.requestDockFocus(shell.preferredOutput());}
+ function openTopic(action) {
+     if(!action)return;
+     visible=false;
+     switch(action) {
+     case "search": shell.launchApps(); break;
+     case "files": shell.openFiles(""); break;
+     case "overview": shell.openOverview(false); break;
+     case "calendar": shell.showMenu("Date"); break;
+     case "settings": shell.openSettings("Appearance"); break;
+     case "dock": shell.requestDockFocus(shell.preferredOutput()); break;
+     }
+ }
  Rectangle {id:body;anchors.fill:parent;color:Theme.colors.background;radius:Theme.nativeWindowFrame?0:12
   MouseArea {visible:!Theme.nativeWindowFrame;width:parent.width;height:48;onPressed:body.Window.window.startSystemMove()}
   WindowControls {windowActive:body.Window.window?body.Window.window.active:false;windowName:"Desktop Help";canFullscreen:false;onTriggered:index=>{if(index===0)root.visible=false;else if(index===1)body.Window.window.showMinimized();}}

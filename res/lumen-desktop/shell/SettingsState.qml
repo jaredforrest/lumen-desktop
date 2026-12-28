@@ -40,10 +40,23 @@ Item {
         edits.push({section:section,key:key,value:value});pending=edits;
         drain();
     }
+    function settingFlag(section) {
+        switch(section) {
+        case "menuBar": return "--set-menu-bar";
+        case "search": return "--set-search";
+        case "notifications": return "--set-notifications";
+        case "windows": return "--set-windows";
+        case "desktop": return "--set-desktop";
+        default: return "--set";
+        }
+    }
     function drain() {
         if(worker.running || pending.length===0)return;
         const edit=pending[0];pending=pending.slice(1);
-        error="";warning="";worker.command=["lumen-appearance",edit.section==="menuBar"?"--set-menu-bar":edit.section==="search"?"--set-search":edit.section==="notifications"?"--set-notifications":edit.section==="windows"?"--set-windows":edit.section==="desktop"?"--set-desktop":"--set",edit.key,JSON.stringify(edit.value)];worker.running=true;
+        error="";
+        warning="";
+        worker.command=["lumen-appearance",settingFlag(edit.section),edit.key,JSON.stringify(edit.value)];
+        worker.running=true;
     }
     onActiveChanged:if(active)refresh()
     Process {

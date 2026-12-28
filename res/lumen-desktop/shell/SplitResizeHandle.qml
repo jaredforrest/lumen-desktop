@@ -16,7 +16,17 @@ Item {
     Accessible.role:Accessible.Slider;Accessible.name:root.label;Accessible.description:value+" pixels; use Left or Right to resize"
     Accessible.onIncreaseAction:adjust(10)
     Accessible.onDecreaseAction:adjust(-10)
-    Keys.onPressed:event=>{if(event.key===Qt.Key_Left){adjust(-10*direction);event.accepted=true;}else if(event.key===Qt.Key_Right){adjust(10*direction);event.accepted=true;}else if(event.key===Qt.Key_Home){committed(minimum);event.accepted=true;}else if(event.key===Qt.Key_End){committed(maximum);event.accepted=true;}else if(event.key===Qt.Key_Escape){input.gestureCancelled=true;cancelled();event.accepted=true;}else event.accepted=false;}
+    Keys.onPressed:event=>{
+        switch(event.key) {
+        case Qt.Key_Left: adjust(-10*direction); break;
+        case Qt.Key_Right: adjust(10*direction); break;
+        case Qt.Key_Home: committed(minimum); break;
+        case Qt.Key_End: committed(maximum); break;
+        case Qt.Key_Escape: input.gestureCancelled=true; cancelled(); break;
+        default: event.accepted=false; return;
+        }
+        event.accepted=true;
+    }
     Rectangle {anchors.horizontalCenter:parent.horizontalCenter;width:root.activeFocus?2:1;height:parent.height;color:root.activeFocus?Theme.colors.accent:Theme.hairline}
     MouseArea {id:input;anchors.fill:parent;cursorShape:Qt.SplitHCursor;preventStealing:true
         property real origin:0

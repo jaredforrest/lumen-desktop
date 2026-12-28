@@ -15,6 +15,24 @@ PanelSurface {
     property string passcode:""
     property string pairingMessage:""
     property bool discoveryOwned:false
+    function pairingResponse(d) {
+        if (d.error) { root.pairingMessage=d.error; return; }
+        switch (d.event) {
+        case "prompt":
+            root.promptKind=d.kind;
+            root.passcode=d.code || "";
+            pin.text="";
+            break;
+        case "paired":
+            root.promptKind="";
+            root.pairingMessage="Paired successfully. Select the device to connect.";
+            break;
+        case "cancelled":
+            root.promptKind="";
+            root.pairingMessage="Pairing cancelled";
+            break;
+        }
+    }
     function stopDiscovery(){if(discoveryOwned && adapter){adapter.discovering=false;discoveryOwned=false;}}
     onVisibleChanged:if(!visible)stopDiscovery()
     Component.onDestruction:stopDiscovery()
@@ -70,7 +88,12 @@ PanelSurface {
     Process {id:pairing;stdinEnabled:true
         onExited:root.promptKind=""
         command:["lumen-bluetooth-pair",root.pairingPath]
-        stdout:SplitParser {onRead:line=>{try{const d=JSON.parse(line);if(d.error)root.pairingMessage=d.error;else if(d.event==="prompt"){root.promptKind=d.kind;root.passcode=d.code || "";pin.text="";}else if(d.event==="paired"){root.promptKind="";root.pairingMessage="Paired successfully. Select the device to connect.";}else if(d.event==="cancelled"){root.promptKind="";root.pairingMessage="Pairing cancelled";}}catch(e){root.pairingMessage="Unable to read pairing response";}}}
+        stdout:SplitParser {
+            onRead:line=>{
+                try { root.pairingResponse(JSON.parse(line)); }
+                catch(e) { root.pairingMessage="Unable to read pairing response"; }
+            }
+        }
     }
 
 }

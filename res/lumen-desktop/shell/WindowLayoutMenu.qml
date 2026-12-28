@@ -55,10 +55,15 @@ PanelWindow {
         if(!data || typeof data!=="object" || Array.isArray(data))return;
         if(data.lumen_drag_overview===1){if(edgeTilingSupported && Number.isSafeInteger(data.id) && data.id>0)root.shell.dragOverview(data.id);return;}
         if(data.lumen_layout!==1 || !Number.isSafeInteger(data.id) || data.id<0)return;
-        if(data.id===0){
-            if(targetCapture?(!data.capture || data.capture.key!==targetCapture.key):!!data.capture)return;
-            opening.stop();if(visible)leaving.restart();return;
-        }
+        if(data.id===0){closeTarget(data);return;}
+        openTarget(data);
+    }
+    function closeTarget(data) {
+        if(targetCapture?(!data.capture || data.capture.key!==targetCapture.key):!!data.capture)return;
+        opening.stop();
+        if(visible)leaving.restart();
+    }
+    function openTarget(data) {
         if(!Number.isFinite(data.x) || !Number.isFinite(data.y))return;
         if(data.capture && !validCapture(data.capture,data.id))return;
         const capture=data.capture || null;
@@ -146,10 +151,17 @@ PanelWindow {
     Item {
         id:keys;focus:true
         Keys.onPressed:event=>{
-            if(event.key===Qt.Key_Escape){root.dismiss();event.accepted=true;}
-            else if(event.key===Qt.Key_Down || event.key===Qt.Key_Tab){root.selected=(root.selected+1)%root.choices.length;event.accepted=true;}
-            else if(event.key===Qt.Key_Up || event.key===Qt.Key_Backtab){root.selected=(root.selected+root.choices.length-1)%root.choices.length;event.accepted=true;}
-            else if(event.key===Qt.Key_Return || event.key===Qt.Key_Enter){root.apply(root.selected);event.accepted=true;}
+            switch(event.key) {
+            case Qt.Key_Escape: root.dismiss(); break;
+            case Qt.Key_Down:
+            case Qt.Key_Tab: root.selected=(root.selected+1)%root.choices.length; break;
+            case Qt.Key_Up:
+            case Qt.Key_Backtab: root.selected=(root.selected+root.choices.length-1)%root.choices.length; break;
+            case Qt.Key_Return:
+            case Qt.Key_Enter: root.apply(root.selected); break;
+            default: return;
+            }
+            event.accepted=true;
         }
     }
 }
