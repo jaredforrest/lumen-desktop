@@ -1,0 +1,100 @@
+use super::*;
+pub(super) fn options() -> Result<Options> {
+    let mut launcher = None;
+    let mut sway = None;
+    let mut keyboard = None;
+    let mut assets = None;
+    let mut output = None;
+    let mut private = None;
+    let mut args = env::args_os().skip(1);
+    while let Some(arg) = args.next() {
+        match arg.to_str() {
+            Some("--launcher") => {
+                launcher = Some(PathBuf::from(args.next().ok_or("Missing launcher")?))
+            }
+            Some("--sway") => sway = Some(PathBuf::from(args.next().ok_or("Missing Sway")?)),
+            Some("--keyboard") => {
+                keyboard = Some(PathBuf::from(args.next().ok_or("Missing keyboard")?))
+            }
+            Some("--assets") => assets = Some(PathBuf::from(args.next().ok_or("Missing assets")?)),
+            Some("--output") => output = Some(PathBuf::from(args.next().ok_or("Missing output")?)),
+            Some("--private") => {
+                private = Some(PathBuf::from(args.next().ok_or("Missing private home")?))
+            }
+            _ => return Err(fail("Unknown paired picker fixture option")),
+        }
+    }
+    resolve_options(launcher, sway, keyboard, assets, output, private)
+}
+fn resolve_options(
+    launcher: Option<PathBuf>,
+    sway: Option<PathBuf>,
+    keyboard: Option<PathBuf>,
+    assets: Option<PathBuf>,
+    output: Option<PathBuf>,
+    private: Option<PathBuf>,
+) -> Result<Options> {
+    Ok(Options {
+        launcher: launcher.ok_or("--launcher required")?,
+        sway: sway.ok_or("--sway required")?,
+        keyboard: keyboard.unwrap_or_else(|| PathBuf::from("wtype")),
+        assets: assets.ok_or("--assets required")?,
+        output: output.ok_or("--output required")?,
+        private,
+    })
+}
+pub(super) fn outer(options: &Options) -> Result<()> {
+    let (output, private, values, config) = prepare(options)?;
+    let keyboard = if options.keyboard == Path::new("wtype") {
+        program("wtype", &values)?
+    } else {
+        fs::canonicalize(&options.keyboard)?
+    };
+    let status = Command::new(program("timeout", &values)?)
+        .arg("90s")
+        .arg(program("dbus-run-session", &values)?)
+        .arg(format!("--config-file={}", config.display()))
+        .arg("--")
+        .arg(env::current_exe()?)
+        .arg("--launcher")
+        .arg(fs::canonicalize(&options.launcher)?)
+        .arg("--sway")
+        .arg(fs::canonicalize(&options.sway)?)
+        .arg("--keyboard")
+        .arg(keyboard)
+        .arg("--assets")
+        .arg(fs::canonicalize(&options.assets)?)
+        .arg("--output")
+        .arg(output)
+        .arg("--private")
+        .arg(private.path())
+        .env_clear()
+        .envs(&values)
+        .status()?;
+    require(
+        status.success(),
+        format!("Private paired picker exited {status}"),
+    )
+}
+fn prepare(options: &Options) -> Result<(PathBuf, tempfile::TempDir, Environment, PathBuf)> {
+    require(!options.output.exists(), "Fresh output directory required")?;
+    fs::create_dir_all(&options.output)?;
+    let output = fs::canonicalize(&options.output)?;
+    let private = tempfile::Builder::new()
+        .prefix("lumen-paired-picker-")
+        .tempdir()?;
+    fs::set_permissions(private.path(), fs::Permissions::from_mode(0o700))?;
+    let values = environment(&options.launcher, private.path())?;
+    for key in ["config", "state", "data", "cache"] {
+        fs::create_dir(private.path().join(key))?;
+    }
+    let config = private.path().join("bus.conf");
+    fs::write(
+        &config,
+        format!(
+            "<busconfig><type>session</type><listen>unix:tmpdir={}</listen><policy context=\"default\"><allow own=\"*\"/><allow send_destination=\"*\"/><allow receive_sender=\"*\"/></policy></busconfig>",
+            private.path().display()
+        ),
+    )?;
+    Ok((output, private, values, config))
+}

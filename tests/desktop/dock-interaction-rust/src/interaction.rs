@@ -19,6 +19,22 @@ fn find_name<'a>(node: &'a Value, name: &str) -> Option<&'a Value> {
 }
 pub fn run(options: Options) -> Result<()> {
     let mut f = Fixture::new(options, include_str!("../interaction.qml"))?;
+    start(&mut f)?;
+    hover(&mut f)?;
+    f.screenshot("dock.png")?;
+    chooser(&mut f)?;
+    fs::write(
+        f.options.output.join("result.json"),
+        format!(
+            "{}\n",
+            serde_json::to_string_pretty(
+                &json!({"passed":true,"checks":["bidirectional Dock hover sweeps","held-button sweeps and exit clear","CSD save dialog has no compositor titlebar"]})
+            )?
+        ),
+    )?;
+    Ok(())
+}
+fn start(f: &mut Fixture) -> Result<()> {
     f.start_sway()?;
     f.call(
         "dbus-update-activation-environment",
@@ -40,9 +56,10 @@ pub fn run(options: Options) -> Result<()> {
     })?;
     pause(1000);
     f.start_pointer()?;
-    let width = f.state()?["width"].as_f64().ok_or("Missing Dock width")?;
-    let slot = (width - 24.0) / 8.0;
-    let left = (1920.0 - width) / 2.0;
+    Ok(())
+}
+fn hover(f: &mut Fixture) -> Result<()> {
+    let (slot, left) = geometry(f)?;
     let mut position = (960, 540);
     for held in [false, true] {
         f.move_to(
@@ -72,7 +89,9 @@ pub fn run(options: Options) -> Result<()> {
             f.pointer("r\n")?;
         }
     }
-    f.screenshot("dock.png")?;
+    Ok(())
+}
+fn chooser(f: &mut Fixture) -> Result<()> {
     let chooser = f.sibling("dock-chooser")?;
     f.launch(
         chooser.to_str().ok_or("Chooser path")?,
@@ -100,14 +119,11 @@ pub fn run(options: Options) -> Result<()> {
         "GTK dialog out of bounds",
     )?;
     f.screenshot("chooser.png")?;
-    fs::write(
-        f.options.output.join("result.json"),
-        format!(
-            "{}\n",
-            serde_json::to_string_pretty(
-                &json!({"passed":true,"checks":["bidirectional Dock hover sweeps","held-button sweeps and exit clear","CSD save dialog has no compositor titlebar"]})
-            )?
-        ),
-    )?;
     Ok(())
+}
+fn geometry(f: &Fixture) -> Result<(f64, f64)> {
+    let width = f.state()?["width"].as_f64().ok_or("Missing Dock width")?;
+    let slot = (width - 24.0) / 8.0;
+    let left = (1920.0 - width) / 2.0;
+    Ok((slot, left))
 }
