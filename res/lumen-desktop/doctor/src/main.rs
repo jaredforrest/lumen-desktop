@@ -39,18 +39,7 @@ fn persistence_backing(user: &Path, roots: &[PathBuf]) -> Option<String> {
     None
 }
 
-fn report() -> Value {
-    let current = fs::canonicalize("/run/current-system").unwrap_or_default();
-    let boot = fs::canonicalize("/nix/var/nix/profiles/system").unwrap_or_default();
-    let mut checks = Vec::new();
-    let mut add = |name: String, ok: bool, detail: Value| {
-        checks.push(json!({"check":name,"ok":ok,"detail":detail}))
-    };
-    add(
-        "Installed generation".into(),
-        current == boot,
-        json!({"running":current,"nextBoot":boot}),
-    );
+fn service_checks(mut add: impl FnMut(String, bool, Value)) {
     for unit in [
         "lumen-desktop-shell",
         "lumen-notifications",
@@ -80,6 +69,20 @@ fn report() -> Value {
             Value::Object(properties),
         );
     }
+}
+fn report() -> Value {
+    let current = fs::canonicalize("/run/current-system").unwrap_or_default();
+    let boot = fs::canonicalize("/nix/var/nix/profiles/system").unwrap_or_default();
+    let mut checks = Vec::new();
+    let mut add = |name: String, ok: bool, detail: Value| {
+        checks.push(json!({"check":name,"ok":ok,"detail":detail}))
+    };
+    add(
+        "Installed generation".into(),
+        current == boot,
+        json!({"running":current,"nextBoot":boot}),
+    );
+    service_checks(&mut add);
     let home = env::var_os("HOME").map(PathBuf::from).unwrap_or_default();
     let roots = [PathBuf::from("/persist"), PathBuf::from("/persist-fast")];
     for item in [
