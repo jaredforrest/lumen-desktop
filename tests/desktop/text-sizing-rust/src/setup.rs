@@ -1,0 +1,91 @@
+use super::*;
+
+pub(super) fn environment(opt: &Options) -> Result<(BTreeMap<String, String>, PathBuf)> {
+    fs::create_dir(&opt.output)?;
+    let mut vars = launcher_environment(&opt.launcher)?;
+    for (key, value) in [
+        ("WLR_BACKENDS", "headless"),
+        ("WLR_RENDERER", if opt.effects { "gles2" } else { "pixman" }),
+        (
+            "WLR_RENDERER_FORCE_SOFTWARE",
+            if opt.effects { "1" } else { "0" },
+        ),
+        ("WLR_RENDERER_ALLOW_SOFTWARE", "1"),
+        ("LIBGL_ALWAYS_SOFTWARE", "1"),
+        ("WLR_LIBINPUT_NO_DEVICES", "1"),
+        ("QT_QPA_PLATFORM", "wayland"),
+        ("QT_QPA_PLATFORMTHEME", "generic"),
+        ("QT_QUICK_BACKEND", "software"),
+        ("QT_ACCESSIBILITY", "0"),
+        ("QT_LINUX_ACCESSIBILITY_ALWAYS_ON", "0"),
+        ("NO_AT_BRIDGE", "1"),
+        ("GTK_A11Y", "none"),
+        ("LUMEN_FILE_SERVICE", "0"),
+        ("LUMEN_LAUNCH_SCOPES", "0"),
+        ("LUMEN_NATIVE_WINDOW_CONTROLS", "0"),
+        ("LUMEN_NATIVE_WINDOW_ACTIONS", "0"),
+        ("LUMEN_UNIFIED_OWNED_HEADERS", "1"),
+    ] {
+        vars.insert(key.into(), value.into());
+    }
+    for key in [
+        "DISPLAY",
+        "WAYLAND_DISPLAY",
+        "SWAYSOCK",
+        "AT_SPI_BUS_ADDRESS",
+    ] {
+        vars.remove(key);
+    }
+    let runtime = PathBuf::from(
+        vars.get("XDG_RUNTIME_DIR")
+            .ok_or("Private runtime missing")?,
+    );
+    Ok((vars, runtime))
+}
+
+pub(super) fn appearance(opt: &Options, vars: &mut BTreeMap<String, String>) -> Result<()> {
+    let source_assets = if let Some(path) = &opt.assets {
+        fs::canonicalize(path)?
+    } else {
+        fs::canonicalize(
+            vars.get("LUMEN_DESKTOP_ASSETS")
+                .ok_or("Packaged assets missing")?,
+        )?
+    };
+    let assets = opt.output.join("assets");
+    copy_tree(&source_assets, &assets)?;
+    let palette = read_json(&assets.join("appearance/palette.json"))?;
+    let appearance = opt.output.join("appearance.json");
+    save_json(
+        &appearance,
+        &json!({"font":palette["font"],"palette":palette["dark"],"preferences":{"textScale":1.5}}),
+    )?;
+    vars.insert(
+        "LUMEN_APPEARANCE_STATE".into(),
+        appearance.display().to_string(),
+    );
+    Ok(())
+}
+
+pub(super) fn setup(opt: Options) -> Result<Driver> {
+    let (mut vars, runtime) = environment(&opt)?;
+    appearance(&opt, &mut vars)?;
+    let package = env::current_exe()?
+        .parent()
+        .ok_or("Executable parent missing")?
+        .parent()
+        .ok_or("Executable root missing")?
+        .join("share/lumen-text-sizing-fixture");
+    let qml = opt.output.join("shell.qml");
+    fs::copy(package.join("fixture.qml"), &qml)?;
+    let out = opt.output.clone();
+    Ok(Driver {
+        opt,
+        vars,
+        runtime,
+        out,
+        qml,
+        processes: Vec::new(),
+        pointer: None,
+    })
+}
