@@ -52,17 +52,10 @@ fn exercise(root: &std::path::Path) -> std::io::Result<()> {
         .map(|entry| fs::read_to_string(entry.path()))
         .collect::<std::io::Result<Vec<_>>>()?
         .join("\n");
-    for line in source.lines().filter(|line| line.contains("\"target\":")) {
-        let target = authored_target(line).expect("Authored target must be a quoted string");
-        if let Some(mode) = target.strip_prefix("settings-appearance-") {
-            assert!(["light", "dark", "auto"].contains(&mode));
-            assert!(qml.contains("objectName:\"settings-appearance-\"+modelData"));
-        } else {
-            assert!(
-                qml.contains(&format!("objectName:\"{target}\"")),
-                "Missing QML target: {target}"
-            );
-        }
+    for name in ["DesktopSearchControls.js", "PreferenceSearchControls.js"] {
+        let records = fs::read_to_string(shell.join(name))?;
+        verify_targets(&records, &qml);
+        fs::write(root.join(name), records)?;
     }
     fs::write(root.join("SettingsSearch.js"), source)?;
     fs::write(
@@ -89,4 +82,20 @@ fn verify(output: std::process::Output) -> std::io::Result<()> {
         output.status
     );
     Ok(())
+}
+
+fn verify_targets(source: &str, qml: &str) {
+    assert!(source.contains("\"target\":"));
+    for line in source.lines().filter(|line| line.contains("\"target\":")) {
+        let target = authored_target(line).expect("Authored target must be a quoted string");
+        if let Some(mode) = target.strip_prefix("settings-appearance-") {
+            assert!(["light", "dark", "auto"].contains(&mode));
+            assert!(qml.contains("objectName:\"settings-appearance-\"+modelData"));
+        } else {
+            assert!(
+                qml.contains(&format!("objectName:\"{target}\"")),
+                "Missing QML target: {target}"
+            );
+        }
+    }
 }

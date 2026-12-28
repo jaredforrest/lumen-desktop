@@ -97,7 +97,12 @@ fn assets(out: &Path, runtime: &Path, vars: &mut Environment) -> Result<(&'stati
         ),
         &assets,
     )?;
-    for name in ["SettingsWindow.qml", "SettingsSearch.js"] {
+    for name in [
+        "SettingsWindow.qml",
+        "SettingsSearch.js",
+        "DesktopSearchControls.js",
+        "PreferenceSearchControls.js",
+    ] {
         ensure(
             fs::read(assets.join("shell").join(name))?
                 == fs::read(Path::new("/source/res/lumen-desktop/shell").join(name))?,

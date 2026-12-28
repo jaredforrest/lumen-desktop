@@ -1,284 +1,74 @@
 .pragma library
-// Functional launch slots.
+
+// Keep the authored order and geometry independent of the installed apps.
+function slot(key, name, geometry, launch) {
+    return {
+        key: key,
+        name: name,
+        appId: launch.appId || null,
+        center: geometry.center,
+        action: launch.action || null,
+        image: key + ".svg",
+        canvas: geometry.canvas,
+        bottom: geometry.bottom
+    };
+}
+
 var items = [
-  {
-    "key": "files",
-    "name": "Files",
-    "appId": null,
-    "center": 48,
-    "action": "files",
-    "image": "files.svg",
-    "canvas": 67,
-    "bottom": 14
-  },
-  {
-    "key": "applications",
-    "name": "Applications",
-    "appId": null,
-    "center": 121,
-    "action": "launcher",
-    "image": "applications.svg",
-    "canvas": 68,
-    "bottom": 13
-  },
-  {
-    "key": "browser",
-    "name": "Browser",
-    "appId": "brave-browser",
-    "center": 194,
-    "action": null,
-    "image": "browser.svg",
-    "canvas": 68,
-    "bottom": 13
-  },
-  {
-    "key": "messages",
-    "name": "Messages",
-    "appId": null,
-    "center": 267,
-    "action": null,
-    "image": "messages.svg",
-    "canvas": 68,
-    "bottom": 13
-  },
-  {
-    "key": "mail",
-    "name": "Mail",
-    "appId": null,
-    "center": 341,
-    "action": null,
-    "image": "mail.svg",
-    "canvas": 68,
-    "bottom": 13
-  },
-  {
-    "key": "maps",
-    "name": "Maps",
-    "appId": null,
-    "center": 414,
-    "action": null,
-    "image": "maps.svg",
-    "canvas": 68,
-    "bottom": 13
-  },
-  {
-    "key": "photos",
-    "name": "Photos",
-    "appId": "org.darktable.darktable",
-    "center": 487,
-    "action": null,
-    "image": "photos.svg",
-    "canvas": 68,
-    "bottom": 13
-  },
-  {
-    "key": "calls",
-    "name": "Calls",
-    "appId": null,
-    "center": 561,
-    "action": null,
-    "image": "calls.svg",
-    "canvas": 68,
-    "bottom": 13
-  },
-  {
-    "key": "phone",
-    "name": "Phone",
-    "appId": null,
-    "center": 634,
-    "action": null,
-    "image": "phone.svg",
-    "canvas": 68,
-    "bottom": 13
-  },
-  {
-    "key": "calendar",
-    "name": "Calendar",
-    "appId": null,
-    "center": 707,
-    "action": "calendar",
-    "image": "calendar.svg",
-    "canvas": 62,
-    "bottom": 16
-  },
-  {
-    "key": "contacts",
-    "name": "Contacts",
-    "appId": "org.gnome.Contacts",
-    "center": 781,
-    "action": null,
-    "image": "contacts.svg",
-    "canvas": 68,
-    "bottom": 13
-  },
-  {
-    "key": "reminders",
-    "name": "Reminders",
-    "appId": null,
-    "center": 854,
-    "action": null,
-    "image": "reminders.svg",
-    "canvas": 68,
-    "bottom": 13
-  },
-  {
-    "key": "notes",
-    "name": "Notes",
-    "appId": "obsidian",
-    "center": 927,
-    "action": null,
-    "image": "notes.svg",
-    "canvas": 68,
-    "bottom": 13
-  },
-  {
-    "key": "freeform",
-    "name": "Freeform",
-    "appId": "com.github.xournalpp.xournalpp",
-    "center": 1001,
-    "action": null,
-    "image": "freeform.svg",
-    "canvas": 68,
-    "bottom": 13
-  },
-  {
-    "key": "tv",
-    "name": "TV",
-    "appId": "mpv",
-    "center": 1074,
-    "action": null,
-    "image": "tv.svg",
-    "canvas": 68,
-    "bottom": 13
-  },
-  {
-    "key": "music",
-    "name": "Music",
-    "appId": "audacity",
-    "center": 1147,
-    "action": null,
-    "image": "music.svg",
-    "canvas": 68,
-    "bottom": 13
-  },
-  {
-    "key": "keynote",
-    "name": "Keynote",
-    "appId": "impress",
-    "center": 1221,
-    "action": null,
-    "image": "keynote.svg",
-    "canvas": 70,
-    "bottom": 12
-  },
-  {
-    "key": "numbers",
-    "name": "Numbers",
-    "appId": "calc",
-    "center": 1294,
-    "action": null,
-    "image": "numbers.svg",
-    "canvas": 68,
-    "bottom": 13
-  },
-  {
-    "key": "pages",
-    "name": "Pages",
-    "appId": "writer",
-    "center": 1367,
-    "action": null,
-    "image": "pages.svg",
-    "canvas": 68,
-    "bottom": 12
-  },
-  {
-    "key": "games",
-    "name": "Games",
-    "appId": null,
-    "center": 1441,
-    "action": null,
-    "image": "games.svg",
-    "canvas": 68,
-    "bottom": 13
-  },
-  {
-    "key": "appstore",
-    "name": "App Store",
-    "appId": null,
-    "center": 1514,
-    "action": null,
-    "image": "appstore.svg",
-    "canvas": 68,
-    "bottom": 13
-  },
-  {
-    "key": "phone",
-    "name": "Phone Link",
-    "appId": "phone-mirror",
-    "center": 1588,
-    "action": null,
-    "image": "phone.svg",
-    "canvas": 62,
-    "bottom": 16
-  },
-  {
-    "key": "settings",
-    "name": "System Settings",
-    "appId": null,
-    "center": 1661,
-    "action": "settings",
-    "image": "settings.svg",
-    "canvas": 68,
-    "bottom": 13
-  },
-  {
-    "key": "news",
-    "name": "News",
-    "appId": null,
-    "center": 1734,
-    "action": null,
-    "image": "news.svg",
-    "canvas": 68,
-    "bottom": 13
-  },
-  {
-    "key": "feedback",
-    "name": "Feedback Assistant",
-    "appId": null,
-    "center": 1807,
-    "action": null,
-    "image": "feedback.svg",
-    "canvas": 54,
-    "bottom": 20
-  },
-  {
-    "key": "utility-a",
-    "name": "Preview",
-    "appId": "org.gnome.Evince",
-    "center": 1914,
-    "action": null,
-    "image": "utility-a.svg",
-    "canvas": 68,
-    "bottom": 13
-  },
-  {
-    "key": "downloads",
-    "name": "Downloads",
-    "appId": null,
-    "center": 1987,
-    "action": "downloads",
-    "image": "downloads.svg",
-    "canvas": 68,
-    "bottom": 13
-  },
-  {
-    "key": "trash",
-    "name": "Trash",
-    "appId": null,
-    "center": 2094,
-    "action": "trash",
-    "image": "trash.svg",
-    "canvas": 66.28571428571429,
-    "bottom": 13
-  }
+    slot("files", "Files",
+        {"center": 48, "canvas": 67, "bottom": 14}, {"action": "files"}),
+    slot("applications", "Applications",
+        {"center": 121, "canvas": 68, "bottom": 13}, {"action": "launcher"}),
+    slot("browser", "Browser",
+        {"center": 194, "canvas": 68, "bottom": 13}, {"appId": "brave-browser"}),
+    slot("messages", "Messages",
+        {"center": 267, "canvas": 68, "bottom": 13}, {}),
+    slot("mail", "Mail",
+        {"center": 341, "canvas": 68, "bottom": 13}, {}),
+    slot("maps", "Maps",
+        {"center": 414, "canvas": 68, "bottom": 13}, {}),
+    slot("photos", "Photos",
+        {"center": 487, "canvas": 68, "bottom": 13}, {"appId": "org.darktable.darktable"}),
+    slot("calls", "Calls",
+        {"center": 561, "canvas": 68, "bottom": 13}, {}),
+    slot("phone", "Phone",
+        {"center": 634, "canvas": 68, "bottom": 13}, {}),
+    slot("calendar", "Calendar",
+        {"center": 707, "canvas": 62, "bottom": 16}, {"action": "calendar"}),
+    slot("contacts", "Contacts",
+        {"center": 781, "canvas": 68, "bottom": 13}, {"appId": "org.gnome.Contacts"}),
+    slot("reminders", "Reminders",
+        {"center": 854, "canvas": 68, "bottom": 13}, {}),
+    slot("notes", "Notes",
+        {"center": 927, "canvas": 68, "bottom": 13}, {"appId": "obsidian"}),
+    slot("freeform", "Freeform",
+        {"center": 1001, "canvas": 68, "bottom": 13}, {"appId": "com.github.xournalpp.xournalpp"}),
+    slot("tv", "TV",
+        {"center": 1074, "canvas": 68, "bottom": 13}, {"appId": "mpv"}),
+    slot("music", "Music",
+        {"center": 1147, "canvas": 68, "bottom": 13}, {"appId": "audacity"}),
+    slot("keynote", "Keynote",
+        {"center": 1221, "canvas": 70, "bottom": 12}, {"appId": "impress"}),
+    slot("numbers", "Numbers",
+        {"center": 1294, "canvas": 68, "bottom": 13}, {"appId": "calc"}),
+    slot("pages", "Pages",
+        {"center": 1367, "canvas": 68, "bottom": 12}, {"appId": "writer"}),
+    slot("games", "Games",
+        {"center": 1441, "canvas": 68, "bottom": 13}, {}),
+    slot("appstore", "App Store",
+        {"center": 1514, "canvas": 68, "bottom": 13}, {}),
+    slot("phone", "Phone Link",
+        {"center": 1588, "canvas": 62, "bottom": 16}, {"appId": "phone-mirror"}),
+    slot("settings", "System Settings",
+        {"center": 1661, "canvas": 68, "bottom": 13}, {"action": "settings"}),
+    slot("news", "News",
+        {"center": 1734, "canvas": 68, "bottom": 13}, {}),
+    slot("feedback", "Feedback Assistant",
+        {"center": 1807, "canvas": 54, "bottom": 20}, {}),
+    slot("utility-a", "Preview",
+        {"center": 1914, "canvas": 68, "bottom": 13}, {"appId": "org.gnome.Evince"}),
+    slot("downloads", "Downloads",
+        {"center": 1987, "canvas": 68, "bottom": 13}, {"action": "downloads"}),
+    slot("trash", "Trash",
+        {"center": 2094, "canvas": 66.28571428571429, "bottom": 13}, {"action": "trash"})
 ];
