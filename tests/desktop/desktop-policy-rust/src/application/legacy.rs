@@ -59,6 +59,8 @@ fn report(ctx: &mut Context, checks: &[&str]) -> Result<()> {
         "res/lumen-desktop/spaces/src/lib.rs",
         "res/lumen-desktop/spaces/src/bin/lumen-window-overview.rs",
         "res/lumen-desktop/shell/WindowOverview.qml",
+        "tests/desktop/fixture_xdg.h",
+        "tests/desktop/relationship_windows.h",
     ] {
         sources.insert(relative.into(), json!(hash(&ctx.repo.join(relative))?));
     }

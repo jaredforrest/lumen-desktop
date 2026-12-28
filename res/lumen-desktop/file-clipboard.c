@@ -14,8 +14,8 @@ static struct zwlr_data_control_manager_v1 *manager;
 static char *uris, *gnome;
 static int cutting, finished;
 
-static void registry_global(void *data, struct wl_registry *registry, uint32_t name,
-                            const char *interface, uint32_t version) {
+static void registry_global(void *data, struct wl_registry *registry, uint32_t name, const char *interface,
+                            uint32_t version) {
     if (!strcmp(interface, "wl_seat") && !seat)
         seat = wl_registry_bind(registry, name, &wl_seat_interface, 1);
     else if (!strcmp(interface, "zwlr_data_control_manager_v1"))
@@ -25,35 +25,40 @@ static void registry_remove(void *data, struct wl_registry *registry, uint32_t n
 static const struct wl_registry_listener registry_listener = {registry_global, registry_remove};
 
 static void send_data(void *data, struct zwlr_data_control_source_v1 *source, const char *mime, int fd) {
-    const char *payload = !strcmp(mime, "x-special/gnome-copied-files") ? gnome :
-        !strcmp(mime, "application/x-kde-cutselection") ? (cutting ? "1" : "0") : uris;
+    const char *payload = !strcmp(mime, "x-special/gnome-copied-files")     ? gnome
+                          : !strcmp(mime, "application/x-kde-cutselection") ? (cutting ? "1" : "0")
+                                                                            : uris;
     size_t left = strlen(payload);
     while (left) {
         ssize_t written = write(fd, payload, left);
         if (written < 0 && errno == EINTR) continue;
         if (written <= 0) break;
-        payload += written; left -= written;
+        payload += written;
+        left -= written;
     }
     close(fd);
 }
-static void cancelled(void *data, struct zwlr_data_control_source_v1 *source) {finished = 1;}
+static void cancelled(void *data, struct zwlr_data_control_source_v1 *source) { finished = 1; }
 static const struct zwlr_data_control_source_v1_listener source_listener = {send_data, cancelled};
 static void offered_mime(void *data, struct zwlr_data_control_offer_v1 *offer, const char *mime) {}
 static const struct zwlr_data_control_offer_v1_listener offer_listener = {offered_mime};
-static void offer(void *data, struct zwlr_data_control_device_v1 *device, struct zwlr_data_control_offer_v1 *offer) {
+static void offer(void *data, struct zwlr_data_control_device_v1 *device,
+                  struct zwlr_data_control_offer_v1 *offer) {
     zwlr_data_control_offer_v1_add_listener(offer, &offer_listener, NULL);
 }
-static void selection(void *data, struct zwlr_data_control_device_v1 *device, struct zwlr_data_control_offer_v1 *offer) {
+static void selection(void *data, struct zwlr_data_control_device_v1 *device,
+                      struct zwlr_data_control_offer_v1 *offer) {
     if (offer) zwlr_data_control_offer_v1_destroy(offer);
 }
-static void device_finished(void *data, struct zwlr_data_control_device_v1 *device) {finished = 1;}
-static const struct zwlr_data_control_device_v1_listener device_listener = {offer, selection, device_finished};
+static void device_finished(void *data, struct zwlr_data_control_device_v1 *device) { finished = 1; }
+static const struct zwlr_data_control_device_v1_listener device_listener = {offer, selection,
+                                                                            device_finished};
 
-int main(int argc, char **argv) {
+static int prepare_payloads(int argc, char **argv) {
     if (argc < 3 || (strcmp(argv[1], "copy") && strcmp(argv[1], "move"))) return 2;
     cutting = !strcmp(argv[1], "move");
     size_t size = 1;
-    for (int i=2; i<argc; ++i) {
+    for (int i = 2; i < argc; ++i) {
         if (strncmp(argv[i], "file:///", 8) || strchr(argv[i], '\n') || strchr(argv[i], '\r')) return 2;
         size += strlen(argv[i]) + 2;
     }
@@ -61,10 +66,18 @@ int main(int argc, char **argv) {
     gnome = calloc(size + 8, 1);
     if (!uris || !gnome) return 1;
     strcpy(gnome, cutting ? "cut\n" : "copy\n");
-    for (int i=2; i<argc; ++i) {
-        strcat(uris, argv[i]); strcat(uris, "\r\n");
-        strcat(gnome, argv[i]); if (i+1<argc) strcat(gnome, "\n");
+    for (int i = 2; i < argc; ++i) {
+        strcat(uris, argv[i]);
+        strcat(uris, "\r\n");
+        strcat(gnome, argv[i]);
+        if (i + 1 < argc) strcat(gnome, "\n");
     }
+    return 0;
+}
+
+int main(int argc, char **argv) {
+    int status = prepare_payloads(argc, argv);
+    if (status) return status;
     signal(SIGPIPE, SIG_IGN);
     struct wl_display *display = wl_display_connect(NULL);
     if (!display) return 1;
@@ -80,9 +93,12 @@ int main(int argc, char **argv) {
     zwlr_data_control_source_v1_offer(source, "application/x-kde-cutselection");
     zwlr_data_control_device_v1_set_selection(device, source);
     if (wl_display_roundtrip(display) < 0) return 1;
-    puts("ready"); fflush(stdout);
-    while (!finished && wl_display_dispatch(display) >= 0) {}
+    puts("ready");
+    fflush(stdout);
+    while (!finished && wl_display_dispatch(display) >= 0) {
+    }
     wl_display_disconnect(display);
-    free(uris); free(gnome);
+    free(uris);
+    free(gnome);
     return 0;
 }

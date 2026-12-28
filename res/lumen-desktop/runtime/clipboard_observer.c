@@ -74,36 +74,100 @@ static void global(void *data,struct wl_registry *registry,uint32_t name,const c
 }
 static void removed(void *data,struct wl_registry *registry,uint32_t name){(void)data;(void)registry;(void)name;}
 static const struct wl_registry_listener registry_listener={global,removed};
-static void read_transfer(void){
- while(input_fd>=0){
-  unsigned char block[65536];ssize_t n=read(input_fd,block,sizeof(block));
-  if(n<0&&(errno==EAGAIN||errno==EWOULDBLOCK))return;
-  if(n<0&&errno==EINTR)continue;
-  if(n==0){if(used)running=text_frame();cancel_transfer();return;}
-  if(n<0||used+(size_t)n>MAX_BYTES){cancel_transfer();return;}
-  memcpy(bytes+used,block,(size_t)n);used+=(size_t)n;
- }
+static void read_transfer(void) {
+    while (input_fd >= 0) {
+        unsigned char block[65536];
+        ssize_t n = read(input_fd, block, sizeof(block));
+        if (n < 0 && (errno == EAGAIN || errno == EWOULDBLOCK)) return;
+        if (n < 0 && errno == EINTR) continue;
+        if (n == 0) {
+            if (used) running = text_frame();
+            cancel_transfer();
+            return;
+        }
+        if (n < 0 || used + (size_t)n > MAX_BYTES) {
+            cancel_transfer();
+            return;
+        }
+        memcpy(bytes + used, block, (size_t)n);
+        used += (size_t)n;
+    }
 }
-int main(void){
- signal(SIGPIPE,SIG_IGN);display=wl_display_connect(NULL);if(!display)return 1;
- struct wl_registry *registry=wl_display_get_registry(display);wl_registry_add_listener(registry,&registry_listener,NULL);
- if(wl_display_roundtrip(display)<0||!manager||!seat)return 2;
- struct zwlr_data_control_device_v1 *device=zwlr_data_control_manager_v1_get_data_device(manager,seat);
- if(!device){zwlr_data_control_manager_v1_destroy(manager);wl_seat_destroy(seat);wl_registry_destroy(registry);wl_display_disconnect(display);return 3;}
- zwlr_data_control_device_v1_add_listener(device,&device_listener,NULL);
- while(running){
-  while(wl_display_prepare_read(display)!=0){if(wl_display_dispatch_pending(display)<0){running=false;break;}}
-  if(!running)break;
-  int flushed=wl_display_flush(display);if(flushed<0&&errno!=EAGAIN){wl_display_cancel_read(display);break;}
-  struct pollfd fds[2]={{wl_display_get_fd(display),POLLIN|(flushed<0?POLLOUT:0),0},{input_fd,POLLIN,0}};
-  uint64_t observed=generation,clock=now_ms();int timeout=input_fd<0?-1:(deadline>clock?(int)(deadline-clock):0);
-  int ready=poll(fds,2,timeout);
-  if(ready<0){wl_display_cancel_read(display);if(errno==EINTR)continue;break;}
-  if(fds[0].revents&POLLIN){if(wl_display_read_events(display)<0)break;}else wl_display_cancel_read(display);
-  if(fds[0].revents&(POLLERR|POLLHUP|POLLNVAL))break;
-  if(wl_display_dispatch_pending(display)<0)break;
-  if(input_fd>=0&&now_ms()>=deadline){cancel_transfer();continue;}
-  if(input_fd>=0&&observed==generation&&fds[1].revents&(POLLIN|POLLHUP|POLLERR))read_transfer();
- }
- cancel_transfer();zwlr_data_control_device_v1_destroy(device);zwlr_data_control_manager_v1_destroy(manager);wl_seat_destroy(seat);wl_registry_destroy(registry);wl_display_disconnect(display);return 1;
+static bool prepare_display(void) {
+    while (wl_display_prepare_read(display) != 0) {
+        if (wl_display_dispatch_pending(display) < 0) {
+            running = false;
+            break;
+        }
+    }
+    return running;
+}
+
+static bool dispatch_display(short events) {
+    if (events & POLLIN) {
+        if (wl_display_read_events(display) < 0) return false;
+    } else {
+        wl_display_cancel_read(display);
+    }
+    if (events & (POLLERR | POLLHUP | POLLNVAL)) return false;
+    return wl_display_dispatch_pending(display) >= 0;
+}
+
+static void dispatch_transfer(uint64_t observed, short events) {
+    if (input_fd < 0) return;
+    if (now_ms() >= deadline) {
+        cancel_transfer();
+        return;
+    }
+    // A new selection may have replaced the polled transfer during dispatch.
+    if (observed == generation && (events & (POLLIN | POLLHUP | POLLERR))) read_transfer();
+}
+
+static void observe(void) {
+    while (running && prepare_display()) {
+        int flushed = wl_display_flush(display);
+        if (flushed < 0 && errno != EAGAIN) {
+            wl_display_cancel_read(display);
+            break;
+        }
+        struct pollfd fds[2] = {{wl_display_get_fd(display), POLLIN | (flushed < 0 ? POLLOUT : 0), 0},
+                                {input_fd, POLLIN, 0}};
+        uint64_t observed = generation, clock = now_ms();
+        int timeout = input_fd < 0 ? -1 : (deadline > clock ? (int)(deadline - clock) : 0);
+        int ready = poll(fds, 2, timeout);
+        if (ready < 0) {
+            wl_display_cancel_read(display);
+            if (errno == EINTR) continue;
+            break;
+        }
+
+        if (!dispatch_display(fds[0].revents)) break;
+        dispatch_transfer(observed, fds[1].revents);
+    }
+}
+
+int main(void) {
+    signal(SIGPIPE, SIG_IGN);
+    display = wl_display_connect(NULL);
+    if (!display) return 1;
+    struct wl_registry *registry = wl_display_get_registry(display);
+    wl_registry_add_listener(registry, &registry_listener, NULL);
+    if (wl_display_roundtrip(display) < 0 || !manager || !seat) return 2;
+    struct zwlr_data_control_device_v1 *device = zwlr_data_control_manager_v1_get_data_device(manager, seat);
+    if (!device) {
+        zwlr_data_control_manager_v1_destroy(manager);
+        wl_seat_destroy(seat);
+        wl_registry_destroy(registry);
+        wl_display_disconnect(display);
+        return 3;
+    }
+    zwlr_data_control_device_v1_add_listener(device, &device_listener, NULL);
+    observe();
+    cancel_transfer();
+    zwlr_data_control_device_v1_destroy(device);
+    zwlr_data_control_manager_v1_destroy(manager);
+    wl_seat_destroy(seat);
+    wl_registry_destroy(registry);
+    wl_display_disconnect(display);
+    return 1;
 }
