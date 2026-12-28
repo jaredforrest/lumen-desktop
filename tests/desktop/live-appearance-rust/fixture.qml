@@ -20,12 +20,23 @@ ShellRoot {
         target: "audit"
         function open(name: string): void {
             for (const window of [help, session, remote, tools, info, preview]) window.visible = false;
-            if (name === "help") help.show();
-            else if (name === "session") session.show("suspend");
-            else if (name === "remote") remote.visible = true;
-            else if (name === "text") tools.visible = true;
-            else if (name === "info") info.show({name:"Fixture.txt",path:"/fixture/Fixture.txt",size:"42 bytes",type:"Text",permissions:"Read and write"});
-            else if (name === "quick") {
+            switch (name) {
+            case "help":
+                help.show();
+                break;
+            case "session":
+                session.show("suspend");
+                break;
+            case "remote":
+                remote.visible = true;
+                break;
+            case "text":
+                tools.visible = true;
+                break;
+            case "info":
+                info.show({name:"Fixture.txt",path:"/fixture/Fixture.txt",size:"42 bytes",type:"Text",permissions:"Read and write"});
+                break;
+            case "quick":
                 preview.path = "Fixture.txt";
                 preview.result = {type:"text",title:"Fixture.txt",text:"Stable preview content"};
                 preview.visible = true;
