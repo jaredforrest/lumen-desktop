@@ -50,10 +50,22 @@ ShellRoot {
     function field(window, hint) {
         return walk(window.contentItem, []).find(item => item.placeholderText === hint && shown(item, window.contentItem));
     }
-    function state(name) {
+
+    function focusDetails(focus, day) {
+        return focus ? {
+            type: String(focus),
+            objectName: focus.objectName || "",
+            hint: focus.placeholderText || "",
+            date: day ? calendar.calendarState.iso(day.day) : null
+        } : null;
+    }
+    function dayVisible(point, day, viewport) {
+        return point ? point.x >= -1 && point.y >= -1 && point.x + day.width <= viewport.width + 1 && point.y + day.height <= viewport.height + 1 : null;
+    }
+ function state(name) {
         const window = name === "Files" ? files : calendar;
-        const native = window.contentItem.Window.window;
-        const focus = native ? native.activeFocusItem : null;
+        const nativeWindow = window.contentItem.Window.window;
+        const focus = nativeWindow ? nativeWindow.activeFocusItem : null;
         const search = field(window, name === "Files" ? "Filter folder or tag:red" : "Search");
         const entry = field(window, "Folder path");
         const day = focus && focus.day !== undefined ? focus : null;
@@ -62,10 +74,10 @@ ShellRoot {
         const primary = walk(window.contentItem, []).find(item => item.text === (name === "Files" ? "An ordinary document.txt" : "Calendars") && item.fontInfo);
         return {
             title: window.title, width: window.width, height: window.height,
-            active: !!native && native.active, textScale: D.Theme.textScale,
+            active: !!nativeWindow && nativeWindow.active, textScale: D.Theme.textScale,
             configuredFamily: D.Theme.font,
             resolvedFamily: primary ? primary.fontInfo.family : "",
-            focus: focus ? {type: String(focus), objectName: focus.objectName || "", hint: focus.placeholderText || "", date: day ? calendar.calendarState.iso(day.day) : null} : null,
+            focus: audit.focusDetails(focus,day),
             search: search ? {text: search.text, focused: search.activeFocus} : null,
             entry: entry ? {focused: entry.activeFocus, text: entry.text} : null,
             editorOpen: walk(window.contentItem, []).some(item => item.action === "goto" && item.opened === true),
@@ -73,7 +85,7 @@ ShellRoot {
             selected: calendar.calendarState.iso(calendar.selected),
             weeks: calendar.calendarState.weekCount,
             inspector: calendar.inspector,
-            dayRevealed: point ? point.x >= -1 && point.y >= -1 && point.x + day.width <= viewport.width + 1 && point.y + day.height <= viewport.height + 1 : null
+            dayRevealed: audit.dayVisible(point,day,viewport)
         };
     }
     IpcHandler {
