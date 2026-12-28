@@ -3,6 +3,36 @@ use lumen_files_share_menu_fixture::*;
 use serde_json::{Value, json};
 use std::{env, fs, path::Path, process::Command};
 fn run(options: &Options) -> Result<()> {
+    let mut values = environment(options)?;
+    let out = &options.output;
+    let assets = out.join("assets");
+    copy_tree(Path::new("/source/res/lumen-desktop"), &assets)?;
+    let target = assets.join("shell/SettingsState.qml");
+    let mut seams = vec![];
+    baseline(options, &assets, &mut seams)?;
+    configure(&target, &mut seams)?;
+    appearance(&mut values, out, &assets)?;
+    let log = launch(options, &values, out)?;
+    report(out, &seams, &log)
+}
+fn main() {
+    let result = (|| -> Result<()> {
+        let options = options()?;
+        if options.run {
+            run(&options)
+        } else if options.inside {
+            inner(&options)
+        } else {
+            outer(&options)
+        }
+    })();
+    if let Err(e) = result {
+        eprintln!("FAIL settings poll: {e}");
+        std::process::exit(1)
+    }
+}
+
+fn environment(options: &Options) -> Result<std::collections::BTreeMap<String, String>> {
     let mut values = private_environment()?;
     let installed = launcher_environment(&options.launcher)?;
     for key in [
@@ -19,11 +49,10 @@ fn run(options: &Options) -> Result<()> {
         "FONTCONFIG_FILE".into(),
         options.fontconfig.display().to_string(),
     );
-    let out = &options.output;
-    let assets = out.join("assets");
-    copy_tree(Path::new("/source/res/lumen-desktop"), &assets)?;
-    let target = assets.join("shell/SettingsState.qml");
-    let mut seams = vec![];
+    Ok(values)
+}
+
+fn baseline(options: &Options, assets: &std::path::Path, seams: &mut Vec<Value>) -> Result<()> {
     if let Some(baseline) = &options.window_source {
         let sources: Value = serde_json::from_slice(&fs::read(baseline)?)?;
         for name in ["SettingsState.qml", "Theme.qml"] {
@@ -39,11 +68,15 @@ fn run(options: &Options) -> Result<()> {
                 &before,
                 &fs::read_to_string(original)?,
                 "Immutable committed baseline component",
-                &mut seams,
+                seams,
             )?;
         }
     }
-    let before = fs::read_to_string(&target)?;
+    Ok(())
+}
+
+fn configure(target: &std::path::Path, seams: &mut Vec<Value>) -> Result<()> {
+    let before = fs::read_to_string(target)?;
     require(
         before.matches("\"lumen-appearance\"").count() == 2,
         "Actual read/write command sites expected",
@@ -53,12 +86,20 @@ fn run(options: &Options) -> Result<()> {
         .unwrap()
         .join("lumen-settings-poll-provider");
     replace_once(
-        &target,
+        target,
         &before,
         &before.replace("\"lumen-appearance\"", &serde_json::to_string(&helper)?),
         "Real disposable protocol with local recorded requests only",
-        &mut seams,
+        seams,
     )?;
+    Ok(())
+}
+
+fn appearance(
+    values: &mut std::collections::BTreeMap<String, String>,
+    out: &Path,
+    assets: &std::path::Path,
+) -> Result<()> {
     let palette: Value =
         serde_json::from_slice(&fs::read(assets.join("appearance/palette.json"))?)?;
     let appearance = out.join("appearance.json");
@@ -78,6 +119,14 @@ fn run(options: &Options) -> Result<()> {
         "SETTINGS_POLL_LOG".into(),
         out.join("provider-requests.jsonl").display().to_string(),
     );
+    Ok(())
+}
+
+fn launch(
+    options: &Options,
+    values: &std::collections::BTreeMap<String, String>,
+    out: &Path,
+) -> Result<String> {
     let qml = out.join("fixture.qml");
     fs::write(
         &qml,
@@ -94,7 +143,7 @@ fn run(options: &Options) -> Result<()> {
         .args(["10s", "quickshell", "-p"])
         .arg(qml)
         .env_clear()
-        .envs(&values)
+        .envs(values)
         .output()?;
     let log = String::from_utf8_lossy(&output.stdout).to_string()
         + &String::from_utf8_lossy(&output.stderr);
@@ -115,6 +164,10 @@ fn run(options: &Options) -> Result<()> {
         .any(|m| log.to_lowercase().contains(m)),
         &format!("Settings poll diagnostic {log}"),
     )?;
+    Ok(log)
+}
+
+fn report(out: &Path, seams: &[Value], log: &str) -> Result<()> {
     let mut result: Value = serde_json::from_str(
         log.lines()
             .find_map(|line| line.split_once("SETTINGS_POLL_PASS ").map(|(_, r)| r))
@@ -133,23 +186,7 @@ fn run(options: &Options) -> Result<()> {
     fs::write(out.join("result.json"), serde_json::to_vec_pretty(&result)?)?;
     fs::write(
         out.join("fixture-seams.json"),
-        serde_json::to_vec_pretty(&seams)?,
+        serde_json::to_vec_pretty(seams)?,
     )?;
     Ok(())
-}
-fn main() {
-    let result = (|| -> Result<()> {
-        let options = options()?;
-        if options.run {
-            run(&options)
-        } else if options.inside {
-            inner(&options)
-        } else {
-            outer(&options)
-        }
-    })();
-    if let Err(e) = result {
-        eprintln!("FAIL settings poll: {e}");
-        std::process::exit(1)
-    }
 }

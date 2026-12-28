@@ -1,24 +1,10 @@
 //! Private software acceptance of the real chooser, process events and failures.
 use lumen_files_share_menu_fixture::*;
 use serde_json::{Value, json};
+use std::path::PathBuf;
 use std::{env, fs, os::unix::fs::MetadataExt, path::Path, process::Command};
 fn run(options: &Options) -> Result<()> {
-    let mut values = private_environment()?;
-    let installed = launcher_environment(&options.launcher)?;
-    for key in [
-        "PATH",
-        "QML_IMPORT_PATH",
-        "QT_PLUGIN_PATH",
-        "LUMEN_DESKTOP_ASSETS",
-    ] {
-        if let Some(v) = installed.get(key) {
-            values.insert(key.into(), v.clone());
-        }
-    }
-    values.insert(
-        "FONTCONFIG_FILE".into(),
-        options.fontconfig.display().to_string(),
-    );
+    let mut values = environment(options)?;
     let out = &options.output;
     let assets = out.join("assets");
     copy_tree(Path::new("/source/res/lumen-desktop"), &assets)?;
@@ -27,175 +13,14 @@ fn run(options: &Options) -> Result<()> {
         .parent()
         .unwrap()
         .join("lumen-share-qml-helper");
-    let state_path = assets.join("shell/ShareDestinationsState.qml");
-    let before = fs::read_to_string(&state_path)?;
-    require(
-        before.matches("\"lumen-share-destinations\"").count() == 2,
-        "Both registry commands expected",
-    )?;
-    replace_once(
-        &state_path,
-        &before,
-        &before.replace(
-            "\"lumen-share-destinations\"",
-            &serde_json::to_string(&helper)?,
-        ),
-        "Disposable helper, never a transport",
-        &mut seams,
-    )?;
-    replace_once(
-        &assets.join("shell/AppLaunch.qml"),
-        "QtObject {",
-        "QtObject {\n    property var recordedCommands:[]",
-        "Record commands",
-        &mut seams,
-    )?;
-    replace_once(
-        &assets.join("shell/AppLaunch.qml"),
-        "function run(command, workingDirectory) {",
-        "function run(command, workingDirectory) {\n        recordedCommands=recordedCommands.concat([command]);return;",
-        "Never dispatch user data",
-        &mut seams,
-    )?;
-    let folder = Path::new("/home/fixture/Documents");
-    fs::create_dir(folder)?;
-    let original = folder.join("literal $(no-command).txt");
-    fs::write(&original, "Original synthetic bytes")?;
-    let info = original.metadata()?;
-    let intent = json!({"path":folder,"tab":"fixture","selection":[{"path":original,"device":info.dev().to_string(),"inode":info.ino().to_string()}]});
+    let state_path = patch(&assets, &mut seams, &helper)?;
+    let (original, intent) = selection()?;
     let palette: Value =
         serde_json::from_slice(&fs::read(assets.join("appearance/palette.json"))?)?;
     let mut records = vec![];
-    for mode in ["light", "dark"] {
-        for width in [320, 600] {
-            for scale in [1., 1.5] {
-                let name = format!("{mode}-{width}-{scale}");
-                let case = out.join(&name);
-                fs::create_dir(&case)?;
-                let appearance = case.join("appearance.json");
-                fs::write(&appearance,json!({"font":palette["font"],"palette":palette[mode],"preferences":{"textScale":scale}}).to_string())?;
-                values.insert(
-                    "LUMEN_APPEARANCE_STATE".into(),
-                    appearance.display().to_string(),
-                );
-                values.insert(
-                    "SHARE_FIXTURE_REQUEST_LOG".into(),
-                    case.join("requests.json").display().to_string(),
-                );
-                let qml = out.join(format!("{name}.qml"));
-                let source = include_str!("../../share_fixture.qml")
-                    .replace("FIXTURE_INTENT", &intent.to_string())
-                    .replace("FIXTURE_WIDTH", &width.to_string())
-                    .replace("FIXTURE_SCALE", &scale.to_string())
-                    .replace(
-                        "FIXTURE_DARK",
-                        if mode == "dark" { "true" } else { "false" },
-                    )
-                    .replace("FIXTURE_IMAGE", case.join("chooser.png").to_str().unwrap());
-                fs::write(&qml, source)?;
-                let output = Command::new("timeout")
-                    .args(["20s", "quickshell", "-p"])
-                    .arg(&qml)
-                    .env_clear()
-                    .envs(&values)
-                    .output()?;
-                let log = String::from_utf8_lossy(&output.stdout).to_string()
-                    + &String::from_utf8_lossy(&output.stderr);
-                fs::write(case.join("qml.log"), &log)?;
-                require(
-                    output.status.success(),
-                    &format!("Share chooser failed {log}"),
-                )?;
-                require(
-                    ![
-                        "warn",
-                        "typeerror",
-                        "referenceerror",
-                        "binding loop",
-                        "share_destinations_fail",
-                    ]
-                    .iter()
-                    .any(|m| log.to_lowercase().contains(m)),
-                    &format!("Unexpected chooser diagnostic {log}"),
-                )?;
-                let result: Value = serde_json::from_str(
-                    log.lines()
-                        .find_map(|line| {
-                            line.split_once("SHARE_DESTINATIONS_PASS ").map(|(_, r)| r)
-                        })
-                        .ok_or("No chooser success record")?,
-                )?;
-                let requests: Vec<Value> =
-                    serde_json::from_slice(&fs::read(case.join("requests.json"))?)?;
-                require(requests.len() == 4, "Exactly four explicit requests")?;
-                require(
-                    requests.iter().all(|r| r["files"] == intent["selection"]),
-                    "Captured file identity unchanged",
-                )?;
-                require(
-                    fs::read(&original)? == b"Original synthetic bytes",
-                    "Original changed",
-                )?;
-                require(
-                    fs::metadata(case.join("chooser.png"))?.len() > 1000,
-                    "Software capture absent",
-                )?;
-                let frame = image::open(case.join("chooser.png"))?.to_rgb8();
-                let colors = frame
-                    .pixels()
-                    .map(|pixel| pixel.0)
-                    .collect::<std::collections::HashSet<_>>();
-                require(
-                    colors.len() > 32,
-                    "Software frame must contain painted chooser content",
-                )?;
-                records.push(result);
-            }
-        }
-    }
-    let before = fs::read_to_string(&state_path)?;
-    replace_once(
-        &state_path,
-        &before,
-        &before.replace(
-            &serde_json::to_string(&helper)?,
-            "\"/artifacts/nonexistent-helper\"",
-        ),
-        "Actual FailedToStart negative control",
-        &mut seams,
-    )?;
-    let qml = out.join("startup-failure.qml");
-    fs::write(&qml, include_str!("../../share_startup_fixture.qml"))?;
-    let output = Command::new("timeout")
-        .args(["10s", "quickshell", "-p"])
-        .arg(qml)
-        .env_clear()
-        .envs(&values)
-        .output()?;
-    let log = String::from_utf8_lossy(&output.stdout).to_string()
-        + &String::from_utf8_lossy(&output.stderr);
-    fs::write(out.join("startup-failure.log"), &log)?;
-    require(
-        output.status.success(),
-        &format!("Startup negative failed {log}"),
-    )?;
-    let startup: Value = serde_json::from_str(
-        log.lines()
-            .find_map(|line| line.split_once("SHARE_STARTUP_PASS ").map(|(_, r)| r))
-            .ok_or("No startup result")?,
-    )?;
-    require(
-        startup["terminalSignals"] == 1,
-        "Exactly one terminal signal",
-    )?;
-    require(
-        log.matches("Process failed to start").count() == 2,
-        "Exactly two deliberate missing-helper warnings",
-    )?;
-    fs::write(
-        out.join("startup-failure.json"),
-        serde_json::to_vec_pretty(&startup)?,
-    )?;
+    exercise_chooser(&mut values, out, &original, &intent, &palette, &mut records)?;
+    startup::remove_helper(&mut seams, &helper, &state_path)?;
+    startup::startup_failure(&values, out)?;
     fs::write(
         out.join("fixture-seams.json"),
         serde_json::to_vec_pretty(&seams)?,
@@ -223,4 +48,103 @@ fn main() {
         eprintln!("FAIL share chooser: {e}");
         std::process::exit(1)
     }
+}
+#[path = "lumen-share-destinations-fixture/chooser.rs"]
+mod chooser;
+#[path = "lumen-share-destinations-fixture/startup.rs"]
+mod startup;
+
+fn exercise_chooser(
+    values: &mut std::collections::BTreeMap<String, String>,
+    out: &Path,
+    original: &std::path::Path,
+    intent: &Value,
+    palette: &Value,
+    records: &mut Vec<Value>,
+) -> Result<()> {
+    for mode in ["light", "dark"] {
+        for width in [320, 600] {
+            for scale in [1., 1.5] {
+                let (case, qml) =
+                    chooser::prepare(values, out, intent, palette, mode, width, scale)?;
+
+                let result = chooser::run_case(values, &case, qml)?;
+
+                chooser::verify_requests(original, intent, &case)?;
+
+                chooser::verify_paint(&case)?;
+
+                records.push(result);
+            }
+        }
+    }
+    Ok(())
+}
+
+fn environment(options: &Options) -> Result<std::collections::BTreeMap<String, String>> {
+    let mut values = private_environment()?;
+    let installed = launcher_environment(&options.launcher)?;
+    for key in [
+        "PATH",
+        "QML_IMPORT_PATH",
+        "QT_PLUGIN_PATH",
+        "LUMEN_DESKTOP_ASSETS",
+    ] {
+        if let Some(v) = installed.get(key) {
+            values.insert(key.into(), v.clone());
+        }
+    }
+    values.insert(
+        "FONTCONFIG_FILE".into(),
+        options.fontconfig.display().to_string(),
+    );
+    Ok(values)
+}
+
+fn patch(
+    assets: &std::path::Path,
+    seams: &mut Vec<Value>,
+    helper: &std::path::Path,
+) -> Result<PathBuf> {
+    let state_path = assets.join("shell/ShareDestinationsState.qml");
+    let before = fs::read_to_string(&state_path)?;
+    require(
+        before.matches("\"lumen-share-destinations\"").count() == 2,
+        "Both registry commands expected",
+    )?;
+    replace_once(
+        &state_path,
+        &before,
+        &before.replace(
+            "\"lumen-share-destinations\"",
+            &serde_json::to_string(helper)?,
+        ),
+        "Disposable helper, never a transport",
+        seams,
+    )?;
+    replace_once(
+        &assets.join("shell/AppLaunch.qml"),
+        "QtObject {",
+        "QtObject {\n    property var recordedCommands:[]",
+        "Record commands",
+        seams,
+    )?;
+    replace_once(
+        &assets.join("shell/AppLaunch.qml"),
+        "function run(command, workingDirectory) {",
+        "function run(command, workingDirectory) {\n        recordedCommands=recordedCommands.concat([command]);return;",
+        "Never dispatch user data",
+        seams,
+    )?;
+    Ok(state_path)
+}
+
+fn selection() -> Result<(PathBuf, Value)> {
+    let folder = Path::new("/home/fixture/Documents");
+    fs::create_dir(folder)?;
+    let original = folder.join("literal $(no-command).txt");
+    fs::write(&original, "Original synthetic bytes")?;
+    let info = original.metadata()?;
+    let intent = json!({"path":folder,"tab":"fixture","selection":[{"path":original,"device":info.dev().to_string(),"inode":info.ino().to_string()}]});
+    Ok((original, intent))
 }
