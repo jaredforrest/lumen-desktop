@@ -77,13 +77,9 @@ unsafe extern "C" fn map_color_scheme(
     1
 }
 
-#[unsafe(no_mangle)]
-pub unsafe extern "C" fn gtk_module_init(_argc: *mut c_int, _argv: *mut *mut *mut c_char) {
-    if !APPEARANCE.load(Ordering::Acquire).is_null() {
-        return;
-    }
+fn interface_schema() -> *mut c_void {
     let Ok(directory) = CString::new(env!("DESKTOP_SCHEMA_DIR")) else {
-        return;
+        return ptr::null_mut();
     };
     let source = unsafe {
         g_settings_schema_source_new_from_directory(
@@ -94,7 +90,7 @@ pub unsafe extern "C" fn gtk_module_init(_argc: *mut c_int, _argv: *mut *mut *mu
         )
     };
     if source.is_null() {
-        return;
+        return ptr::null_mut();
     }
     let schema = unsafe {
         g_settings_schema_source_lookup(
@@ -104,6 +100,15 @@ pub unsafe extern "C" fn gtk_module_init(_argc: *mut c_int, _argv: *mut *mut *mu
         )
     };
     unsafe { g_settings_schema_source_unref(source) };
+    schema
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn gtk_module_init(_argc: *mut c_int, _argv: *mut *mut *mut c_char) {
+    if !APPEARANCE.load(Ordering::Acquire).is_null() {
+        return;
+    }
+    let schema = interface_schema();
     if schema.is_null() {
         return;
     }

@@ -36,6 +36,33 @@ unsafe extern "C" {
     fn g_free(value: *mut c_void);
 }
 
+fn check_appearance(theme: &CStr, dark: bool) {
+    unsafe {
+        let mut actual_theme = ptr::null_mut::<c_char>();
+        let mut actual_dark: c_int = 0;
+        g_object_get(
+            gtk_settings_get_default(),
+            c"gtk-theme-name".as_ptr(),
+            &mut actual_theme,
+            c"gtk-application-prefer-dark-theme".as_ptr(),
+            &mut actual_dark,
+            ptr::null::<c_char>(),
+        );
+        assert!(!actual_theme.is_null(), "GTK theme property absent");
+        assert_eq!(
+            CStr::from_ptr(actual_theme).to_bytes(),
+            theme.to_bytes(),
+            "GTK theme did not follow appearance"
+        );
+        assert_eq!(
+            actual_dark != 0,
+            dark,
+            "GTK dark preference did not follow appearance"
+        );
+        g_free(actual_theme.cast());
+    }
+}
+
 fn main() {
     unsafe {
         let mut argc = 0;
@@ -51,18 +78,8 @@ fn main() {
             gtk_label_new(c"Protected setting".as_ptr()),
         );
         gtk_widget_show_all(dialog);
-        let themes = [
-            c"Adwaita",
-            c"Adwaita-dark",
-            c"Adwaita",
-            c"Adwaita",
-        ];
-        let schemes = [
-            c"default",
-            c"prefer-dark",
-            c"prefer-light",
-            c"default",
-        ];
+        let themes = [c"Adwaita", c"Adwaita-dark", c"Adwaita", c"Adwaita"];
+        let schemes = [c"default", c"prefer-dark", c"prefer-light", c"default"];
         for index in 0..4 {
             assert_ne!(
                 g_settings_set_string(preferences, c"gtk-theme".as_ptr(), themes[index].as_ptr()),
@@ -81,28 +98,7 @@ fn main() {
             while gtk_events_pending() != 0 {
                 gtk_main_iteration();
             }
-            let mut actual_theme = ptr::null_mut::<c_char>();
-            let mut actual_dark: c_int = 0;
-            g_object_get(
-                gtk_settings_get_default(),
-                c"gtk-theme-name".as_ptr(),
-                &mut actual_theme,
-                c"gtk-application-prefer-dark-theme".as_ptr(),
-                &mut actual_dark,
-                ptr::null::<c_char>(),
-            );
-            assert!(!actual_theme.is_null(), "GTK theme property absent");
-            assert_eq!(
-                CStr::from_ptr(actual_theme).to_bytes(),
-                themes[index].to_bytes(),
-                "GTK theme did not follow appearance"
-            );
-            assert_eq!(
-                actual_dark != 0,
-                index == 1,
-                "GTK dark preference did not follow appearance"
-            );
-            g_free(actual_theme.cast());
+            check_appearance(themes[index], index == 1);
             assert_ne!(gtk_widget_get_visible(dialog), 0, "Dialog vanished");
         }
         gtk_widget_destroy(dialog);

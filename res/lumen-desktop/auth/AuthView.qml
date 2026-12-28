@@ -38,27 +38,8 @@ Item {
     signal powerRequested(string action)
     Timer { interval: 1000; running: true; repeat: true; onTriggered: view.now = new Date() }
     function openPowerMenu() { powerPopup.open(); }
-    component PowerIcon: Canvas {
-        antialiasing: true
-        onPaint: {
-            const c = getContext("2d");
-            c.reset(); c.scale(width / 24, height / 24);
-            c.strokeStyle = "#eeeeee"; c.lineWidth = 1.8; c.lineCap = "round";
-            c.beginPath(); c.arc(12, 13, 7.5, -Math.PI / 3, Math.PI * 4 / 3); c.stroke();
-            c.beginPath(); c.moveTo(12, 3); c.lineTo(12, 12); c.stroke();
-        }
-    }
     function clear() { password.clear();passwordVisible=false;password.forceActiveFocus(); }
     function clearResponse() { password.clear();passwordVisible=false; }
-    component AuthAction: Button {
-        focusPolicy: Qt.StrongFocus
-        background: Rectangle {
-            radius: height / 2
-            color: parent.down ? "#60ffffff" : parent.hovered ? "#45ffffff" : "#25ffffff"
-            border.width: parent.activeFocus ? 2 : 0
-            border.color: "white"
-        }
-    }
     function submit() {
         if (view.busy || !password.text.length) return;
         const response = password.text;
@@ -69,35 +50,7 @@ Item {
     Image { anchors.fill: parent; source: Qt.resolvedUrl("wallpaper.png"); fillMode: Image.PreserveAspectCrop; asynchronous: false }
     // Keep foreground contrast consistent on both the greeter and lock surfaces.
     Rectangle { anchors.fill: parent; color: "#08000000" }
-    Column {
-        width: parent.width
-        anchors.horizontalCenter: parent.horizontalCenter
-        y: Math.round(view.height * 0.092)
-        spacing: -6 * view.unit
-        Text {
-            anchors.horizontalCenter: parent.horizontalCenter
-            width: Math.max(1, view.width - 48 * view.unit)
-            horizontalAlignment: Text.AlignHCenter
-            elide: Text.ElideRight
-            textFormat: Text.PlainText
-            text: Qt.formatDate(view.now, Qt.locale().dateFormat(Locale.LongFormat).replace("dddd", "ddd"))
-            font.family: "Interlude Variable"; font.pixelSize: 24 * view.unit; font.weight: Font.DemiBold
-            color: "#d8e7ee"
-        }
-        Text {
-            anchors.horizontalCenter: parent.horizontalCenter
-            width: Math.max(1, view.width - 48 * view.unit)
-            horizontalAlignment: Text.AlignHCenter
-            fontSizeMode: Text.Fit
-            minimumPixelSize: Math.round(54 * view.unit)
-            textFormat: Text.PlainText
-            objectName: "clock"
-            text: Qt.formatTime(view.now, Qt.locale().timeFormat(Locale.ShortFormat))
-            font.family: "Interlude Variable"; font.pixelSize: Math.round(122 * view.unit); font.weight: Font.Medium
-            color: "#c7e1e9"
-            renderType: Text.CurveRendering
-        }
-    }
+    AuthClock { view: parent }
     Row {
         anchors.right: parent.right; anchors.top: parent.top
         anchors.margins: 16 * view.unit

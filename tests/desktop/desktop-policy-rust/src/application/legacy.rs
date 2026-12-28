@@ -61,6 +61,7 @@ fn report(ctx: &mut Context, checks: &[&str]) -> Result<()> {
         "res/lumen-desktop/shell/WindowOverview.qml",
         "tests/desktop/fixture_xdg.h",
         "tests/desktop/relationship_windows.h",
+        "res/lumen-desktop/shell/OverviewWindowCard.qml",
     ] {
         sources.insert(relative.into(), json!(hash(&ctx.repo.join(relative))?));
     }

@@ -24,7 +24,7 @@ def main [icons: path, mark: path, wallpaper: path, assets: path, login: path] {
         if ($cache | path exists) { error make {msg: $"Dynamic artwork was cached: ($name)"} }
     }
     assert_same $wallpaper ($login | path join wallpaper.png)
-    for file in [AuthView.qml greeter.qml lock.qml] {
+    for file in [AuthView.qml AuthClock.qml AuthAction.qml PowerIcon.qml greeter.qml lock.qml] {
         assert_same ($assets | path join auth $file) ($login | path join $file)
     }
     mkdir $env.out

@@ -88,11 +88,16 @@ FloatingWindow {
         Keys.onEscapePressed:event=>{if(InputOwnership.textOwns(event,content.Window.window)){event.accepted=false;return;}if(desktopWindowDrag.active)desktopWindowDrag.cancel();else if(root.shell.groupMembershipDrag && root.shell.groupMembershipDrag.active)root.shell.groupMembershipDrag.cancel();else if(desktopStrip.editing)desktopStrip.cancel();else root.visible=false;}
         Keys.onPressed:event=>{
             if(InputOwnership.textOwns(event,content.Window.window)){event.accepted=false;return;}
-            if(event.key===Qt.Key_Down){root.step(Math.max(1,Math.floor(grid.width/grid.cellWidth)));event.accepted=true;}
-            else if(event.key===Qt.Key_Up){root.step(-Math.max(1,Math.floor(grid.width/grid.cellWidth)));event.accepted=true;}
-            else if(event.key===Qt.Key_Left){root.step(-1);event.accepted=true;}
-            else if(event.key===Qt.Key_Right){root.step(1);event.accepted=true;}
-            else if(event.key===Qt.Key_Return || event.key===Qt.Key_Enter){root.activate();event.accepted=true;}
+            const columns = Math.max(1, Math.floor(grid.width / grid.cellWidth));
+            switch (event.key) {
+            case Qt.Key_Down: root.step(columns); break;
+            case Qt.Key_Up: root.step(-columns); break;
+            case Qt.Key_Left: root.step(-1); break;
+            case Qt.Key_Right: root.step(1); break;
+            case Qt.Key_Return: case Qt.Key_Enter: root.activate(); break;
+            default: return;
+            }
+            event.accepted = true;
         }
         MouseArea {width:parent.width;height:44;onPressed:if(content.Window.window)content.Window.window.startSystemMove()}
         WindowControls {windowName:"Window Overview";canMinimize:false;canFullscreen:false;windowActive:content.Window.window?content.Window.window.active:false;onTriggered:index=>{if(index===0)root.visible=false;}}
@@ -125,28 +130,11 @@ FloatingWindow {
         PanelLabel {id:orderHelp;visible:root.managementExpanded || desktopStrip.editing;x:20;y:orderCommands.y+Math.max(30,orderCommands.implicitHeight,manageGroups.height)+5;width:parent.width-40;height:Math.max(16,implicitHeight);wrapMode:Text.WordWrap;font.pixelSize:Theme.textRole("caption");color:Theme.colors.muted;text:desktopStrip.editing?"Manual order turns off recent-use ordering · Return to save · Escape to cancel":"Drag desktops to reorder · Control + Left/Right to preview order"}
 
         GridView {id:grid;objectName:"overview-window-grid";x:20;y:orderHelp.visible?orderHelp.y+orderHelp.height+9:desktopStrip.y+desktopStrip.height+12;width:parent.width-40;height:parent.height-y-footer.implicitHeight-29;clip:true;cellWidth:Math.floor(width/Math.max(1,Math.floor(width/(250*Theme.textScale))));cellHeight:root.cardHeight+8;model:root.matches;ScrollBar.vertical:DesktopScrollBar {}
-            delegate:AbstractButton {
-                id:windowCard
-                required property var modelData;required property int index
-                width:grid.cellWidth-8;height:root.cardHeight;enabled:!root.busy
-                Accessible.name:modelData.title+" · "+modelData.app+" · "+(modelData.projectionScopeUnavailable?"Desktop placement unavailable":modelData.allDesktops?"All desktops · current "+modelData.effectiveWorkspaceLabel+" · origin "+modelData.workspaceLabel:"workspace "+modelData.workspaceLabel);Accessible.selected:index===root.selected
-                onClicked:{root.draggedId=0;root.selected=index;root.activate();}
-                background:Rectangle {radius:12;color:Theme.colors.surface;border.width:parent.index===root.selected?2:1;border.color:parent.index===root.selected?Theme.colors.accent:Theme.hairline}
-                contentItem:Item {
-                    DesktopWindowCardDrag {
-                        objectName:"desktop-window-card-drag-"+windowCard.modelData.id
-                        width:parent.width;height:Math.max(0,Math.min(groupDragHandle.y,desktopDragHandle.y)-4)
-                        controller:desktopWindowDrag
-                        sourceFactory:()=>root.captureDesktopWindow(windowCard.modelData)
-                        onPressCaptured:{root.draggedId=0;root.selected=windowCard.index;windowCard.forceActiveFocus(Qt.MouseFocusReason);}
-                        onClicked:windowCard.clicked()
-                    }
-                    SystemGlyph {x:12;y:15;width:24;height:24;name:"screen";ink:Theme.colors.accent}
-                    PanelLabel {id:cardTitle;objectName:"overview-card-title";x:46;y:13;width:parent.width-58;height:Math.max(38,Math.ceil(titleMetrics.height*2)+8);text:modelData.title;textFormat:Text.PlainText;wrapMode:Text.Wrap;maximumLineCount:2;font.weight:Font.DemiBold;font.pixelSize:Theme.textRole("label")}
-                    GroupDragHandle {id:groupDragHandle;sourceLabel:windowCard.modelData.title;objectName:"group-drag-"+windowCard.modelData.id;x:parent.width-88;y:parent.height-height-2;controller:root.shell.groupMembershipDrag;sourceFactory:()=>root.captureGroupWindow(windowCard.modelData);enabled:!!root.captureGroupWindow(windowCard.modelData)}
-                    GroupDragHandle {id:desktopDragHandle;text:"Desktop…";Accessible.name:"Move "+sourceLabel+" to desktop";Accessible.description:windowCard.modelData.transferUnavailable || "Drag to a desktop in the strip, or activate then select the destination desktop";intentMimeType:"application/x-lumen-desktop-window-intent";sourceLabel:windowCard.modelData.title;objectName:"desktop-window-drag-"+windowCard.modelData.id;x:parent.width-184;y:parent.height-height-2;controller:desktopWindowDrag;sourceFactory:()=>root.captureDesktopWindow(windowCard.modelData);enabled:!!root.captureDesktopWindow(windowCard.modelData) && !desktopWindowDrag.busy}
-                    PanelLabel {id:cardDesktop;objectName:"overview-card-desktop";x:12;y:cardTitle.y+cardTitle.height+10;width:parent.width-24;text:modelData.projectionScopeUnavailable?"Desktop placement unavailable":modelData.workspace==="__i3_scratch"?"Minimised":modelData.allDesktops?"All desktops · "+modelData.effectiveWorkspaceLabel:modelData.workspaceLabel || "Desktop "+modelData.workspace;textFormat:Text.PlainText;color:Theme.colors.muted;font.pixelSize:Theme.textRole("metadata")}
-                }
+            delegate: OverviewWindowCard {
+                overview: root
+                dragSession: desktopWindowDrag
+                titleHeight: titleMetrics.height
+                cardWidth: grid.cellWidth - 8
             }
             PanelLabel {visible:root.matches.length===0;anchors.centerIn:parent;text:"No matching windows";color:Theme.colors.muted}
         }

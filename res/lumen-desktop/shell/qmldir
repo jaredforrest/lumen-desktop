@@ -81,6 +81,7 @@ DisplaySettingsPane 1.0 DisplaySettingsPane.qml
 TextToolsWindow 1.0 TextToolsWindow.qml
 DesktopStrip 1.0 DesktopStrip.qml
 WindowOverview 1.0 WindowOverview.qml
+OverviewWindowCard 1.0 OverviewWindowCard.qml
 QuickLookWindow 1.0 QuickLookWindow.qml
 
 FilePreview 1.0 FilePreview.qml
