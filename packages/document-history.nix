@@ -4,7 +4,7 @@
   version = "0.1.0";
   src = pkgs.lib.fileset.toSource {
     root = ../res/office;
-    fileset = pkgs.lib.fileset.unions [ ../res/office/document-history ../res/office/atomic_output.rs ];
+    fileset = pkgs.lib.fileset.unions [ ../res/office/document-history ../res/office/atomic_output.rs ../res/office/atomic_output_tests.rs ];
   };
   sourceRoot = "source/document-history";
   cargoLock.lockFile = ../res/office/document-history/Cargo.lock;
