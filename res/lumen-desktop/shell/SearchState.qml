@@ -91,25 +91,38 @@ Item {
     Timer {id:indexRefresh;interval:400;onTriggered: {
         if(root.available && root.active && root.query.trim())root.searchId=root.send("search",{query:root.query});
     }}
+    function updateIndex(data) {
+        if(data.event==="ready"){root.available=true;root.previewGeneration=typeof data.previewGeneration==="string" && /^[a-f0-9]{48}$/.test(data.previewGeneration)?data.previewGeneration:"";root.timedOut=false;root.error="";debounce.restart();}
+        root.scanning=data.scanning;root.indexed=data.count;root.limited=data.limited;root.unreadable=data.unreadable;
+        if(root.active && root.query.trim())indexRefresh.restart();
+    }
+    function retireResponse(data) {
+        root.previewReleaseId=-1;
+        if(data.error || data.retired!==true){root.error="Preview resources could not be retired";root.stopAfterRetirement=true;root.killAfterRetirement=true;root.tryStopTransport();}
+        else root.dispatchPreviewReleases();
+    }
+    function handleActiveResponse(data) {
+        if(root.searchId>0 && data.id===root.searchId){
+            root.searchId=-1;root.searching=false;root.error=data.error || "";root.files=data.results || [];root.more=data.more || false;
+            return;
+        }
+        if(root.previewId>0 && data.id===root.previewId) {
+            root.previewId=-1;root.preview=data.error?{type:"generic",text:data.error,reason:data.reason || "provider_failure"}:data;
+            return;
+        }
+        if(root.openId>0 && data.id===root.openId) {
+            root.openId=-1;root.opening=false;root.error=data.error || "";if(data.opened)root.opened();else if(data.browse)root.browseRequested(data.browse);
+        }
+    }
     function receive(line) {
         if(retiring)return;
             try {
                 const data=typeof line === "string" ? JSON.parse(line) : line;
                 if(data.event==="ready" || data.event==="index") {
-                    if(data.event==="ready"){root.available=true;root.previewGeneration=typeof data.previewGeneration==="string" && /^[a-f0-9]{48}$/.test(data.previewGeneration)?data.previewGeneration:"";root.timedOut=false;root.error="";debounce.restart();}
-                    root.scanning=data.scanning;root.indexed=data.count;root.limited=data.limited;root.unreadable=data.unreadable;
-                    if(root.active && root.query.trim())indexRefresh.restart();
+                    updateIndex(data);
                 } else if(data.action==="retire-preview" && data.id===root.previewReleaseId && data.previewGeneration===root.previewGeneration){
-                    root.previewReleaseId=-1;
-                    if(data.error || data.retired!==true){root.error="Preview resources could not be retired";root.stopAfterRetirement=true;root.killAfterRetirement=true;root.tryStopTransport();}
-                    else root.dispatchPreviewReleases();
-                } else if(root.active && root.searchId>0 && data.id===root.searchId) {
-                    root.searchId=-1;root.searching=false;root.error=data.error || "";root.files=data.results || [];root.more=data.more || false;
-                } else if(root.active && root.previewId>0 && data.id===root.previewId) {
-                    root.previewId=-1;root.preview=data.error?{type:"generic",text:data.error,reason:data.reason || "provider_failure"}:data;
-                } else if(root.active && root.openId>0 && data.id===root.openId) {
-                    root.openId=-1;root.opening=false;root.error=data.error || "";if(data.opened)root.opened();else if(data.browse)root.browseRequested(data.browse);
-                }
+                    retireResponse(data);
+                } else if(root.active)handleActiveResponse(data);
                 if(root.available && root.searchId<0 && root.previewId<0 && root.openId<0 && root.previewReleaseId<0)responseDeadline.stop();
             } catch(e){root.error="Unable to read file search results";}
     }

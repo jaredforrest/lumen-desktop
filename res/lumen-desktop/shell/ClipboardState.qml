@@ -31,22 +31,28 @@ Item {
     function disable(){request("disable");}
     function clear(){request("clear");}
     function copy(id){if(enabled && entries.some(e=>e.id===id))request("copy",id);}
+    function updateAvailability(data) {
+        available=true;
+        if(typeof data.enabled==="boolean")enabled=data.enabled;
+        if(typeof data.collecting==="boolean")collecting=data.collecting;
+        if(!enabled){entries=[];collecting=false;}
+        else if(typeof data.collecting==="boolean" && !collecting)error="Clipboard collection is unavailable. Your consent is retained; retry or disable history.";
+    }
+    function handleAction(data,action,requestRevision) {
+        if(action==="list" && active && requestRevision===revision) {
+            if(!Array.isArray(data.entries) || data.entries.some(e=>!e || typeof e.id!=="string" || typeof e.text!=="string"))throw new Error("Invalid clipboard entries");
+            entries=data.entries;
+        }
+        if(action==="copy" && data.copied){message="Copied. Paste it in the destination application.";copied();}
+        if(action==="clear"){entries=[];message="Clipboard history cleared.";}
+        if((action==="enable" || action==="status") && enabled && active && listWhenActive)refreshPending=true;
+    }
     function receive(text,action,requestRevision) {
         try {
             const data=JSON.parse(text);
             if(data.error){error=data.error;return;}
-            available=true;
-            if(typeof data.enabled==="boolean")enabled=data.enabled;
-            if(typeof data.collecting==="boolean")collecting=data.collecting;
-            if(!enabled){entries=[];collecting=false;}
-            else if(typeof data.collecting==="boolean" && !collecting)error="Clipboard collection is unavailable. Your consent is retained; retry or disable history.";
-            if(action==="list" && active && requestRevision===revision) {
-                if(!Array.isArray(data.entries) || data.entries.some(e=>!e || typeof e.id!=="string" || typeof e.text!=="string"))throw new Error("Invalid clipboard entries");
-                entries=data.entries;
-            }
-            if(action==="copy" && data.copied){message="Copied. Paste it in the destination application.";copied();}
-            if(action==="clear"){entries=[];message="Clipboard history cleared.";}
-            if((action==="enable" || action==="status") && enabled && active && listWhenActive)refreshPending=true;
+            updateAvailability(data);
+            handleAction(data,action,requestRevision);
         }catch(e){error="Clipboard history returned an unreadable response.";available=false;entries=[];}
     }
     onActiveChanged:{revision++;debounce.stop();if(active)request("status");else {entries=[];message="";refreshPending=false;}}

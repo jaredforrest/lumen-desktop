@@ -13,14 +13,17 @@ QtObject {
     property var seats:[]
     property var diagnostics:[]
     function clear(message){available=false;generation="";activeMode="";seats=[];diagnostics=[];error=message;}
+    function validateLayout(data) {
+        if(typeof data.generation!=="string" || !/^[a-f0-9]{64}$/.test(data.generation) || typeof data.activeMode!=="string" || !Array.isArray(data.seats) || data.seats.length>16 || !Array.isArray(data.diagnostics) || data.diagnostics.length>32)throw Error("Invalid keyboard observation");
+        for(const seat of data.seats){if(typeof seat.name!=="string" || !Array.isArray(seat.declared) || seat.declared.length>4096 || !Array.isArray(seat.native) || seat.native.length>2048)throw Error("Invalid keyboard seat");}
+    }
     function receive(text){
         try{
             if(text.length>2097152)throw Error("Keyboard observation exceeds limits");
             const data=JSON.parse(text);
             if(data.version!==1 || typeof data.available!=="boolean")throw Error("Invalid keyboard observation");
             if(!data.available){clear(data.error || "Native keyboard layout observation is unavailable");return;}
-            if(typeof data.generation!=="string" || !/^[a-f0-9]{64}$/.test(data.generation) || typeof data.activeMode!=="string" || !Array.isArray(data.seats) || data.seats.length>16 || !Array.isArray(data.diagnostics) || data.diagnostics.length>32)throw Error("Invalid keyboard observation");
-            for(const seat of data.seats){if(typeof seat.name!=="string" || !Array.isArray(seat.declared) || seat.declared.length>4096 || !Array.isArray(seat.native) || seat.native.length>2048)throw Error("Invalid keyboard seat");}
+            validateLayout(data);
             seats=data.seats;diagnostics=data.diagnostics;activeMode=data.activeMode;available=true;error="";generation=data.generation;
         }catch(error){clear("Native keyboard layout observation could not be read");}
     }

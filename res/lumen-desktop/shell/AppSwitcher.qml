@@ -42,6 +42,33 @@ PanelWindow {
         const entry=shell.entryFor(window);
         return entry?entry.id:window.appId;
     }
+    function captureWindows() {
+        pendingNativeRequest="";
+        const observation=SwitcherModel.nativeObservation(shell.nativeWindowObservation);
+        previewNativeFocus=observation?observation.source:null;
+        previewInventoryWitness=observation?observation.inventoryWitness:null;
+        const windows=Array.from(shell.windows);
+        items=SwitcherModel.snapshot(windows,shell.activationHistory,identity).map(item=>{
+            const pairs=observation?SwitcherModel.nativeGroupPairs(windows,observation.captures,identity,item.key):null;
+            const native=pairs && pairs.length?pairs[0]:null;
+            const window=native?native.window:item.window;
+            const entry=shell.entryFor(window);
+            return {key:item.key,window:window,
+                nativeCapture:native?JSON.parse(JSON.stringify(native.capture)):null,
+                label:entry?shell.appLabel(entry):shell.nameForAppId(window.appId,window.title),
+                icon:entry?shell.appIcon(entry):Qt.resolvedUrl("icons/application.svg")};
+        });
+    }
+    function appendBackgroundApps() {
+        const background=[];
+        for(const app of shell.runningApplications || []){
+            if(!app.zeroWindows)continue;
+            const entry=shell.entryFor({appId:app.appId,title:""});
+            if(!entry || items.some(item=>item.key===entry.id) || background.some(item=>item.key===entry.id))continue;
+            background.push({key:entry.id,window:null,entry:entry,instanceKey:shell.applicationInstanceKey(entry),label:shell.appLabel(entry),icon:shell.appIcon(entry)});
+        }
+        items=SwitcherModel.applicationOrder(items.concat(background),shell.applicationActivationHistory || []);
+    }
     function command(action) {
         if(action==="status")return;
         if(action==="cancel"){if(visible){visible=false;phase="cancelled";}return;}
@@ -49,29 +76,8 @@ PanelWindow {
         if(!["begin","next","previous"].includes(action))return;
         if(!visible && (phase==="pending" || shell.nativeCommitBlocked))return;
         if(!visible){
-            pendingNativeRequest="";
-            const observation=SwitcherModel.nativeObservation(shell.nativeWindowObservation);
-            previewNativeFocus=observation?observation.source:null;
-            previewInventoryWitness=observation?observation.inventoryWitness:null;
-            const windows=Array.from(shell.windows);
-            items=SwitcherModel.snapshot(windows,shell.activationHistory,identity).map(item=>{
-                const pairs=observation?SwitcherModel.nativeGroupPairs(windows,observation.captures,identity,item.key):null;
-                const native=pairs && pairs.length?pairs[0]:null;
-                const window=native?native.window:item.window;
-                const entry=shell.entryFor(window);
-                return {key:item.key,window:window,
-                    nativeCapture:native?JSON.parse(JSON.stringify(native.capture)):null,
-                    label:entry?shell.appLabel(entry):shell.nameForAppId(window.appId,window.title),
-                    icon:entry?shell.appIcon(entry):Qt.resolvedUrl("icons/application.svg")};
-            });
-            const background=[];
-            for(const app of shell.runningApplications || []){
-                if(!app.zeroWindows)continue;
-                const entry=shell.entryFor({appId:app.appId,title:""});
-                if(!entry || items.some(item=>item.key===entry.id) || background.some(item=>item.key===entry.id))continue;
-                background.push({key:entry.id,window:null,entry:entry,instanceKey:shell.applicationInstanceKey(entry),label:shell.appLabel(entry),icon:shell.appIcon(entry)});
-            }
-            items=SwitcherModel.applicationOrder(items.concat(background),shell.applicationActivationHistory || []);
+            captureWindows();
+            appendBackgroundApps();
             if(!items.length)return;
             const output=shell.preferredOutput();
             screen=Quickshell.screens.find(s=>s.name===output) || Quickshell.screens[0];
@@ -82,11 +88,14 @@ PanelWindow {
         }else if(action!=="begin")selected=SwitcherModel.step(selected,items.length,action==="previous"?-1:1);
         view.positionViewAtIndex(selected,ListView.Contain);
     }
-    function commit(){
-        if(!visible)return;
+    function selectedItem() {
         const captured=selected>=0 && selected<items.length?items[selected]:null;
         const background=captured && !captured.window && captured.entry && shell.runningFor(captured.entry) && captured.instanceKey===shell.applicationInstanceKey(captured.entry);
-        const item=captured && captured.nativeCapture?captured:background?captured:SwitcherModel.validSelection(items,selected,shell.windows,identity);
+        return captured && captured.nativeCapture?captured:background?captured:SwitcherModel.validSelection(items,selected,shell.windows,identity);
+    }
+    function commit(){
+        if(!visible)return;
+        const item=selectedItem();
         visible=false;phase=item?"committed":"cancelled";
         if(!item)return;
         const epoch=shell.focusEpoch;
@@ -94,24 +103,25 @@ PanelWindow {
         const inventoryWitness=JSON.parse(JSON.stringify(previewInventoryWitness));
         phase="pending";
         // Allow the compositor to release the overlay keyboard grab first.
-        Qt.callLater(()=>{
-            if(epoch!==shell.focusEpoch){if(!visible)phase="cancelled";return;}
-            if(item.nativeCapture){
-                pendingNativeRequest=shell.focusCapturedNative(item.nativeCapture,initialFocus,inventoryWitness);
-                if(!pendingNativeRequest)phase="cancelled";
-                return;
-            }
-            const live=shell.windows.filter(w=>identity(w)===item.key);
-            if(!live.length){
-                if(item.entry && shell.runningFor(item.entry) && item.instanceKey===shell.applicationInstanceKey(item.entry)){++commits;phase="committed";shell.activate(item.entry,false);}
-                else phase="cancelled";
-                return;
-            }
-            const entry=shell.entryFor(live[0]);
-            ++commits;phase="committed";
-            if(entry)shell.activate(entry,false);
-            else shell.focusWindow(live.includes(item.window)?item.window:live[0]);
-        });
+        Qt.callLater(()=>finishCommit(epoch,item,initialFocus,inventoryWitness));
+    }
+    function finishCommit(epoch,item,initialFocus,inventoryWitness) {
+        if(epoch!==shell.focusEpoch){if(!visible)phase="cancelled";return;}
+        if(item.nativeCapture){
+            pendingNativeRequest=shell.focusCapturedNative(item.nativeCapture,initialFocus,inventoryWitness);
+            if(!pendingNativeRequest)phase="cancelled";
+            return;
+        }
+        const live=shell.windows.filter(w=>identity(w)===item.key);
+        if(!live.length){
+            if(item.entry && shell.runningFor(item.entry) && item.instanceKey===shell.applicationInstanceKey(item.entry)){++commits;phase="committed";shell.activate(item.entry,false);}
+            else phase="cancelled";
+            return;
+        }
+        const entry=shell.entryFor(live[0]);
+        ++commits;phase="committed";
+        if(entry)shell.activate(entry,false);
+        else shell.focusWindow(live.includes(item.window)?item.window:live[0]);
     }
     function status(){return JSON.stringify({visible:visible,keyboardReady:keyboardReady,phase:phase,selected:selected,key:items[selected]?items[selected].key:"",items:items.map(i=>i.key),nativeCapture:items[selected]?items[selected].nativeCapture || null:null,commits:commits});}
     Connections {target:shell
@@ -121,11 +131,17 @@ PanelWindow {
     Item {
         id:keyboard;anchors.fill:parent;focus:root.visible
         Keys.onPressed:event=>{
-            if(event.key===Qt.Key_Escape || event.key===Qt.Key_Period){root.command("cancel");event.accepted=true;}
-            else if(event.key===Qt.Key_Tab || event.key===Qt.Key_Backtab){root.command((event.modifiers & Qt.ShiftModifier)?"previous":"next");event.accepted=true;}
-            else if(event.key===Qt.Key_Left || event.key===Qt.Key_Right){root.command(event.key===Qt.Key_Left?"previous":"next");event.accepted=true;}
-            else if(event.key===Qt.Key_Return || event.key===Qt.Key_Enter){root.commit();event.accepted=true;}
-            else event.accepted=true;
+            switch(event.key) {
+            case Qt.Key_Escape:
+            case Qt.Key_Period: root.command("cancel"); break;
+            case Qt.Key_Tab:
+            case Qt.Key_Backtab: root.command((event.modifiers & Qt.ShiftModifier)?"previous":"next"); break;
+            case Qt.Key_Left:
+            case Qt.Key_Right: root.command(event.key===Qt.Key_Left?"previous":"next"); break;
+            case Qt.Key_Return:
+            case Qt.Key_Enter: root.commit(); break;
+            }
+            event.accepted=true;
         }
         Keys.onReleased:event=>{
             if([Qt.Key_Meta,Qt.Key_Super_L,Qt.Key_Super_R].includes(event.key)){root.commit();event.accepted=true;}

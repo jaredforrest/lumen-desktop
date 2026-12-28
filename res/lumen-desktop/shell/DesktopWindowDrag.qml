@@ -19,10 +19,14 @@ QtObject {
     signal began()
     function cancel(){active=false;keyboardMode=false;source=null;destinations=[];token="";}
     function valid(){return active && !!source && owner.visible && !owner.busy && owner.sessionEpoch===source.sessionEpoch && owner.revision===source.revision;}
-    function begin(value,keyboard){
-        if(worker.running || active || !value || !owner.visible || owner.busy || (nativeState && (nativeState.locked!==false || nativeState.available!==true)))return false;
+    function validTransfer(value) {
         const safe=id=>Number.isSafeInteger(id) && id>0;
         if(!Number.isSafeInteger(value.revision) || value.revision<0 || !value.source || ![value.source.id,value.source.pid,value.source.workspace,value.source.output].every(safe) || !Array.isArray(value.destinations) || !value.destinations.every(d=>safe(d.output) && (d.workspace===null || safe(d.workspace))))return false;
+        return true;
+    }
+    function begin(value,keyboard){
+        if(worker.running || active || !value || !owner.visible || owner.busy || (nativeState && (nativeState.locked!==false || nativeState.available!==true)))return false;
+        if(!validTransfer(value))return false;
         source=JSON.parse(JSON.stringify(value));
         destinations=source.destinations;delete source.destinations;
         if(!destinations.length){source=null;return false;}

@@ -55,6 +55,35 @@ QtObject {
         if(!available || pending)return false;
         pending=true;observer.write(JSON.stringify({action:"quit",appId:appId,instanceIds:instanceIds || ((applications.find(app=>app.appId===appId) || {}).instanceIds) || []})+"\n");return true;
     }
+    function updateSession(value) {
+        root.available=value.available===true;
+        root.recoveryAvailable=root.available && value.recoveryAvailable===true;
+        root.applications=root.available && Array.isArray(value.applications)?value.applications:[];
+        root.error=value.error || "";
+        root.session=value.session || {phase:"idle",token:"",error:""};
+        root.activationHistory=root.available && Array.isArray(value.activationHistory)?value.activationHistory:[];
+        root.sessionEpoch=root.available && typeof value.sessionEpoch==="string"?value.sessionEpoch:"";
+    }
+    function updateNative(value) {
+        root.nativeGuardAvailable=root.available && value.nativeGuardAvailable===true;
+        root.nativeCoverageComplete=root.available && value.nativeCoverageComplete===true;
+        root.nativeWindows=root.available && Array.isArray(value.nativeWindows)?value.nativeWindows:[];
+        root.nativeFocused=root.available?value.nativeFocused || null:null;
+        root.nativeObservation=root.available && root.nativeGuardAvailable && value.nativeObservation && value.nativeObservation.version===1 && value.nativeObservation.epoch===root.sessionEpoch?value.nativeObservation:null;
+        if(root.available)root.nativeRetiring=false;
+    }
+    function handleResult(value) {
+        if(value.result){
+            if(value.result.nativeFocus){
+                const result=value.result.nativeFocus;
+                if(!root.nativePending)return;
+                if(result.requestId!==root.nativeRequest || typeof result.requested!=="boolean"){
+                    root.cancelNative("The desktop returned an unexpected window response. Its result is uncertain; wait for reconnection.",true);return;
+                }
+                root.nativeDeadline.stop();root.nativePending=false;root.nativeRequest="";root.nativeFocusResult(result);
+            }else{root.pending=false;if(value.result.sessionAuthorization)root.sessionAuthorized(value.result.sessionAuthorization);else root.resultReady(value.result);}
+        }
+    }
     property Process observer:Process {
         running:true;stdinEnabled:true
         onStarted:{if(root.nativeRetiring && !root.nativeAwaitingExit)root.nativeRestartStarted=true;write(JSON.stringify({action:"status"})+"\n");}
@@ -68,21 +97,9 @@ QtObject {
                 const value=JSON.parse(data);
                 if(!value || typeof value!=="object" || Array.isArray(value) || typeof value.available!=="boolean")throw Error("Invalid observation response");
                 if(value.available!==true && root.nativePending){root.cancelNative("The desktop disconnected during the window request. Its result is uncertain; wait for reconnection.",true);return;}
-                root.available=value.available===true;root.recoveryAvailable=root.available && value.recoveryAvailable===true;root.applications=root.available && Array.isArray(value.applications)?value.applications:[];root.error=value.error || "";root.session=value.session || {phase:"idle",token:"",error:""};
-                root.activationHistory=root.available && Array.isArray(value.activationHistory)?value.activationHistory:[];root.sessionEpoch=root.available && typeof value.sessionEpoch==="string"?value.sessionEpoch:"";
-                root.nativeGuardAvailable=root.available && value.nativeGuardAvailable===true;root.nativeCoverageComplete=root.available && value.nativeCoverageComplete===true;root.nativeWindows=root.available && Array.isArray(value.nativeWindows)?value.nativeWindows:[];root.nativeFocused=root.available?value.nativeFocused || null:null;
-                root.nativeObservation=root.available && root.nativeGuardAvailable && value.nativeObservation && value.nativeObservation.version===1 && value.nativeObservation.epoch===root.sessionEpoch?value.nativeObservation:null;
-                if(root.available)root.nativeRetiring=false;
-                if(value.result){
-                    if(value.result.nativeFocus){
-                        const result=value.result.nativeFocus;
-                        if(!root.nativePending)return;
-                        if(result.requestId!==root.nativeRequest || typeof result.requested!=="boolean"){
-                            root.cancelNative("The desktop returned an unexpected window response. Its result is uncertain; wait for reconnection.",true);return;
-                        }
-                        root.nativeDeadline.stop();root.nativePending=false;root.nativeRequest="";root.nativeFocusResult(result);
-                    }else{root.pending=false;if(value.result.sessionAuthorization)root.sessionAuthorized(value.result.sessionAuthorization);else root.resultReady(value.result);}
-                }
+                root.updateSession(value);
+                root.updateNative(value);
+                root.handleResult(value);
             }catch(error){
                 root.cancelNative("The desktop response was interrupted. The window request may have completed; wait for reconnection.",true);
                 root.clearObservation();

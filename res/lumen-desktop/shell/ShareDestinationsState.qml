@@ -21,6 +21,13 @@ QtObject {
         if(loading || working)return false;
         error="";outcome=null;invocationTicket=({});invocationPending=true;invoker.command=["lumen-share-destinations","invoke",JSON.stringify(request)];invoker.running=true;return true;
     }
+    function validateDestinations(value) {
+        const ids=[];
+        for(const row of value.destinations){
+            if(typeof row.id!=="string" || ids.includes(row.id) || typeof row.label!=="string" || !row.label.length || row.label.length>80 || !["ready","offline","unavailable"].includes(row.state) || typeof row.detail!=="string" || row.detail.length>160 || typeof row.fingerprint!=="string" || (row.state==="ready" && !/^[a-f0-9]{64}$/.test(row.fingerprint)))throw Error("Invalid destination advertisement");
+            ids.push(row.id);
+        }
+    }
     property Process reader:Process {
         command:["lumen-share-destinations","list"]
         stdout:StdioCollector {id:advertisement}
@@ -32,11 +39,7 @@ QtObject {
                 if(code!==0)throw Error("Provider registry failed");
                 const value=JSON.parse(advertisement.text);
                 if(value.schema!==1 || !Array.isArray(value.destinations) || value.destinations.length>4)throw Error(value.detail || "Invalid destination registry");
-                const ids=[];
-                for(const row of value.destinations){
-                    if(typeof row.id!=="string" || ids.includes(row.id) || typeof row.label!=="string" || !row.label.length || row.label.length>80 || !["ready","offline","unavailable"].includes(row.state) || typeof row.detail!=="string" || row.detail.length>160 || typeof row.fingerprint!=="string" || (row.state==="ready" && !/^[a-f0-9]{64}$/.test(row.fingerprint)))throw Error("Invalid destination advertisement");
-                    ids.push(row.id);
-                }
+                root.validateDestinations(value);
                 root.destinations=value.destinations;
             }catch(e){root.destinations=[];root.error="Destinations unavailable. Open the provider application, then refresh.";}
         }

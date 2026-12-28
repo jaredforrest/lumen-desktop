@@ -42,23 +42,24 @@ Item {
         connections=data.connections;protocols=data.protocols;available=data.available===true;reason=data.reason || "";
         if(selectedId && (!current || current.state!=="connected")){rows=[];localPath="";parentUri="";}
     }
+    function handleOperation(data) {
+        operationId=0;error=data.error || "";
+        if(data.connected && active && operationEpoch===intentEpoch){selectedId=data.connectionId;Qt.callLater(()=>{if(active && current && current.state==="connected")browse();});}
+        if(data.disconnected){rows=[];localPath="";}
+    }
+    function handleBrowse(data) {
+        browseId=0;error=data.error || "";
+        if(!active || data.error || !current || current.state!=="connected")return;
+        if(!Array.isArray(data.rows) || data.rows.some(row=>!row || typeof row.name!=="string" || typeof row.uri!=="string"))throw new Error("Invalid network folder entries");
+        rows=data.rows;uri=data.uri || "";parentUri=data.parent || "";localPath=data.path || "";limited=data.limited===true;
+    }
     function receive(line){
         try {
             const data=typeof line==="string"?JSON.parse(line):line;
             if(data.event==="ready" || data.event==="state"){ready=true;snapshot(data);return;}
             if(data.action==="status"){snapshot(data);return;}
-            if(data.id===operationId && operationId>0){
-                operationId=0;error=data.error || "";
-                if(data.connected && active && operationEpoch===intentEpoch){selectedId=data.connectionId;Qt.callLater(()=>{if(active && current && current.state==="connected")browse();});}
-                if(data.disconnected){rows=[];localPath="";}
-                return;
-            }
-            if(data.id===browseId && browseId>0){
-                browseId=0;error=data.error || "";
-                if(!active || data.error || !current || current.state!=="connected")return;
-                if(!Array.isArray(data.rows) || data.rows.some(row=>!row || typeof row.name!=="string" || typeof row.uri!=="string"))throw new Error("Invalid network folder entries");
-                rows=data.rows;uri=data.uri || "";parentUri=data.parent || "";localPath=data.path || "";limited=data.limited===true;
-            }
+            if(data.id===operationId && operationId>0){handleOperation(data);return;}
+            if(data.id===browseId && browseId>0)handleBrowse(data);
         }catch(error){root.error="The network helper returned an unreadable response";rows=[];localPath="";operationId=0;browseId=0;}
     }
     onActiveChanged:{if(active)refresh();else {intentEpoch++;if(busy)cancel();rows=[];localPath="";parentUri="";}}

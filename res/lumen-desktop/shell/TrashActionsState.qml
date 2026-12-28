@@ -22,13 +22,14 @@ Item {
     function refresh(){send("trash-status");}
     function stop(){send("trash-stop");}
     function inspect(id){send("trash-inspect",{operationId:id});}
+    function acceptPreparation(data) {
+        if(data.id!==prepareId){if(data.token)send("trash-cancel",{token:data.token});return;}
+        prepareId=0;waiting=false;if(data.error){error=data.error;return;}confirmation=data;return;
+    }
     function receive(line){
         try {
             const data=JSON.parse(line);
-            if(data.action==="trash-prepare"){
-                if(data.id!==prepareId){if(data.token)send("trash-cancel",{token:data.token});return;}
-                prepareId=0;waiting=false;if(data.error){error=data.error;return;}confirmation=data;return;
-            }
+            if(data.action==="trash-prepare"){acceptPreparation(data);return;}
             if(data.error){waiting=false;error=data.error;return;}
             if(data.action==="trash-inspect"){if(data.operation)operations=[data.operation];return;}
             if(data.action==="trash-confirm" || data.action==="trash-stop" || data.action==="trash-status"){
