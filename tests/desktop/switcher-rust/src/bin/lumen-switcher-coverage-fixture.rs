@@ -1,4 +1,6 @@
 //! Actual switcher function routing with real QObjects; no compositor required.
+#[path = "coverage/arguments.rs"]
+mod arguments;
 #[path = "../private_runtime.rs"]
 mod private_runtime;
 use serde_json::json;
@@ -33,28 +35,44 @@ fn section(source: &str, start: &str, end: &str) -> Result<String> {
     Ok(format!("{start}{body}"))
 }
 fn run() -> Result<()> {
-    let mut quickshell = None;
-    let mut source = None;
-    let mut output = None;
-    let mut font = None;
-    let mut args = env::args().skip(1);
-    while let Some(arg) = args.next() {
-        let value = PathBuf::from(args.next().ok_or("Missing option value")?);
-        match arg.as_str() {
-            "--quickshell" => quickshell = Some(immutable(value)?),
-            "--fontconfig" => font = Some(immutable(value)?),
-            "--source" => source = Some(value.canonicalize()?),
-            "--output" => output = Some(value),
-            _ => return Err("Unknown coverage fixture option".into()),
-        }
+    let arguments::Options {
+        quickshell,
+        source,
+        output,
+        font,
+    } = arguments::parse()?;
+    let (production, model) = prepare(&source, &output)?;
+    let runtime = private_runtime::PrivateRuntime::new()?;
+    let (log, status) = execute(&quickshell, &font, &output, &runtime)?;
+    let log = fs::read_to_string(log)?;
+    let runtime_ipc_bytes = runtime.verify_log(&log)?;
+    check_log(status, &log)?;
+    let value = log
+        .lines()
+        .find_map(|line| {
+            line.split_once("SWITCHER_COVERAGE_PASS ")
+                .map(|(_, value)| value)
+        })
+        .ok_or("Missing actual QML result")?;
+    let cases: serde_json::Value = serde_json::from_str(value)?;
+    if cases.as_array().is_none_or(|rows| rows.len() != 20) {
+        return Err("Incomplete actual QML coverage cases".into());
     }
-    let quickshell = quickshell.ok_or("--quickshell required")?;
-    let source = source.ok_or("--source required")?;
-    let output = output.ok_or("--output required")?;
-    if !output.is_absolute() {
-        return Err("Absolute fresh output path required".into());
+    fs::write(
+        output.join("result.json"),
+        serde_json::to_vec_pretty(
+            &json!({"passed":true,"cases":cases,"runtimeIpcBytes":runtime_ipc_bytes,"production":source,"quickshell":quickshell,"productionSha256":format!("{:x}",Sha256::digest(production.as_bytes())),"modelSha256":format!("{:x}",Sha256::digest(model)),"scope":"Unmodified production identity/command/commit bodies and model; actual offscreen QML with real QObjects. Synthetic broker and desktop-entry resolution; no native/XWayland client or compositor acceptance."}),
+        )?,
+    )?;
+    Ok(())
+}
+fn main() {
+    if let Err(error) = run() {
+        eprintln!("Switcher coverage: {error}");
+        std::process::exit(1);
     }
-    let font = font.ok_or("--fontconfig required")?;
+}
+fn prepare(source: &std::path::Path, output: &std::path::Path) -> Result<(String, Vec<u8>)> {
     fs::create_dir(&output)?;
     let production = fs::read_to_string(source.join("AppSwitcher.qml"))?;
     let model = fs::read(source.join("AppSwitcherModel.js"))?;
@@ -81,7 +99,14 @@ fn run() -> Result<()> {
         );
     fs::write(output.join("shell.qml"), fixture)?;
     fs::write(output.join("AppSwitcherModel.js"), &model)?;
-    let runtime = private_runtime::PrivateRuntime::new()?;
+    Ok((production, model))
+}
+fn execute(
+    quickshell: &std::path::Path,
+    font: &std::path::Path,
+    output: &std::path::Path,
+    runtime: &private_runtime::PrivateRuntime,
+) -> Result<(PathBuf, std::process::ExitStatus)> {
     for name in ["home", "config", "cache", "state"] {
         fs::create_dir(output.join(name))?;
         fs::set_permissions(output.join(name), fs::Permissions::from_mode(0o700))?;
@@ -93,6 +118,7 @@ fn run() -> Result<()> {
         .args(["-p"])
         .arg(output.join("shell.qml"))
         .env_clear()
+        .env("LANG", "C.UTF-8")
         .env("HOME", output.join("home"))
         .env("XDG_RUNTIME_DIR", runtime.path())
         .env("XDG_CONFIG_HOME", output.join("config"))
@@ -124,8 +150,9 @@ fn run() -> Result<()> {
         }
         thread::sleep(Duration::from_millis(20));
     };
-    let log = fs::read_to_string(log)?;
-    let runtime_ipc_bytes = runtime.verify_log(&log)?;
+    Ok((log, status))
+}
+fn check_log(status: std::process::ExitStatus, log: &str) -> Result<()> {
     if !status.success()
         || !log.contains("SWITCHER_COVERAGE_PASS ")
         || log.contains("SWITCHER_COVERAGE_FAILED")
@@ -134,35 +161,18 @@ fn run() -> Result<()> {
             .lines()
             .filter(|line| !line.contains("SWITCHER_COVERAGE_PASS "))
             .any(|line| {
-                ["WARN", "TypeError", "ReferenceError", "Binding loop", "Failed to start IPC"]
-                    .iter()
-                    .any(|marker| line.contains(marker))
+                [
+                    "WARN",
+                    "TypeError",
+                    "ReferenceError",
+                    "Binding loop",
+                    "Failed to start IPC",
+                ]
+                .iter()
+                .any(|marker| line.contains(marker))
             })
     {
         return Err("Actual QML coverage fixture failed; inspect quickshell.log".into());
     }
-    let value = log
-        .lines()
-        .find_map(|line| {
-            line.split_once("SWITCHER_COVERAGE_PASS ")
-                .map(|(_, value)| value)
-        })
-        .ok_or("Missing actual QML result")?;
-    let cases: serde_json::Value = serde_json::from_str(value)?;
-    if cases.as_array().is_none_or(|rows| rows.len() != 20) {
-        return Err("Incomplete actual QML coverage cases".into());
-    }
-    fs::write(
-        output.join("result.json"),
-        serde_json::to_vec_pretty(
-            &json!({"passed":true,"cases":cases,"runtimeIpcBytes":runtime_ipc_bytes,"production":source,"quickshell":quickshell,"productionSha256":format!("{:x}",Sha256::digest(production.as_bytes())),"modelSha256":format!("{:x}",Sha256::digest(model)),"scope":"Unmodified production identity/command/commit bodies and model; actual offscreen QML with real QObjects. Synthetic broker and desktop-entry resolution; no native/XWayland client or compositor acceptance."}),
-        )?,
-    )?;
     Ok(())
-}
-fn main() {
-    if let Err(error) = run() {
-        eprintln!("Switcher coverage: {error}");
-        std::process::exit(1);
-    }
 }

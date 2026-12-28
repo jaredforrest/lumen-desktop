@@ -16,8 +16,36 @@ fn focused_app(ctx: &Context) -> Result<Option<String>> {
         .find(|w| w["focused"] == true)
         .and_then(|w| w["app_id"].as_str().map(str::to_owned)))
 }
+mod setup;
 pub fn run(ctx: &mut Context) -> Result<()> {
     let out = ctx.opt.output.clone();
+    configure(ctx)?;
+    let mut fixture = prepare(&out)?;
+    let (service_pid, quickshell) = setup::start(ctx, &out)?;
+    applications(ctx)?;
+    let shell = ctx.launch(&quickshell, &["-p", &path(&fixture)], "shell.log")?;
+    fs::write(&service_pid, ctx.procs[shell].0.id().to_string())?;
+    wait("switcher closed", || {
+        Ok((state(ctx, &fixture)?["picker"]["phase"] == "closed").then_some(()))
+    })?;
+    let (first, second) = activate(ctx, &fixture)?;
+    let cancelled = cancel(ctx, &fixture)?;
+    let (epoch_cancelled, removed_cancelled) = races(ctx, &fixture)?;
+    ctx.procs[shell].stop()?;
+    let rebuilt = out.join("rebuilt-assets");
+    copy_tree(&fixture, &rebuilt)?;
+    fixture = rebuilt;
+    let after_rebuild = check_rebuild(ctx, &fixture, &quickshell, &service_pid)?;
+    save(
+        &out.join("result.json"),
+        &json!({"first":first,"second":second,"cancelled":cancelled,"epoch_cancelled":epoch_cancelled,"removed_cancelled":removed_cancelled,"after_rebuild":after_rebuild}),
+    )?;
+    println!(
+        "PASS real Super release, app grouping, repeat and cancellation without preview activation"
+    );
+    Ok(())
+}
+fn configure(ctx: &mut Context) -> Result<()> {
     for (name, value) in [
         ("WLR_BACKENDS", "headless"),
         ("WLR_RENDERER", "pixman"),
@@ -33,8 +61,11 @@ pub fn run(ctx: &mut Context) -> Result<()> {
     ] {
         ctx.vars.insert(name.into(), value.into());
     }
+    Ok(())
+}
+fn prepare(out: &Path) -> Result<PathBuf> {
     let source = env::current_dir()?.join("res/lumen-desktop/shell");
-    let mut fixture = out.join("fixture");
+    let fixture = out.join("fixture");
     fs::create_dir(&fixture)?;
     for name in ["AppSwitcher.qml", "AppSwitcherModel.js"] {
         fs::copy(source.join(name), fixture.join(name))?;
@@ -52,56 +83,9 @@ pub fn run(ctx: &mut Context) -> Result<()> {
         "import QtQuick\nRectangle {property var iconSource;color:\"#ffffff\"}",
     )?;
     fs::write(fixture.join("shell.qml"), include_str!("../model.qml"))?;
-    let service_pid = out.join("service.pid");
-    let service_control = out.join("systemctl-fixture");
-    fs::write(
-        &service_control,
-        format!(
-            "#!{}\ndef --wrapped main [...args: string] {{ exec cat {} }}\n",
-            which("nu", &ctx.vars)?.display(),
-            service_pid.display()
-        ),
-    )?;
-    fs::set_permissions(&service_control, fs::Permissions::from_mode(0o700))?;
-    let ipc_bin = if let Some(program) = ctx.vars.get("LUMEN_SHELL_IPC_BIN") {
-        PathBuf::from(program)
-    } else {
-        which("lumen-shell-ipc", &ctx.vars)?
-    };
-    let quickshell = which("quickshell", &ctx.vars)?;
-    let binding = format!(
-        "{} --systemctl {} --quickshell {} -- call fixture step",
-        ipc_bin.display(),
-        service_control.display(),
-        quickshell.display()
-    );
-    let config = out.join("sway.conf");
-    fs::write(
-        &config,
-        format!(
-            "output HEADLESS-1 resolution 1000x700\nseat seat0 fallback true\nbindsym Mod4+Tab exec {binding} next\nbindsym --release Super_L exec {binding} commit\nbindsym --release Super_R exec {binding} commit\n"
-        ),
-    )?;
-    let sway = ctx.opt.sway.clone();
-    ctx.launch(
-        &sway,
-        &["--unsupported-gpu", "-c", &path(&config)],
-        "sway.log",
-    )?;
-    let runtime = ctx.root.0.clone();
-    ctx.vars.insert(
-        "SWAYSOCK".into(),
-        path(&wait("compositor socket", || {
-            first(&runtime, "sway-ipc.", ".lock")
-        })?),
-    );
-    ctx.vars.insert(
-        "WAYLAND_DISPLAY".into(),
-        wait("Wayland display", || {
-            Ok(first(&runtime, "wayland-", ".lock")?
-                .map(|p| p.file_name().unwrap().to_string_lossy().into_owned()))
-        })?,
-    );
+    Ok(fixture)
+}
+fn applications(ctx: &mut Context) -> Result<()> {
     ctx.launch(
         Path::new("foot"),
         &["--app-id=a", "--title=A", "sleep", "600"],
@@ -120,11 +104,9 @@ pub fn run(ctx: &mut Context) -> Result<()> {
         focused_app(ctx)?.as_deref() == Some("a"),
         "Initial app focus incorrect",
     )?;
-    let shell = ctx.launch(&quickshell, &["-p", &path(&fixture)], "shell.log")?;
-    fs::write(&service_pid, ctx.procs[shell].0.id().to_string())?;
-    wait("switcher closed", || {
-        Ok((state(ctx, &fixture)?["picker"]["phase"] == "closed").then_some(()))
-    })?;
+    Ok(())
+}
+fn activate(ctx: &Context, fixture: &Path) -> Result<(Value, Value)> {
     ctx.keys(&[
         "-M", "logo", "-P", "Super_L", "-k", "Tab", "-s", "350", "-p", "Super_L", "-m", "logo",
     ])?;
@@ -151,6 +133,9 @@ pub fn run(ctx: &mut Context) -> Result<()> {
     wait("second native focus", || {
         Ok((focused_app(ctx)?.as_deref() == Some("a")).then_some(()))
     })?;
+    Ok((first, second))
+}
+fn cancel(ctx: &Context, fixture: &Path) -> Result<Value> {
     ctx.keys(&[
         "-M", "logo", "-P", "Super_L", "-k", "Tab", "-s", "250", "-k", "Escape", "-s", "100", "-p",
         "Super_L", "-m", "logo",
@@ -163,6 +148,9 @@ pub fn run(ctx: &mut Context) -> Result<()> {
     wait("cancelled native focus", || {
         Ok((focused_app(ctx)?.as_deref() == Some("a")).then_some(()))
     })?;
+    Ok(cancelled)
+}
+fn races(ctx: &Context, fixture: &Path) -> Result<(Value, Value)> {
     ipc(ctx, &fixture, "raceEpoch")?;
     let epoch_cancelled = wait("epoch race cancellation", || {
         let v = state(ctx, &fixture)?;
@@ -181,10 +169,14 @@ pub fn run(ctx: &mut Context) -> Result<()> {
         removed_cancelled["activated"] == 2,
         "Removed app activated preview",
     )?;
-    ctx.procs[shell].stop()?;
-    let rebuilt = out.join("rebuilt-assets");
-    copy_tree(&fixture, &rebuilt)?;
-    fixture = rebuilt;
+    Ok((epoch_cancelled, removed_cancelled))
+}
+fn check_rebuild(
+    ctx: &mut Context,
+    fixture: &Path,
+    quickshell: &Path,
+    service_pid: &Path,
+) -> Result<Value> {
     let rebuilt_shell = ctx.launch(&quickshell, &["-p", &path(&fixture)], "rebuilt-shell.log")?;
     fs::write(&service_pid, ctx.procs[rebuilt_shell].0.id().to_string())?;
     wait("rebuilt switcher closed", || {
@@ -201,12 +193,5 @@ pub fn run(ctx: &mut Context) -> Result<()> {
         after_rebuild["app"] == "b" && after_rebuild["picker"]["phase"] == "committed",
         "Rebuilt service routing incorrect",
     )?;
-    save(
-        &out.join("result.json"),
-        &json!({"first":first,"second":second,"cancelled":cancelled,"epoch_cancelled":epoch_cancelled,"removed_cancelled":removed_cancelled,"after_rebuild":after_rebuild}),
-    )?;
-    println!(
-        "PASS real Super release, app grouping, repeat and cancellation without preview activation"
-    );
-    Ok(())
+    Ok(after_rebuild)
 }
