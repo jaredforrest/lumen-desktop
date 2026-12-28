@@ -70,6 +70,28 @@ impl Control {
         }
         Ok(None)
     }
+    fn await_output(&self, deadline: Instant) -> Result<bool> {
+        let remaining = deadline
+            .saturating_duration_since(Instant::now())
+            .as_millis()
+            .min(i32::MAX as u128) as i32;
+        let fd = self
+            .process
+            .stdout
+            .as_ref()
+            .ok_or("Control output closed")?
+            .as_raw_fd();
+        let mut pollfd = libc::pollfd {
+            fd,
+            events: libc::POLLIN,
+            revents: 0,
+        };
+        let ready = unsafe { libc::poll(&mut pollfd, 1, remaining) };
+        if ready < 0 {
+            return Err(std::io::Error::last_os_error().into());
+        }
+        Ok(ready != 0)
+    }
     pub fn request(
         &mut self,
         method: &str,
@@ -90,26 +112,7 @@ impl Control {
             if Instant::now() >= deadline {
                 break;
             }
-            let remaining = deadline
-                .saturating_duration_since(Instant::now())
-                .as_millis()
-                .min(i32::MAX as u128) as i32;
-            let fd = self
-                .process
-                .stdout
-                .as_ref()
-                .ok_or("Control output closed")?
-                .as_raw_fd();
-            let mut pollfd = libc::pollfd {
-                fd,
-                events: libc::POLLIN,
-                revents: 0,
-            };
-            let ready = unsafe { libc::poll(&mut pollfd, 1, remaining) };
-            if ready < 0 {
-                return Err(std::io::Error::last_os_error().into());
-            }
-            if ready == 0 {
+            if !self.await_output(deadline)? {
                 break;
             }
             let mut chunk = [0u8; 65536];
@@ -193,65 +196,4 @@ impl Drop for Control {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    #[test]
-    fn unrelated_frames_cannot_ack_request() {
-        let root = tempfile::tempdir().unwrap();
-        let mut control = Control::start(
-            &[
-                std::env::current_exe().unwrap().display().to_string(),
-                "--help".into(),
-            ],
-            &root.path().join("stderr"),
-            None,
-        )
-        .unwrap();
-        control.serial = 1;
-        assert_eq!(
-            control
-                .accept_frame(br#"{"jsonrpc":"2.0","method":"progress"}"#, "one")
-                .unwrap(),
-            None
-        );
-        assert_eq!(
-            control
-                .accept_frame(br#"{"jsonrpc":"2.0","id":11,"result":"unrelated"}"#, "one")
-                .unwrap(),
-            None
-        );
-        assert_eq!(
-            control
-                .accept_frame(
-                    br#"{"jsonrpc":"2.0","id":1,"result":{"answer":"one"}}"#,
-                    "one"
-                )
-                .unwrap(),
-            Some(json!({"answer":"one"}))
-        );
-        assert_eq!(control.frames.len(), 3);
-    }
-    #[test]
-    fn error_reply_fails_without_retry() {
-        let root = tempfile::tempdir().unwrap();
-        let mut control = Control::start(
-            &[
-                std::env::current_exe().unwrap().display().to_string(),
-                "--help".into(),
-            ],
-            &root.path().join("stderr"),
-            None,
-        )
-        .unwrap();
-        control.serial = 1;
-        assert!(
-            control
-                .accept_frame(
-                    br#"{"jsonrpc":"2.0","id":1,"error":{"code":-1}}"#,
-                    "mutation"
-                )
-                .is_err()
-        );
-        assert_eq!(control.serial, 1);
-    }
-}
+mod tests;

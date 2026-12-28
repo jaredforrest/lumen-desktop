@@ -55,66 +55,68 @@ fn extent(value: &str) -> Result<(usize, usize, String)> {
     )?;
     Ok((right, bottom, value.to_owned()))
 }
-pub fn snapshot(provider: &mut impl Provider, app: &str) -> Result<Value> {
-    match app {
-        "writer" => {
-            let info = provider.command(app, "file.info")?;
-            let document = provider.tool("inspect_document", None)?;
-            ensure(
-                document.is_object(),
-                "Expected structured native document inspection",
-            )?;
-            let fields = document
-                .as_object()
-                .ok_or("Document object")?
-                .iter()
-                .filter(|(key, _)| !["selection", "canUndo", "canRedo"].contains(&key.as_str()))
-                .map(|(key, value)| (key.clone(), value.clone()))
-                .collect::<Map<_, _>>();
-            let mut structure = Map::new();
-            for key in [
-                "pages",
-                "paragraphs",
-                "sections",
-                "words",
-                "comments",
-                "trackChanges",
-            ] {
-                structure.insert(
-                    key.to_owned(),
-                    info.get(key)
-                        .cloned()
-                        .ok_or("Writer structure field missing")?,
+fn writer(provider: &mut impl Provider, app: &str) -> Result<Value> {
+    let info = provider.command(app, "file.info")?;
+    let document = provider.tool("inspect_document", None)?;
+    ensure(
+        document.is_object(),
+        "Expected structured native document inspection",
+    )?;
+    let fields = document
+        .as_object()
+        .ok_or("Document object")?
+        .iter()
+        .filter(|(key, _)| !["selection", "canUndo", "canRedo"].contains(&key.as_str()))
+        .map(|(key, value)| (key.clone(), value.clone()))
+        .collect::<Map<_, _>>();
+    let mut structure = Map::new();
+    for key in [
+        "pages",
+        "paragraphs",
+        "sections",
+        "words",
+        "comments",
+        "trackChanges",
+    ] {
+        structure.insert(
+            key.to_owned(),
+            info.get(key)
+                .cloned()
+                .ok_or("Writer structure field missing")?,
+        );
+    }
+    Ok(
+        json!({"text":provider.tool("get_text",None)?,"document":without_runtime_ids(&Value::Object(fields)),"structure":structure}),
+    )
+}
+fn spreadsheet(provider: &mut impl Provider, app: &str) -> Result<Value> {
+    let info = provider.command(app, "document.inspect")?;
+    let mut sheets = Vec::new();
+    for sheet in info["sheets"].as_array().ok_or("Sheet list missing")? {
+        let name = sheet["name"].as_str().ok_or("Sheet name missing")?;
+        let (right, bottom, range) =
+            extent(sheet["usedRange"].as_str().ok_or("Sheet extent missing")?)?;
+        let mut cells = Map::new();
+        for row in 1..=bottom {
+            for col in 1..=right {
+                let address = format!("{}{}", (b'A' + col as u8 - 1) as char, row);
+                cells.insert(
+                    address.clone(),
+                    provider.tool(
+                        "get_cell",
+                        Some(json!({"cell":format!("{name}!{address}")})),
+                    )?,
                 );
             }
-            Ok(
-                json!({"text":provider.tool("get_text",None)?,"document":without_runtime_ids(&Value::Object(fields)),"structure":structure}),
-            )
         }
-        "sheet" => {
-            let info = provider.command(app, "document.inspect")?;
-            let mut sheets = Vec::new();
-            for sheet in info["sheets"].as_array().ok_or("Sheet list missing")? {
-                let name = sheet["name"].as_str().ok_or("Sheet name missing")?;
-                let (right, bottom, range) =
-                    extent(sheet["usedRange"].as_str().ok_or("Sheet extent missing")?)?;
-                let mut cells = Map::new();
-                for row in 1..=bottom {
-                    for col in 1..=right {
-                        let address = format!("{}{}", (b'A' + col as u8 - 1) as char, row);
-                        cells.insert(
-                            address.clone(),
-                            provider.tool(
-                                "get_cell",
-                                Some(json!({"cell":format!("{name}!{address}")})),
-                            )?,
-                        );
-                    }
-                }
-                sheets.push(json!({"metadata":without_runtime_ids(sheet),"cells":cells,"values":provider.tool("read_range",Some(json!({"sheet":name,"range":range})))?,"formulas":provider.tool("read_range",Some(json!({"sheet":name,"range":range,"formulas":true})))?,"formatted":provider.tool("read_range",Some(json!({"sheet":name,"range":range,"formatted":true})))?}));
-            }
-            Ok(json!({"sheets":sheets}))
-        }
+        sheets.push(json!({"metadata":without_runtime_ids(sheet),"cells":cells,"values":provider.tool("read_range",Some(json!({"sheet":name,"range":range})))?,"formulas":provider.tool("read_range",Some(json!({"sheet":name,"range":range,"formulas":true})))?,"formatted":provider.tool("read_range",Some(json!({"sheet":name,"range":range,"formatted":true})))?}));
+    }
+    Ok(json!({"sheets":sheets}))
+}
+pub fn snapshot(provider: &mut impl Provider, app: &str) -> Result<Value> {
+    match app {
+        "writer" => writer(provider, app),
+        "sheet" => spreadsheet(provider, app),
         "slides" => {
             let info = provider.command(app, "document.inspect")?;
             let count = info["slides"].as_array().ok_or("Slide list missing")?.len();
