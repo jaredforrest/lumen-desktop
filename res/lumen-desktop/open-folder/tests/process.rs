@@ -5,29 +5,9 @@ use std::process::{Command, Output};
 use std::thread;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-const PREFIX: [&str; 5] = ["-p", "/test/shell", "ipc", "call", "desktop"];
-
-fn stub() {
-    let log = env::var("FOLDER_HANDOFF_LOG").expect("log path");
-    let args = env::args().skip(1).collect::<Vec<_>>();
-    let mut record = args.join("\0");
-    record.push('\n');
-    use std::io::Write;
-    fs::OpenOptions::new()
-        .append(true)
-        .create(true)
-        .open(log)
-        .expect("open log")
-        .write_all(record.as_bytes())
-        .expect("write log");
-    std::process::exit(
-        env::var("FOLDER_HANDOFF_EXIT")
-            .ok()
-            .and_then(|n| n.parse().ok())
-            .unwrap_or(0),
-    );
-}
-
+#[path = "process/stub.rs"]
+mod handoff;
+use handoff::{expected, file_uri, stub};
 struct Fixture {
     root: PathBuf,
     folder: PathBuf,
@@ -90,33 +70,23 @@ impl Drop for Fixture {
     }
 }
 
-fn file_uri(path: &Path) -> String {
-    use std::os::unix::ffi::OsStrExt;
-    let mut uri = String::from("file://");
-    for byte in path.as_os_str().as_bytes() {
-        if byte.is_ascii_alphanumeric() || matches!(byte, b'/' | b'-' | b'_' | b'.' | b'~') {
-            uri.push(char::from(*byte));
-        } else {
-            uri.push_str(&format!("%{byte:02X}"));
-        }
-    }
-    uri
-}
-
-fn expected(action: &str, path: &Path) -> Vec<String> {
-    PREFIX
-        .iter()
-        .copied()
-        .chain([action, path.to_str().unwrap()])
-        .map(str::to_owned)
-        .collect()
-}
-
 fn check() {
     let fixture = Fixture::new();
     let folder = fixture.folder.to_str().unwrap();
     let other = fixture.other.to_str().unwrap();
 
+    check_valid(&fixture, folder, other);
+    check_rejections(&fixture, folder);
+    assert_eq!(
+        fixture.command(&[folder, other], 17).status.code(),
+        Some(17)
+    );
+    assert_eq!(fixture.calls(), [expected("files", &fixture.folder)]);
+    fs::remove_file(&fixture.log).unwrap();
+
+    check_launch(&fixture);
+}
+fn check_valid(fixture: &Fixture, folder: &str, other: &str) {
     let output = fixture.command(&[&file_uri(&fixture.folder), other], 0);
     assert!(
         output.status.success(),
@@ -150,7 +120,8 @@ fn check() {
         ]
     );
     fs::remove_file(&fixture.log).unwrap();
-
+}
+fn check_rejections(fixture: &Fixture, folder: &str) {
     let regular = fixture.root.join("document.txt");
     fs::write(&regular, "fixture").unwrap();
     let bad = [
@@ -175,14 +146,8 @@ fn check() {
         assert!(String::from_utf8_lossy(&output.stderr).contains("Files could not open folder"));
         assert!(!fixture.log.exists(), "partial dispatch for {value}");
     }
-
-    assert_eq!(
-        fixture.command(&[folder, other], 17).status.code(),
-        Some(17)
-    );
-    assert_eq!(fixture.calls(), [expected("files", &fixture.folder)]);
-    fs::remove_file(&fixture.log).unwrap();
-
+}
+fn check_launch(fixture: &Fixture) {
     let desktop = fixture.root.join("test-folder.desktop");
     fs::write(&desktop, format!("[Desktop Entry]\nType=Application\nName=Folder handoff fixture\nExec={} --quickshell {} --shell /test/shell -- %U\nMimeType=inode/directory;\nTerminal=false\n", env!("CARGO_BIN_EXE_lumen-open-folder"), fixture.executable.display())).unwrap();
     let launched = Command::new("gio")
