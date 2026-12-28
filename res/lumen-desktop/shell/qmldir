@@ -1,3 +1,5 @@
+DesktopWindows 1.0 DesktopWindows.qml
+DesktopApplications 1.0 DesktopApplications.qml
 singleton Theme 1.0 Theme.qml
 ApplicationEntriesState 1.0 ApplicationEntriesState.qml
 singleton InputOwnership 1.0 InputOwnership.qml
