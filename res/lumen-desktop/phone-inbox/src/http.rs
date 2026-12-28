@@ -1,16 +1,25 @@
 use super::*;
+pub(super) fn exact_authority(req: &Request, expected: &str) -> bool {
+    let authority = req.uri().authority().map(|a| a.as_str());
+    let mut hosts = req.headers().get_all("host").iter();
+    let host = hosts.next();
+    (authority.is_some() || host.is_some())
+        && hosts.next().is_none()
+        && authority.is_none_or(|v| v == expected)
+        && host.is_none_or(|v| v.as_bytes() == expected.as_bytes())
+}
 pub(super) async fn gate(
-    State(app): State<App>,
+    State(app): State<Arc<Policy>>,
     ConnectInfo(addr): ConnectInfo<SocketAddr>,
     req: Request,
     next: Next,
 ) -> Response {
-    let origin = app.policy.origin();
+    let origin = app.origin();
     let headers = req.headers();
-    if headers.get("host").and_then(|v| v.to_str().ok()) != Some(&origin[8..])
+    if !exact_authority(&req, &origin[8..])
         || (req.method() == "POST"
             && headers.get("origin").and_then(|v| v.to_str().ok()) != Some(&origin))
-        || !app.policy.verified(addr.ip()).await
+        || !app.verified(addr.ip()).await
     {
         return StatusCode::FORBIDDEN.into_response();
     }
@@ -38,4 +47,66 @@ pub(super) async fn list(State(app): State<App>) -> Json<Value> {
     Json(
         json!({"host":app.policy.host,"user":app.policy.requester,"paired":d.key.is_some(),"enroll":decision::enrollment(),"jobs":jobs}),
     )
+}
+// The TLS service serves immutable HTML and accepts bounded JSON only.
+// The relay cannot supply HTML, cookies, headers or redirects.
+async fn relay(body: Vec<u8>) -> Result<Json<Value>, StatusCode> {
+    exchange("/run/phone-inbox/api", body, 10).await
+}
+async fn exchange(path: &str, body: Vec<u8>, seconds: u64) -> Result<Json<Value>, StatusCode> {
+    let result = timeout(Duration::from_secs(seconds), async {
+        let mut stream = UnixStream::connect(path).await?;
+        stream.write_u32(body.len() as u32).await?;
+        stream.write_all(&body).await?;
+        let status = stream.read_u16().await?;
+        let len = stream.read_u32().await? as usize;
+        if len > MAX {
+            return Err::<_, Error>("response too large".into());
+        }
+        let mut data = vec![0; len];
+        stream.read_exact(&mut data).await?;
+        Ok((status, serde_json::from_slice::<Value>(&data)?))
+    })
+    .await;
+    match result {
+        Ok(Ok((200, v))) => Ok(Json(v)),
+        Ok(Ok((410, _))) => Err(StatusCode::GONE),
+        Ok(Ok((403, _))) => Err(StatusCode::FORBIDDEN),
+        _ => Err(StatusCode::BAD_GATEWAY),
+    }
+}
+pub(super) async fn review_server(p: Policy) -> Result<(), Error> {
+    if p.listen.port() != 443 {
+        return Err("review requires HTTPS default port".into());
+    }
+    let sock = listen(&p)?;
+    let tls = tls_config().await?;
+    let app = Arc::new(p);
+    let router = Router::new()
+        .route(
+            "/",
+            get(
+                |axum::Extension(nonce): axum::Extension<String>| async move {
+                    Html(include_str!("index.html").replace("__NONCE__", &nonce))
+                },
+            ),
+        )
+        .route(
+            "/pair",
+            post(|Json(v): Json<Value>| {
+                exchange("/run/phone-pair/socket", v.to_string().into_bytes(), 125)
+            }),
+        )
+        .route("/requests", get(|| relay(Vec::new())))
+        .route(
+            "/decision",
+            post(|Json(v): Json<Value>| relay(v.to_string().into_bytes())),
+        )
+        .layer(DefaultBodyLimit::max(32768))
+        .layer(middleware::from_fn_with_state(app.clone(), gate))
+        .with_state(app);
+    axum_server::from_tcp_rustls(sock.into(), tls)?
+        .serve(router.into_make_service_with_connect_info::<SocketAddr>())
+        .await?;
+    Ok(())
 }

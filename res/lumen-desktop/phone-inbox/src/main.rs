@@ -45,7 +45,11 @@ struct Policy {
 }
 impl Policy {
     fn origin(&self) -> String {
-        format!("https://{}:{}", self.domain, self.listen.port())
+        if self.listen.port() == 443 {
+            format!("https://{}", self.domain)
+        } else {
+            format!("https://{}:{}", self.domain, self.listen.port())
+        }
     }
     fn matches(&self, n: &Value) -> bool {
         n["StableID"] == self.node
@@ -79,6 +83,7 @@ struct Job {
     until: Instant,
     decision: Option<oneshot::Sender<bool>>,
     challenge: Option<(Instant, bool, PasskeyAuthentication)>,
+    proof: Option<Vec<u8>>,
     phase: &'static str,
 }
 impl Job {
@@ -98,16 +103,13 @@ impl Job {
         Ok(())
     }
 }
-
 mod adapter;
 mod decision;
 mod http;
 use adapter::start_adapter;
 use decision::decide;
-use http::{gate, list};
-fn configuration() -> Result<(Policy, Webauthn, Option<Passkey>), Error> {
-    let p: Policy =
-        serde_json::from_slice(&fs::read(std::env::args_os().nth(1).ok_or("policy")?)?)?;
+use http::{list, review_server};
+fn configuration(p: Policy) -> Result<(Policy, Webauthn, Option<Passkey>), Error> {
     let web = WebauthnBuilder::new(&p.domain, &Url::parse(&p.origin())?)?
         .rp_name("Lumen approval")
         .build()?;
@@ -144,9 +146,12 @@ async fn tls_config() -> Result<axum_server::tls_rustls::RustlsConfig, Error> {
 }
 #[tokio::main(worker_threads = 2)]
 async fn main() -> Result<(), Error> {
-    let (p, web, key) = configuration()?;
-    let sock = listen(&p)?;
-    let tls = tls_config().await?;
+    let p: Policy =
+        serde_json::from_slice(&fs::read(std::env::args_os().nth(1).ok_or("policy")?)?)?;
+    if std::env::args().nth(2).as_deref() == Some("review") {
+        return review_server(p).await;
+    }
+    let (p, web, key) = configuration(p)?;
     let app = Arc::new(Inbox {
         policy: p,
         web,
@@ -156,24 +161,57 @@ async fn main() -> Result<(), Error> {
         }),
     });
     start_adapter(&app)?;
-    let router = Router::new()
-        .route(
-            "/",
-            get(
-                |axum::Extension(nonce): axum::Extension<String>| async move {
-                    Html(include_str!("index.html").replace("__NONCE__", &nonce))
-                },
-            ),
-        )
-        .route("/requests", get(list))
-        .route("/decision", post(decide))
-        .layer(DefaultBodyLimit::max(32768))
-        .layer(middleware::from_fn_with_state(app.clone(), gate))
-        .with_state(app);
-    axum_server::from_tcp_rustls(sock.into(), tls)?
-        .serve(router.into_make_service_with_connect_info::<SocketAddr>())
+    let api = "/run/phone-inbox/api";
+    if Path::new(api).exists() {
+        fs::remove_file(api)?;
+    }
+    let listener = UnixListener::bind(api)?;
+    fs::set_permissions(api, fs::Permissions::from_mode(0o666))?;
+    let identity = Command::new("id")
+        .args(["-u", "lumen-review"])
+        .output()
         .await?;
-    Ok(())
+    let uid: u32 = std::str::from_utf8(&identity.stdout)?.trim().parse()?;
+    if !identity.status.success() || uid == 0 {
+        return Err("review user missing".into());
+    }
+    let slots = Arc::new(tokio::sync::Semaphore::new(8));
+    loop {
+        let (mut stream, _) = listener.accept().await?;
+        if stream.peer_cred()?.uid() != uid {
+            continue;
+        }
+        let Ok(slot) = slots.clone().try_acquire_owned() else {
+            continue;
+        };
+        let state = app.clone();
+        tokio::spawn(async move {
+            let _slot = slot;
+            let _ = timeout(Duration::from_secs(8), async {
+                let len = stream.read_u32().await? as usize;
+                if len > 32768 {
+                    return Err::<(), Error>("too large".into());
+                }
+                let mut bytes = vec![0; len];
+                stream.read_exact(&mut bytes).await?;
+                let result = if len == 0 {
+                    Ok(list(State(state)).await)
+                } else {
+                    decide(State(state), Json(serde_json::from_slice(&bytes)?)).await
+                };
+                let (code, value) = match result {
+                    Ok(Json(v)) => (200, v),
+                    Err(status) => (status.as_u16(), Value::Null),
+                };
+                let body = serde_json::to_vec(&value)?;
+                stream.write_u16(code).await?;
+                stream.write_u32(body.len() as u32).await?;
+                stream.write_all(&body).await?;
+                Ok(())
+            })
+            .await;
+        });
+    }
 }
 
 #[cfg(test)]

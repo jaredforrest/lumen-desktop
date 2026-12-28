@@ -28,11 +28,11 @@ pub(super) async fn decide(
     }
     let key = d.key.clone().ok_or(bad)?;
     let job = d.jobs.get_mut(&input.id).ok_or(StatusCode::GONE)?;
-    if input.action == "review" {
-        return Ok(Json(job.description.clone()));
-    }
     if !job.pending() {
         return Err(StatusCode::GONE);
+    }
+    if input.action == "review" {
+        return Ok(Json(job.description.clone()));
     }
     authorize(&app, key, job, input)
 }
@@ -67,7 +67,7 @@ fn register(app: &App, d: &mut Data, credential: Option<Value>) -> Result<Json<V
             None,
         )
         .map_err(|_| bad)?;
-    d.registration = Some((Instant::now() + Duration::from_secs(90), state));
+    d.registration = Some((Instant::now() + Duration::from_secs(300), state));
     return Ok(Json(json!(opts)));
 }
 
@@ -83,6 +83,22 @@ fn authorize(
         "deny" => false,
         _ => return Err(bad),
     };
+    // The worker generates its own challenge and verifies the assertion.
+    // A relay response alone must never authenticate a proof-aware worker.
+    if yes && let Some(options) = job.description.get("workerOptions") {
+        let Some(response) = input.credential else {
+            return Ok(Json(options.clone()));
+        };
+        let mut proof = serde_json::to_vec(&response).map_err(|_| bad)?;
+        if proof.len() > 16384 || !response.is_object() {
+            return Err(bad);
+        }
+        proof.push(b'\n');
+        job.proof = Some(proof);
+        job.consume(true)?;
+        job.phase = "Verifying";
+        return Ok(Json(json!({"ok":true})));
+    }
     if let Some(response) = input.credential {
         let (until, choice, state) = job.challenge.take().ok_or(bad)?;
         if choice != yes || Instant::now() >= until {
