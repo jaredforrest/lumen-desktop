@@ -4,6 +4,7 @@
   version = "0.1.0";
   src = ./.;
   cargoLock.lockFile = ./Cargo.lock;
+  buildInputs = [ pkgs.sqlite ];
   env.LUMEN_BROWSER_GTK_SOURCE = pkgs.fetchurl {
     url = "https://raw.githubusercontent.com/chromium/chromium/154.0.8037.98/ui/gtk/select_file_dialog_linux_gtk.cc";
     sha256 = "75c2bf8b98cdf5cfb20f09f888774c12981676ae58d0d65764e871a93d510040";
