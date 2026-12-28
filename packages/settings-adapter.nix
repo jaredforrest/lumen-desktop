@@ -7,6 +7,7 @@ let
     root = ../.;
     fileset = pkgs.lib.fileset.unions [
       ./desktop-settings-schema.nix
+      ./settings-schema
       ./shortcut-preferences-type.nix
       ../config/application-profiles.nix
       ../config/prism-preferences.nix
