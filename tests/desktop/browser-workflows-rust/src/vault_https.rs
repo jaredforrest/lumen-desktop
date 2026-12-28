@@ -5,7 +5,7 @@ use rustls::{
     ClientConfig, ClientConnection, RootCertStore, ServerConfig, ServerConnection, StreamOwned,
 };
 use std::fs::File;
-use std::io::{BufReader, Read, Write};
+use std::io::{BufReader, Write};
 use std::net::{IpAddr, Ipv4Addr, Shutdown, SocketAddr, TcpListener, TcpStream};
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -13,9 +13,10 @@ use std::sync::{Arc, Mutex};
 use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 
-const MAX_BODY: usize = 4 * 1024 * 1024;
-const MAX_RESPONSE: usize = 8 * 1024 * 1024;
-const MAX_HEADERS: usize = 64 * 1024;
+mod request;
+use request::read_request;
+mod backend;
+use backend::forward;
 const READ_TIMEOUT: Duration = Duration::from_secs(2);
 const CLOSE_TIMEOUT: Duration = Duration::from_secs(3);
 
@@ -63,120 +64,6 @@ pub fn connect(config: Arc<ClientConfig>) -> Result<StreamOwned<ClientConnection
         socket,
     ))
 }
-fn read_request(stream: &mut StreamOwned<ServerConnection, TcpStream>) -> Result<Vec<u8>> {
-    let mut bytes = Vec::new();
-    let end = loop {
-        if let Some(index) = bytes.windows(4).position(|part| part == b"\r\n\r\n") {
-            break index + 4;
-        }
-        if bytes.len() >= MAX_HEADERS {
-            return Err(fail("Disposable HTTP header budget exceeded"));
-        }
-        let mut chunk = [0; 4096];
-        let n = stream.read(&mut chunk)?;
-        if n == 0 {
-            return Err(fail("Disposable HTTP peer closed"));
-        }
-        bytes.extend_from_slice(&chunk[..n]);
-    };
-    let headers = std::str::from_utf8(&bytes[..end])?;
-    let mut lines = headers.split("\r\n");
-    let request = lines.next().ok_or("Request line missing")?;
-    let parts = request.split_whitespace().collect::<Vec<_>>();
-    if parts.len() != 3
-        || !parts[1].starts_with('/')
-        || parts[1].starts_with("//")
-        || !parts[2].starts_with("HTTP/1.")
-    {
-        return Err(fail("Invalid disposable HTTP request"));
-    }
-    let mut length = 0;
-    let mut has_length = false;
-    let mut forwarded = format!("{request}\r\n");
-    for line in lines {
-        if line.is_empty() {
-            continue;
-        }
-        let (name, value) = line.split_once(':').ok_or("Malformed disposable header")?;
-        let name_lower = name.trim().to_ascii_lowercase();
-        if name_lower == "transfer-encoding" {
-            return Err(fail("Chunked fixture request refused"));
-        }
-        if name_lower == "content-length" {
-            if has_length {
-                return Err(fail("Duplicate request length"));
-            }
-            length = value.trim().parse::<usize>()?;
-            has_length = true;
-            if length > MAX_BODY {
-                return Err(fail("Disposable request body budget exceeded"));
-            }
-        }
-        if ![
-            "connection",
-            "keep-alive",
-            "proxy-authenticate",
-            "proxy-authorization",
-            "te",
-            "trailer",
-            "upgrade",
-        ]
-        .contains(&name_lower.as_str())
-        {
-            forwarded.push_str(line);
-            forwarded.push_str("\r\n");
-        }
-    }
-    forwarded.push_str("Connection: close\r\n\r\n");
-    let mut request = forwarded.into_bytes();
-    let mut body = bytes[end..].to_vec();
-    if body.len() > length {
-        body.truncate(length);
-    }
-    while body.len() < length {
-        let mut chunk = [0; 8192];
-        let remaining = 8192_usize.min(length - body.len());
-        let n = stream.read(&mut chunk[..remaining])?;
-        if n == 0 {
-            return Err(fail("Incomplete disposable HTTP request body"));
-        }
-        body.extend_from_slice(&chunk[..n]);
-    }
-    request.extend(body);
-    Ok(request)
-}
-fn forward(request: &[u8]) -> Result<Vec<u8>> {
-    let mut backend = TcpStream::connect_timeout(
-        &SocketAddr::from(([127, 0, 0, 1], 8238)),
-        Duration::from_secs(2),
-    )?;
-    backend.set_read_timeout(Some(Duration::from_secs(10)))?;
-    backend.set_write_timeout(Some(Duration::from_secs(5)))?;
-    backend.write_all(request)?;
-    let mut response = Vec::new();
-    loop {
-        let mut chunk = [0; 8192];
-        let n = backend.read(&mut chunk)?;
-        if n == 0 {
-            break;
-        }
-        response.extend_from_slice(&chunk[..n]);
-        if response.len() > MAX_RESPONSE {
-            return Err(fail("Disposable response budget exceeded"));
-        }
-    }
-    let status_end = response
-        .windows(2)
-        .position(|part| part == b"\r\n")
-        .ok_or("Backend status missing")?
-        + 2;
-    let mut public = Vec::with_capacity(response.len() + 96);
-    public.extend_from_slice(&response[..status_end]);
-    public
-        .extend_from_slice(b"Strict-Transport-Security: max-age=31536000\r\nConnection: close\r\n");
-    public.extend_from_slice(&response[status_end..]);
-    Ok(public)
-}
 fn worker(socket: TcpStream, config: Arc<ServerConfig>) -> Result<()> {
     socket.set_read_timeout(Some(READ_TIMEOUT))?;
     socket.set_write_timeout(Some(Duration::from_secs(5)))?;
@@ -194,6 +81,15 @@ fn worker(socket: TcpStream, config: Arc<ServerConfig>) -> Result<()> {
     stream.flush()?;
     Ok(())
 }
+
+fn serve_connection(socket: TcpStream, config: Arc<ServerConfig>) {
+    let closing = socket.try_clone().ok();
+    let _ = worker(socket, config);
+    if let Some(socket) = closing {
+        let _ = socket.shutdown(Shutdown::Both);
+    }
+}
+
 pub struct PrivateHttps {
     stop: Arc<AtomicBool>,
     listener: Option<JoinHandle<()>>,
@@ -224,13 +120,7 @@ impl PrivateHttps {
                             };
                             connections.lock().unwrap().push(copy);
                             let config = Arc::clone(&config);
-                            let handle = thread::spawn(move || {
-                                let closing = socket.try_clone().ok();
-                                let _ = worker(socket, config);
-                                if let Some(socket) = closing {
-                                    let _ = socket.shutdown(Shutdown::Both);
-                                }
-                            });
+                            let handle = thread::spawn(move || serve_connection(socket, config));
                             workers.lock().unwrap().push(handle);
                         }
                         Err(err) if err.kind() == std::io::ErrorKind::WouldBlock => {
