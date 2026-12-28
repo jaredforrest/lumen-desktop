@@ -105,7 +105,7 @@ def main [root: path] {
     if not ($shortcut_source | path exists) or not ((open --raw $shortcut_source) | str contains 'lumen-fixture-providers') {
         $errors = ($errors | append 'Full-shell Rust shortcut fixture lost its private provider boundary')
     }
-    let smoke_source = ($root | path join tests desktop smoke-rust src main.rs)
+    let smoke_source = ($root | path join tests desktop smoke-rust src setup.rs)
     if not ($smoke_source | path exists) or not ((open --raw $smoke_source) | str contains 'lumen-fixture-providers') or not ((open --raw $smoke_source) | str contains 'LUMEN_FILE_JOBS_BIN') {
         $errors = ($errors | append 'Full-shell Rust smoke fixture lost its private provider or File Jobs boundary')
     }

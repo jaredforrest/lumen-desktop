@@ -10,7 +10,8 @@ use std::process::{Child, ChildStdin, ChildStdout, Command, Stdio};
 use std::time::{Duration, Instant};
 
 mod keys;
-pub use keys::{Event, special, text_events};
+pub use keys::{special, text_events};
+pub type Event = (&'static str, u32, u32);
 use keys::{modifier, plain};
 
 fn ready(fd: i32) -> Result<()> {

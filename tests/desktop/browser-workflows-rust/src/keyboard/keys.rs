@@ -1,5 +1,5 @@
+use super::Event;
 use crate::{Result, fail};
-pub type Event = (&'static str, u32, u32);
 pub(super) fn modifier(name: &str) -> Option<u32> {
     Some(match name {
         "shift" => 1,
