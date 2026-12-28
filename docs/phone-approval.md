@@ -35,3 +35,26 @@ which, coreutils and Rust.
     /tmp/lumen-approval-fixture /tmp/lumen-approval-package/bin/lumen-phone-approval
 
 This fixture does not exercise a real phone, Polkit or privileged action.
+
+## Shared inbox
+
+The optional lumen-phone-inbox service is a separate unprivileged verifier.
+It serves a single HTTPS origin on tailscale0 with systemd TLS credentials.
+Pin the device address, stable node and owner. An administrator can open one
+ten-minute enrollment window via a root-owned /run/phone-inbox-enroll marker.
+An existing credential cannot be replaced online. The host persists the public
+credential, protects its state directory, renews the server certificate and
+retains desktop authentication as a recovery path. Certificate issuance may
+record the host name in public transparency logs.
+
+Only registered local service accounts may send a length-prefixed JSON
+description over /run/phone-inbox/submit. The verifier checks the peer UID
+and returns PENDING followed by APPROVED or DENIED on the same connection.
+On success the adapter returns one byte (1 for success or 0 for failure).
+A disconnect or timeout never grants permission. Keep each caller confined
+to its own fixed action, verify the inbox peer UID, and bind the description
+to immutable inputs. No command or unit comes from the web client.
+
+The inbox is not a PAM module. Its first adapters cover archive manifests
+and a no-effect rehearsal. Test native authentication separately. A build
+is not evidence of enrollment, mobile compatibility or live activation.

@@ -1,0 +1,89 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lumen · Approvals</title>
+<style>
+:root{color-scheme:light dark;--bg:#f2f3f7;--paper:white;--ink:#182335;--muted:#50637b;--blue:#065cba;--line:#d7dfeb}
+@media(prefers-color-scheme:dark){:root{--bg:#13151b;--paper:#222630;--ink:#f4f6fa;--muted:#b5c3d9;--line:#393f4b}}
+body{font:17px/1.45 system-ui;margin:0;background:var(--bg);color:var(--ink)}main{max-width:40rem;margin:auto;padding:28px 18px 60px}
+h1{font-size:32px;letter-spacing:-1px;margin:8px 0 18px}h2{font-size:21px;margin:0 0 8px}section{background:var(--paper);padding:18px;border-radius:20px;margin:12px 0}
+p,small{color:var(--muted)}small{display:block;font-size:14px;overflow-wrap:anywhere}header{display:flex;justify-content:space-between;align-items:center;gap:8px}
+button{font:600 16px system-ui;border:none;background:var(--blue);color:white;padding:13px 16px;min-height:46px;border-radius:13px}
+button:disabled{opacity:.55}header button{color:var(--ink);background:var(--paper)}div.actions{display:flex;gap:10px;margin-top:14px}
+.actions button{flex:1}.deny{color:#b41f2b;background:#ffe5e6}input{box-sizing:border-box;width:100%;font:inherit;padding:10px;border:1px solid var(--line);border-radius:10px;margin:12px 0}
+li{font-size:14px;border-bottom:1px solid var(--line);overflow-wrap:anywhere;padding:8px 0}ol{max-height:36vh;overflow:auto;padding-left:32px}#notice{color:var(--muted)}[hidden]{display:none}
+</style>
+<main><header><small id="device">Lumen</small><button id="refresh">Refresh</button></header><h1>Approvals</h1><p id="notice" role="status">Connecting…</p><article id="cards"></article></main>
+<script nonce="__NONCE__">
+"use strict";
+const $=id=>document.getElementById(id), cards=$("cards"), notice=$("notice");
+let busy=false, opened="", previous="";
+function element(parent,tag,value=""){
+  const e=document.createElement(tag);e.textContent=value;parent.append(e);return e;
+}
+async function call(id,action,credential){
+  const response=await fetch("/decision",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id,action,credential})});
+  if(!response.ok)throw Error("Request unavailable or expired. Refresh to check its status.");
+  return response.json();
+}
+function button(parent,label,task){
+  const b=element(parent,"button",label);
+  b.onclick=async()=>{
+    if(busy)return;busy=true;b.disabled=true;
+    try{await task()}catch(e){notice.textContent=e.message;window.scrollTo(0,0)}
+    finally{busy=false;b.disabled=false}
+  };
+  return b;
+}
+async function sign(id,action){
+  const create=action==="enroll",api=window.PublicKeyCredential;
+  const parse=create?api?.parseCreationOptionsFromJSON:api?.parseRequestOptionsFromJSON;
+  if(!parse)throw Error("Open in an updated Safari with passkey support.");
+  const options=await call(id,action);
+  const publicKey=parse.call(api,options.publicKey);
+  const response=await navigator.credentials[create?"create":"get"]({publicKey});
+  await call(id,action,response.toJSON());
+  opened="";await refresh(true);
+}
+async function review(box,j){
+  const d=await call(j.id,"review");
+  opened=j.id;box.replaceChildren();element(box,"h2",j.title);element(box,"p",d.detail);
+  if(d.digest)element(box,"small","SHA-256 · "+d.digest);
+  if(d.files){
+    const search=element(box,"input");search.placeholder="Filter paths";
+    const total=element(box,"small"),list=element(box,"ol");
+    const more=button(box,"Show more",()=>render(false));
+    let rows,limit;
+    function render(reset){
+      if(reset){limit=0;list.replaceChildren();rows=d.files.filter(r=>r[0].toLowerCase().includes(search.value.toLowerCase()))}
+      for(const [name,n] of rows.slice(limit,limit+100))element(list,"li",name+" · "+n.toLocaleString()+" B");
+      limit+=100;total.textContent=rows.length.toLocaleString()+" matches · decision covers all "+d.files.length.toLocaleString()+" files";
+      more.hidden=limit>=rows.length;
+    }
+    search.oninput=()=>render(true);render(true);
+  }
+  const actions=element(box,"div");actions.className="actions";
+  button(actions,"Deny",()=>sign(j.id,"deny")).className="deny";
+  button(actions,"Approve",()=>sign(j.id,"approve"));
+}
+async function refresh(force=false){
+  const result=await fetch("/requests",{cache:"no-store"});
+  if(!result.ok)throw Error("Connection unavailable. Check Tailscale.");
+  const state=await result.json();
+  const stamp=JSON.stringify([state.paired,state.enroll,state.jobs.map(j=>[j.id,j.status,j.pending])]);
+  if(!force&&(busy||previous===stamp))return;
+  previous=stamp;opened="";cards.replaceChildren();$("device").textContent=state.host+" · "+state.user;
+  if(!state.paired){
+    notice.textContent=state.enroll?"Confirm with your phone to enroll this device.":"Enrollment is closed. Start setup on the desktop.";
+    if(state.enroll)button(cards,"Set up passkey",()=>sign("","enroll"));
+    return;
+  }
+  notice.textContent=state.jobs.length?"Review each request before approving.":"No pending requests.";
+  for(const j of state.jobs){
+    const box=element(cards,"section");element(box,"h2",j.title);element(box,"p",j.status);
+    if(j.pending)button(box,"Review request",()=>review(box,j));
+  }
+}
+function update(force){refresh(force).catch(()=>{notice.textContent="Disconnected. Check Tailscale and refresh.";previous="";cards.replaceChildren()})}
+$("refresh").onclick=()=>{if(!busy)update(true)};
+setInterval(()=>{if(!document.hidden&&!busy)update(false)},5000);
+update(true);
+</script></html>
