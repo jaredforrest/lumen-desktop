@@ -8,7 +8,7 @@ let
     name = "character-viewer-input-bridge-0.1.0";
     system = pkgs.stdenv.hostPlatform.system;
     builder = "${pkgs.nushell}/bin/nu";
-    args = [ "${./bridge-build.nu}" "${source}/input-method.c" "${source}/protocols/input-method-unstable-v2.xml" ];
+    args = [ "${./bridge-build.nu}" "${source}/input-method.c" (import ../protocols) ];
     PATH = pkgs.lib.makeBinPath [ pkgs.wayland-scanner pkgs.pkg-config pkgs.stdenv.cc pkgs.coreutils ];
     PKG_CONFIG_PATH =
       let

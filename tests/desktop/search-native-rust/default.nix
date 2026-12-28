@@ -5,8 +5,8 @@ let
     nativeBuildInputs = [ pkgs.stdenv.cc pkgs.pkg-config pkgs.wayland-scanner ];
     buildInputs = [ pkgs.wayland ];
   } ''
-    wayland-scanner client-header ${../../../res/character-viewer/protocols/input-method-unstable-v2.xml} input-method-client.h
-    wayland-scanner private-code ${../../../res/character-viewer/protocols/input-method-unstable-v2.xml} protocol.c
+    wayland-scanner client-header ${import ../../../res/character-viewer/protocols} input-method-client.h
+    wayland-scanner private-code ${import ../../../res/character-viewer/protocols} protocol.c
     mkdir -p "$out/bin"
     cc -Wall -Wextra -Werror -I. ${./input-method.c} protocol.c $(pkg-config --cflags --libs wayland-client) -o "$out/bin/lumen-test-input-method"
   '';
