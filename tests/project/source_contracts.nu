@@ -109,7 +109,7 @@ def main [root: path] {
     if not ($smoke_source | path exists) or not ((open --raw $smoke_source) | str contains 'lumen-fixture-providers') or not ((open --raw $smoke_source) | str contains 'LUMEN_FILE_JOBS_BIN') {
         $errors = ($errors | append 'Full-shell Rust smoke fixture lost its private provider or File Jobs boundary')
     }
-    let module = (open --raw ($root | path join modules desktop.nix))
+    let module = (glob ($root | path join modules "**" "*.nix") | each {|path| open --raw $path } | str join (char nl))
     for policy in ['boot.kernel' 'swapDevices' 'hardware.i2c' 'services.udev' 'environment.persistence' 'xdg.userDirs' 'kb_layout' 'max-items'] {
         if ($module | str contains $policy) {
             $errors = ($errors | append $'Host policy in desktop module: ($policy)')
