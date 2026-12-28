@@ -29,10 +29,7 @@ fn request_at(input: &str, root: &std::path::Path) -> (i32, Value) {
     (result.status.code().unwrap(), value)
 }
 
-#[test]
-fn installed_protocol_reads_boundary_events_without_changing_mirror() {
-    let root = tempfile::tempdir().unwrap();
-    let calendar = root.path().join("calendar");
+fn write_boundary_events(calendar: &std::path::Path) {
     for (name, events) in [
         (
             "Personal",
@@ -74,6 +71,12 @@ fn installed_protocol_reads_boundary_events_without_changing_mirror() {
             )).unwrap();
         }
     }
+}
+#[test]
+fn installed_protocol_reads_boundary_events_without_changing_mirror() {
+    let root = tempfile::tempdir().unwrap();
+    let calendar = root.path().join("calendar");
+    write_boundary_events(&calendar);
     let before: Vec<_> = std::fs::read_dir(calendar.join("icloud"))
         .unwrap()
         .flat_map(|directory| std::fs::read_dir(directory.unwrap().path()).unwrap())

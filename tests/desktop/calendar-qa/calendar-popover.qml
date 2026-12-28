@@ -37,6 +37,12 @@ ShellRoot {
  }
  function find(item,name){if(item.objectName===name)return item;for(const child of item.children || []){const result=find(child,name);if(result)return result;}return null;}
  function card(){return find(panel,"calendar-widget");}
+ function checkLocale(): void {
+   for(const name of ["en_US","en_GB"]){const locale=Qt.locale(name),labels=Logic.weekdayNames(locale,locale.firstDayOfWeek,Locale.ShortFormat);
+    if(labels.length!==7 || labels.some(x=>!x) || labels[0]!==locale.standaloneDayName(locale.firstDayOfWeek,Locale.ShortFormat) || labels[6]!==locale.standaloneDayName((locale.firstDayOfWeek+6)%7,Locale.ShortFormat))throw Error("Weekday header shifted for "+name);
+   }
+   if(Logic.clockDatePattern(Qt.locale("en_US"),Locale.LongFormat)!=="ddd MMM d" || Logic.clockDatePattern(Qt.locale("en_GB"),Locale.LongFormat)!=="ddd d MMM")throw Error("Clock month/day order does not follow locale");
+ }
  IpcHandler {target:"audit"
   function status():string{return JSON.stringify(Object.assign(panel.status(),{scale:viewport.scale,viewportHeight:viewport.height,contentHeight:viewport.contentHeight,commands:notifications.commands,policies:notifications.policies,editorVisible:full.visible,gridFocus:find(card(),"calendar-grid").activeFocus}));}
   function check():string {
@@ -44,10 +50,7 @@ ShellRoot {
    if(Logic.iso(Logic.monthShift(new Date(2026,0,31),1))!=="2026-02-28")throw Error("Month-end clamp");
    if(Logic.offset(new Date(2026,10,1),1)!==6 || Logic.offset(new Date(2026,10,1),7)!==0)throw Error("Locale first weekday");
    if(Logic.tint({color:"#aa44cc"},false)!=="#aa44cc")throw Error("Provider color lost");
-   for(const name of ["en_US","en_GB"]){const locale=Qt.locale(name),labels=Logic.weekdayNames(locale,locale.firstDayOfWeek,Locale.ShortFormat);
-    if(labels.length!==7 || labels.some(x=>!x) || labels[0]!==locale.standaloneDayName(locale.firstDayOfWeek,Locale.ShortFormat) || labels[6]!==locale.standaloneDayName((locale.firstDayOfWeek+6)%7,Locale.ShortFormat))throw Error("Weekday header shifted for "+name);
-   }
-   if(Logic.clockDatePattern(Qt.locale("en_US"),Locale.LongFormat)!=="ddd MMM d" || Logic.clockDatePattern(Qt.locale("en_GB"),Locale.LongFormat)!=="ddd d MMM")throw Error("Clock month/day order does not follow locale");
+   root.checkLocale();
    const c=card();if(c.dayColors(c.selected).length!==2)throw Error("Month-grid calendar colours lost");c.selectDate(new Date(root.now));root.now=new Date(2026,9,15,12,0);
    if(c.iso(c.selected)!=="2026-10-15")throw Error("Today stopped following midnight");
    c.selectDate(new Date(2026,8,1));root.now=new Date(2026,9,16,12,0);

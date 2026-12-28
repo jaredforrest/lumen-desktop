@@ -4,6 +4,34 @@ use chrono::Datelike;
 use desktop_calendar_runtime::{parse_day, read_icloud};
 use std::path::Path;
 
+#[cfg(feature = "eds")]
+fn probe_load(mut args: impl Iterator<Item = String>) -> Result<(), String> {
+    let uid = args.next().ok_or("Missing calendar source")?;
+    let month = parse_day(&args.next().ok_or("Missing month")?)?;
+    if args.next().is_some() || month.day() != 1 {
+        return Err("Expected --probe-load SOURCE YYYY-MM-01".into());
+    }
+    let loaded =
+        desktop_calendar_runtime::eds::load(&uid, month, chrono_tz::Europe::London, false)?;
+    let snapshot = serde_json::json!({"calendars":{"probe":{
+        "name":"Probe","accessRole":loaded["accessRole"],"events":loaded["events"]
+    }}});
+    let (rendered, days) = desktop_calendar_runtime::google_events::rows_from_snapshot(
+        &snapshot,
+        "probe",
+        month,
+        chrono_tz::Europe::London,
+    )?;
+    println!(
+        "{}",
+        serde_json::json!({
+            "eventCount":loaded["events"].as_array().map_or(0, Vec::len),
+            "renderedCount":rendered.len(),"markedDays":days.len(),
+            "accessRole":loaded["accessRole"],"online":loaded["online"]
+        })
+    );
+    Ok(())
+}
 fn run() -> Result<(), String> {
     let mut args = std::env::args().skip(1);
     #[cfg(feature = "eds")]
@@ -18,31 +46,7 @@ fn run() -> Result<(), String> {
     let mut args = std::env::args().skip(1);
     #[cfg(feature = "eds")]
     if args.next().as_deref() == Some("--probe-load") {
-        let uid = args.next().ok_or("Missing calendar source")?;
-        let month = parse_day(&args.next().ok_or("Missing month")?)?;
-        if args.next().is_some() || month.day() != 1 {
-            return Err("Expected --probe-load SOURCE YYYY-MM-01".into());
-        }
-        let loaded =
-            desktop_calendar_runtime::eds::load(&uid, month, chrono_tz::Europe::London, false)?;
-        let snapshot = serde_json::json!({"calendars":{"probe":{
-            "name":"Probe","accessRole":loaded["accessRole"],"events":loaded["events"]
-        }}});
-        let (rendered, days) = desktop_calendar_runtime::google_events::rows_from_snapshot(
-            &snapshot,
-            "probe",
-            month,
-            chrono_tz::Europe::London,
-        )?;
-        println!(
-            "{}",
-            serde_json::json!({
-                "eventCount":loaded["events"].as_array().map_or(0, Vec::len),
-                "renderedCount":rendered.len(),"markedDays":days.len(),
-                "accessRole":loaded["accessRole"],"online":loaded["online"]
-            })
-        );
-        return Ok(());
+        return probe_load(args);
     }
     #[cfg(feature = "eds")]
     let mut args = std::env::args().skip(1);
