@@ -134,6 +134,15 @@ def main [root: path] {
         $errors = ($errors | append 'Force Quit lost its error foreground')
     }
     for workflow in (glob ($root | path join .github workflows '*.yml')) {
+        # A read-only call to the structural checker has no native diagnostic outputs.
+        if ($workflow | path basename) == 'shared-quality.yml' {
+            let config = (open $workflow)
+            let checker = {uses: 'jaredforrest/code-quality/.github/workflows/quality.yml@main'}
+            if $config.jobs != {quality: $checker} or $config.permissions != {contents: 'read'} {
+                $errors = ($errors | append 'Shared quality must only call the read-only structural checker')
+            }
+            continue
+        }
         let lines = (open --raw $workflow | lines)
         mut retained = ($lines | where { |line| $line | str starts-with '            artifacts/' } | each { |line| $line | str trim })
         if ($retained | length) != ($retained | uniq | length) {
