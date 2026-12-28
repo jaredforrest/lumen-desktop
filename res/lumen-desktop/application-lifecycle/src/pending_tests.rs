@@ -59,49 +59,14 @@ fn ordered_batch_preserves_focus_and_aba_without_intermediate_durable_publicatio
     let before = lifecycle.native_observation().unwrap()["inventoryWitness"].clone();
     let mut session = SessionEnd::new(unsafe { libc::getpid() } as u32);
     let protocol = Cooperative;
-    let mut store = Some(
-        ObservationStore::new(
-            &directory.0,
-            &identity,
-            "01234567-89ab-cdef-0123-456789abcdef",
-        )
-        .unwrap(),
-    );
+    let mut store = Some(observation_store(&directory, &identity));
     let journal = store
         .as_ref()
         .unwrap()
         .directory
         .join(format!("{identity}.json"));
     let (mut events, mut writer) = UnixStream::pair().unwrap();
-    // The same final tree hides this new/close ABA; both events must invalidate.
-    let mut batch = vec![
-        json!({"change":"new","container":nodes[0]}),
-        json!({"change":"close","container":nodes[0]}),
-    ];
-    for node in &nodes {
-        let mut focused = node.clone();
-        focused["focused"] = json!(true);
-        batch.push(json!({"change":"focus","container":focused}));
-    }
-    for event in &batch {
-        send(&mut writer, 0x8000_0003, &event.to_string()).unwrap();
-    }
-    let count = batch.len();
-    let (mut query, mut server) = UnixStream::pair().unwrap();
-    server
-        .set_read_timeout(Some(Duration::from_secs(3)))
-        .unwrap();
-    let tree = json!({"id":1,"type":"root","nodes":[{"id":2,"type":"workspace","name":"one","nodes":nodes}],"floating_nodes":[]});
-    let server = std::thread::spawn(move || {
-        for _ in 0..count {
-            let mut header = [0; 14];
-            server.read_exact(&mut header).unwrap();
-            assert_eq!(&header[..6], b"i3-ipc");
-            assert_eq!(u32::from_le_bytes(header[6..10].try_into().unwrap()), 0);
-            assert_eq!(u32::from_le_bytes(header[10..].try_into().unwrap()), 4);
-            send(&mut server, 4, &tree.to_string()).unwrap();
-        }
-    });
+    let (mut query, server) = send_batch(&nodes, &mut writer);
     let mut latest = nodes.clone();
     assert_eq!(
         pending(
@@ -131,8 +96,51 @@ fn ordered_batch_preserves_focus_and_aba_without_intermediate_durable_publicatio
         !journal.exists(),
         "Event sampling performed intermediate durable publication"
     );
+    verify_journal(&lifecycle, &session, &mut store, &journal);
+}
+fn send_batch(
+    nodes: &[Value],
+    writer: &mut UnixStream,
+) -> (UnixStream, std::thread::JoinHandle<()>) {
+    // The same final tree hides this new/close ABA; both events must invalidate.
+    let mut batch = vec![
+        json!({"change":"new","container":nodes[0]}),
+        json!({"change":"close","container":nodes[0]}),
+    ];
+    for node in nodes {
+        let mut focused = node.clone();
+        focused["focused"] = json!(true);
+        batch.push(json!({"change":"focus","container":focused}));
+    }
+    for event in &batch {
+        send(writer, 0x8000_0003, &event.to_string()).unwrap();
+    }
+    let count = batch.len();
+    let (query, mut server) = UnixStream::pair().unwrap();
+    server
+        .set_read_timeout(Some(Duration::from_secs(3)))
+        .unwrap();
+    let tree = json!({"id":1,"type":"root","nodes":[{"id":2,"type":"workspace","name":"one","nodes":nodes}],"floating_nodes":[]});
+    let server = std::thread::spawn(move || {
+        for _ in 0..count {
+            let mut header = [0; 14];
+            server.read_exact(&mut header).unwrap();
+            assert_eq!(&header[..6], b"i3-ipc");
+            assert_eq!(u32::from_le_bytes(header[6..10].try_into().unwrap()), 0);
+            assert_eq!(u32::from_le_bytes(header[10..].try_into().unwrap()), 4);
+            send(&mut server, 4, &tree.to_string()).unwrap();
+        }
+    });
+    (query, server)
+}
+fn verify_journal(
+    lifecycle: &Lifecycle,
+    session: &SessionEnd,
+    store: &mut Option<ObservationStore>,
+    journal: &PathBuf,
+) {
     let mut last = None;
-    emit(true, &lifecycle, &session, &mut store, &mut last, "", None);
+    emit(true, lifecycle, session, store, &mut last, "", None);
     assert!(journal.is_file());
     assert!(last.is_some());
     let recovered = store.as_mut().unwrap().load_state();
@@ -148,4 +156,12 @@ fn ordered_batch_preserves_focus_and_aba_without_intermediate_durable_publicatio
             .collect::<Vec<_>>(),
         vec![12, 11, 10]
     );
+}
+fn observation_store(directory: &Directory, identity: &str) -> ObservationStore {
+    ObservationStore::new(
+        &directory.0,
+        &identity,
+        "01234567-89ab-cdef-0123-456789abcdef",
+    )
+    .unwrap()
 }

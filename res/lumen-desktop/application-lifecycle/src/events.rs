@@ -10,13 +10,21 @@ pub const MAX_FRAMES: usize = 32;
 pub const MAX_BYTES: usize = 256 * 1024;
 /// Workspace/output observations refresh placement without manufacturing an
 /// application-focus event or changing activation history.
-pub fn window_event(kind:u32)->Result<bool>{
-    match kind {0x8000_0003=>Ok(true),0x8000_0000|0x8000_0001=>Ok(false),_=>Err("Unexpected compositor event".into())}
+pub fn window_event(kind: u32) -> Result<bool> {
+    match kind {
+        0x8000_0003 => Ok(true),
+        0x8000_0000 | 0x8000_0001 => Ok(false),
+        _ => Err("Unexpected compositor event".into()),
+    }
 }
-#[cfg(test)] mod scope_event_tests {
-    #[test] fn placement_events_are_not_focus_events(){
-        assert_eq!(super::window_event(0x8000_0003),Ok(true));
-        for kind in [0x8000_0000,0x8000_0001]{assert_eq!(super::window_event(kind),Ok(false));}
+#[cfg(test)]
+mod scope_event_tests {
+    #[test]
+    fn placement_events_are_not_focus_events() {
+        assert_eq!(super::window_event(0x8000_0003), Ok(true));
+        for kind in [0x8000_0000, 0x8000_0001] {
+            assert_eq!(super::window_event(kind), Ok(false));
+        }
         assert!(super::window_event(0x8000_0002).is_err());
     }
 }
@@ -56,23 +64,7 @@ fn transfer(stream: &UnixStream, bytes: &mut [u8], write: bool, deadline: Instan
             return Err("Compositor exchange deadline expired".into());
         }
         let part = &mut bytes[offset..];
-        let count = unsafe {
-            if write {
-                libc::send(
-                    stream.as_raw_fd(),
-                    part.as_ptr().cast(),
-                    part.len(),
-                    libc::MSG_DONTWAIT | libc::MSG_NOSIGNAL,
-                )
-            } else {
-                libc::recv(
-                    stream.as_raw_fd(),
-                    part.as_mut_ptr().cast(),
-                    part.len(),
-                    libc::MSG_DONTWAIT,
-                )
-            }
-        };
+        let count = exchange(stream, part, write);
         if count < 0 {
             let e = io::Error::last_os_error();
             if matches!(
@@ -143,16 +135,7 @@ pub fn drain(stream: &mut UnixStream) -> Result<Vec<(u32, Value)>> {
             return Err("Compositor event drain budget exhausted".into());
         }
         if count == 14 {
-            if &header[..6] != b"i3-ipc" {
-                return Err("Invalid queued event header".into());
-            }
-            let length = u32::from_le_bytes(header[6..10].try_into().unwrap()) as usize;
-            let frame = length
-                .checked_add(14)
-                .ok_or("Invalid queued event length")?;
-            if frame > MAX_BYTES.saturating_sub(bytes) {
-                return Err("Compositor event byte budget exhausted".into());
-            }
+            let frame = frame_size(&header, bytes)?;
             let mut available: libc::c_int = 0;
             if unsafe { libc::ioctl(stream.as_raw_fd(), libc::FIONREAD, &mut available) } < 0 {
                 return Err(io::Error::last_os_error().to_string());
@@ -166,5 +149,37 @@ pub fn drain(stream: &mut UnixStream) -> Result<Vec<(u32, Value)>> {
             }
         }
         std::thread::sleep(Duration::from_millis(1));
+    }
+}
+fn frame_size(header: &[u8], bytes: usize) -> Result<usize> {
+    if &header[..6] != b"i3-ipc" {
+        return Err("Invalid queued event header".into());
+    }
+    let length = u32::from_le_bytes(header[6..10].try_into().unwrap()) as usize;
+    let frame = length
+        .checked_add(14)
+        .ok_or("Invalid queued event length")?;
+    if frame > MAX_BYTES.saturating_sub(bytes) {
+        return Err("Compositor event byte budget exhausted".into());
+    }
+    Ok(frame)
+}
+fn exchange(stream: &UnixStream, part: &mut [u8], write: bool) -> isize {
+    unsafe {
+        if write {
+            libc::send(
+                stream.as_raw_fd(),
+                part.as_ptr().cast(),
+                part.len(),
+                libc::MSG_DONTWAIT | libc::MSG_NOSIGNAL,
+            )
+        } else {
+            libc::recv(
+                stream.as_raw_fd(),
+                part.as_mut_ptr().cast(),
+                part.len(),
+                libc::MSG_DONTWAIT,
+            )
+        }
     }
 }
