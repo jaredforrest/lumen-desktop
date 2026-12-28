@@ -5,32 +5,17 @@ use std::os::unix::fs::PermissionsExt;
 use std::os::unix::process::CommandExt;
 use std::process::{Command, Stdio};
 use std::thread;
-use std::time::{Duration};
+use std::time::Duration;
 
-unsafe extern "C" { fn kill(pid: i32, signal: i32) -> i32; }
+unsafe extern "C" {
+    fn kill(pid: i32, signal: i32) -> i32;
+}
 
 #[test]
 fn desktop_actions() {
     let root = private_qml_root::create().unwrap();
     let result = (|| {
-        fs::write(
-            root.join("AppLaunch.qml"),
-            include_str!("../../res/lumen-desktop/shell/AppLaunch.qml"),
-        )?;
-        fs::write(
-            root.join("qmldir"),
-            "singleton AppLaunch 1.0 AppLaunch.qml\n",
-        )?;
-        fs::write(
-            root.join("shell.qml"),
-            include_str!("app_launch_fixture.qml"),
-        )?;
-        let apps = root.join("data/applications");
-        fs::create_dir_all(&apps)?;
-        fs::write(
-            apps.join("lumen-launch-test.desktop"),
-            include_str!("app_launch_fixture.desktop"),
-        )?;
+        write_fixture(&root)?;
         let runtime = root.join("runtime");
         fs::create_dir(&runtime)?;
         fs::set_permissions(&runtime, fs::Permissions::from_mode(0o700))?;
@@ -57,7 +42,9 @@ fn desktop_actions() {
             }
             thread::sleep(Duration::from_millis(10));
         }
-        unsafe { kill(-(child.id() as i32), 9); }
+        unsafe {
+            kill(-(child.id() as i32), 9);
+        }
         let output = child.wait_with_output()?;
         let stdout = String::from_utf8_lossy(&output.stdout);
         let stderr = String::from_utf8_lossy(&output.stderr);
@@ -72,4 +59,25 @@ fn desktop_actions() {
     })();
     fs::remove_dir_all(root).unwrap();
     result.unwrap();
+}
+fn write_fixture(root: &std::path::Path) -> std::io::Result<()> {
+    fs::write(
+        root.join("AppLaunch.qml"),
+        include_str!("../../res/lumen-desktop/shell/AppLaunch.qml"),
+    )?;
+    fs::write(
+        root.join("qmldir"),
+        "singleton AppLaunch 1.0 AppLaunch.qml\n",
+    )?;
+    fs::write(
+        root.join("shell.qml"),
+        include_str!("app_launch_fixture.qml"),
+    )?;
+    let apps = root.join("data/applications");
+    fs::create_dir_all(&apps)?;
+    fs::write(
+        apps.join("lumen-launch-test.desktop"),
+        include_str!("app_launch_fixture.desktop"),
+    )?;
+    Ok(())
 }
