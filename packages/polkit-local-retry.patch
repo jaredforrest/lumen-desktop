@@ -1,0 +1,36 @@
+--- a/src/polkitgnomeauthenticator.c
++++ b/src/polkitgnomeauthenticator.c
+@@ -49,6 +49,7 @@
+   gchar **users;
+
+   gboolean gained_authorization;
++  gboolean requested_input;
+   gboolean was_cancelled;
+   gboolean new_user_selected;
+   gchar *selected_user;
+@@ -285,6 +286,7 @@
+   gchar *modified_request;
+
+   password = NULL;
++  authenticator->requested_input = TRUE;
+
+   //g_debug ("in conversation_pam_prompt, request='%s', echo_on=%d", request, echo_on);
+
+@@ -396,6 +398,7 @@
+   num_tries = 0;
+
+  try_again:
++  authenticator->requested_input = FALSE;
+
+   g_free (authenticator->selected_user);
+   authenticator->selected_user = polkit_gnome_authentication_dialog_get_selected_user (POLKIT_GNOME_AUTHENTICATION_DIALOG (authenticator->dialog));
+@@ -463,7 +466,8 @@
+           /* shake the dialog to indicate error */
+           polkit_gnome_authentication_dialog_indicate_error (POLKIT_GNOME_AUTHENTICATION_DIALOG (authenticator->dialog));
+
+-          if (num_tries < 3)
++          /* A failed out-of-band decision is final. Retry only local input. */
++          if (authenticator->requested_input && num_tries < 3)
+             {
+               g_object_unref (authenticator->session);
+               authenticator->session = NULL;

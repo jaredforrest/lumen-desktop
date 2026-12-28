@@ -1,6 +1,7 @@
 { pkgs }:
 let
   agent = pkgs.polkit_gnome.overrideAttrs (old: {
+    patches = (old.patches or []) ++ [ ./polkit-local-retry.patch ];
     src = assert old.version == "0.105"; pkgs.fetchFromGitHub {
       owner = "jaredforrest";
       repo = "polkit-gnome";
