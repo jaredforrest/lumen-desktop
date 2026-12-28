@@ -43,8 +43,8 @@ ShellRoot {
         function severity(value: string): void { status.severity = value; }
         function availability(value: bool): void { radio.unavailable = !value; }
         function state(): string {
-            const track = root.walk(toggle).find(item => item.width === 32 && item.height === 20);
-            const thumb = track ? Array.from(track.children).find(item => item.width === 16) : null;
+            const track = root.walk(toggle).find(item => item.width === 36 && item.height === 22);
+            const thumb = track ? Array.from(track.children).find(item => item.width === 18 && item.height === 18) : null;
             const position = radio.mapToItem(window.contentItem, 0, 0);
             return JSON.stringify({
                 dark: D.Theme.dark, contrast: D.Theme.increaseContrast,
