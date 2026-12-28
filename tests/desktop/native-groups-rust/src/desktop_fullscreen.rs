@@ -41,9 +41,29 @@ pub(super) fn run(ctx: &mut Context, id: &Value) -> Result<()> {
     let a_before = frame(ctx, &a)?;
     let b_before = frame(ctx, &b)?;
     let peer_before = frame(ctx, &peer)?;
+    let parent = fullscreen_parent(ctx, &a, &b)?;
+    let (source, destination) = retire_destination(ctx, id, &a, &parent)?;
+    refuse_destination(ctx, &a_before, &b_before, &parent, &source, &destination)?;
+    let parent = split(ctx, id, &peer)?;
+    let (source, destination, leaf) = capture_source(ctx, id, &parent)?;
+    reject_source(
+        ctx,
+        id,
+        &source_before,
+        &peer_before,
+        &parent,
+        &source,
+        &destination,
+        &leaf,
+    )?;
+    restore(ctx, id)?;
+    Ok(())
+}
+
+fn fullscreen_parent(ctx: &mut Context, a: &Value, b: &Value) -> Result<Value> {
     ctx.sway(&format!("[con_id={a}] floating disable; [con_id={b}] floating disable; [con_id={a}] move container to workspace 3; [con_id={b}] move container to workspace 3; [con_id={a}] split v"),true)?;
     let parent = wait("actual nonview split on destination", || {
-        let parent = native_parent(ctx, &a)?;
+        let parent = native_parent(ctx, a)?;
         Ok((parent["type"] == "con"
             && parent["pid"].is_null()
             && parent["nodes"]
@@ -51,6 +71,15 @@ pub(super) fn run(ctx: &mut Context, id: &Value) -> Result<()> {
                 .is_some_and(|nodes| !nodes.is_empty()))
         .then_some(parent))
     })?;
+    Ok(parent)
+}
+
+fn retire_destination(
+    ctx: &mut Context,
+    id: &Value,
+    a: &Value,
+    parent: &Value,
+) -> Result<(Value, Value)> {
     let (_, source, destination, _) = capture(ctx, id, "3")?;
     ctx.sway(
         &format!("[con_id={}] fullscreen enable", parent["id"]),
@@ -58,33 +87,52 @@ pub(super) fn run(ctx: &mut Context, id: &Value) -> Result<()> {
     )?;
     wait("nonview destination actually owns fullscreen", || {
         Ok((native_node(ctx, &parent["id"])?["fullscreen_mode"] == 1
-            && native_node(ctx, &a)?["fullscreen_mode"] == 0)
+            && native_node(ctx, a)?["fullscreen_mode"] == 0)
             .then_some(()))
     })?;
     let tree = ctx.native("get_tree")?;
     ensure(transfer::destination(&tree,&json!({"logicalId":destination["logicalId"],"id":destination["workspace"],"name":destination["name"],"output":"HEADLESS-2"})).is_err(),"Nonview fullscreen destination still offered")?;
     save(
         &ctx.opt.output.join("nonview-fullscreen-destination.json"),
-        &json!({"parent":native_node(ctx,&parent["id"])?,"leaf":native_node(ctx,&a)?}),
+        &json!({"parent":native_node(ctx,&parent["id"])?,"leaf":native_node(ctx,a)?}),
     )?;
+    Ok((source, destination))
+}
+
+fn refuse_destination(
+    ctx: &mut Context,
+    a_before: &Value,
+    b_before: &Value,
+    parent: &Value,
+    source: &Value,
+    destination: &Value,
+) -> Result<()> {
     let tree = stable(ctx)?;
     ensure(
-        transfer::source(&tree, &source["id"])? == source,
+        transfer::source(&tree, &source["id"])? == *source,
         "Destination setup changed the independent source",
     )?;
-    let wire = transfer::packet(&transfer::snapshot(&tree)?, &source, &destination)?;
+    let wire = transfer::packet(&transfer::snapshot(&tree)?, source, destination)?;
     command(ctx, &wire, false, "nonview-fullscreen-destination-fresh")?;
     ctx.sway(
         &format!("[con_id={}] fullscreen disable", parent["id"]),
         true,
     )?;
-    restore_floating(ctx, &a_before)?;
-    restore_floating(ctx, &b_before)?;
+    restore_floating(ctx, a_before)?;
+    restore_floating(ctx, b_before)?;
+    Ok(())
+}
+
+fn split(ctx: &mut Context, id: &Value, peer: &Value) -> Result<Value> {
     ctx.sway(&format!("[con_id={id}] floating disable; [con_id={peer}] floating disable; [con_id={id}] split v"),true)?;
     let parent = wait("actual nonview source ancestor", || {
         let parent = native_parent(ctx, id)?;
         Ok((parent["type"] == "con" && parent["pid"].is_null()).then_some(parent))
     })?;
+    Ok(parent)
+}
+
+fn capture_source(ctx: &mut Context, id: &Value, parent: &Value) -> Result<(Value, Value, Value)> {
     let (_, mut source, destination, _) = capture(ctx, id, "1")?;
     ctx.sway(
         &format!("[con_id={}] fullscreen enable", parent["id"]),
@@ -102,6 +150,19 @@ pub(super) fn run(ctx: &mut Context, id: &Value) -> Result<()> {
         leaf["rect"]["width"],
         leaf["rect"]["height"]
     ]);
+    Ok((source, destination, leaf))
+}
+
+fn reject_source(
+    ctx: &mut Context,
+    id: &Value,
+    source_before: &Value,
+    peer_before: &Value,
+    parent: &Value,
+    source: &Value,
+    destination: &Value,
+    leaf: &Value,
+) -> Result<()> {
     ensure(
         transfer::source(&ctx.native("get_tree")?, id).is_err(),
         "Fullscreen source ancestry still offered",
@@ -110,18 +171,17 @@ pub(super) fn run(ctx: &mut Context, id: &Value) -> Result<()> {
         &ctx.opt.output.join("nonview-fullscreen-source.json"),
         &json!({"parent":native_node(ctx,&parent["id"])?,"leaf":leaf,"forgedCurrentSource":source}),
     )?;
-    apply_role_refusal(
-        ctx,
-        &source,
-        &destination,
-        "nonview-fullscreen-source-fresh",
-    )?;
+    apply_role_refusal(ctx, source, destination, "nonview-fullscreen-source-fresh")?;
     ctx.sway(
         &format!("[con_id={}] fullscreen disable", parent["id"]),
         true,
     )?;
-    restore_floating(ctx, &source_before)?;
-    restore_floating(ctx, &peer_before)?;
+    restore_floating(ctx, source_before)?;
+    restore_floating(ctx, peer_before)?;
+    Ok(())
+}
+
+fn restore(ctx: &mut Context, id: &Value) -> Result<()> {
     ctx.sway(&format!("[con_id={}] focus", owner(ctx)?["id"]), true)?;
     let (_, _, _, positive) = capture(ctx, id, "1")?;
     command(ctx, &positive, true, "ordinary-after-fullscreen-refusals")?;
