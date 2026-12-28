@@ -8,7 +8,6 @@ use x11rb::protocol::Event;
 use x11rb::protocol::xproto::*;
 use x11rb::rust_connection::RustConnection;
 use x11rb::wrapper::ConnectionExt as _;
-
 type Result<T> = std::result::Result<T, Box<dyn Error>>;
 struct Atoms {
     transient: Atom,
@@ -34,21 +33,7 @@ impl Client {
     fn new(label: String) -> Result<Self> {
         let (connection, screen) = x11rb::connect(None)?;
         let screen = connection.setup().roots[screen].clone();
-        let atom = |name: &str| -> Result<Atom> {
-            Ok(connection
-                .intern_atom(false, name.as_bytes())?
-                .reply()?
-                .atom)
-        };
-        let atoms = Atoms {
-            transient: atom("WM_TRANSIENT_FOR")?,
-            state: atom("_NET_WM_STATE")?,
-            modal: atom("_NET_WM_STATE_MODAL")?,
-            fullscreen: atom("_NET_WM_STATE_FULLSCREEN")?,
-            pid: atom("_NET_WM_PID")?,
-            protocols: atom("WM_PROTOCOLS")?,
-            delete: atom("WM_DELETE_WINDOW")?,
-        };
+        let atoms = Atoms::load(&connection)?;
         let xres = connection.query_extension(b"X-Resource")?.reply()?.present;
         let mut client = Self {
             connection,
@@ -67,227 +52,6 @@ impl Client {
         client.connection.flush()?;
         client.status()?;
         Ok(client)
-    }
-    fn create(&mut self, index: usize) -> Result<()> {
-        let window = self.connection.generate_id()?;
-        self.windows[index] = window;
-        self.connection.create_window(
-            x11rb::COPY_DEPTH_FROM_PARENT,
-            window,
-            self.screen.root,
-            (80 + index * 40) as i16,
-            (100 + index * 35) as i16,
-            320,
-            220,
-            0,
-            WindowClass::INPUT_OUTPUT,
-            self.screen.root_visual,
-            &CreateWindowAux::new()
-                .background_pixel(self.screen.white_pixel)
-                .event_mask(
-                    EventMask::EXPOSURE
-                        | EventMask::KEY_PRESS
-                        | EventMask::STRUCTURE_NOTIFY
-                        | EventMask::PROPERTY_CHANGE,
-                ),
-        )?;
-        self.connection.change_property8(
-            PropMode::REPLACE,
-            window,
-            AtomEnum::WM_NAME,
-            AtomEnum::STRING,
-            format!("Synthetic X11 {} {index}", self.label).as_bytes(),
-        )?;
-        self.connection.change_property8(
-            PropMode::REPLACE,
-            window,
-            AtomEnum::WM_CLASS,
-            AtomEnum::STRING,
-            b"fixture\0org.example.Relationships\0",
-        )?;
-        self.connection.change_property32(
-            PropMode::REPLACE,
-            window,
-            self.atoms.protocols,
-            AtomEnum::ATOM,
-            &[self.atoms.delete],
-        )?;
-        Ok(())
-    }
-    fn status(&self) -> Result<()> {
-        let mut windows = Vec::new();
-        for (index, &window) in self.windows.iter().enumerate() {
-            let attributes = if window != 0 {
-                self.connection.get_window_attributes(window)?.reply().ok()
-            } else {
-                None
-            };
-            let states = if window != 0 {
-                self.connection
-                    .get_property(false, window, self.atoms.state, AtomEnum::ATOM, 0, 128)?
-                    .reply()
-                    .ok()
-            } else {
-                None
-            };
-            let fullscreen = states
-                .as_ref()
-                .and_then(|s| s.value32())
-                .is_some_and(|mut atoms| atoms.any(|a| a == self.atoms.fullscreen));
-            windows.push(json!({"id":window,"keys":self.keys[index],"mapState":attributes.as_ref().map_or(-1,|a|u8::from(a.map_state) as i32),"overrideRedirect":attributes.as_ref().map_or(-1,|a|i32::from(a.override_redirect)),"fullscreen":fullscreen,"stateUpdates":self.updates[index]}));
-        }
-        println!(
-            "{}",
-            json!({"serial":self.serial,"pid":std::process::id(),"xres":self.xres,"windows":windows})
-        );
-        io::stdout().flush()?;
-        Ok(())
-    }
-    fn events(&mut self) -> Result<bool> {
-        loop {
-            let event = match self.connection.poll_for_event() {
-                Ok(Some(event)) => event,
-                Ok(None) => return Ok(true),
-                Err(_) => return Ok(false),
-            };
-            match event {
-                Event::KeyPress(key) => {
-                    for (index, &window) in self.windows.iter().enumerate() {
-                        if window == key.event {
-                            self.keys[index] += 1;
-                        }
-                    }
-                    self.status()?;
-                }
-                Event::PropertyNotify(property) if property.atom == self.atoms.state => {
-                    for (index, &window) in self.windows.iter().enumerate() {
-                        if window == property.window {
-                            self.updates[index] += 1;
-                        }
-                    }
-                    self.status()?;
-                }
-                Event::ClientMessage(message)
-                    if message.type_ == self.atoms.protocols
-                        && message.data.as_data32()[0] == self.atoms.delete =>
-                {
-                    for window in &mut self.windows {
-                        if *window == message.window {
-                            self.connection.destroy_window(*window)?;
-                            *window = 0;
-                        }
-                    }
-                    self.connection.flush()?;
-                    self.status()?;
-                }
-                _ => {}
-            }
-        }
-    }
-    fn command(&mut self, line: &str) -> Result<bool> {
-        let mut parts = line.split_whitespace();
-        let Some(action) = parts.next() else {
-            return Ok(false);
-        };
-        let index = parts.next().unwrap_or("0").parse::<usize>()?;
-        let value = parts.next().unwrap_or("0").parse::<u32>()?;
-        if index >= 4 || action == "exit" {
-            return Ok(false);
-        }
-        let window = self.windows[index];
-        if action == "new" {
-            if window != 0 {
-                return Ok(false);
-            }
-            self.create(index)?;
-        } else if window == 0 {
-            return Ok(false);
-        } else {
-            match action {
-                "map" => {
-                    self.connection.map_window(window)?;
-                }
-                "unmap" => {
-                    self.connection.unmap_window(window)?;
-                }
-                "destroy" => {
-                    self.connection.destroy_window(window)?;
-                    self.windows[index] = 0;
-                }
-                "parent" => {
-                    if value != 0 {
-                        self.connection.change_property32(
-                            PropMode::REPLACE,
-                            window,
-                            self.atoms.transient,
-                            AtomEnum::WINDOW,
-                            &[value],
-                        )?;
-                    } else {
-                        self.connection
-                            .delete_property(window, self.atoms.transient)?;
-                    }
-                }
-                "pid" => {
-                    self.connection.change_property32(
-                        PropMode::REPLACE,
-                        window,
-                        self.atoms.pid,
-                        AtomEnum::CARDINAL,
-                        &[value],
-                    )?;
-                }
-                "override" => {
-                    self.connection.change_window_attributes(
-                        window,
-                        &ChangeWindowAttributesAux::new().override_redirect(value),
-                    )?;
-                    self.connection.configure_window(
-                        window,
-                        &ConfigureWindowAux::new()
-                            .x((80 + index * 40 + usize::from(value != 0)) as i32),
-                    )?;
-                }
-                "property" => {
-                    if value != 0 {
-                        self.connection.change_property32(
-                            PropMode::REPLACE,
-                            window,
-                            self.atoms.state,
-                            AtomEnum::ATOM,
-                            &[self.atoms.modal],
-                        )?;
-                    } else {
-                        self.connection.delete_property(window, self.atoms.state)?;
-                    }
-                }
-                "modal" | "fullscreen" => {
-                    let atom = if action == "modal" {
-                        self.atoms.modal
-                    } else {
-                        self.atoms.fullscreen
-                    };
-                    let message = ClientMessageEvent::new(
-                        32,
-                        window,
-                        self.atoms.state,
-                        [u32::from(value != 0), atom, 0, 1, 0],
-                    );
-                    self.connection.send_event(
-                        false,
-                        self.screen.root,
-                        EventMask::SUBSTRUCTURE_REDIRECT | EventMask::SUBSTRUCTURE_NOTIFY,
-                        message,
-                    )?;
-                }
-                _ => return Ok(false),
-            }
-        }
-        self.connection.flush()?;
-        self.connection.get_input_focus()?.reply()?;
-        self.serial += 1;
-        self.status()?;
-        Ok(true)
     }
     fn run(&mut self) -> Result<()> {
         let mut buffer = Vec::new();
@@ -370,3 +134,9 @@ fn main() {
         std::process::exit(2)
     }
 }
+#[path = "lumen-test-xwayland-relationships/commands.rs"]
+mod commands;
+#[path = "lumen-test-xwayland-relationships/events.rs"]
+mod events;
+#[path = "lumen-test-xwayland-relationships/windows.rs"]
+mod windows;
