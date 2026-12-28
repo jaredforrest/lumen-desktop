@@ -72,7 +72,7 @@ ShellRoot {
                         index: item.index,
                         enabled: item.enabled,
                         color: String(item.background.color),
-                        rect: rect(item, w)
+                        rect: rect(item.background, w)
                     })),
             focus: audit.focusState(f, w),
             context: {
