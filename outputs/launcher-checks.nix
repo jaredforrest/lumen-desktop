@@ -53,6 +53,6 @@
       "${session.focusWindow}/bin/lumen-focus-window"
       "${pkgs.callPackage ../packages/bluetooth-power.nix { }}/bin/lumen-bluetooth-power"
     ];
-    PATH = pkgs.lib.makeBinPath [ pkgs.nushell pkgs.coreutils ];
+    PATH = pkgs.lib.makeBinPath [ pkgs.nushell pkgs.coreutils pkgs.binutils ];
   };
 }

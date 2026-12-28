@@ -1,5 +1,16 @@
 def main [...launchers: string] {
     for launcher in $launchers {
+        if (^test -x $launcher | complete).exit_code != 0 {
+            error make {msg: $'Launcher is not executable: ($launcher)'}
+        }
+        let magic = (open --raw $launcher | first 4)
+        if $magic == 0x[7f 45 4c 46] {
+            let header = (^readelf -hW $launcher | complete)
+            if $header.exit_code != 0 or ($header.stderr | is-not-empty) or $header.stdout !~ 'Type:\s+(EXEC|DYN)\s' {
+                error make {msg: $'Invalid native launcher: ($launcher) ($header.stderr)'}
+            }
+            continue
+        }
         let result = (^nu --ide-check 100 $launcher | complete)
         let diagnostics = ($result.stdout | lines | each {|line| $line | from json } | where type != hint)
         if $result.exit_code != 0 or not ($diagnostics | is-empty) {
