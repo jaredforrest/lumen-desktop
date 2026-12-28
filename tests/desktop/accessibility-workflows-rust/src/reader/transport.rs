@@ -114,6 +114,10 @@ impl Harness {
     ) -> Result<()> {
         let installed = [
             "AppLauncher.qml",
+            "LauncherSearch.qml",
+            "LauncherFilters.qml",
+            "LauncherResults.qml",
+            "LauncherPreview.qml",
             "NotificationCentre.qml",
             "NotificationCard.qml",
             "SessionOptions.qml",

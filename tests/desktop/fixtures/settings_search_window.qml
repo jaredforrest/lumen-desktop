@@ -4,7 +4,14 @@ import Quickshell
 import Quickshell.Io
 import "assets/shell" as D
 ShellRoot {
- QtObject {id:service;property bool available:true;property bool busy:false;property string error:"";property string warning:"";property var preferences:({mode:"dark"});property var desktopPreferences:({});property var windowsPreferences:({});property var notificationsPreferences:({preview:"always"});property var searchPreferences:({});property var appearance:({});property var system:({});property int writes:0;property var windowCalls:[];function refresh(){} function setPreference(k,v){writes++;} function setWindowPreference(k,v){writes++;windowCalls=windowCalls.concat([{key:k,value:v}]);windowsPreferences=Object.assign({},windowsPreferences,{[k]:v});} property var menuBarPreferences:({})}
+ QtObject {
+  id: service
+  property bool available: true
+  property bool applying: false
+  property string deploymentMessage: ""
+  property var deployment: ({state:"current", message:""})
+  function retryDeployment() { writes++; }
+  property bool busy:false;property string error:"";property string warning:"";property var preferences:({mode:"dark"});property var desktopPreferences:({});property var windowsPreferences:({});property var notificationsPreferences:({preview:"always"});property var searchPreferences:({});property var appearance:({});property var system:({});property int writes:0;property var windowCalls:[];function refresh(){} function setPreference(k,v){writes++;} function setWindowPreference(k,v){writes++;windowCalls=windowCalls.concat([{key:k,value:v}]);windowsPreferences=Object.assign({},windowsPreferences,{[k]:v});} property var menuBarPreferences:({})}
  QtObject {id:audio;property bool available:false;property bool muted:false;property real volume:0;property var outputs:[];property var inputs:[];property var streams:[];property bool inputAvailable:false}
  QtObject {id:notifications;property bool available:false;property bool dnd:false;property var applications:[];property var history:[];property var policies:({});property string error:""}
  QtObject {id:searchState;property bool available:false;property bool scanning:false;property int indexed:0}

@@ -14,6 +14,8 @@ DockPointerArea 1.0 DockPointerArea.qml
 DockContextMenu 1.0 DockContextMenu.qml
 GlobalMenu 1.0 GlobalMenu.qml
 MenuBar 1.0 MenuBar.qml
+BuiltinMenuActions 1.0 BuiltinMenuActions.qml
+MenuBarPopup 1.0 MenuBarPopup.qml
 MenuButton 1.0 MenuButton.qml
 PanelSurface 1.0 PanelSurface.qml
 PanelLabel 1.0 PanelLabel.qml
@@ -33,6 +35,10 @@ ControlTile 1.0 ControlTile.qml
 SystemGlyph 1.0 SystemGlyph.qml
 AudioState 1.0 AudioState.qml
 AppLauncher 1.0 AppLauncher.qml
+LauncherSearch 1.0 LauncherSearch.qml
+LauncherFilters 1.0 LauncherFilters.qml
+LauncherResults 1.0 LauncherResults.qml
+LauncherPreview 1.0 LauncherPreview.qml
 AppIcon 1.0 AppIcon.qml
 MenuCard 1.0 MenuCard.qml
 MediaControl 1.0 MediaControl.qml
@@ -50,6 +56,11 @@ NotificationBanners 1.0 NotificationBanners.qml
 SearchState 1.0 SearchState.qml
 SettingsState 1.0 SettingsState.qml
 SettingsWindow 1.0 SettingsWindow.qml
+SettingsAppearance 1.0 SettingsAppearance.qml
+SettingsDesktop 1.0 SettingsDesktop.qml
+SettingsSearchPane 1.0 SettingsSearchPane.qml
+SettingsContent 1.0 SettingsContent.qml
+SettingsNavigation 1.0 SettingsNavigation.qml
 SettingsToggle 1.0 SettingsToggle.qml
 FilesState 1.0 FilesState.qml
 OwnedWindowContext 1.0 OwnedWindowContext.qml

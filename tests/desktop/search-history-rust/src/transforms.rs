@@ -127,7 +127,14 @@ pub(super) fn history(
     transforms: &mut Vec<Value>,
 ) -> Result<serde_json::Map<String, Value>> {
     let mut history_hashes = serde_json::Map::new();
-    for name in ["AppLauncher.qml", "SearchHistoryState.qml"] {
+    for name in [
+        "AppLauncher.qml",
+        "LauncherSearch.qml",
+        "LauncherFilters.qml",
+        "LauncherResults.qml",
+        "LauncherPreview.qml",
+        "SearchHistoryState.qml",
+    ] {
         let copied = fs::read(source.join(name))?;
         let installed = fs::read(assets_source.join("shell").join(name))?;
         require(

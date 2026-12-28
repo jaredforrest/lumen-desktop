@@ -113,13 +113,20 @@ fn accessibility(fixture: &mut Fixture) -> Result<()> {
     let atspi = fixture.options.atspi.clone();
     fixture.launch(
         &atspi.join("libexec/at-spi-bus-launcher"),
-        &["--launch-immediately", "--a11y=1", "--screen-reader=1"],
+        &["--launch-immediately"],
         "bus.log",
         false,
     )?;
     wait_true("private accessibility bus", || {
         name_owned(&fixture.session, "org.a11y.Bus")
     })?;
+    let status = Proxy::new(
+        &fixture.session,
+        "org.a11y.Bus",
+        "/org/a11y/bus",
+        "org.a11y.Status",
+    )?;
+    status.set_property("IsEnabled", true)?;
     let service = Proxy::new(
         &fixture.session,
         "org.a11y.Bus",

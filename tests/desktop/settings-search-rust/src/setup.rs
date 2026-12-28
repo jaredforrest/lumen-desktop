@@ -99,6 +99,11 @@ fn assets(out: &Path, runtime: &Path, vars: &mut Environment) -> Result<(&'stati
     )?;
     for name in [
         "SettingsWindow.qml",
+        "SettingsAppearance.qml",
+        "SettingsDesktop.qml",
+        "SettingsSearchPane.qml",
+        "SettingsContent.qml",
+        "SettingsNavigation.qml",
         "SettingsSearch.js",
         "DesktopSearchControls.js",
         "PreferenceSearchControls.js",

@@ -128,32 +128,32 @@ impl Fixture {
         self.instrument_menu()?;
         let scene = self.shell.join("shell.qml");
         let mut content = fs::read_to_string(&scene)?;
-        content = replace_text(
-            &content,
-            "SettingsState {id:settingsState;active:settingsWindow.visible}",
-            "SettingsState {id:settingsState;active:false}",
+        let windows = self.shell.join("DesktopWindows.qml");
+        replace_once(
+            &windows,
+            "SettingsState {id:_settingsState;active:!!settingsWindow.item && settingsWindow.item.visible}",
+            "SettingsState {id:_settingsState;active:false}",
         )?;
-        if self.options.scenario == "menubar" {
-            content = replace_text(
-                &content,
-                "function sessionAction(action){claimPopup(\"\");sessionOptions.show(action);focusOwnedWindow(\"Session Options\");}",
-                "function sessionAction(action){menuFixtureSessions=menuFixtureSessions.concat([action]);}",
-            )?;
-            content = replace_text(
-                &content,
+        let menubar = self.options.scenario == "menubar";
+        replace_once(
+            &windows,
+            r#"function sessionAction(action){claimPopup("");sessionOptions.show(action);root.focusOwnedWindow("Session Options");}"#,
+            if menubar {
+                "function sessionAction(action){root.menuFixtureSessions=root.menuFixtureSessions.concat([action]);}"
+            } else {
+                r#"function sessionAction(action){throw Error("Unexpected session command in keyboard fixture");}"#
+            },
+        )?;
+        if menubar {
+            replace_once(
+                &windows,
                 "function filesAction(action){",
-                "function filesAction(action){menuFixtureFileActions=menuFixtureFileActions.concat([{action:action,target:root.filesWindow===root.menuFixtureFirstFiles?\"first\":\"second\"}]);",
+                r#"function filesAction(action){root.menuFixtureFileActions=root.menuFixtureFileActions.concat([{action:action,target:root.filesWindow===root.menuFixtureFirstFiles?"first":"second"}]);"#,
             )?;
             content = replace_text(
                 &content,
                 "function focusWindow(window) {",
                 "function focusWindow(window) {\n        if(window)menuFixtureFocus=menuFixtureFocus.concat([window.appId]);",
-            )?;
-        } else {
-            content = replace_text(
-                &content,
-                "function sessionAction(action){claimPopup(\"\");sessionOptions.show(action);focusOwnedWindow(\"Session Options\");}",
-                "function sessionAction(action){throw Error(\"Unexpected session command in keyboard fixture\");}",
             )?;
         }
         let split = content
