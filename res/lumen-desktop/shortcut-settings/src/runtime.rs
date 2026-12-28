@@ -32,19 +32,8 @@ fn record_path() -> Result<PathBuf> {
     }
     Ok(dir.join("shortcuts-runtime.json"))
 }
-fn connect() -> Result<(UnixStream, Value)> {
-    let path = env::var("SWAYSOCK").map_err(|_| "No compositor session is connected")?;
-    let before = fs::symlink_metadata(&path).map_err(|e| e.to_string())?;
-    if !before.file_type().is_socket() || before.uid() != unsafe { libc::geteuid() } {
-        return Err("Foreign or linked compositor socket".into());
-    }
-    let stream = UnixStream::connect(&path).map_err(|e| e.to_string())?;
-    stream
-        .set_read_timeout(Some(Duration::from_millis(500)))
-        .map_err(|e| e.to_string())?;
-    stream
-        .set_write_timeout(Some(Duration::from_millis(500)))
-        .map_err(|e| e.to_string())?;
+
+fn credentials(stream: &UnixStream) -> Result<libc::ucred> {
     let mut peer = libc::ucred {
         pid: 0,
         uid: 0,
@@ -66,6 +55,22 @@ fn connect() -> Result<(UnixStream, Value)> {
     {
         return Err("Compositor peer identity unavailable".into());
     }
+    Ok(peer)
+}
+fn connect() -> Result<(UnixStream, Value)> {
+    let path = env::var("SWAYSOCK").map_err(|_| "No compositor session is connected")?;
+    let before = fs::symlink_metadata(&path).map_err(|e| e.to_string())?;
+    if !before.file_type().is_socket() || before.uid() != unsafe { libc::geteuid() } {
+        return Err("Foreign or linked compositor socket".into());
+    }
+    let stream = UnixStream::connect(&path).map_err(|e| e.to_string())?;
+    stream
+        .set_read_timeout(Some(Duration::from_millis(500)))
+        .map_err(|e| e.to_string())?;
+    stream
+        .set_write_timeout(Some(Duration::from_millis(500)))
+        .map_err(|e| e.to_string())?;
+    let peer = credentials(&stream)?;
     let after = fs::symlink_metadata(&path).map_err(|e| e.to_string())?;
     if before.dev() != after.dev() || before.ino() != after.ino() || before.uid() != after.uid() {
         return Err("Compositor socket changed during observation".into());

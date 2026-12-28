@@ -68,10 +68,11 @@ struct Snapshot {
     runtime: Option<Value>,
     runtime_error: String,
 }
-fn snapshot() -> Result<Snapshot> {
-    let config = configuration()?;
-    let (catalog_bytes, catalog) = read(&config.join("shortcut-editor.json"))?;
-    let (registry_bytes, registry) = read(&config.join("shortcuts.json"))?;
+
+mod transaction;
+mod validation;
+use transaction::edit;
+fn check_schema(catalog: &Value, registry: &Value) -> Result<()> {
     if catalog["version"] != 1
         || !catalog["editable"].is_boolean()
         || !catalog["bindings"].is_array()
@@ -81,6 +82,13 @@ fn snapshot() -> Result<Snapshot> {
     {
         return Err("Configured shortcuts are invalid; editing is unavailable".into());
     }
+    Ok(())
+}
+fn snapshot() -> Result<Snapshot> {
+    let config = configuration()?;
+    let (catalog_bytes, catalog) = read(&config.join("shortcut-editor.json"))?;
+    let (registry_bytes, registry) = read(&config.join("shortcuts.json"))?;
+    check_schema(&catalog, &registry)?;
     let expected = PathBuf::from(
         catalog["registrySource"]
             .as_str()
@@ -110,254 +118,6 @@ fn snapshot() -> Result<Snapshot> {
 }
 fn status(s: &Snapshot) -> Value {
     json!({"available":true,"configuredEditable":s.catalog["editable"],"editable":s.catalog["editable"]==true && s.runtime.is_some(),"runtimeConfirmed":s.runtime.is_some(),"runtimeDetail":s.runtime_error,"generation":s.generation,"bindings":s.catalog["bindings"],"boundary":"Owned default-mode symbol bindings only. Raw compositor configuration, runtime changes, keycodes and undeclared application shortcuts are not covered."})
-}
-fn settings(args: &[&str]) -> Result<Value> {
-    let budget = if args.first() == Some(&"read") {
-        20
-    } else {
-        4000
-    };
-    let result = process::run(
-        "lumen-nix-settings",
-        args,
-        Duration::from_secs(budget),
-        &directory()?.join("provider-diagnostic.log"),
-    )?;
-    let parsed = serde_json::from_slice::<Value>(&result.stdout)
-        .map_err(|_| "Settings provider returned an invalid response; outcome is unconfirmed")?;
-    if !result.success || parsed.get("error").is_some() {
-        return Err(parsed["error"]
-            .as_str()
-            .unwrap_or("Settings update failed")
-            .chars()
-            .take(2000)
-            .collect());
-    }
-    Ok(parsed)
-}
-fn validate(s: &Snapshot, row: &Value, chord: Option<&str>) -> Result<()> {
-    let mut bindings = Vec::new();
-    for binding in s.registry["bindings"].as_array().unwrap() {
-        if row["enabled"] == true
-            && binding["id"]
-                == format!(
-                    "sway:{}",
-                    row["chord"].as_str().ok_or("Invalid configured chord")?
-                )
-        {
-            continue;
-        }
-        let mut binding = binding
-            .as_object()
-            .ok_or("Invalid configured binding")?
-            .clone();
-        binding.remove("physical");
-        bindings.push(Value::Object(binding));
-    }
-    if let Some(chord) = chord {
-        bindings.push(json!({"id":row["id"],"action":row["action"],"chord":chord,"scope":"global","owner":"desktop"}));
-    }
-    let path = directory()?.join(format!("candidate-{}.json", std::process::id()));
-    let mut candidate = candidate::Candidate::create(path)?;
-    candidate
-        .file
-        .write_all(
-            json!({"version":1,"bindings":bindings})
-                .to_string()
-                .as_bytes(),
-        )
-        .map_err(|e| e.to_string())?;
-    let result = process::run(
-        "lumen-shortcuts",
-        &[candidate.path().to_str().ok_or("Invalid validation path")?],
-        Duration::from_secs(5),
-        &directory()?.join("validator-diagnostic.log"),
-    );
-    drop(candidate);
-    let result = result?;
-    if !result.success {
-        let value: Value = serde_json::from_slice(&result.stdout).unwrap_or(Value::Null);
-        return Err(format!(
-            "Shortcut rejected; previous map retained. {}",
-            value["diagnostics"]
-                .to_string()
-                .chars()
-                .take(2000)
-                .collect::<String>()
-        ));
-    }
-    if chord.is_some() {
-        let candidate: Value = serde_json::from_slice(&result.stdout)
-            .map_err(|_| "Validated shortcut candidate unavailable")?;
-        let candidate_path =
-            directory()?.join(format!("physical-candidate-{}.json", std::process::id()));
-        let mut owned = candidate::Candidate::create(candidate_path)?;
-        owned
-            .file
-            .write_all(candidate.to_string().as_bytes())
-            .map_err(|_| "Could not write physical candidate")?;
-        let result = process::run(
-            "lumen-shortcut-layout",
-            &[
-                "preflight",
-                owned
-                    .path()
-                    .to_str()
-                    .ok_or("Invalid physical candidate path")?,
-                row["id"].as_str().ok_or("Invalid candidate identity")?,
-            ],
-            Duration::from_secs(5),
-            &directory()?.join("physical-validator-diagnostic.log"),
-        );
-        drop(owned);
-        let result = result?;
-        let value: Value = serde_json::from_slice(&result.stdout)
-            .map_err(|_| "Physical shortcut analysis unavailable; previous map retained")?;
-        if !result.success || value["valid"] != true {
-            return Err(format!(
-                "Physical shortcut rejected; previous map retained. {}",
-                value["error"]
-                    .as_str()
-                    .unwrap_or("Native layout analysis unavailable")
-            ));
-        }
-    }
-    Ok(())
-}
-fn confirms(id: &str, chord: Option<&str>) -> Option<Snapshot> {
-    let s = snapshot().ok()?;
-    let confirmed = s.catalog["editable"] == true
-        && s.runtime.is_some()
-        && s.catalog["bindings"].as_array().is_some_and(|rows| {
-            rows.iter().any(|r| {
-                r["id"] == id
-                    && r["editable"] == true
-                    && match chord {
-                        None => {
-                            r["enabled"] == false
-                                && r["chord"].is_null()
-                                && !s.registry["bindings"].as_array().unwrap().iter().any(|b| {
-                                    b["id"]
-                                        == format!(
-                                            "sway:{}",
-                                            r["defaultChord"].as_str().unwrap_or("")
-                                        )
-                                        && b["action"] == r["action"]
-                                        && b["enabled"] == true
-                                })
-                        }
-                        Some(chord) => {
-                            r["enabled"] == true
-                                && r["chord"] == chord
-                                && s.registry["bindings"].as_array().is_some_and(|bindings| {
-                                    bindings.iter().any(|b| {
-                                        b["id"] == format!("sway:{chord}")
-                                            && b["action"] == r["action"]
-                                            && b["enabled"] == true
-                                    })
-                                })
-                        }
-                    }
-            })
-        });
-    confirmed.then_some(s)
-}
-fn edit(request: &Value, s: &Snapshot) -> Result<Value> {
-    if s.catalog["editable"] != true {
-        return Err("Shortcut editing requires an explicitly wired consumer configuration".into());
-    }
-    if s.runtime.is_none() {
-        return Err(format!(
-            "Shortcut activation is unconfirmed: {}",
-            s.runtime_error
-        ));
-    }
-    if request["generation"] != s.generation {
-        return Err("Shortcut configuration changed; review it before retrying".into());
-    }
-    let id = request["id"]
-        .as_str()
-        .ok_or("A stable binding identity is required")?;
-    let row = s.catalog["bindings"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .find(|r| r["id"] == id && r["editable"] == true)
-        .ok_or("This shortcut is protected or consumer-owned")?;
-    let action = request["action"]
-        .as_str()
-        .ok_or("Edit action is required")?;
-    let chord = match action {
-        "disable" => None,
-        "restore" => Some(
-            row["defaultChord"]
-                .as_str()
-                .ok_or("Default chord is unavailable")?,
-        ),
-        "set" => Some(
-            request["chord"]
-                .as_str()
-                .ok_or("A symbol chord is required")?,
-        ),
-        _ => return Err("Unsupported shortcut action".into()),
-    };
-    if chord.is_some_and(|chord| {
-        chord.starts_with("--")
-            || chord.is_empty()
-            || chord.len() > 512
-            || chord.chars().any(char::is_control)
-    }) {
-        return Err("Use an explicit default-mode press symbol chord".into());
-    }
-    validate(s, row, chord)?;
-    let saved = settings(&["read"])?;
-    let previous = saved["shortcuts"].clone();
-    let mut next = previous.clone();
-    let rebindings = next["rebindings"]
-        .as_object_mut()
-        .ok_or("Authoritative shortcut settings are unavailable")?;
-    if action == "restore" {
-        rebindings.remove(id);
-    } else {
-        rebindings.insert(
-            id.to_owned(),
-            chord.map(|v| json!(v)).unwrap_or(Value::Null),
-        );
-    }
-    if snapshot()?.generation != s.generation {
-        return Err("Shortcut configuration changed before saving; retry".into());
-    }
-    settings(&[
-        "compare-set",
-        "shortcuts",
-        &previous.to_string(),
-        &next.to_string(),
-    ])?;
-    let deadline = Instant::now() + Duration::from_secs(5);
-    while Instant::now() < deadline {
-        if let Some(witness) = confirms(id, chord) {
-            let mut reply = status(&witness);
-            reply["message"] = json!("Shortcut applied and confirmed in the running compositor");
-            return Ok(reply);
-        }
-        thread::sleep(Duration::from_millis(50));
-    }
-    if settings(&["read"])?["shortcuts"] != next || snapshot()?.generation != s.generation {
-        return Err("Shortcut settings or the effective map changed concurrently; rollback stopped to preserve the newer configuration. Inspect it before retrying.".into());
-    }
-    let rollback = settings(&[
-        "compare-set",
-        "shortcuts",
-        &next.to_string(),
-        &previous.to_string(),
-    ]);
-    if rollback.is_err() {
-        return Err("The effective map did not confirm this edit, and settings rollback failed. Inspect configuration before retrying.".into());
-    }
-    if settings(&["read"])?["shortcuts"] != previous || snapshot()?.generation != s.generation {
-        return Err("Rollback could not confirm the previous settings and effective map. Inspect configuration before retrying.".into());
-    }
-    Err("The consumer did not publish the requested effective shortcut. Previous settings restored; the effective map remains unconfirmed. No successful apply is claimed.".into())
 }
 fn transaction_lock() -> Result<fs::File> {
     let file = fs::OpenOptions::new()
