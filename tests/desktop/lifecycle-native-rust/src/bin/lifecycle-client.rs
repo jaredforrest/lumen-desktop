@@ -1,4 +1,6 @@
 //! Disposable two-document GTK application with an advertised cooperative Quit action.
+#[path = "lifecycle-client/projection.rs"]
+mod projection;
 use gio::prelude::*;
 use gtk::glib::object::ObjectType;
 use gtk::prelude::*;
@@ -10,7 +12,6 @@ use std::io::Write;
 use std::path::PathBuf;
 use std::rc::Rc;
 use std::time::Duration;
-
 const APP_ID: &str = "org.example.Lifecycle";
 const DOCUMENTS: [&str; 2] = ["dirty first", "dirty second"];
 unsafe extern "C" {
@@ -19,7 +20,6 @@ unsafe extern "C" {
         application_id: *const std::ffi::c_char,
     );
 }
-
 struct State {
     root: PathBuf,
     windows: Vec<gtk::ApplicationWindow>,
@@ -49,48 +49,7 @@ fn add_window(app: &gtk::Application, state: &mut State, index: usize) {
     window.set_default_size(300, 200);
     let label = gtk::Label::new(Some(DOCUMENTS[index % 2]));
     if env::args().any(|arg| arg == "--projection-input") {
-        let input = gtk::EventBox::new();
-        input.add(&label);
-        window.add(&input);
-        let root = state.root.clone();
-        let allocation_root = root.clone();
-        window.connect_size_allocate(move |_, allocation| {
-            fs::write(
-                allocation_root.join(format!("allocation-{index}.json")),
-                json!({"index":index,"width":allocation.width(),"height":allocation.height()})
-                    .to_string(),
-            )
-            .expect("owned allocation evidence");
-        });
-        input.add_events(gdk::EventMask::BUTTON_PRESS_MASK);
-        input.add_events(gdk::EventMask::ENTER_NOTIFY_MASK | gdk::EventMask::POINTER_MOTION_MASK);
-        let sequence = Rc::new(Cell::new(0_u64));
-        let event_root = root.clone();
-        let event_sequence = sequence.clone();
-        input.connect_enter_notify_event(move |widget, event| {
-            let serial = event_sequence.get().checked_add(1).expect("pointer sequence");
-            event_sequence.set(serial);
-            fs::write(event_root.join(format!("pointer-{index}.json")), json!({"index":index,"sequence":serial,"kind":"enter","time":event.time(),"position":event.position(),"width":widget.allocated_width(),"height":widget.allocated_height()}).to_string()).expect("owned pointer enter");
-            gtk::glib::Propagation::Proceed
-        });
-        let event_root = root.clone();
-        input.connect_motion_notify_event(move |widget, event| {
-            let serial = sequence.get().checked_add(1).expect("pointer sequence");
-            sequence.set(serial);
-            fs::write(event_root.join(format!("pointer-{index}.json")), json!({"index":index,"sequence":serial,"kind":"motion","time":event.time(),"position":event.position(),"width":widget.allocated_width(),"height":widget.allocated_height()}).to_string()).expect("owned pointer motion");
-            gtk::glib::Propagation::Proceed
-        });
-        let root = state.root.clone();
-        input.connect_button_press_event(move |_, event| {
-            let mut journal = fs::OpenOptions::new()
-                .create(true)
-                .append(true)
-                .open(root.join("clicks.jsonl"))
-                .expect("owned pointer journal");
-            assert!(journal.metadata().expect("journal metadata").len() < 65536);
-            writeln!(journal, "{}", json!({"index":index,"type":format!("{:?}",event.event_type()),"time":event.time(),"button":event.button(),"position":event.position()})).expect("owned pointer evidence");
-            gtk::glib::Propagation::Stop
-        });
+        projection::attach(&window, &label, state, index);
     } else {
         window.add(&label);
     }
@@ -106,7 +65,6 @@ fn add_window(app: &gtk::Application, state: &mut State, index: usize) {
     }
     state.windows.push(window);
 }
-
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let root = PathBuf::from(env::args().nth(1).ok_or("Missing fixture directory")?);
     let identity = env::args().nth(2).unwrap_or_else(|| APP_ID.into());
@@ -127,50 +85,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let started = state.clone();
     app.connect_startup(move |app| {
         std::mem::forget(app.hold());
-        let action = gio::SimpleAction::new("quit", None);
-        let quit_state = started.clone();
-        let quit_app = app.clone();
-        action.connect_activate(move |_, _| {
-            let mut state = quit_state.borrow_mut();
-            state.requests += 1;
-            let choice =
-                fs::read_to_string(state.root.join("choice")).unwrap_or_else(|_| "cancel".into());
-            if choice.trim() == "save" {
-                for (index, document) in DOCUMENTS.iter().enumerate() {
-                    fs::write(state.root.join(format!("saved-{index}.txt")), document)
-                        .expect("saved document");
-                }
-            }
-            state.status();
-            if choice.trim() == "save" || choice.trim() == "discard" {
-                quit_app.quit();
-            }
-        });
-        app.add_action(&action);
+        install_quit(app, &started);
         let polling = started.clone();
         let polling_app = app.clone();
         glib::timeout_add_local(Duration::from_millis(30), move || {
             let mut state = polling.borrow_mut();
             if let Ok(command) = fs::read_to_string(state.root.join("command")) {
                 if command != state.last_command {
-                    state.last_command = command.clone();
-                    if command.starts_with("hide") {
-                        for window in &state.windows {
-                            window.close();
-                        }
-                        state.windows.clear();
-                        state.status();
-                    } else if command.trim() == "close second" || command.trim() == "replace second"
-                    {
-                        if state.windows.len() > 1 {
-                            state.windows.remove(1).close();
-                        }
-                        if command.trim() == "replace second" {
-                            add_window(&polling_app, &mut state, 1);
-                        }
-                        state.generation += 1;
-                        state.status();
-                    }
+                    apply_command(&mut state, &polling_app, command);
                 }
             }
             glib::ControlFlow::Continue
@@ -188,4 +110,47 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     });
     app.run_with_args(&[] as &[&str]);
     Ok(())
+}
+
+fn apply_command(state: &mut State, polling_app: &gtk::Application, command: String) {
+    state.last_command = command.clone();
+    if command.starts_with("hide") {
+        for window in &state.windows {
+            window.close();
+        }
+        state.windows.clear();
+        state.status();
+    } else if command.trim() == "close second" || command.trim() == "replace second" {
+        if state.windows.len() > 1 {
+            state.windows.remove(1).close();
+        }
+        if command.trim() == "replace second" {
+            add_window(polling_app, state, 1);
+        }
+        state.generation += 1;
+        state.status();
+    }
+}
+
+fn install_quit(app: &gtk::Application, started: &Rc<RefCell<State>>) {
+    let action = gio::SimpleAction::new("quit", None);
+    let quit_state = started.clone();
+    let quit_app = app.clone();
+    action.connect_activate(move |_, _| {
+        let mut state = quit_state.borrow_mut();
+        state.requests += 1;
+        let choice =
+            fs::read_to_string(state.root.join("choice")).unwrap_or_else(|_| "cancel".into());
+        if choice.trim() == "save" {
+            for (index, document) in DOCUMENTS.iter().enumerate() {
+                fs::write(state.root.join(format!("saved-{index}.txt")), document)
+                    .expect("saved document");
+            }
+        }
+        state.status();
+        if choice.trim() == "save" || choice.trim() == "discard" {
+            quit_app.quit();
+        }
+    });
+    app.add_action(&action);
 }

@@ -7,10 +7,8 @@ use std::env;
 use std::fs;
 use std::path::PathBuf;
 use std::rc::Rc;
-
 const APP_ID: &str = "org.example.SessionDocument";
 const DOCUMENT: &str = "Private unsaved fixture text";
-
 struct State {
     root: PathBuf,
     window: Option<gtk::ApplicationWindow>,
@@ -56,49 +54,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 dialog.add_button("_Discard", gtk::ResponseType::Other(2));
                 dialog.add_button("_Save", gtk::ResponseType::Other(1));
                 dialog.set_default_response(gtk::ResponseType::Cancel);
-                dialog.connect_key_press_event(|dialog, event| {
-                    let key = *event.keyval();
-                    let response = if key == 0xff1b {
-                        Some(gtk::ResponseType::Cancel)
-                    } else if event.state().contains(gdk::ModifierType::MOD1_MASK) {
-                        match key {
-                            0x73 => Some(gtk::ResponseType::Other(1)),
-                            0x64 => Some(gtk::ResponseType::Other(2)),
-                            0x63 => Some(gtk::ResponseType::Cancel),
-                            _ => None,
-                        }
-                    } else {
-                        None
-                    };
-                    if let Some(response) = response {
-                        dialog.response(response);
-                        glib::Propagation::Stop
-                    } else {
-                        glib::Propagation::Proceed
-                    }
-                });
-                let response_state = quit_state.clone();
-                let response_app = quit_app.clone();
-                dialog.connect_response(move |dialog, response| {
-                    let mut state = response_state.borrow_mut();
-                    if response == gtk::ResponseType::Other(1) {
-                        fs::write(state.root.join("saved.txt"), DOCUMENT).expect("saved document");
-                    }
-                    state.dialog = None;
-                    dialog.hide();
-                    state.choice = match response {
-                        gtk::ResponseType::Other(1) => "save",
-                        gtk::ResponseType::Other(2) => "discard",
-                        _ => "cancel",
-                    }
-                    .into();
-                    state.status();
-                    if response == gtk::ResponseType::Other(1)
-                        || response == gtk::ResponseType::Other(2)
-                    {
-                        response_app.quit();
-                    }
-                });
+                bind_keys(&dialog);
+                bind_response(&dialog, &quit_state, &quit_app);
                 dialog.show_all();
                 state.dialog = Some(dialog);
             }
@@ -119,4 +76,55 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     });
     app.run_with_args(&[] as &[&str]);
     Ok(())
+}
+
+fn bind_keys(dialog: &gtk::Dialog) {
+    dialog.connect_key_press_event(|dialog, event| {
+        let key = *event.keyval();
+        let response = if key == 0xff1b {
+            Some(gtk::ResponseType::Cancel)
+        } else if event.state().contains(gdk::ModifierType::MOD1_MASK) {
+            match key {
+                0x73 => Some(gtk::ResponseType::Other(1)),
+                0x64 => Some(gtk::ResponseType::Other(2)),
+                0x63 => Some(gtk::ResponseType::Cancel),
+                _ => None,
+            }
+        } else {
+            None
+        };
+        if let Some(response) = response {
+            dialog.response(response);
+            glib::Propagation::Stop
+        } else {
+            glib::Propagation::Proceed
+        }
+    });
+}
+
+fn bind_response(
+    dialog: &gtk::Dialog,
+    quit_state: &Rc<RefCell<State>>,
+    quit_app: &gtk::Application,
+) {
+    let response_state = quit_state.clone();
+    let response_app = quit_app.clone();
+    dialog.connect_response(move |dialog, response| {
+        let mut state = response_state.borrow_mut();
+        if response == gtk::ResponseType::Other(1) {
+            fs::write(state.root.join("saved.txt"), DOCUMENT).expect("saved document");
+        }
+        state.dialog = None;
+        dialog.hide();
+        state.choice = match response {
+            gtk::ResponseType::Other(1) => "save",
+            gtk::ResponseType::Other(2) => "discard",
+            _ => "cancel",
+        }
+        .into();
+        state.status();
+        if response == gtk::ResponseType::Other(1) || response == gtk::ResponseType::Other(2) {
+            response_app.quit();
+        }
+    });
 }

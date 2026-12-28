@@ -2,7 +2,6 @@ use crate::harness::{Fixture, Options, Result, read, require, save, wait, wait_t
 use serde_json::{Value, json};
 use std::fs;
 use std::path::Path;
-
 const APP_ID: &str = "org.example.Lifecycle";
 fn state(f: &Fixture) -> Result<Value> {
     f.state("lifecycleAudit", "last-lifecycle.json")
@@ -61,159 +60,18 @@ fn clean_shell(f: &Fixture) -> Result<()> {
 }
 pub fn run(options: Options) -> Result<()> {
     let mut f = Fixture::new(options)?;
-    let qml = f.qml.clone();
-    let desktop = f.launch(
-        Path::new("quickshell"),
-        &["-p", qml.to_str().unwrap()],
-        "desktop.log",
-    )?;
-    wait_true(
-        "lifecycle desktop entry",
-        || Ok(state(&f)?["entry"] == true),
-    )?;
+    let (qml, desktop) = running::launch_desktop(&mut f)?;
     let client = f.sibling("lifecycle-client")?;
     let output = f.options.output.display().to_string();
     let first_client = f.launch(&client, &[&output], "client.log")?;
-    wait_true("two client windows", || Ok(app_state(&f)?["windows"] == 2))?;
-    fs::write(
-        f.options.output.join("native-tree.json"),
-        f.call("swaymsg", &["-t", "get_tree"])?,
-    )?;
-    save(
-        &f.options.output.join("initial-lifecycle.json"),
-        &state(&f)?,
-    )?;
-    let initial = wait("running native app", || app(&f, Some(2), false))?;
-    let instance_ids = initial["instanceIds"].clone();
-    require(
-        state(&f)?["running"] == true,
-        "Initial running state missing",
-    )?;
-    fs::write(f.options.output.join("command"), "hide all windows")?;
-    wait_true("client zero windows", || Ok(app_state(&f)?["windows"] == 0))?;
-    let zero = wait("retained zero-window app", || app(&f, None, true))?;
-    require(
-        zero["instanceIds"] == instance_ids
-            && f.processes[first_client].alive()?
-            && state(&f)?["running"] == true,
-        "Zero-window process identity lost",
-    )?;
-    require(
-        state(&f)?["extras"]
-            .as_array()
-            .is_some_and(|extras| extras.contains(&json!(APP_ID))),
-        "Dock extra missing",
-    )?;
-    wait_true("painted zero windows", || {
-        painted_zero(&f, "zero-windows.png")
-    })?;
-    require(
-        state(&f)?["recoveryAvailable"] == true,
-        "Observer recovery unavailable",
-    )?;
-    f.ipc("lifecycleAudit", "restartObserver", &[])?;
-    wait_true("observer unavailable during restart", || {
-        Ok(state(&f)?["available"] == false)
-    })?;
-    let recovered = wait("observer recovered same process", || app(&f, None, true))?;
-    require(
-        recovered["instanceIds"] == instance_ids
-            && state(&f)?["running"] == true
-            && f.processes[first_client].alive()?,
-        "Observer restart lost identity",
-    )?;
-    f.stop(desktop)?;
-    require(
-        f.processes[first_client].alive()?,
-        "Shell restart exited external app",
-    )?;
-    f.launch(
-        Path::new("quickshell"),
-        &["-p", qml.to_str().unwrap()],
-        "desktop-restarted.log",
-    )?;
-    let recovered = wait("shell recovered same process", || app(&f, None, true))?;
-    require(
-        recovered["instanceIds"] == instance_ids
-            && state(&f)?["running"] == true
-            && state(&f)?["extras"]
-                .as_array()
-                .is_some_and(|extras| extras.contains(&json!(APP_ID))),
-        "Shell restart lost zero-window identity",
-    )?;
-    wait_true("recovered painted zero windows", || {
-        painted_zero(&f, "recovered-zero-windows.png")
-    })?;
-    let picker: Value = serde_json::from_str(&f.ipc("desktop", "appSwitcher", &["begin"])?)?;
-    require(
-        picker["items"]
-            .as_array()
-            .is_some_and(|items| items.contains(&json!(APP_ID))),
-        "Zero-window switcher item missing",
-    )?;
-    f.ipc("desktop", "appSwitcher", &["commit"])?;
-    wait_true("switcher reopens two windows", || {
-        Ok(app_state(&f)?["windows"] == 2)
-    })?;
-    let reopened = wait("reopened same process", || app(&f, Some(2), false))?;
-    require(
-        reopened["instanceIds"] == instance_ids && f.processes[first_client].alive()?,
-        "Switcher opened replacement process",
-    )?;
-
-    fs::write(f.options.output.join("choice"), "cancel")?;
-    f.ipc("lifecycleAudit", "quit", &[])?;
-    wait_true("cancel request reached app", || {
-        Ok(app_state(&f)?["requests"] == 1)
-    })?;
-    wait_true("cancel clears pending", || {
-        Ok(state(&f)?["pending"] == false)
-    })?;
-    require(
-        f.processes[first_client].alive()?
-            && app_state(&f)?["documents"] == json!(["dirty first", "dirty second"]),
-        "Cancel lost dirty documents",
-    )?;
-    require(
-        !f.options.output.join("saved-0.txt").exists()
-            && !f.options.output.join("saved-1.txt").exists(),
-        "Cancel wrote documents",
-    )?;
-    fs::write(f.options.output.join("choice"), "save")?;
-    f.ipc("lifecycleAudit", "quit", &[])?;
-    wait_true("saved app exit", || Ok(!f.processes[first_client].alive()?))?;
-    wait_true("removed running app", || {
-        Ok(state(&f)?["apps"]
-            .as_array()
-            .is_some_and(|apps| !apps.iter().any(|app| app["appId"] == APP_ID)))
-    })?;
-    require(
-        state(&f)?["running"] == false,
-        "Running state retained dead app",
-    )?;
-    require(
-        fs::read_to_string(f.options.output.join("saved-0.txt"))? == "dirty first"
-            && fs::read_to_string(f.options.output.join("saved-1.txt"))? == "dirty second",
-        "Save contents changed",
-    )?;
-    fs::remove_file(f.options.output.join("saved-0.txt"))?;
-    fs::remove_file(f.options.output.join("saved-1.txt"))?;
-    fs::remove_file(f.options.output.join("command"))?;
-    let second_client = f.launch(&client, &[&output], "discard-client.log")?;
-    wait_true("new independent process", || {
-        Ok(app(&f, Some(2), false)?.is_some_and(|app| app["instanceIds"] != instance_ids))
-    })?;
-    fs::write(f.options.output.join("choice"), "discard")?;
-    f.ipc("lifecycleAudit", "quit", &[])?;
-    wait_true("discard app exit", || {
-        Ok(!f.processes[second_client].alive()?)
-    })?;
-    require(
-        !f.options.output.join("saved-0.txt").exists()
-            && !f.options.output.join("saved-1.txt").exists(),
-        "Discard wrote documents",
-    )?;
-    wait_true("running state gone", || Ok(state(&f)?["running"] == false))?;
+    let instance_ids = running::initial_state(&mut f)?;
+    running::hide_windows(&mut f, first_client, &instance_ids)?;
+    running::restart_observer(&mut f, first_client, &instance_ids)?;
+    running::restart_shell(&mut f, desktop, first_client, &qml, &instance_ids)?;
+    running::reopen(&mut f, first_client, &instance_ids)?;
+    quit::cancel(&mut f, first_client)?;
+    quit::save_documents(&mut f, first_client)?;
+    quit::discard(&mut f, &client, &output, &instance_ids)?;
     clean_shell(&f)?;
     save(
         &f.options.output.join("result.json"),
@@ -233,3 +91,5 @@ pub fn run(options: Options) -> Result<()> {
     )?;
     Ok(())
 }
+mod quit;
+mod running;

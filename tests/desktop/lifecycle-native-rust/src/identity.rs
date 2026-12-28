@@ -2,7 +2,6 @@
 use crate::harness::{Fixture, Options, Result, read, require, save, wait, wait_true};
 use serde_json::{Value, json};
 use std::{collections::BTreeSet, env, fs, path::Path};
-
 fn state(f: &Fixture, path: &Path) -> Result<Value> {
     Ok(serde_json::from_str(&f.call(
         "quickshell",
@@ -72,192 +71,36 @@ fn start_observer(f: &mut Fixture, name: &str, epoch: &str) -> Result<(usize, st
 pub fn run(options: Options) -> Result<()> {
     let absent = options.scenario == "identity-absent";
     let mut f = Fixture::new(options)?;
-    let quickshell = env::split_paths(std::ffi::OsStr::new(
-        f.vars.get("PATH").ok_or("Runtime PATH")?,
-    ))
-    .map(|folder| folder.join("quickshell"))
-    .find(|path| path.is_file())
-    .ok_or("Runtime Quickshell")?
-    .canonicalize()?;
-    require(
-        quickshell.starts_with("/nix/store"),
-        "Immutable Quickshell required",
-    )?;
-    let lifecycle_log = quickshell
-        .parent()
-        .and_then(Path::parent)
-        .ok_or("Quickshell package root")?
-        .join("share/lumen-desktop/toplevel-identity-lifecycle-test.log");
-    fs::copy(
-        lifecycle_log,
-        f.options
-            .output
-            .join("quickshell-identity-lifecycle-test.log"),
-    )?;
-    let directory = f.options.output.join("owned-client");
-    fs::create_dir(&directory)?;
-    let client = f.sibling("lifecycle-client")?;
-    let owner = f.launch(
-        &client,
-        &[
-            directory.to_str().ok_or("Client path")?,
-            "org.example.IdentityFixture",
-            "--duplicate-titles",
-        ],
-        "client.log",
-    )?;
-    let pid = f.processes[owner].0.id();
-    let ids = wait("owned duplicate-title native views", || {
-        let ids = expected(&f, pid)?;
-        Ok((ids.len() == 2).then_some(ids))
-    })?;
+    let quickshell = setup::pinned_shell(&mut f)?;
+    let (directory, owner, pid, ids) = setup::owned_windows(&mut f)?;
     if absent {
-        let (observer, path) = start_observer(&mut f, "observer-absent", "missing-capability")?;
-        let value = wait("missing optional capability remains empty", || {
-            let value = state(&f, &path)?;
-            let rows = value["windows"].as_array().ok_or("Observer windows")?;
-            Ok(
-                (rows.len() == ids.len() && rows.iter().all(|row| row["identifier"] == ""))
-                    .then_some(value),
-            )
-        })?;
-        save(&f.options.output.join("missing-capability.json"), &value)?;
-        f.stop(observer)?;
-        f.stop(owner)?;
-        return save(
-            &f.options.output.join("result.json"),
-            &json!({"passed":true,"missingCapability":true,"ownedPid":pid,"quickshell":quickshell,"scope":"Actual patched Quickshell connected to an older provider exposes empty optional identifiers for all owned windows; switcher fallback separately covered by actual command fixture"}),
-        );
+        return setup::missing_capability(&mut f, &ids, owner, pid, &quickshell);
     }
-    let wire = fs::canonicalize(
-        env::var_os("LUMEN_IDENTITY_WIRE").ok_or("Pinned LUMEN_IDENTITY_WIRE client required")?,
-    )?;
-    require(
-        wire.starts_with("/nix/store") && wire.is_file(),
-        "Immutable identity wire client required",
-    )?;
-    let mut wire_clients = Vec::new();
-    for (target_number, target) in ids.iter().enumerate() {
-        for connection in 0..2 {
-            let output = f
-                .options
-                .output
-                .join(format!("wire-{target_number}-{connection}"));
-            let index = f.launch(
-                &wire,
-                &[target, output.to_str().ok_or("Wire output")?],
-                &format!("wire-{target_number}-{connection}.log"),
-            )?;
-            wait_true("real foreign resource ready", || {
-                Ok(output.join("ready.json").is_file())
-            })?;
-            require(
-                read(&output.join("ready.json"))?["identifier"] == *target,
-                "Wire target identity changed",
-            )?;
-            wire_clients.push((index, target.clone(), output));
-        }
-    }
-    let (first, first_path) = start_observer(&mut f, "observer-first", "first")?;
-    observe(&f, &first_path, "first", &ids, "first-exact-set")?;
-    let (second, second_path) = start_observer(&mut f, "observer-second", "independent")?;
-    observe(
-        &f,
-        &second_path,
-        "independent",
+    let (wire, wire_clients) = setup::wire_connections(&mut f, &ids)?;
+    let (restarted, restarted_path, second, second_path) = restart_hidden(&mut f, pid, &ids)?;
+    let remaining = verify_retirement(
+        &mut f,
         &ids,
-        "second-connection-exact-set",
-    )?;
-    let mut all = Vec::new();
-    Fixture::nodes(&f.tree()?, &mut all);
-    for node in all
-        .iter()
-        .filter(|node| node["pid"] == pid && node["shell"] == "xdg_shell")
-    {
-        f.call(
-            "swaymsg",
-            &[&format!("[con_id={}]", node["id"]), "move scratchpad"],
-        )?;
-    }
-    require(
-        expected(&f, pid)? == ids,
-        "Hiding altered stable identifiers",
-    )?;
-    f.stop(first)?;
-    let (restarted, restarted_path) = start_observer(&mut f, "observer-first", "restarted-hidden")?;
-    observe(
-        &f,
+        &directory,
+        pid,
         &restarted_path,
-        "restarted-hidden",
-        &ids,
-        "hidden-restart-exact-set",
-    )?;
-    observe(
-        &f,
         &second_path,
-        "independent",
-        &ids,
-        "independent-hidden-exact-set",
+        &wire_clients,
+        owner,
+        restarted,
+        second,
     )?;
-    fs::write(directory.join("command"), "close second")?;
-    let remaining = wait("owned closure", || {
-        let remaining = expected(&f, pid)?;
-        Ok((remaining.len() == 1 && remaining.is_subset(&ids)).then_some(remaining))
-    })?;
-    observe(
-        &f,
-        &restarted_path,
-        "restarted-hidden",
-        &remaining,
-        "closure-first-exact-set",
-    )?;
-    observe(
-        &f,
-        &second_path,
-        "independent",
-        &remaining,
-        "closure-second-exact-set",
-    )?;
-    for (_, target, output) in &wire_clients {
-        if !remaining.contains(target) {
-            wait_true("closed actual retained resource rejected", || {
-                Ok(output.join("result.json").is_file())
-            })?;
-            require(
-                read(&output.join("result.json"))?["inertUnavailable"] == true,
-                "Closed actual resource retained identity",
-            )?;
-        }
-    }
-    f.stop(owner)?;
-    wait_true("owned client fully retired", || {
-        Ok(expected(&f, pid)?.is_empty())
-    })?;
-    observe(
-        &f,
-        &restarted_path,
-        "restarted-hidden",
-        &BTreeSet::new(),
-        "retired-first-empty",
-    )?;
-    observe(
-        &f,
-        &second_path,
-        "independent",
-        &BTreeSet::new(),
-        "retired-second-empty",
-    )?;
-    for (index, _, output) in &wire_clients {
-        wait_true("all actual retained resources rejected", || {
-            Ok(output.join("result.json").is_file())
-        })?;
-        let status = wait("bounded protocol helper exit", || {
-            Ok(f.processes[*index].0.try_wait()?)
-        })?;
-        require(status.success(), "Actual protocol helper failed")?;
-    }
-    f.stop(restarted)?;
-    f.stop(second)?;
+    check_logs(&mut f)?;
+    let renderer = check_renderer(&mut f)?;
+    save(
+        &f.options.output.join("result.json"),
+        &json!({"passed":true,"ownedPid":pid,"originalIdentifiers":ids,"remainingAfterOneClose":remaining,"quickshell":quickshell,"wireClient":wire,"wireConnections":wire_clients.len(),"checks":["actual QObject property exactly matches owned PID tree identifier set","same app and duplicate titles have distinct stable identifiers","independent observer connections map to the same ext identifier set","new observer binds while both views are hidden in scratchpad","ordinary closure retires exact QObject identities on both connections","owned process exit leaves both observers empty","four independent actual wire connections retain resources after Closed and receive unavailable empty identity"],"scope":"Actual Quickshell optional property and compositor live/inert resource membership; no title/appId join or mixed switcher routing claim","effectsSoftware":!f.options.effects || renderer.contains("llvmpipe")}),
+    )
+}
+mod observers;
+mod setup;
+
+fn check_logs(f: &mut Fixture) -> Result<()> {
     for entry in fs::read_dir(&f.options.output)? {
         let path = entry?.path();
         let name = path
@@ -280,6 +123,10 @@ pub fn run(options: Options) -> Result<()> {
             )?;
         }
     }
+    Ok(())
+}
+
+fn check_renderer(f: &mut Fixture) -> Result<String> {
     let renderer = fs::read_to_string(f.options.output.join("sway.log"))?;
     if f.options.effects {
         require(
@@ -287,8 +134,66 @@ pub fn run(options: Options) -> Result<()> {
             "Effects renderer is not proven software",
         )?;
     }
-    save(
-        &f.options.output.join("result.json"),
-        &json!({"passed":true,"ownedPid":pid,"originalIdentifiers":ids,"remainingAfterOneClose":remaining,"quickshell":quickshell,"wireClient":wire,"wireConnections":wire_clients.len(),"checks":["actual QObject property exactly matches owned PID tree identifier set","same app and duplicate titles have distinct stable identifiers","independent observer connections map to the same ext identifier set","new observer binds while both views are hidden in scratchpad","ordinary closure retires exact QObject identities on both connections","owned process exit leaves both observers empty","four independent actual wire connections retain resources after Closed and receive unavailable empty identity"],"scope":"Actual Quickshell optional property and compositor live/inert resource membership; no title/appId join or mixed switcher routing claim","effectsSoftware":!f.options.effects || renderer.contains("llvmpipe")}),
-    )
+    Ok(renderer)
+}
+
+fn restart_hidden(
+    f: &mut Fixture,
+    pid: u32,
+    ids: &BTreeSet<String>,
+) -> Result<(usize, std::path::PathBuf, usize, std::path::PathBuf)> {
+    let (first, first_path) = start_observer(f, "observer-first", "first")?;
+    observe(f, &first_path, "first", ids, "first-exact-set")?;
+    let (second, second_path) = start_observer(f, "observer-second", "independent")?;
+    observe(
+        f,
+        &second_path,
+        "independent",
+        ids,
+        "second-connection-exact-set",
+    )?;
+    observers::hide_all(f, pid, ids)?;
+
+    f.stop(first)?;
+    let (restarted, restarted_path) = start_observer(f, "observer-first", "restarted-hidden")?;
+    observe(
+        f,
+        &restarted_path,
+        "restarted-hidden",
+        ids,
+        "hidden-restart-exact-set",
+    )?;
+    observe(
+        f,
+        &second_path,
+        "independent",
+        ids,
+        "independent-hidden-exact-set",
+    )?;
+    Ok((restarted, restarted_path, second, second_path))
+}
+
+fn verify_retirement(
+    f: &mut Fixture,
+    ids: &BTreeSet<String>,
+    directory: &std::path::Path,
+    pid: u32,
+    restarted_path: &std::path::Path,
+    second_path: &std::path::Path,
+    wire_clients: &[(usize, String, std::path::PathBuf)],
+    owner: usize,
+    restarted: usize,
+    second: usize,
+) -> Result<BTreeSet<String>> {
+    let remaining = observers::close_one(f, ids, directory, pid, restarted_path, second_path)?;
+
+    observers::check_retired(&remaining, wire_clients)?;
+
+    observers::stop_owner(f, owner, pid, restarted_path, second_path)?;
+
+    observers::check_exits(f, wire_clients)?;
+
+    f.stop(restarted)?;
+    f.stop(second)?;
+    Ok(remaining)
 }
