@@ -22,7 +22,10 @@ pub fn ensure(condition: bool, message: impl Into<String>) -> Result<()> {
 /// Hash every Rust module, including scenario helpers, for installed fixture reports.
 pub fn fixture_sources() -> Result<std::collections::BTreeMap<String, String>> {
     let root = std::path::Path::new("/source");
-    let mut directories = vec![root.join("tests/desktop/office-workflows-rust/src")];
+    let mut directories = vec![
+        root.join("tests/desktop/office-workflows-rust/src"),
+        root.join("tests/desktop/application-isolation/src"),
+    ];
     let mut sources = std::collections::BTreeMap::new();
     while let Some(directory) = directories.pop() {
         for entry in std::fs::read_dir(directory)? {
@@ -41,6 +44,10 @@ pub fn fixture_sources() -> Result<std::collections::BTreeMap<String, String>> {
             }
         }
     }
+    ensure(
+        sources.contains_key("tests/desktop/application-isolation/src/main.rs"),
+        "Missing application isolation entry point",
+    )?;
     for module in [
         "bin/office-native-workflows.rs",
         "control.rs",

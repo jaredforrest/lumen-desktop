@@ -87,11 +87,6 @@ fn fixture_modules() -> Result<BTreeMap<String, String>> {
             formats::digest(&path)?,
         );
     }
-    let isolation = Path::new("/source/tests/desktop/application-isolation/src/main.rs");
-    modules.insert(
-        isolation.strip_prefix("/source")?.display().to_string(),
-        formats::digest(isolation)?,
-    );
     modules.extend(lumen_office_workflows::fixture_sources()?);
     Ok(modules)
 }
