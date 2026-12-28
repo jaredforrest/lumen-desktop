@@ -56,25 +56,38 @@ fn nix_string(value: &str) -> SettingsResult<String> {
     }
 }
 
-fn encode(value: &Value, depth: usize) -> SettingsResult<String> {
+fn encode_object(
+    entries: &serde_json::Map<String, Value>,
+    depth: usize,
+    column: usize,
+) -> SettingsResult<String> {
+    if entries.is_empty() {
+        return Ok("{ }".into());
+    }
+    let indent = "  ".repeat(depth + 1);
+    let mut rows = Vec::new();
+    for (key, item) in entries {
+        let prefix = format!("{} = ", nix_string(key)?);
+        let value = encode(item, depth + 1, indent.len() + prefix.len())?;
+        rows.push(format!("{prefix}{value};"));
+    }
+    // Keep short records together. Leave the outer settings sections on separate lines.
+    let width = column + rows.iter().map(String::len).sum::<usize>() + rows.len() + 4;
+    if depth > 0 && width <= 100 && !rows.iter().any(|row| row.contains('\n')) {
+        return Ok(format!("{{ {} }}", rows.join(" ")));
+    }
+    let body = rows.join(&format!("\n{indent}"));
+    Ok(format!("{{\n{indent}{body}\n{}}}", "  ".repeat(depth)))
+}
+
+fn encode(value: &Value, depth: usize, column: usize) -> SettingsResult<String> {
     match value {
-        Value::Object(entries) => {
-            let mut rows = Vec::new();
-            for (key, item) in entries {
-                rows.push(format!(
-                    "{}{} = {};",
-                    "  ".repeat(depth + 1),
-                    nix_string(key)?,
-                    encode(item, depth + 1)?
-                ));
-            }
-            Ok(format!("{{\n{}\n{}}}", rows.join("\n"), "  ".repeat(depth)))
-        }
+        Value::Object(entries) => encode_object(entries, depth, column),
         Value::Array(items) => Ok(format!(
             "[ {} ]",
             items
                 .iter()
-                .map(|item| encode(item, depth + 1))
+                .map(|item| encode(item, depth + 1, 0))
                 .collect::<SettingsResult<Vec<_>>>()?
                 .join(" ")
         )),
@@ -86,6 +99,6 @@ fn encode(value: &Value, depth: usize) -> SettingsResult<String> {
 pub(super) fn serialize(values: &Value) -> SettingsResult<String> {
     Ok(format!(
         "# Authoritative desktop settings. Edited by the Settings interface.\n# Never put secrets here: Nix build outputs are publicly readable.\n{}\n",
-        encode(values, 0)?
+        encode(values, 0, 0)?
     ))
 }
