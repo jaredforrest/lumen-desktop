@@ -554,22 +554,7 @@ impl Native {
         )?;
         let out = &options.output;
         let mut facts = json!({});
-        let mut test_sources = BTreeMap::new();
-        for name in [
-            "tests/desktop/office-workflows-rust/src/bin/office-native-workflows.rs",
-            "tests/desktop/office-workflows-rust/src/control.rs",
-            "tests/desktop/office-workflows-rust/src/corpus.rs",
-            "tests/desktop/office-workflows-rust/src/formats.rs",
-            "tests/desktop/office-workflows-rust/src/live.rs",
-            "tests/desktop/office-workflows-rust/src/keyboard.rs",
-            "tests/desktop/office-workflows-rust/src/bin/office-native-workflows/atspi.rs",
-            "tests/desktop/office-workflows-rust/src/bin/office-native-workflows/history.rs",
-            "tests/desktop/office-workflows-rust/src/bin/office-native-workflows/provider_history.rs",
-        ] {
-            let path = Path::new("/source").join(name);
-            test_sources.insert(name.to_owned(), sha(&path)?);
-        }
-        facts["testSources"] = json!(test_sources);
+        facts["testSources"] = json!(lumen_office_workflows::fixture_sources()?);
         let mut installed = BTreeMap::new();
         for binary in [
             &options.writer,
