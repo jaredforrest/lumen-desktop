@@ -39,12 +39,30 @@ Item {
                     Accessible.role:Accessible.PageTab;Accessible.name:modelData.path;Accessible.selected:modelData.id===root.activeId
                     Accessible.description:"Control Shift Left or Right to reorder; Control W to close"
                     Accessible.onPressAction:root.selectRequested(modelData.id)
-                    Keys.onPressed:event=>{
-                        if(event.key===Qt.Key_Escape){root.cancelDrag();event.accepted=true;}
-                        else if((event.modifiers & Qt.ControlModifier) && (event.modifiers & Qt.ShiftModifier) && [Qt.Key_Left,Qt.Key_Right].includes(event.key)){root.move(modelData.id,event.key===Qt.Key_Left?-1:1);event.accepted=true;}
-                        else if((event.modifiers & Qt.ControlModifier) && event.key===Qt.Key_W){root.requestClose(modelData.id);event.accepted=true;}
-                        else if([Qt.Key_Space,Qt.Key_Return,Qt.Key_Enter].includes(event.key)){root.selectRequested(modelData.id);event.accepted=true;}
-                        else event.accepted=false;
+                    Keys.onPressed: event => {
+                        if (event.key === Qt.Key_Escape) {
+                            root.cancelDrag();
+                            event.accepted = true;
+                            return;
+                        }
+                        if ((event.modifiers & Qt.ControlModifier) && (event.modifiers & Qt.ShiftModifier)
+                                   && [Qt.Key_Left, Qt.Key_Right].includes(event.key)) {
+                            root.move(modelData.id, event.key === Qt.Key_Left ? -1 : 1);
+                            event.accepted = true;
+                            return;
+                        }
+                        if ((event.modifiers & Qt.ControlModifier) && event.key === Qt.Key_W) {
+                            root.requestClose(modelData.id);
+                            event.accepted = true;
+                            return;
+                        }
+                        if ([Qt.Key_Space, Qt.Key_Return, Qt.Key_Enter].includes(event.key)) {
+                            root.selectRequested(modelData.id);
+                        } else {
+                            event.accepted = false;
+                            return;
+                        }
+                        event.accepted = true;
                     }
                     Rectangle {anchors.fill:parent;radius:6;color:tab.modelData.id===root.activeId?Theme.colors.surface:input.containsMouse?Theme.colors.hover:Theme.colors.field;border.color:tab.activeFocus?Theme.colors.accent:Theme.hairline;opacity:root.draggedId===tab.modelData.id ? .65 : 1}
                     PanelLabel {id:caption;x:8;width:parent.width-35;height:parent.height;text:tab.modelData.path==="trash:"?"Trash":tab.modelData.path.split("/").filter(Boolean).pop() || "Computer";elide:Text.ElideRight;verticalAlignment:Text.AlignVCenter;font.pixelSize:Theme.textRole("label")}

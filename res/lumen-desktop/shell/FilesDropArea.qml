@@ -16,24 +16,26 @@ DropArea {
         if (hoverTarget === item) { spring.stop(); hoverTarget = null; }
         targets = targets.filter(t => t !== item);
     }
-    function locate(x, y) {
-        let found = null;
+    function clipped(item, x, y) {
+        for (let parent = item.parent; parent; parent = parent.parent) {
+            if (!parent.clip) continue;
+            const q = parent.mapFromItem(root, x, y);
+            if (q.x < 0 || q.y < 0 || q.x >= parent.width || q.y >= parent.height)
+                return true;
+        }
+        return false;
+    }
+    function targetAt(x, y) {
         for (const item of targets) {
             if (!item || !item.visible || !item.enabled) continue;
             const p = item.mapFromItem(root, x, y);
-            if (p.x >= 0 && p.y >= 0 && p.x < item.width && p.y < item.height) {
-                let clipped = false;
-                for (let parent = item.parent; parent; parent = parent.parent) {
-                    if (!parent.clip) continue;
-                    const q = parent.mapFromItem(root, x, y);
-                    if (q.x < 0 || q.y < 0 || q.x >= parent.width || q.y >= parent.height) {
-                        clipped = true; break;
-                    }
-                }
-                if (clipped) continue;
-                found = item; break;
-            }
+            if (p.x >= 0 && p.y >= 0 && p.x < item.width && p.y < item.height && !clipped(item, x, y))
+                return item;
         }
+        return null;
+    }
+    function locate(x, y) {
+        const found = targetAt(x, y);
         destination = found ? found.folder : currentFolder;
         if (hoverTarget !== found) {
             spring.stop(); hoverTarget = found;

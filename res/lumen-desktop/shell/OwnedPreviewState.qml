@@ -87,6 +87,28 @@ Item {
         Qt.callLater(root.tryStop);
     }
     onActiveChanged:if(!active)retire();else if(pending){stopRequested=false;busy=true;deadline.restart();startOrSend();}
+    function receiveProviderMessage(data) {
+        if(data.event==="ready"){
+            if(typeof data.generation!=="string" || !/^[a-f0-9]{48}$/.test(data.generation))throw new Error("Invalid preview provider identity");
+            root.providerGeneration=data.generation;root.providerReady=true;
+            if(!root.active)root.tryStop();else root.dispatchReleases();
+            return;
+        }
+        if(data.generation!==root.providerGeneration)return;
+        if(data.action==="resource-action"){
+            if(root.active && data.id===root.actionId && data.capability===root.actionCapability && root.actionSelection && data.capability===root.actionSelection.capability){root.actionId=-1;root.actionCapability="";root.actionOperation="";actionDeadline.stop();root.actionReceived(data);}
+            return;
+        }
+        if(data.action==="retire-preview" && data.id===root.releaseId){
+            if(data.error || data.retired!==true){root.fail("Preview resources could not be retired");return;}
+            root.releaseId=-1;root.dispatchReleases();return;
+        }
+        receivePreview(data);
+    }
+    function receivePreview(data) {
+        if(root.retiring || !root.active || data.id!==root.currentId || data.sourcePath!==root.currentPath || (!data.error && data.requestedPage!==root.currentPage))return;
+        deadline.stop();root.busy=false;root.result=data;root.received(data);
+    }
     PreviewResourceRetirement {id:retirement;onRetired:ids=>{root.releases=[...new Set(root.releases.concat(ids))];root.dispatchReleases();}}
     Timer {id:deadline;interval:10000;onTriggered:{root.fail("Preview timed out. Select the item again.");}}
     Timer {id:actionDeadline;interval:80000;onTriggered:root.fail("The preview action timed out") }
@@ -97,23 +119,7 @@ Item {
         stdout:SplitParser {onRead:line=>{
             try {
                 const data=JSON.parse(line);
-                if(data.event==="ready"){
-                    if(typeof data.generation!=="string" || !/^[a-f0-9]{48}$/.test(data.generation))throw new Error("Invalid preview provider identity");
-                    root.providerGeneration=data.generation;root.providerReady=true;
-                    if(!root.active)root.tryStop();else root.dispatchReleases();
-                    return;
-                }
-                if(data.generation!==root.providerGeneration)return;
-                if(data.action==="resource-action"){
-                    if(root.active && data.id===root.actionId && data.capability===root.actionCapability && root.actionSelection && data.capability===root.actionSelection.capability){root.actionId=-1;root.actionCapability="";root.actionOperation="";actionDeadline.stop();root.actionReceived(data);}
-                    return;
-                }
-                if(data.action==="retire-preview" && data.id===root.releaseId){
-                    if(data.error || data.retired!==true){root.fail("Preview resources could not be retired");return;}
-                    root.releaseId=-1;root.dispatchReleases();return;
-                }
-                if(root.retiring || !root.active || data.id!==root.currentId || data.sourcePath!==root.currentPath || (!data.error && data.requestedPage!==root.currentPage))return;
-                deadline.stop();root.busy=false;root.result=data;root.received(data);
+                root.receiveProviderMessage(data);
             }catch(e){root.fail("Preview returned an unreadable response");}
         }}
         onExited:{

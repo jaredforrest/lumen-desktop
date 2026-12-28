@@ -20,13 +20,35 @@ FloatingWindow {
     property string actionMessage:""
     OwnedPreviewState {id:previewState;active:root.visible
         onReceived:value=>{if(!value.error && root.recognizeOnLoad){root.recognizeOnLoad=false;Qt.callLater(root.recognize);}}
-        onActionReceived:value=>{
-            root.actionMessage=value.error || value.warning || value.message || "";
-            if(value.error)return;
-            if(value.operation==="applications"){root.applications=value.applications || [];root.chooserIntent=Object.assign({},previewState.actionSelection,{choice:value.choice});openWith.open();}
-            else if(value.operation==="ocr"){root.ocrText=value.text || value.message || "";recognized.open();}
-            else if(value.operation==="cutout"){root.subjectMessage=value.message || "";if(value.subject){root.subjectPath=value.subject;root.subjectFacts=value.subjectFacts;root.subjectCapability=value.capability;subjectSave.currentFile="file://"+Quickshell.env("HOME")+"/Pictures/"+encodeURIComponent(root.path.split("/").pop().replace(/\.[^.]+$/,""))+"-subject.png";}subjectPopup.open();}
+        onActionReceived: value => {
+            root.actionMessage = value.error || value.warning || value.message || "";
+            if (value.error) return;
+            switch (value.operation) {
+            case "applications":
+                root.applications = value.applications || [];
+                root.chooserIntent = Object.assign({}, previewState.actionSelection, {choice:value.choice});
+                openWith.open();
+                break;
+            case "ocr":
+                root.ocrText = value.text || value.message || "";
+                recognized.open();
+                break;
+            case "cutout":
+                root.showSubject(value);
+                break;
+            }
         }
+    }
+    function showSubject(value) {
+        subjectMessage = value.message || "";
+        if (value.subject) {
+            subjectPath = value.subject;
+            subjectFacts = value.subjectFacts;
+            subjectCapability = value.capability;
+            const name = root.path.split("/").pop().replace(/\.[^.]+$/, "");
+            subjectSave.currentFile = "file://" + Quickshell.env("HOME") + "/Pictures/" + encodeURIComponent(name) + "-subject.png";
+        }
+        subjectPopup.open();
     }
     ImageMarkupDialog {id:markup;service:previewState;ownerWidth:root.width;ownerHeight:root.height}
     property string ocrText:""

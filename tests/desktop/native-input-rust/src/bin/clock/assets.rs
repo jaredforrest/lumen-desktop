@@ -13,6 +13,7 @@ pub(super) fn copy(out: &std::path::Path, f: &mut Session) -> Result<(PathBuf, P
         "MenuBar.qml",
         "NotificationPanel.qml",
         "CalendarCard.qml",
+        "CalendarCardContent.qml",
         "shell.qml",
     ] {
         ensure(

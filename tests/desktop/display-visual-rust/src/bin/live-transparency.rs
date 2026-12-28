@@ -98,6 +98,7 @@ fn run(opt: Options) -> Result<()> {
     let mut hashes = BTreeMap::new();
     for name in [
         "CalendarCard.qml",
+        "CalendarCardContent.qml",
         "NotificationCard.qml",
         "Theme.qml",
         "Dock.qml",
