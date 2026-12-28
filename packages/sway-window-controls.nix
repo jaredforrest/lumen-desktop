@@ -6,13 +6,9 @@ let
     inherit repo;
   } // pins.${repo}.${variant});
   repo = if effects then "swayfx" else "sway";
-  variant =
-    if !displaySpaces then "no-spaces"
-    else if !nativeFocusGuard then "no-focus"
-    else if !ownedGeometryEvents then "no-geometry"
-    else if !allDesktopProjection then "no-projection"
-    else if effects then "integration"
-    else "default";
+  variant = import ./compositor-variant.nix {
+    inherit pkgs pins repo displaySpaces nativeFocusGuard ownedGeometryEvents allDesktopProjection effects;
+  };
   alignedWlroots = pkgs.wlroots_0_20.overrideAttrs {
     src = pkgs.fetchzip {
       url = "https://codeload.github.com/jaredforrest/wlroots/legacy.tar.gz/${pins.wlroots.integration.rev}";
@@ -31,11 +27,8 @@ let
 in
 assert pkgs.lib.assertMsg (compositor.version == expectedVersion && pkgs.wlroots_0_20.version == "0.20.2" && (!effects || pkgs.scenefx.version == "0.5"))
   "Revalidate Lumen's compositor source pins before upgrading Sway, wlroots, or SceneFX.";
-assert pkgs.lib.assertMsg (builtins.hasAttr variant pins.${repo}
-  && builtins.length (builtins.filter (enabled: !enabled) [ displaySpaces nativeFocusGuard ownedGeometryEvents ]) <= 1
-  && (!allDesktopProjection || (displaySpaces && nativeFocusGuard && ownedGeometryEvents)))
-  "This Lumen compositor variant has no matching source pin.";
-pkgs.sway.override {
+# Validate the pin before returning even a lazy package attribute set.
+builtins.seq variant (pkgs.sway.override {
   sway-unwrapped = compositor.overrideAttrs (old: {
     src = fetchSource repo variant;
     postPatch = (old.postPatch or "") + pkgs.lib.optionalString (nativeFocusGuard && displaySpaces) ''
@@ -45,4 +38,4 @@ pkgs.sway.override {
     mesonFlags = (old.mesonFlags or [ ]) ++ [ "-Dwerror=true" ];
     buildInputs = (old.buildInputs or [ ]) ++ pkgs.lib.optional nativeFocusGuard pkgs.openssl;
   });
-}
+})
