@@ -1,6 +1,9 @@
 //! Same-process X11 window and DBusMenu exporter for the native menu fixture.
+mod layout;
+mod registration;
 use glib::translate::ToGlibPtr;
 use gtk::prelude::*;
+use layout::layout;
 use serde_json::json;
 use std::collections::HashMap;
 use std::env;
@@ -28,92 +31,6 @@ struct State {
     disabled: bool,
     xid: u32,
     keys: Vec<u32>,
-}
-
-fn value<T: Into<Value<'static>>>(input: T) -> OwnedValue {
-    OwnedValue::try_from(input.into()).expect("menu variant")
-}
-
-fn node(id: i32, label: &str, children: Option<Vec<OwnedValue>>, disabled: bool) -> Node {
-    let mut properties = HashMap::from([
-        ("label".to_owned(), value(label.to_owned())),
-        ("enabled".to_owned(), OwnedValue::from(!disabled)),
-        ("visible".to_owned(), OwnedValue::from(true)),
-    ]);
-    if children.is_some() {
-        properties.insert("children-display".to_owned(), value("submenu".to_owned()));
-    }
-    (id, properties, children.unwrap_or_default())
-}
-
-fn variant_node(node: Node) -> OwnedValue {
-    value(node)
-}
-
-fn layout(disabled: bool) -> Node {
-    let shortcut = value(vec![vec!["Control".to_owned(), "K".to_owned()]]);
-    let unavailable = {
-        let mut item = node(11, "Unavailable", None, true);
-        item.1.insert("enabled".to_owned(), OwnedValue::from(false));
-        variant_node(item)
-    };
-    let separator = {
-        let mut item = node(12, "", None, false);
-        item.1
-            .insert("type".to_owned(), value("separator".to_owned()));
-        variant_node(item)
-    };
-    let checked = {
-        let mut item = node(13, "Checked Command", None, disabled);
-        item.1
-            .insert("toggle-type".to_owned(), value("checkmark".to_owned()));
-        item.1
-            .insert("toggle-state".to_owned(), OwnedValue::from(1_i32));
-        item.1.insert(
-            "shortcut".to_owned(),
-            shortcut.try_clone().expect("shortcut clone"),
-        );
-        variant_node(item)
-    };
-    let nested = variant_node(node(
-        14,
-        "Nested",
-        Some(vec![{
-            let mut deep = node(141, "Deep Command", None, false);
-            deep.1.insert("shortcut".to_owned(), shortcut);
-            variant_node(deep)
-        }]),
-        false,
-    ));
-    let mut headings = vec![
-        variant_node(node(
-            10,
-            "_File",
-            Some(vec![unavailable, separator, checked, nested]),
-            false,
-        )),
-        variant_node(node(15, "Disabled Heading", Some(vec![]), true)),
-        variant_node(node(
-            20,
-            "_Edit",
-            Some(vec![variant_node(node(21, "Edit Command", None, false))]),
-            false,
-        )),
-    ];
-    for index in 0..8 {
-        headings.push(variant_node(node(
-            30 + index,
-            &format!("Additional Heading {}", index + 1),
-            Some(vec![variant_node(node(
-                300 + index,
-                &format!("Additional Command {}", index + 1),
-                None,
-                false,
-            ))]),
-            false,
-        )));
-    }
-    node(0, "", Some(headings), false)
 }
 
 #[derive(Clone)]
@@ -237,43 +154,7 @@ fn main() -> Result<()> {
         output: output.clone(),
         window_commands: sender,
     };
-    let (ready_tx, ready_rx) = mpsc::channel();
-    std::thread::spawn(move || {
-        let runtime = tokio::runtime::Builder::new_multi_thread()
-            .enable_all()
-            .build()
-            .unwrap();
-        runtime.block_on(async move {
-            let result: Result<()> = async {
-                let connection = zbus::connection::Builder::session()?
-                    .name("org.lumen.TestMenuExporter")?
-                    .serve_at("/Menu", menu.clone())?
-                    .serve_at("/Menu", Control(menu))?
-                    .build()
-                    .await?;
-                let registrar = zbus::Proxy::new(
-                    &connection,
-                    "com.canonical.AppMenu.Registrar",
-                    "/com/canonical/AppMenu/Registrar",
-                    "com.canonical.AppMenu.Registrar",
-                )
-                .await?;
-                registrar
-                    .call::<_, _, ()>("RegisterWindow", &(xid, ObjectPath::try_from("/Menu")?))
-                    .await?;
-                ready_tx.send(Ok(())).ok();
-                std::future::pending::<()>().await;
-                Ok(())
-            }
-            .await;
-            if let Err(error) = result {
-                let _ = ready_tx.send(Err(error.to_string()));
-            }
-        });
-    });
-    ready_rx
-        .recv()?
-        .map_err(|error| format!("D-Bus registration: {error}"))?;
+    registration::start(menu, xid)?;
     fs::write(
         output.join("exporter.json"),
         json!({"pid":std::process::id(),"xid":xid}).to_string(),
