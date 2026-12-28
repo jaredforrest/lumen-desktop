@@ -53,6 +53,7 @@ ShellRoot {
                 font: text.font.pixelSize,
                 resolvedFamily: text.fontInfo ? text.fontInfo.family : null
             } : null,
+            managementExpanded: overview.managementExpanded,
             groupOpen: !!find("Close window groups"),
             viewport: {
                 rect: rect(viewport),
