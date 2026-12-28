@@ -54,6 +54,7 @@
         authorization-agent = import ./packages/lumen-authorization-agent.nix { inherit pkgs; };
         global-menu-runtime = session.menuRuntime;
         session-lock-status = pkgs.callPackage ./packages/session-lock-status.nix { };
+        phone-approval = pkgs.callPackage ./packages/phone-approval.nix { };
         compositor = import ./packages/sway-window-controls.nix { pkgs = compositorPkgs; effects = true; };
         compositor-basic = import ./packages/sway-window-controls.nix { pkgs = compositorPkgs; effects = false; };
         test-all-desktops-legacy-compositor = import ./packages/sway-window-controls.nix { pkgs = compositorPkgs; allDesktopProjection = false; };
@@ -475,6 +476,7 @@
           touch "$out"
         '';
         session-lock-status = self.packages.${system}.session-lock-status;
+        phone-approval = self.packages.${system}.phone-approval;
         source-contracts = builtins.derivation {
           name = "lumen-source-contracts";
           inherit system;
