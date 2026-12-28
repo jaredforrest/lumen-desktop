@@ -113,11 +113,7 @@ pub(super) fn register(
     for method in ["Page.enable", "Network.enable", "Runtime.enable"] {
         browser.request(method, json!({}), Some(session), Duration::from_secs(5))?;
     }
-    let url = format!(
-        "{ORIGIN}/#/finish-signup?email={}token={}",
-        percent(email),
-        percent(token)
-    );
+    let url = signup_url(email, token);
     browser.request(
         "Page.navigate",
         json!({"url":url}),
@@ -168,4 +164,20 @@ fn submit_registration(browser: &mut PipeTransport, session: &str) -> Result<()>
         .filter(|value| *value))
     })?;
     Ok(())
+}
+
+fn signup_url(email: &str, token: &str) -> String {
+    format!(
+        "{ORIGIN}/#/finish-signup?email={}&token={}",
+        percent(email),
+        percent(token)
+    )
+}
+
+#[test]
+fn signup_preserves_distinct_encoded_parameters() {
+    assert_eq!(
+        signup_url("a+b@example.invalid", "x&y=z"),
+        "https://127.0.0.1:8237/#/finish-signup?email=a%2Bb%40example.invalid&token=x%26y%3Dz"
+    );
 }
