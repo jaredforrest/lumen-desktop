@@ -83,7 +83,7 @@ impl Image {
 fn delta(a: [u8; 3], b: [u8; 3]) -> u8 {
     (0..3).map(|i| a[i].abs_diff(b[i])).max().unwrap()
 }
-pub fn match_paint(reference: &Image, screen: &Image, origin: (f64, f64)) -> Value {
+fn signature_pixels(reference: &Image) -> Vec<usize> {
     let mut counts = HashMap::new();
     for pixel in &reference.pixels {
         *counts.entry(*pixel).or_insert(0_usize) += 1;
@@ -93,13 +93,47 @@ pub fn match_paint(reference: &Image, screen: &Image, origin: (f64, f64)) -> Val
         .max_by_key(|(_, count)| *count)
         .map(|(pixel, _)| pixel)
         .unwrap_or([0; 3]);
-    let signature: Vec<_> = reference
+    reference
         .pixels
         .iter()
         .enumerate()
         .filter(|(_, pixel)| delta(**pixel, background) > 12)
         .map(|(i, _)| i)
-        .collect();
+        .collect()
+}
+
+fn mismatch_fractions(
+    reference: &Image,
+    screen: &Image,
+    left: usize,
+    top: usize,
+    signature: &[usize],
+) -> (f64, f64) {
+    let mut mismatch = 0;
+    let mut signature_mismatch = 0;
+    let mut differences = Vec::with_capacity(reference.pixels.len());
+    for py in 0..reference.height {
+        for px in 0..reference.width {
+            let i = py * reference.width + px;
+            let difference = delta(reference.pixels[i], screen.pixel(left + px, top + py));
+            differences.push(difference);
+            if difference > 3 {
+                mismatch += 1;
+            }
+        }
+    }
+    for i in signature {
+        if differences[*i] > 3 {
+            signature_mismatch += 1;
+        }
+    }
+    let mf = mismatch as f64 / reference.pixels.len() as f64;
+    let sf = signature_mismatch as f64 / signature.len() as f64;
+    (mf, sf)
+}
+
+pub fn match_paint(reference: &Image, screen: &Image, origin: (f64, f64)) -> Value {
+    let signature = signature_pixels(reference);
     let base = json!({"painted":false,"signaturePixels":signature.len(),"maximumRasterOffset":1,"colorTolerance":3});
     if signature.len() < 16 {
         return base;
@@ -123,29 +157,8 @@ pub fn match_paint(reference: &Image, screen: &Image, origin: (f64, f64)) -> Val
         {
             continue;
         }
-        let mut mismatch = 0;
-        let mut signature_mismatch = 0;
-        let mut differences = Vec::with_capacity(reference.pixels.len());
-        for py in 0..reference.height {
-            for px in 0..reference.width {
-                let i = py * reference.width + px;
-                let difference = delta(
-                    reference.pixels[i],
-                    screen.pixel(left as usize + px, top as usize + py),
-                );
-                differences.push(difference);
-                if difference > 3 {
-                    mismatch += 1;
-                }
-            }
-        }
-        for i in &signature {
-            if differences[*i] > 3 {
-                signature_mismatch += 1;
-            }
-        }
-        let mf = mismatch as f64 / reference.pixels.len() as f64;
-        let sf = signature_mismatch as f64 / signature.len() as f64;
+        let (mf, sf) =
+            mismatch_fractions(reference, screen, left as usize, top as usize, &signature);
         let mut value = json!({"painted":false,"signaturePixels":signature.len(),"maximumRasterOffset":1,"colorTolerance":3,"mismatchFraction":mf,"signatureMismatchFraction":sf,"rasterOffset":[dx,dy],"origin":[left,top],"size":[reference.width,reference.height]});
         if best
             .as_ref()

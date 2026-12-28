@@ -32,22 +32,13 @@ fn immutable(path: &str, kind: &str) -> Result<PathBuf> {
 fn hash(path: &Path) -> Result<String> {
     Ok(format!("{:x}", Sha256::digest(fs::read(path)?)))
 }
-pub fn start(
-    environment: &mut BTreeMap<String, String>,
-    manifest: &Path,
+const ADDRESS: &str = "unix:path=/run/fixture/chooser-bus";
+
+fn start_bus(
+    environment: &BTreeMap<String, String>,
+    tools: &Value,
     host: &mut impl PortalHost,
-) -> Result<Value> {
-    let manifest = immutable(manifest.to_str().ok_or("manifest path")?, "file")?;
-    let tools: Value = serde_json::from_slice(&fs::read(&manifest)?)?;
-    let mut providers = serde_json::Map::new();
-    for key in ["bus", "portal", "backend"] {
-        let binary = immutable(tools[key].as_str().ok_or("provider path")?, "file")?;
-        providers.insert(key.into(), json!({"path":binary,"sha256":hash(&binary)?}));
-    }
-    let data = immutable(
-        tools["backendData"].as_str().ok_or("backend data")?,
-        "directory",
-    )?;
+) -> Result<()> {
     let config = Path::new(
         environment
             .get("XDG_CONFIG_HOME")
@@ -60,7 +51,7 @@ pub fn start(
         "[preferred]\ndefault=none\norg.freedesktop.impl.portal.FileChooser=gtk\n",
     )?;
     let bus_config = Path::new("/run/fixture/chooser-bus.conf");
-    let address = "unix:path=/run/fixture/chooser-bus";
+    let address = ADDRESS;
     fs::write(
         bus_config,
         format!(
@@ -77,13 +68,21 @@ pub fn start(
         environment,
     )?;
     host.wait_socket(Path::new("/run/fixture/chooser-bus"), bus)?;
+    Ok(())
+}
+
+fn configure(
+    environment: &mut BTreeMap<String, String>,
+    tools: &Value,
+    data: PathBuf,
+) -> Result<()> {
     let icon_dirs = tools["iconData"]
         .as_array()
         .ok_or("icon data")?
         .iter()
         .map(|v| immutable(v.as_str().ok_or("icon path")?, "directory"))
         .collect::<Result<Vec<_>>>()?;
-    environment.insert("DBUS_SESSION_BUS_ADDRESS".into(), address.into());
+    environment.insert("DBUS_SESSION_BUS_ADDRESS".into(), ADDRESS.into());
     environment.insert(
         "XDG_DATA_DIRS".into(),
         std::iter::once(data)
@@ -104,6 +103,24 @@ pub fn start(
         "FONTCONFIG_FILE".into(),
         tools["fontConfig"].as_str().ok_or("font config")?.into(),
     );
+    Ok(())
+}
+
+pub fn start(
+    environment: &mut BTreeMap<String, String>,
+    manifest: &Path,
+    host: &mut impl PortalHost,
+) -> Result<Value> {
+    let manifest = immutable(manifest.to_str().ok_or("manifest path")?, "file")?;
+    let tools: Value = serde_json::from_slice(&fs::read(&manifest)?)?;
+    let providers = provider_manifest(&tools)?;
+    let data = immutable(
+        tools["backendData"].as_str().ok_or("backend data")?,
+        "directory",
+    )?;
+    start_bus(environment, &tools, host)?;
+    configure(environment, &tools, data)?;
+    let address = ADDRESS;
     let backend = host.launch(
         &[tools["backend"].as_str().ok_or("backend")?.into()],
         "chooser-backend",
@@ -119,4 +136,13 @@ pub fn start(
     Ok(
         json!({"manifest":manifest,"sha256":hash(&manifest)?,"providers":providers,"backendPid":backend,"address":address,"activation":false,"systemBus":environment.get("DBUS_SYSTEM_BUS_ADDRESS").ok_or("system bus")?}),
     )
+}
+
+fn provider_manifest(tools: &Value) -> Result<serde_json::Map<String, Value>> {
+    let mut providers = serde_json::Map::new();
+    for key in ["bus", "portal", "backend"] {
+        let binary = immutable(tools[key].as_str().ok_or("provider path")?, "file")?;
+        providers.insert(key.into(), json!({"path":binary,"sha256":hash(&binary)?}));
+    }
+    Ok(providers)
 }
