@@ -33,6 +33,10 @@ fn exercise(root: &std::path::Path) -> std::io::Result<()> {
         }
     }
     fs::write(
+        root.join("DesktopModelChecks.qml"),
+        include_str!("DesktopModelChecks.qml"),
+    )?;
+    fs::write(
         root.join("shell.qml"),
         include_str!("javascript_models_fixture.qml"),
     )?;

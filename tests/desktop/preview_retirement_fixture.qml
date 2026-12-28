@@ -15,18 +15,26 @@ ShellRoot {
    media.source=root.uri;media.stopped=false;leaseRegistry.retire([12],root.uri);
    media.source="";leaseRegistry.check();root.check(leaseRegistry.busy,"Media was released before stopped acknowledgement");
    media.stopped=true;Qt.callLater(leaseRegistry.check);
-  }else if(root.phase===2){
+   return;
+  }
+  if(root.phase===2){
    root.check(JSON.stringify(ids)==="[12]","Wrong media lease acknowledgement");root.phase=3;
    second.source=root.uri;leaseRegistry.retire([13],root.uri);secondConsumer.manager=null;
    leaseRegistry.check();root.check(leaseRegistry.busy,"Unregistering a still-bound consumer released its resource");
    second.source="";Qt.callLater(leaseRegistry.check);
-  }else if(root.phase===3){
+   return;
+  }
+  if(root.phase===3){
    root.check(JSON.stringify(root.retiredIds)==="[11,12,13]","Duplicated or stale retirement acknowledgement");root.phase=4;
    second.source=root.uri;root.dynamicItem=dynamicAdapter.createObject(null);leaseRegistry.retire([14],root.uri);root.dynamicItem.destroy();adapterCheck.restart();
-  }else if(root.phase===4){
+   return;
+  }
+  if(root.phase===4){
    root.check(second.source.toString()==="","Adapter-only destruction released a still-bound Image");root.phase=5;
    root.dynamicItem=dynamicConsumer.createObject(null);leaseRegistry.retire([15],root.uri);root.dynamicItem.destroy();
-  }else if(root.phase===5){
+   return;
+  }
+  if(root.phase===5){
    root.check(JSON.stringify(root.retiredIds)==="[11,12,13,14,15]","Destroyed source owner left a stale lease or duplicated an acknowledgement");
    root.check(!leaseRegistry.consumers.some(entry=>!entry.owner),"Retired source owner registry leaked");
    console.log("PASS cooperative preview retirement");Qt.quit();

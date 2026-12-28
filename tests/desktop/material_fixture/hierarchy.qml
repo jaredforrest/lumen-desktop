@@ -42,13 +42,14 @@ ShellRoot {
  function same(a,b){if(typeof b==="string")b=Qt.color(b);return a && b && Math.abs(a.r-b.r)<0.0001 && Math.abs(a.g-b.g)<0.0001 && Math.abs(a.b-b.b)<0.0001 && Math.abs(a.a-b.a)<0.0001;}
  function texts(item,owner){let rows=[];function visit(item){if(!item.visible || item.width<=0 || item.height<=0)return;if(item.text!==undefined && item.font!==undefined && item.color!==undefined && String(item.text))rows.push({text:String(item.text),rect:rect(item,owner),color:color(item.color),size:item.font.pixelSize});for(const child of item.children || [])visit(child);}visit(item);return rows;}
  function region(role,item,owner){return {role:role,rect:rect(item,owner),color:color(item.color),texts:texts(item,owner)};}
- IpcHandler {target:"materialHierarchy"
-  function open(value:string):void {choices.popup.close();brightness.materialAuditTip.visible=false;root.phase=value;if(value==="menu")Qt.callLater(()=>choices.popup.open());if(value==="tooltip")Qt.callLater(()=>{brightness.materialAuditTip.x=8;brightness.materialAuditTip.y=100;brightness.materialAuditTip.visible=true;});}
-  function state():string {
+ function fileRegions() {
    const document=scan(files.contentItem,item=>same(item.color,D.Theme.content) && item.width===files.width-files.sidebarWidth && item.height===files.height);
    const sidebar=scan(files.contentItem,item=>same(item.color,D.Theme.sidebarMaterial) && item.width===files.sidebarWidth && item.height===files.height);
    const toolbar=scan(files.contentItem,item=>same(item.color,D.Theme.colors.background) && item.x===files.sidebarWidth && item.width===files.width-files.sidebarWidth && item.height<files.height);
    let regions=[];for(const pair of [["document",document],["sidebar",sidebar],["toolbar",toolbar]])if(pair[1])regions.push(region(pair[0],pair[1],files));
+   return regions;
+ }
+ function activeOverlay() {
    let overlay=null;
    if(root.phase==="popover")overlay=region("popover",panel,elevated);
    if(root.phase==="menu" && choices.popup.visible)overlay=region("menu",choices.popup.background,elevated);
@@ -56,6 +57,13 @@ ShellRoot {
    if(root.phase==="notification")overlay=region("notification",card,banner);
    if(root.phase==="hud"){const surface=scan(hud.contentItem,item=>item.color!==undefined && same(item.color,D.Theme.popoverMaterial));if(surface)overlay=region("hud",surface,hud);}
    if(overlay){const owner=root.phase==="notification"?banner:root.phase==="hud"?hud:elevated;overlay.texts=texts(owner.contentItem,owner);overlay.window={width:owner.width,height:owner.height,top:owner.margins.top,right:owner.margins.right,bottom:owner.margins.bottom};}
+   return overlay;
+ }
+ IpcHandler {target:"materialHierarchy"
+  function open(value:string):void {choices.popup.close();brightness.materialAuditTip.visible=false;root.phase=value;if(value==="menu")Qt.callLater(()=>choices.popup.open());if(value==="tooltip")Qt.callLater(()=>{brightness.materialAuditTip.x=8;brightness.materialAuditTip.y=100;brightness.materialAuditTip.visible=true;});}
+  function state():string {
+   const regions=fileRegions();
+   const overlay=activeOverlay();
    return JSON.stringify({phase:root.phase,dark:D.Theme.dark,ready:service.ready && !service.busy && service.rows.length===1,filesTitle:files.title,regions:regions,overlay:overlay,foreground:color(Qt.color(D.Theme.colors.text)),content:color(D.Theme.content),background:color(Qt.color(D.Theme.colors.background))});
   }
  }
