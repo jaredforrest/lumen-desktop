@@ -36,7 +36,10 @@ fn inspect_filesystem() -> Result<()> {
     }
     Ok(())
 }
-fn driver() -> Result<()> {
+
+use std::time::SystemTime;
+
+fn start_session() -> Result<()> {
     wait("actual user manager", || Ok(user(&["show-environment"])?.status.success()))?;
     let paths=checked(&["show", "--property=UnitPath", "--value"])?;
     require(paths.split_whitespace().any(|path|path=="/etc/systemd/user"), "Acceptance did not reach the actual user manager")?;
@@ -44,16 +47,28 @@ fn driver() -> Result<()> {
     checked(&["start", "recovery-test-session.target"])?;
     require(property("lumen-desktop-shell.service", "OnFailure")?=="lumen-desktop-recovery.service", "Enabled fallback is not connected in the real manager")?;
     require(property("recovery-disabled.service", "OnFailure")?.is_empty(), "Disabled fallback still has an actual OnFailure handler")?;
+    Ok(())
+}
+
+fn start_client() -> Result<(String, String)> {
     checked(&["start", "recovery-client.service"])?;
     let client=property("recovery-client.service","MainPID")?;
     require(client!="0","Client process missing")?;
     let identity=start_time(&client)?;
+    Ok((client, identity))
+}
+
+fn await_fallback() -> Result<(String, String)> {
     checked(&["start", "lumen-desktop-shell.service"])?;
     wait("restart limit", || Ok(property("lumen-desktop-shell.service","Result")?=="start-limit-hit"))?;
     wait("independent fallback terminal", || Ok(Path::new("/home/fixture/fallback-shell").is_file()))?;
     let fallback=property("lumen-desktop-recovery.service", "MainPID")?;
     require(fallback!="0", "Fallback process missing")?;
     let fallback_identity=start_time(&fallback)?;
+    Ok((fallback, fallback_identity))
+}
+
+fn check_budget(client: &str, identity: &str) -> Result<SystemTime> {
     require(count("/home/fixture/attempts")==3,"Restart budget did not allow exactly three starts")?;
     require(property("lumen-desktop-shell.service","ActiveState")?=="failed","Failed shell still active")?;
     let receipt=fs::metadata("/home/fixture/fallback-terminal")?.modified()?;
@@ -61,21 +76,68 @@ fn driver() -> Result<()> {
     require(count("/home/fixture/attempts")==3 && fs::metadata("/home/fixture/fallback-terminal")?.modified()?==receipt,"Restart or fallback continued after the limit")?;
     require(property("recovery-client.service","MainPID")?==client && start_time(&client)?==identity,"Independent client died or restarted")?;
     println!("RECOVERY_CHECK: three bounded starts, independent fallback, client identity preserved");
+    Ok(receipt)
+}
+
+fn manual_retry(receipt: SystemTime, fallback: &str, fallback_identity: &str) -> Result<()> {
     fs::write(format!("{HOME}/healthy"),b"healthy")?;
     checked(&["reset-failed","lumen-desktop-shell.service"])?;
     checked(&["start","lumen-desktop-shell.service"])?;
     wait("manual recovered shell", || Ok(property("lumen-desktop-shell.service","ActiveState")?=="active" && count("/home/fixture/attempts")==4))?;
     require(fs::metadata("/home/fixture/fallback-terminal")?.modified()?==receipt,"Manual retry opened another fallback")?;
     require(property("lumen-desktop-recovery.service", "ActiveState")?=="active" && property("lumen-desktop-recovery.service", "MainPID")?==fallback && start_time(&fallback)?==fallback_identity, "Independent fallback did not survive manual shell retry")?;
+    Ok(())
+}
+
+fn disabled_fallback(receipt: SystemTime, client: &str, identity: &str) -> Result<()> {
     checked(&["start","recovery-disabled.service"])?;
     wait("disabled fallback restart limit", || Ok(property("recovery-disabled.service","Result")?=="start-limit-hit"))?;
     require(count("/home/fixture/disabled-attempts")==3 && fs::metadata("/home/fixture/fallback-terminal")?.modified()?==receipt,"Disabled fallback changed terminal or restart budget")?;
     require(property("recovery-client.service", "MainPID")?==client && start_time(&client)?==identity, "Client did not survive disabled-fallback failure")?;
+    Ok(())
+}
+
+fn driver() -> Result<()> {
+    start_session()?;
+    let (client, identity) = start_client()?;
+    let (fallback, fallback_identity) = await_fallback()?;
+    let receipt = check_budget(&client, &identity)?;
+    manual_retry(receipt, &fallback, &fallback_identity)?;
+    disabled_fallback(receipt, &client, &identity)?;
     checked(&["stop","graphical-session.target"])?;
     wait("graphical session stop", || Ok(property("lumen-desktop-shell.service","ActiveState")?=="inactive" && property("recovery-client.service","ActiveState")?=="inactive" && property("lumen-desktop-recovery.service", "ActiveState")?=="inactive"))?;
     println!("RECOVERY_CHECK: explicit retry, disabled fallback and PartOf stop passed");
     Ok(())
 }
+
+fn report(result: &Result<()>) -> Result<()> {
+    match result {
+        Ok(())=>println!("LUMEN_RECOVERY_POLICY_PASS"),
+        Err(error)=>{
+            eprintln!("LUMEN_RECOVERY_POLICY_FAIL: {error}");
+            for name in ["recovery-test-session.target", "graphical-session.target", "lumen-desktop-shell.service"] {
+                if let Ok(output)=user(&["show", name, "--property=RefuseManualStart,ActiveState,LoadState,LoadError,Result"]) { eprintln!("UNIT_DIAGNOSTIC {name}: {}{}",String::from_utf8_lossy(&output.stdout),String::from_utf8_lossy(&output.stderr)); }
+            }
+            if let Ok(output)=user(&["show", "--property=UnitPath", "--value"]) {eprintln!("UNIT_PATH_DIAGNOSTIC: {}",String::from_utf8_lossy(&output.stdout));}
+            if let Ok(output)=Command::new(env!("VM_RUNUSER")).args(["-u", "fixture", "--"]).arg(env::current_exe()?).arg("filesystem").output() {eprintln!("{}{}",String::from_utf8_lossy(&output.stdout),String::from_utf8_lossy(&output.stderr));}
+            if let Ok(output)=Command::new(env!("VM_JOURNALCTL")).args(["-b", "--no-pager", "-n", "100"]).output() { eprintln!("JOURNAL_DIAGNOSTIC:\n{}",String::from_utf8_lossy(&output.stdout)); }
+        }
+    }
+    Ok(())
+}
+
+fn run_driver() -> Result<()> {
+    require(fs::read_to_string("/etc/lumen-recovery-policy-fixture")?=="disposable-recovery-policy\n", "Disposable VM marker missing")?;
+    let result=driver();
+    report(&result)?;
+    io::stdout().flush()?;io::stderr().flush()?;
+    let mut serial=fs::OpenOptions::new().write(true).open("/dev/ttyS0")?;
+    serial.write_all(if result.is_ok() {b"\nLUMEN_RECOVERY_POLICY_PASS\n"} else {b"\nLUMEN_RECOVERY_POLICY_FAIL\n"})?;
+    if unsafe {tcdrain(serial.as_raw_fd())} != 0 {return Err(io::Error::last_os_error().into());}
+    fs::OpenOptions::new().write(true).open("/dev/port")?.write_at(&0u32.to_le_bytes(),0xf4)?;
+    Err("Disposable VM exit device did not terminate execution".into())
+}
+
 fn run() -> Result<()> {
     let arguments=env::args().skip(1).collect::<Vec<_>>();
     match arguments.as_slice() {
@@ -86,28 +148,7 @@ fn run() -> Result<()> {
         }
         [mode] if mode=="client" => loop {thread::sleep(Duration::from_secs(1));},
         [mode] if mode=="filesystem" => inspect_filesystem(),
-        [mode] if mode=="driver" => {
-            require(fs::read_to_string("/etc/lumen-recovery-policy-fixture")?=="disposable-recovery-policy\n", "Disposable VM marker missing")?;
-            let result=driver();
-            match &result {
-                Ok(())=>println!("LUMEN_RECOVERY_POLICY_PASS"),
-                Err(error)=>{
-                    eprintln!("LUMEN_RECOVERY_POLICY_FAIL: {error}");
-                    for name in ["recovery-test-session.target", "graphical-session.target", "lumen-desktop-shell.service"] {
-                        if let Ok(output)=user(&["show", name, "--property=RefuseManualStart,ActiveState,LoadState,LoadError,Result"]) { eprintln!("UNIT_DIAGNOSTIC {name}: {}{}",String::from_utf8_lossy(&output.stdout),String::from_utf8_lossy(&output.stderr)); }
-                    }
-                    if let Ok(output)=user(&["show", "--property=UnitPath", "--value"]) {eprintln!("UNIT_PATH_DIAGNOSTIC: {}",String::from_utf8_lossy(&output.stdout));}
-                    if let Ok(output)=Command::new(env!("VM_RUNUSER")).args(["-u", "fixture", "--"]).arg(env::current_exe()?).arg("filesystem").output() {eprintln!("{}{}",String::from_utf8_lossy(&output.stdout),String::from_utf8_lossy(&output.stderr));}
-                    if let Ok(output)=Command::new(env!("VM_JOURNALCTL")).args(["-b", "--no-pager", "-n", "100"]).output() { eprintln!("JOURNAL_DIAGNOSTIC:\n{}",String::from_utf8_lossy(&output.stdout)); }
-                }
-            }
-            io::stdout().flush()?;io::stderr().flush()?;
-            let mut serial=fs::OpenOptions::new().write(true).open("/dev/ttyS0")?;
-            serial.write_all(if result.is_ok() {b"\nLUMEN_RECOVERY_POLICY_PASS\n"} else {b"\nLUMEN_RECOVERY_POLICY_FAIL\n"})?;
-            if unsafe {tcdrain(serial.as_raw_fd())} != 0 {return Err(io::Error::last_os_error().into());}
-            fs::OpenOptions::new().write(true).open("/dev/port")?.write_at(&0u32.to_le_bytes(),0xf4)?;
-            Err("Disposable VM exit device did not terminate execution".into())
-        }
+        [mode] if mode=="driver" => run_driver(),
         _=>Err("Expected driver, client or crash counter".into()),
     }
 }
