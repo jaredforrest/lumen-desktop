@@ -9,7 +9,9 @@ use std::fs::OpenOptions;
 use std::io::{self, Write};
 
 fn main() -> Result<()> {
-    let arguments: Vec<String> = env::args().collect();
+    run(env::args().collect())
+}
+fn run(arguments: Vec<String>) -> Result<()> {
     if arguments
         .get(1)
         .is_some_and(|value| value == "capture-input")
@@ -28,6 +30,9 @@ fn main() -> Result<()> {
         std::fs::write(path, env::var("DISPLAY").unwrap_or_default())?;
         return Ok(());
     }
+    scenario()
+}
+fn scenario() -> Result<()> {
     let options = Options::parse()?;
     if !options.inside {
         return private_session(&options);

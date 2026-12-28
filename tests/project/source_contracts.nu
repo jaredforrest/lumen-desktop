@@ -98,7 +98,7 @@ def main [root: path] {
         $errors = ($errors | append 'Installed switcher fixture lost its private provider boundary')
     }
     let shortcut_source = ($root | path join tests desktop shortcut-hints-rust src main.rs)
-    let menu_source = ($root | path join tests desktop menu-native-rust src harness.rs)
+    let menu_source = ($root | path join tests desktop menu-native-rust src harness setup.rs)
     if not ($menu_source | path exists) or not ((open --raw $menu_source) | str contains 'lumen-fixture-providers') {
         $errors = ($errors | append 'Full-shell Rust menu fixture lost its private provider boundary')
     }
