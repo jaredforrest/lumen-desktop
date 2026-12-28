@@ -1,6 +1,7 @@
-use serde_json::{Value, json};
-use std::io::{BufRead, BufReader, Write};
-use std::process::{Command, Stdio};
+mod support;
+use serde_json::json;
+use std::io::Write;
+use std::process::Command;
 use std::time::Duration;
 
 #[test]
@@ -16,46 +17,20 @@ fn owned_preview_keeps_an_immutable_source_until_explicit_retirement() {
     std::fs::set_permissions(runtime.path(), std::fs::Permissions::from_mode(0o700)).unwrap();
     let source = runtime.path().join("source.txt");
     std::fs::write(&source, "original private text").unwrap();
-    let mut child = Command::new(env!("CARGO_BIN_EXE_lumen-owned-preview-rust-wip"))
-        .env("XDG_RUNTIME_DIR", runtime.path())
-        .env("LUMEN_FILE_TAGS_BIN", tags)
-        .env("LUMEN_FILE_PREVIEW_BIN", preview)
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::null())
-        .spawn()
-        .unwrap();
-    let mut input = child.stdin.take().unwrap();
-    let output = child.stdout.take().unwrap();
-    let (sender, receiver) = std::sync::mpsc::channel();
-    let reader = std::thread::spawn(move || {
-        for line in BufReader::new(output).lines() {
-            if let Ok(line) = line {
-                let _ = sender.send(serde_json::from_str::<Value>(&line).unwrap());
-            }
-        }
-    });
+    let support::Provider {
+        mut child,
+        mut input,
+        receiver,
+        reader,
+    } = support::start(
+        Command::new(env!("CARGO_BIN_EXE_lumen-owned-preview-rust-wip"))
+            .env("XDG_RUNTIME_DIR", runtime.path())
+            .env("LUMEN_FILE_TAGS_BIN", tags)
+            .env("LUMEN_FILE_PREVIEW_BIN", preview),
+    );
     let ready = receiver.recv_timeout(Duration::from_secs(3)).unwrap();
     let generation = ready["generation"].as_str().unwrap();
-    assert_eq!(generation.len(), 48);
-    writeln!(
-        input,
-        "{}",
-        json!({"id":1,"action":"preview","generation":generation,"path":source})
-    )
-    .unwrap();
-    let result = receiver.recv_timeout(Duration::from_secs(5)).unwrap();
-    assert_eq!(result["text"], "original private text", "{result}");
-    let snapshot = std::path::PathBuf::from(result["resourcePath"].as_str().unwrap());
-    assert_eq!(
-        std::fs::read_to_string(&snapshot).unwrap(),
-        "original private text"
-    );
-    assert_eq!(
-        std::fs::metadata(&snapshot).unwrap().permissions().mode() & 0o777,
-        0o400
-    );
-    let capability = result["actionCapability"].as_str().unwrap();
+    let (snapshot, capability) = read_preview(&mut input, &receiver, generation, &source);
     let replacement = runtime.path().join("replacement.txt");
     std::fs::write(&replacement, "replacement text").unwrap();
     std::fs::rename(&replacement, &source).unwrap();
@@ -84,6 +59,41 @@ fn owned_preview_keeps_an_immutable_source_until_explicit_retirement() {
     let again = receiver.recv_timeout(Duration::from_secs(5)).unwrap();
     let remaining = std::path::PathBuf::from(again["resourcePath"].as_str().unwrap());
     assert!(remaining.exists());
+    terminate(&mut child);
+    assert!(!remaining.exists());
+    drop(input);
+    assert!(child.wait().unwrap().success());
+    reader.join().unwrap();
+}
+use std::os::unix::fs::PermissionsExt;
+fn read_preview(
+    input: &mut std::process::ChildStdin,
+    receiver: &std::sync::mpsc::Receiver<serde_json::Value>,
+    generation: &str,
+    source: &std::path::Path,
+) -> (std::path::PathBuf, String) {
+    assert_eq!(generation.len(), 48);
+    writeln!(
+        input,
+        "{}",
+        json!({"id":1,"action":"preview","generation":generation,"path":source})
+    )
+    .unwrap();
+    let result = receiver.recv_timeout(Duration::from_secs(5)).unwrap();
+    assert_eq!(result["text"], "original private text", "{result}");
+    let snapshot = std::path::PathBuf::from(result["resourcePath"].as_str().unwrap());
+    assert_eq!(
+        std::fs::read_to_string(&snapshot).unwrap(),
+        "original private text"
+    );
+    assert_eq!(
+        std::fs::metadata(&snapshot).unwrap().permissions().mode() & 0o777,
+        0o400
+    );
+    let capability = result["actionCapability"].as_str().unwrap();
+    (snapshot, capability.to_owned())
+}
+fn terminate(child: &mut std::process::Child) {
     assert_eq!(unsafe { libc::kill(child.id() as i32, libc::SIGTERM) }, 0);
     let deadline = std::time::Instant::now() + Duration::from_secs(3);
     while child.try_wait().unwrap().is_none() && std::time::Instant::now() < deadline {
@@ -94,8 +104,4 @@ fn owned_preview_keeps_an_immutable_source_until_explicit_retirement() {
         let _ = child.wait();
         panic!("SIGTERM did not release the provider");
     }
-    assert!(!remaining.exists());
-    drop(input);
-    assert!(child.wait().unwrap().success());
-    reader.join().unwrap();
 }
