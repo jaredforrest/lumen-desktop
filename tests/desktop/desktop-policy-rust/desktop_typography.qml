@@ -12,7 +12,7 @@ ShellRoot {
  property var palettes:JSON.parse(Quickshell.env("LUMEN_FIXTURE_PALETTES"))
  PanelWindow {anchors {left:true;right:true;top:true;bottom:true}exclusiveZone:0;WlrLayershell.layer:WlrLayer.Bottom;WlrLayershell.keyboardFocus:WlrKeyboardFocus.None;color:"#30343a";MouseArea {anchors.fill:parent;onClicked:audit.backgroundClicks++;}}
  QtObject {id:quick;function show(path,owner){audit.quickLooks=audit.quickLooks.concat(path);}}
- QtObject {id:stub;property var quickLookWindow:quick;property bool nativeFileDragActive:false;property bool nativeFileDragAvailable:false;function openFiles(path){throw Error("External opening prohibited");}}
+ QtObject {id:stub;property var quickLookWindow:quick;function openQuickLook(path,owner){quick.show(path,owner);}property bool nativeFileDragActive:false;property bool nativeFileDragAvailable:false;function openFiles(path){throw Error("External opening prohibited");}}
  D.DesktopFilesSurface {id:surface;screen:Quickshell.screens[0];outputName:"HEADLESS-1";shell:stub;showFiles:true}
  function walk(item){let result=[item];for(const child of item.children || [])result=result.concat(walk(child));return result;}
  function rect(item){const p=item.mapToItem(surface.contentItem,0,0);return {x:p.x,y:p.y,width:item.width,height:item.height};}
