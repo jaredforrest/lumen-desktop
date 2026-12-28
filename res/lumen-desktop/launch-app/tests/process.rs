@@ -53,12 +53,19 @@ fn test_process() {
         "--flag",
     ];
 
+    let scoped = scoped_launch(helper, &root, &literal);
+    direct_launch(helper, &root, &mock, &literal);
+    failed_launch(helper, &root, &mock, &scoped);
+    fs::remove_dir_all(root).unwrap();
+}
+
+fn scoped_launch(helper: &str, root: &Path, literal: &[&str]) -> Vec<String> {
     let scope_record = root.join("scope-record");
     let scoped = Command::new(helper)
         .arg("--")
         .args(literal)
-        .current_dir(&root)
-        .env("PATH", &root)
+        .current_dir(root)
+        .env("PATH", root)
         .env("LUMEN_LAUNCH_SCOPES", "1")
         .env("LUMEN_LAUNCH_TEST_MODE", "stub")
         .env("LUMEN_LAUNCH_TEST_SENTINEL", "preserved value")
@@ -90,12 +97,15 @@ fn test_process() {
     assert_eq!(&scoped[9..], literal);
     assert!(!root.join("should-not-exist").exists());
 
+    scoped
+}
+fn direct_launch(helper: &str, root: &Path, mock: &Path, literal: &[&str]) {
     let direct_record = root.join("direct-record");
     let direct = Command::new(helper)
-        .arg(&mock)
+        .arg(mock)
         .args(literal)
-        .current_dir(&root)
-        .env("PATH", &root)
+        .current_dir(root)
+        .env("PATH", root)
         .env("LUMEN_LAUNCH_SCOPES", "0")
         .env("LUMEN_LAUNCH_TEST_MODE", "stub")
         .env("LUMEN_LAUNCH_TEST_SENTINEL", "preserved value")
@@ -109,17 +119,18 @@ fn test_process() {
     assert_eq!(&direct[2..], literal);
 
     let missing = Command::new(helper)
-        .env("PATH", &root)
+        .env("PATH", root)
         .env("LUMEN_LAUNCH_SCOPES", "0")
         .output()
         .unwrap();
     assert_eq!(missing.status.code(), Some(2));
-
+}
+fn failed_launch(helper: &str, root: &Path, mock: &Path, scoped: &[String]) {
     let failed_record = root.join("failed-record");
     let failed = Command::new(helper)
-        .arg(&mock)
-        .current_dir(&root)
-        .env("PATH", &root)
+        .arg(mock)
+        .current_dir(root)
+        .env("PATH", root)
         .env("LUMEN_LAUNCH_SCOPES", "1")
         .env("LUMEN_LAUNCH_TEST_MODE", "stub")
         .env("LUMEN_LAUNCH_TEST_SENTINEL", "preserved value")
@@ -133,10 +144,7 @@ fn test_process() {
     assert_eq!(&failed[2..7], &scoped[2..7]);
     assert_eq!(failed[8], "--");
     assert_eq!(failed[9], mock.display().to_string());
-
-    fs::remove_dir_all(root).unwrap();
 }
-
 fn main() {
     let args: Vec<String> = env::args().skip(1).collect();
     if env::var("LUMEN_LAUNCH_TEST_MODE").as_deref() == Ok("stub") {
