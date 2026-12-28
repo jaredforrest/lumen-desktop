@@ -81,53 +81,8 @@ pub fn catalogue(source: &str) -> Value {
     json!({"records":records,"variants":variants})
 }
 
-pub fn render_sections(data: &Value, state: &Value, section: &str, query: &str, expanded: bool) -> Value {
-    let Some(records)=data["records"].as_array() else { return json!([]); };
-    let mut lookup: HashMap<&str,&Value> = HashMap::new();
-    if let Some(variants)=data["variants"].as_object() {
-        for items in variants.values() {
-            if let Some(items)=items.as_array() {
-                for item in items { if let Some(text)=item["text"].as_str() { lookup.insert(text,item); } }
-            }
-        }
-    }
-    for item in records { if let Some(text)=item["text"].as_str() { lookup.insert(text,item); } }
-    let trimmed=query.trim().to_lowercase();
-    let mut sections: Vec<(&str,Vec<Value>)> = Vec::new();
-    if !trimmed.is_empty() {
-        let normalized=trimmed.replace(['_','-']," ");
-        let words: Vec<&str>=normalized.split_whitespace().collect();
-        let items=records.iter().filter(|item| {
-            let text=item["text"].as_str().unwrap_or("");
-            let codes=text.chars().map(|ch|format!("{:04x}",ch as u32)).collect::<Vec<_>>().join(" ");
-            let haystack=format!("{} {text} {codes}",item["name"].as_str().unwrap_or("")).to_lowercase().replace('-'," ");
-            words.iter().all(|word|haystack.contains(word.strip_prefix("u+").unwrap_or(word)))
-        }).cloned().collect();
-        sections.push(("Search Results",items));
-    } else if section=="Recent" {
-        let mut recent:Vec<Value>=state["recent"].as_array().into_iter().flatten()
-            .filter_map(|text|text.as_str().and_then(|text|lookup.get(text)).map(|item|(*item).clone())).collect();
-        if !expanded { recent.truncate(16); }
-        if !recent.is_empty() { sections.push(("Recently Used",recent)); }
-        sections.push(("Smileys & People",records.iter().filter(|item|item["group"]=="Smileys & People").cloned().collect()));
-    } else if section=="Favorites" {
-        sections.push(("Favourites",state["favorites"].as_array().into_iter().flatten()
-            .filter_map(|text|text.as_str().and_then(|text|lookup.get(text)).map(|item|(*item).clone())).collect()));
-    } else {
-        sections.push((section,records.iter().filter(|item|item["group"]==section || item["section"]==section).cloned().collect()));
-    }
-    Value::Array(sections.into_iter().map(|(title,items)| {
-        let items:Vec<Value>=if title=="Recently Used" || title=="Favourites" { items } else {
-            items.into_iter().map(|item| {
-                let text=item["text"].as_str().unwrap_or("");
-                let selected=state["tones"][base_key(text)].as_str().and_then(|text|lookup.get(text));
-                selected.map(|item|(*item).clone()).unwrap_or(item)
-            }).collect()
-        };
-        json!({"title":title,"items":items})
-    }).collect())
-}
-
+mod sections;
+pub use sections::render_sections;
 fn filtered_state(data: &Value) -> Value {
     let mut state = serde_json::Map::new();
     let Some(fields) = data.as_object() else { return json!({}); };
