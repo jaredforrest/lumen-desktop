@@ -58,6 +58,18 @@ ShellRoot {id:fixture
   for(const child of surface.children || [])if((child.children || []).length>0 || child.acceptedButtons!==undefined)child.z=2;
   sentinel=edgeContent.createObject(surface);const viewport=visit(settings.contentItem,item=>item.objectName==="settings-content-scroll");realHover=viewportHover.createObject(viewport);return !!sentinel && !!realHover;
  }
+ function viewportState(viewport) {
+  if (!viewport) return null;
+  const hover = fixture.realHover;
+  return {
+   rect: fixture.rect(viewport),
+   y: viewport.contentY,
+   contentHeight: viewport.contentHeight,
+   hovered: hover ? hover.hovered : false,
+   pointerX: hover ? hover.point.position.x : 0,
+   pointerY: hover ? hover.point.position.y : 0
+  };
+ }
  IpcHandler {target:"clipping"
   function ready():bool{return !!fixture.sentinel || fixture.prepare();}
   function scroll(bottom:bool):void {fixture.sentinel.contentX=bottom?fixture.sentinel.contentWidth-fixture.sentinel.width:0;fixture.sentinel.contentY=bottom?fixture.sentinel.contentHeight-fixture.sentinel.height:0;}
@@ -66,6 +78,32 @@ ShellRoot {id:fixture
   function fitAuxiliary():void {auxGeometry.fit(500,400);}
   function fitRepeated():void {for(let i=0;i<5;i++)settings.fitScreen();}
   function resetViewport():void {const viewport=fixture.visit(settings.contentItem,item=>item.objectName==="settings-content-scroll");viewport.cancelFlick();viewport.contentY=0;}
-  function state():string {const geometry=fixture.visit(settings.contentItem,item=>item.ownerWindow===settings && item.completedRequests!==undefined);const controls=fixture.visit(settings.contentItem,item=>item.windowName==="System Settings");const close=controls?fixture.visit(controls,item=>item.index===0 && item.pressed!==undefined):null;const viewport=fixture.visit(settings.contentItem,item=>item.objectName==="settings-content-scroll");const search=fixture.visit(settings.contentItem,item=>item.placeholderText==="Search");return JSON.stringify({auxiliary:{visible:aux.visible,width:aux.width,height:aux.height,busy:auxGeometry.busy,result:auxGeometry.result,error:auxGeometry.error,completed:auxGeometry.completedRequests},fit:geometry?{busy:geometry.busy,result:geometry.result,error:geometry.error,completed:geometry.completedRequests}:null,screen:settings.screen?settings.screen.name:"",closeControl:close?fixture.rect(close):null,viewport:viewport?{rect:fixture.rect(viewport),y:viewport.contentY,contentHeight:viewport.contentHeight,hovered:fixture.realHover?fixture.realHover.hovered:false,pointerX:fixture.realHover?fixture.realHover.point.position.x:0,pointerY:fixture.realHover?fixture.realHover.point.position.y:0}:null,visible:settings.visible,width:settings.width,height:settings.height,graphicsApi:settings.contentItem.GraphicsInfo.api,software:settings.contentItem.GraphicsInfo.api===GraphicsInfo.Software,native:D.Theme.nativeWindowFrame,maskActive:fixture.surface?fixture.surface.layer.enabled:false,maskRadius:fixture.declaredMask?fixture.declaredMask.radius:null,surface:fixture.surface?fixture.rect(fixture.surface):null,sentinel:fixture.sentinel?fixture.rect(fixture.sentinel):null,scroll:fixture.sentinel?{x:fixture.sentinel.contentX,y:fixture.sentinel.contentY,hovered:fixture.sentinel.pointerInside,pointerX:fixture.sentinel.pointerPosition.x,pointerY:fixture.sentinel.pointerPosition.y}:null,search:search?fixture.rect(search):null,query:search?search.text:"",searchFocused:search?search.activeFocus:false,edits:service.edits});}
+  function state():string {
+   const geometry=fixture.visit(settings.contentItem,item=>item.ownerWindow===settings && item.completedRequests!==undefined);
+   const controls=fixture.visit(settings.contentItem,item=>item.windowName==="System Settings");
+   const close=controls?fixture.visit(controls,item=>item.index===0 && item.pressed!==undefined):null;
+   const viewport=fixture.visit(settings.contentItem,item=>item.objectName==="settings-content-scroll");
+   const search=fixture.visit(settings.contentItem,item=>item.placeholderText==="Search");
+   return JSON.stringify({
+    auxiliary:{visible:aux.visible,width:aux.width,height:aux.height,busy:auxGeometry.busy,result:auxGeometry.result,error:auxGeometry.error,completed:auxGeometry.completedRequests},
+    fit:geometry?{busy:geometry.busy,result:geometry.result,error:geometry.error,completed:geometry.completedRequests}:null,
+    screen:settings.screen?settings.screen.name:"",
+    closeControl:close?fixture.rect(close):null,
+    viewport:fixture.viewportState(viewport),
+    visible:settings.visible,width:settings.width,height:settings.height,
+    graphicsApi:settings.contentItem.GraphicsInfo.api,
+    software:settings.contentItem.GraphicsInfo.api===GraphicsInfo.Software,
+    native:D.Theme.nativeWindowFrame,
+    maskActive:fixture.surface?fixture.surface.layer.enabled:false,
+    maskRadius:fixture.declaredMask?fixture.declaredMask.radius:null,
+    surface:fixture.surface?fixture.rect(fixture.surface):null,
+    sentinel:fixture.sentinel?fixture.rect(fixture.sentinel):null,
+    scroll:fixture.sentinel?{x:fixture.sentinel.contentX,y:fixture.sentinel.contentY,hovered:fixture.sentinel.pointerInside,pointerX:fixture.sentinel.pointerPosition.x,pointerY:fixture.sentinel.pointerPosition.y}:null,
+    search:search?fixture.rect(search):null,
+    query:search?search.text:"",
+    searchFocused:search?search.activeFocus:false,
+    edits:service.edits
+   });
+  }
  }
 }
