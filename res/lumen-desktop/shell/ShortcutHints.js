@@ -17,15 +17,23 @@ function readableChord(chord) {
     const names={Mod4:"Super",Mod1:"Alt",Control:"Ctrl",XF86AudioRaiseVolume:"Volume Up",XF86AudioLowerVolume:"Volume Down",XF86AudioMute:"Mute",XF86AudioPlay:"Play/Pause",XF86AudioNext:"Next Track",XF86AudioPrev:"Previous Track"};
     return String(chord).split("+").map(key=>names[key] || (key.length===1?key.toUpperCase():key)).join("+");
 }
+function checkPhysical(item) {
+    const physical=item.physical;
+    if(!physical || !Array.isArray(physical.modifiers) || physical.modifiers.length>8 || physical.modifiers.some(key=>typeof key!=="string" || !["Shift","Lock","Control","Mod1","Mod2","Mod3","Mod4","Mod5"].includes(key)) || typeof physical.key!=="string" || !physical.key || physical.key.length>512 || typeof item.chord!=="string" || item.chord.length>512)throw Error("Invalid shortcut display");
+}
+
+function checkSource(value,group,item) {
+    const source=value.bindings.find(row=>row.id===item.id);
+    if(!source || source.enabled!==true || source.action!==group.action || source.scope!==group.scope || source.appId!==group.appId || source.mode!=="default" || source.owner==="reserved" || source.action==="consumer.binding" || source.chord!==item.chord || JSON.stringify(source.physical)!==JSON.stringify(item.physical) || item.physical.trigger!=="press" || item.physical.device!=="*")throw Error("Shortcut hint is not an effective binding");
+}
+
 function read(value) {
     if(!value || value.version!==1 || value.valid!==true || !Array.isArray(value.bindings) || value.bindings.length>4096 || !Array.isArray(value.hints) || value.hints.length>4096)throw Error("Invalid shortcut registry");
     for(const group of value.hints){
         if(!group || typeof group.action!=="string" || !["global","application","current-application"].includes(group.scope) || typeof group.appId!=="string" || !Array.isArray(group.bindings) || !group.bindings.length)throw Error("Invalid shortcut hints");
         for(const item of group.bindings){
-            const physical=item.physical;
-            if(!physical || !Array.isArray(physical.modifiers) || physical.modifiers.length>8 || physical.modifiers.some(key=>typeof key!=="string" || !["Shift","Lock","Control","Mod1","Mod2","Mod3","Mod4","Mod5"].includes(key)) || typeof physical.key!=="string" || !physical.key || physical.key.length>512 || typeof item.chord!=="string" || item.chord.length>512)throw Error("Invalid shortcut display");
-            const source=value.bindings.find(row=>row.id===item.id);
-            if(!source || source.enabled!==true || source.action!==group.action || source.scope!==group.scope || source.appId!==group.appId || source.mode!=="default" || source.owner==="reserved" || source.action==="consumer.binding" || source.chord!==item.chord || JSON.stringify(source.physical)!==JSON.stringify(item.physical) || item.physical.trigger!=="press" || item.physical.device!=="*")throw Error("Shortcut hint is not an effective binding");
+            checkPhysical(item);
+            checkSource(value,group,item);
         }
     }
     return {bindings:value.bindings,hints:value.hints};

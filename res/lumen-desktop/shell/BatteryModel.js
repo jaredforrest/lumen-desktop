@@ -1,12 +1,17 @@
 function unavailable() {
     return {available:false,present:false,percentage:null,state:"unavailable",low:false,secondsRemaining:null,chargingWatts:null};
 }
+function validCharge(raw) {
+    const states=["unknown","charging","discharging","empty","charged","pending-charge","pending-discharge"];
+    return typeof raw.percentage==="number" && Number.isFinite(raw.percentage)
+        && raw.percentage>=0 && raw.percentage<=100 && states.includes(raw.state);
+}
+
 function normalize(raw) {
     if(!raw || raw.available!==true)return unavailable();
     if(typeof raw.present!=="boolean")return unavailable();
     if(raw.present!==true)return Object.assign(unavailable(),{available:true,state:"not-present"});
-    const states=["unknown","charging","discharging","empty","charged","pending-charge","pending-discharge"];
-    if(typeof raw.percentage!=="number" || !Number.isFinite(raw.percentage) || raw.percentage<0 || raw.percentage>100 || !states.includes(raw.state))return unavailable();
+    if(!validCharge(raw))return unavailable();
     const time=raw.secondsRemaining;
     if(time!==null && (typeof time!=="number" || !Number.isFinite(time) || time<=0))return unavailable();
     const watts=raw.chargingWatts;

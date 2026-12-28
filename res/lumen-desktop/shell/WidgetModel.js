@@ -2,17 +2,22 @@ function position(value) {
     return value && Number.isFinite(value.x) && Number.isFinite(value.y)
         ? {x:Math.max(0,Math.min(1,value.x)),y:Math.max(0,Math.min(1,value.y))}:null;
 }
+function widgetPositions(value) {
+    let positions=Object.create(null);
+    if(value.positions && typeof value.positions==="object" && !Array.isArray(value.positions))for(const output of Object.keys(value.positions).slice(0,32)) {
+        const p=position(value.positions[output]);
+        if(output.length>0 && output.length<=256 && p)positions[output]=p;
+    }
+    return positions;
+}
+
 function normalize(items) {
     if(!Array.isArray(items))return null;
     let seen=new Set(),result=[];
     for(const value of items.slice(0,32)) {
         if(!value || typeof value.id!=="string" || !/^[a-z0-9-]{1,80}$/.test(value.id) || seen.has(value.id) || !["calendar","clock"].includes(value.type))continue;
         seen.add(value.id);
-        let positions=Object.create(null);
-        if(value.positions && typeof value.positions==="object" && !Array.isArray(value.positions))for(const output of Object.keys(value.positions).slice(0,32)) {
-            const p=position(value.positions[output]);
-            if(output.length>0 && output.length<=256 && p)positions[output]=p;
-        }
+        const positions=widgetPositions(value);
         result.push({id:value.id,type:value.type,size:["small","medium","large"].includes(value.size)?value.size:"medium",
             output:typeof value.output==="string" && value.output.length>0 && value.output.length<=256?value.output:"*",
             style:value.style==="agenda"?"agenda":"month",hourCycle:["locale","12","24"].includes(value.hourCycle)?value.hourCycle:"locale",

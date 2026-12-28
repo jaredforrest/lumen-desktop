@@ -14,10 +14,21 @@ function locate(rows,item){
 }
 function offset(value){return Number.isFinite(value)?Math.max(0,Math.min(10000000,value)):0;}
 function clone(value){return value===undefined?null:JSON.parse(JSON.stringify(value));}
-function presentation(value){
-    value=value || {};const candidates=Array.isArray(value.selection)?value.selection:[];const overflow=value.selectionOverflow===true || candidates.length>512 || candidates.reduce((size,item)=>size+(item && typeof item.path==="string"?item.path.length:0),0)>65536;const result={view:["grid","list","columns","gallery"].includes(value.view)?value.view:"grid",query:typeof value.query==="string"?value.query.slice(0,4096):"",selectionOverflow:overflow,selection:overflow?[]:(Array.isArray(value.selection)?value.selection:[]).map(ref).filter(Boolean),current:overflow?null:ref(value.current),anchor:overflow?null:ref(value.anchor),scroll:{}};
+function selectionTooLarge(value) {
+    const candidates=Array.isArray(value.selection)?value.selection:[];
+    return value.selectionOverflow===true || candidates.length>512 || candidates.reduce((size,item)=>size+(item && typeof item.path==="string"?item.path.length:0),0)>65536;
+}
+
+function restoreScroll(value,result) {
     for(const name of ["grid","list","gallery"]){const s=(value.scroll || {})[name] || {};result.scroll[name]={offset:offset(s.offset),delta:offset(s.delta),anchor:ref(s.anchor)};}
     const c=(value.scroll || {}).columns || {};result.scroll.columns={x:offset(c.x),columns:(Array.isArray(c.columns)?c.columns:[]).slice(0,3).map(s=>({path:typeof s.path==="string" && s.path.length<=4096?s.path:"",offset:offset(s.offset),anchor:ref(s.anchor),delta:offset(s.delta)}))};
+}
+
+function presentation(value){
+    value=value || {};
+    const overflow=selectionTooLarge(value);
+    const result={view:["grid","list","columns","gallery"].includes(value.view)?value.view:"grid",query:typeof value.query==="string"?value.query.slice(0,4096):"",selectionOverflow:overflow,selection:overflow?[]:(Array.isArray(value.selection)?value.selection:[]).map(ref).filter(Boolean),current:overflow?null:ref(value.current),anchor:overflow?null:ref(value.anchor),scroll:{}};
+    restoreScroll(value,result);
     return result;
 }
 function save(history,index,state){if(index<0 || index>=history.length)return history;const next=history.slice(),old=next[index];next[index]={id:old.id || "legacy-"+index,path:path(old),presentation:presentation(state)};return next;}
