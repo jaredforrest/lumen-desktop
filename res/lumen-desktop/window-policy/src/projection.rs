@@ -52,10 +52,7 @@ fn place(value: &Value) -> Result<Option<Place>> {
         name: name.into(),
     }))
 }
-pub fn parse(node: &Value) -> Result<Option<Projection>> {
-    let Some(v) = node.get("lumen_all_desktops") else {
-        return Ok(None);
-    };
+fn validate_metadata(v: &Value) -> Result<()> {
     let o = v
         .as_object()
         .filter(|o| o.len() == 10)
@@ -85,16 +82,9 @@ pub fn parse(node: &Value) -> Result<Option<Projection>> {
     {
         return Err("Invalid projection metadata".into());
     }
-    let p = Projection {
-        enabled: v["enabled"].as_bool().unwrap(),
-        supported: v["supported"].as_bool().unwrap(),
-        projected: v["projected"].as_bool().unwrap(),
-        revision: decimal(&v["revision"], false)?,
-        origin_workspace: place(&v["origin_workspace"])?,
-        origin_output: place(&v["origin_output"])?,
-        effective_workspace: place(&v["effective_workspace"])?,
-        effective_output: place(&v["effective_output"])?,
-    };
+    Ok(())
+}
+fn check_placement(p: &Projection) -> Result<()> {
     if p.enabled
         && p.supported
         && (p.origin_workspace.is_none()
@@ -113,6 +103,24 @@ pub fn parse(node: &Value) -> Result<Option<Projection>> {
     {
         return Err("Invalid disabled projection placement".into());
     }
+    Ok(())
+}
+pub fn parse(node: &Value) -> Result<Option<Projection>> {
+    let Some(v) = node.get("lumen_all_desktops") else {
+        return Ok(None);
+    };
+    validate_metadata(v)?;
+    let p = Projection {
+        enabled: v["enabled"].as_bool().unwrap(),
+        supported: v["supported"].as_bool().unwrap(),
+        projected: v["projected"].as_bool().unwrap(),
+        revision: decimal(&v["revision"], false)?,
+        origin_workspace: place(&v["origin_workspace"])?,
+        origin_output: place(&v["origin_output"])?,
+        effective_workspace: place(&v["effective_workspace"])?,
+        effective_output: place(&v["effective_output"])?,
+    };
+    check_placement(&p)?;
     Ok(Some(p))
 }
 pub fn workspace(node: &Value, structural: &str) -> Result<String> {
