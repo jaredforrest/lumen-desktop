@@ -9,6 +9,7 @@ use std::path::Path;
 use std::process::{Child, ChildStdin, ChildStdout, Command, Stdio};
 use std::time::{Duration, Instant};
 
+#[path = "keyboard/keys.rs"]
 mod keys;
 pub use keys::{special, text_events};
 pub type Event = (&'static str, u32, u32);

@@ -139,4 +139,5 @@ pub fn run_cli(
 }
 
 #[cfg(test)]
+#[path = "vault_artifacts/tests.rs"]
 mod tests;

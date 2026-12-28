@@ -81,7 +81,9 @@ impl BusProvider {
         Ok(String::try_from(value)?)
     }
 }
+#[path = "accessibility_dbus/controls.rs"]
 mod controls;
+#[path = "accessibility_dbus/provider.rs"]
 mod provider;
 pub trait AccessibilityHost {
     fn launch(

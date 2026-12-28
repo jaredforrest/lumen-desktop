@@ -131,4 +131,5 @@ impl<P: Provider, C: FnMut() -> f64> Observer<P, C> {
 }
 
 #[cfg(test)]
+#[path = "accessibility/tests.rs"]
 mod tests;
