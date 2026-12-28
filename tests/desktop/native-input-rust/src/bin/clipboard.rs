@@ -38,7 +38,6 @@ struct Fixture {
     pointer: usize,
     producer_number: usize,
 }
-impl Fixture {}
 fn main() {
     let result = (|| -> Result<()> {
         if env::args_os()
