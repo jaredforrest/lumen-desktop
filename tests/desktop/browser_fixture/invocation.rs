@@ -3,6 +3,19 @@ use std::env;
 use std::io::{self, Write};
 use std::path::{Component, Path};
 
+fn validate_origin(url: &str) -> Result<(), String> {
+    let (scheme, rest) = url.split_once("://").ok_or("Synthetic loopback origin required")?;
+    let authority = rest.split(['/', '?', '#']).next().unwrap_or("");
+    let (host, port) = authority.split_once(':').ok_or("Synthetic loopback origin required")?;
+    if !scheme.eq_ignore_ascii_case("http") || host != "127.0.0.1"
+        || port.is_empty() || !port.bytes().all(|byte| byte.is_ascii_digit())
+        || port.parse::<u16>().is_err()
+    {
+        return Err("Synthetic loopback origin required".into());
+    }
+    Ok(())
+}
+
 fn command(browser: &str, profile: &str, url: &str, mode: &str, accessibility: bool) -> Result<Vec<String>, String> {
     let binary = Path::new(browser);
     if !binary.is_absolute() || !browser.starts_with("/nix/store/")
@@ -16,15 +29,7 @@ fn command(browser: &str, profile: &str, url: &str, mode: &str, accessibility: b
     {
         return Err("Explicit private profile beneath fixture HOME required".into());
     }
-    let (scheme, rest) = url.split_once("://").ok_or("Synthetic loopback origin required")?;
-    let authority = rest.split(['/', '?', '#']).next().unwrap_or("");
-    let (host, port) = authority.split_once(':').ok_or("Synthetic loopback origin required")?;
-    if !scheme.eq_ignore_ascii_case("http") || host != "127.0.0.1"
-        || port.is_empty() || !port.bytes().all(|byte| byte.is_ascii_digit())
-        || port.parse::<u16>().is_err()
-    {
-        return Err("Synthetic loopback origin required".into());
-    }
+    validate_origin(url)?;
     if !matches!(mode, "normal" | "app" | "private") {
         return Err("Unsupported explicit browser surface mode".into());
     }

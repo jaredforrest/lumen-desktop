@@ -37,9 +37,7 @@ fn snapshot(cache: &Path) -> Result<Vec<(String, SystemTime, u64)>> {
     Ok(files)
 }
 
-fn main() -> Result<()> {
-    let args: Vec<String> = env::args().collect();
-    let (qs, root) = (&args[1], Path::new(&args[2]));
+fn prepare(root: &Path) -> Result<()> {
     fs::create_dir(root)?;
     for name in ["home", "runtime", "cache", "config", "data", "state", "a", "b"] {
         fs::create_dir(root.join(name))?;
@@ -52,15 +50,32 @@ fn main() -> Result<()> {
         fs::write(source.join("FixtureState.qml"), "pragma Singleton\nimport QtQml\nQtObject { readonly property int multiplier: 1 }\n")?;
         fs::write(source.join("Values.js"), format!(".pragma library\nvar value={value};\n"))?;
     }
+    Ok(())
+}
+
+fn check_reuse(qs: &str, root: &Path) -> Result<()> {
     run(qs, root, &root.join("a"), 42)?;
     let cold = snapshot(&root.join("cache"))?;
     if cold.len() < 4 { return Err(format!("Expected distinct cached QML and JS URLs, found {}", cold.len()).into()); }
     run(qs, root, &root.join("a"), 42)?;
     if snapshot(&root.join("cache"))? != cold { return Err("Unchanged source was compiled again instead of reusing its cache".into()); }
+    Ok(())
+}
+
+fn edit_script(root: &Path) -> Result<()> {
     let script = root.join("a/Values.js");
     let stamp = fs::metadata(&script)?.modified()?;
     fs::write(&script, ".pragma library\nvar value=84;\n")?;
     fs::File::options().write(true).open(&script)?.set_times(fs::FileTimes::new().set_modified(stamp))?;
+    Ok(())
+}
+
+fn main() -> Result<()> {
+    let args: Vec<String> = env::args().collect();
+    let (qs, root) = (&args[1], Path::new(&args[2]));
+    prepare(root)?;
+    check_reuse(qs, root)?;
+    edit_script(root)?;
     run(qs, root, &root.join("a"), 84)?;
     run(qs, root, &root.join("b"), 126)?;
     run(qs, root, &root.join("a"), 84)?;

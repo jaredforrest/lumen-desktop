@@ -20,8 +20,7 @@ fn emit(text: &str) {
     println!("{text}");
     io::stdout().flush().unwrap();
 }
-fn main() {
-    let root = PathBuf::from(env::var("LUMEN_NATIVE_FOCUS_ROOT").unwrap());
+fn register_child(root: &std::path::Path) -> usize {
     let starts = root.join("starts");
     let previous = fs::read_to_string(&starts).unwrap_or_default();
     if let Some(pid) = previous.lines().last() {
@@ -43,6 +42,12 @@ fn main() {
         &format!("{} {start}", std::process::id()),
     );
     append(starts, &std::process::id().to_string());
+    generation
+}
+
+fn main() {
+    let root = PathBuf::from(env::var("LUMEN_NATIVE_FOCUS_ROOT").unwrap());
+    let generation = register_child(&root);
     let mode = if generation == 0 {
         env::var("LUMEN_NATIVE_FOCUS_MODE").unwrap()
     } else {
