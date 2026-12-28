@@ -107,26 +107,31 @@ fn certificate(o: &Options) -> Result<(PathBuf, PathBuf)> {
     }
     Ok((cert, key))
 }
+#[path = "transport/scenarios.rs"]
+mod scenarios;
+
+fn reply(mut socket: TcpStream) {
+    let _ = socket.set_read_timeout(Some(Duration::from_secs(2)));
+    let mut request: Vec<u8> = Vec::new();
+    while !request.windows(4).any(|part| part == b"\r\n\r\n") && request.len() < 65536 {
+        let mut chunk = [0; 4096];
+        match socket.read(&mut chunk) {
+            Ok(0) | Err(_) => break,
+            Ok(n) => request.extend(&chunk[..n]),
+        }
+    }
+    let _ = socket.write_all(
+        b"HTTP/1.1 200 OK\r\nContent-Length: 19\r\nConnection: close\r\n\r\n{\"disposable\":true}",
+    );
+}
+
 fn backend(stop: Arc<AtomicBool>) -> Result<thread::JoinHandle<()>> {
     let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 8238))?;
     listener.set_nonblocking(true)?;
     Ok(thread::spawn(move || {
         while !stop.load(Ordering::SeqCst) {
             match listener.accept() {
-                Ok((mut socket, _)) => {
-                    let _ = socket.set_read_timeout(Some(Duration::from_secs(2)));
-                    let mut request: Vec<u8> = Vec::new();
-                    while !request.windows(4).any(|part| part == b"\r\n\r\n")
-                        && request.len() < 65536
-                    {
-                        let mut chunk = [0; 4096];
-                        match socket.read(&mut chunk) {
-                            Ok(0) | Err(_) => break,
-                            Ok(n) => request.extend(&chunk[..n]),
-                        }
-                    }
-                    let _ = socket.write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 19\r\nConnection: close\r\n\r\n{\"disposable\":true}");
-                }
+                Ok((socket, _)) => reply(socket),
                 Err(error) if error.kind() == std::io::ErrorKind::WouldBlock => {
                     thread::sleep(Duration::from_millis(10))
                 }
@@ -158,58 +163,7 @@ fn inside(o: Options) -> Result<()> {
     let stop = Arc::new(AtomicBool::new(false));
     let backend = backend(Arc::clone(&stop))?;
     let mut records = Vec::new();
-    let result = (|| -> Result<()> {
-        let mut https = PrivateHttps::start(&cert, &key)?;
-        let stalled = TcpStream::connect((Ipv4Addr::LOCALHOST, 8237))?;
-        let _ = verified_request(&cert)?;
-        let started = Instant::now();
-        https.close()?;
-        if started.elapsed() >= Duration::from_secs(4) || https.worker_count() != 0 {
-            return Err(fail("Stalled TLS shutdown exceeded deadline"));
-        }
-        drop(stalled);
-        records.push(
-            json!({"case":"stalled TLS handshake","seconds":started.elapsed().as_secs_f64()}),
-        );
-        let mut https = PrivateHttps::start(&cert, &key)?;
-        let mut client = connect(client_config(&cert)?)?;
-        client.write_all(b"POST /body HTTP/1.1\r\nHost: 127.0.0.1\r\nContent-Length: 64\r\nConnection: close\r\n\r\nx")?;
-        let started = Instant::now();
-        let mut byte = [0];
-        match client.read(&mut byte) {
-            Ok(0) => {}
-            Err(error)
-                if matches!(
-                    error.kind(),
-                    std::io::ErrorKind::UnexpectedEof
-                        | std::io::ErrorKind::ConnectionReset
-                        | std::io::ErrorKind::BrokenPipe
-                ) => {}
-            _ => return Err(fail("Incomplete body remained open or returned a response")),
-        }
-        if started.elapsed() >= Duration::from_secs(3) {
-            return Err(fail("Incomplete body did not expire"));
-        }
-        https.close()?;
-        records.push(
-            json!({"case":"incomplete body expires","seconds":started.elapsed().as_secs_f64()}),
-        );
-        let mut https = PrivateHttps::start(&cert, &key)?;
-        let mut client = connect(client_config(&cert)?)?;
-        client.write_all(b"POST /body HTTP/1.1\r\nHost: 127.0.0.1\r\nContent-Length: 64\r\nConnection: close\r\n\r\nx")?;
-        let started = Instant::now();
-        https.close()?;
-        if started.elapsed() >= Duration::from_secs(4)
-            || https.worker_count() != 0
-            || https.connection_count() != 0
-        {
-            return Err(fail("Incomplete body shutdown exceeded deadline"));
-        }
-        records.push(
-            json!({"case":"incomplete body interrupted","seconds":started.elapsed().as_secs_f64()}),
-        );
-        Ok(())
-    })();
+    let result = scenarios::run(&cert, &key, &mut records);
     stop.store(true, Ordering::SeqCst);
     backend
         .join()
