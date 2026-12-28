@@ -48,7 +48,7 @@ fn label(row: &Value, prefix: &str, size: i64) -> Result<()> {
         format!("Essential dialog text role or wrap failed for {prefix}: {item}"))
 }
 
-pub fn run(ctx: &mut Context) -> Result<()> {
+fn launch(ctx:&mut Context)->Result<PathBuf>{
     for (key,value) in [("LUMEN_UNIFIED_OWNED_HEADERS","1"),("LUMEN_NATIVE_WINDOW_CONTROLS","0"),
         ("LUMEN_NATIVE_WINDOW_ACTIONS","0"),("LUMEN_FILE_SERVICE","0"),("LUMEN_LAUNCH_SCOPES","0")] {
         ctx.vars.insert(key.into(), value.into());
@@ -64,10 +64,19 @@ pub fn run(ctx: &mut Context) -> Result<()> {
     ctx.vars.insert("PATH".into(), format!("{}:{}", bin.display(), ctx.vars.get("PATH").cloned().unwrap_or_default()));
     let qml = path(&ctx.qml);
     ctx.launch("quickshell", &["--no-duplicate","-p",&qml], "essential-dialog-shell.log", false)?;
-    let mut keyboard = Keyboard::start(ctx, "essential-dialog-keyboard.log")?;
-    wait("essential dialog IPC", || Ok((ctx.ipc("state", &[])? == "{}").then_some(())))?;
-    let mut cases = Vec::new();
-    for mode in ["light", "dark"] {
+Ok(mutations)
+}
+fn edit_position(ctx:&Context)->Result<()>{
+        wait("Display active",||Ok((state(ctx)?["active"]==true).then_some(())))?;
+        ctx.ipc("focus", &["Display x position"])?; focused(ctx,"Display x position")?;
+        ctx.call("wtype", &["-M","ctrl","-k","a","-m","ctrl"])?;
+        ctx.call("wtype", &["12"])?;
+        wait("Display physical edit",||Ok((state(ctx)?["positionX"]=="12").then_some(())))?;
+        ctx.ipc("focus", &["Forget Saved Display Layout"])?;
+        focused(ctx,"Forget Saved Display Layout")?;
+Ok(())
+}
+fn force(ctx:&Context,keyboard:&mut Keyboard,mode:&str)->Result<Value>{
         ctx.ipc("open", &["Force",mode])?;
         focused(ctx,"Close")?;
         let row=state(ctx)?;
@@ -78,37 +87,39 @@ pub fn run(ctx: &mut Context) -> Result<()> {
         ctx.picture(&format!("Force-{mode}.png"))?;
         keyboard.key("Return")?;
         wait("Force Return closes without confirmation",||Ok((state(ctx)?["visible"]==false).then_some(())))?;
-        cases.push(json!({"mode":mode,"consumer":"Force","focus":row}));
-
+        Ok(json!({"mode":mode,"consumer":"Force","focus":row}))
+}
+fn pair(ctx:&Context,keyboard:&mut Keyboard,mode:&str)->Result<Value>{
         ctx.ipc("open", &["Pair",mode])?;
-        wait("Pair private status",||Ok((state(ctx)?["pairReady"]==true).then_some(())))?;
-        let candidate="Compatible private partner with a descriptive document title · Private application";
-        ctx.ipc("focus", &[candidate])?; focused(ctx,candidate)?;
-        keyboard.key("space")?;
-        wait("Pair physical selection",||Ok((state(ctx)?["selected"]==0).then_some(())))?;
+select_partner(ctx,keyboard)?;
         ctx.ipc("focus", &["Cancel"])?; focused(ctx,"Cancel")?;
         let row=state(ctx)?; bounded(&row)?;
         label(&row,"Choose a compatible partner",18)?;
         ctx.picture(&format!("Pair-{mode}.png"))?;
         keyboard.key("Return")?;
         wait("Pair Return cancels without dispatch",||Ok((state(ctx)?["visible"]==false).then_some(())))?;
-        cases.push(json!({"mode":mode,"consumer":"Pair","focus":row}));
-
+        Ok(json!({"mode":mode,"consumer":"Pair","focus":row}))
+}
+fn displays(ctx:&Context,keyboard:&mut Keyboard,mode:&str)->Result<Value>{
         ctx.ipc("open", &["Displays",mode])?;
-        wait("Display active",||Ok((state(ctx)?["active"]==true).then_some(())))?;
-        ctx.ipc("focus", &["Display x position"])?; focused(ctx,"Display x position")?;
-        ctx.call("wtype", &["-M","ctrl","-k","a","-m","ctrl"])?;
-        ctx.call("wtype", &["12"])?;
-        wait("Display physical edit",||Ok((state(ctx)?["positionX"]=="12").then_some(())))?;
-        ctx.ipc("focus", &["Forget Saved Display Layout"])?;
-        focused(ctx,"Forget Saved Display Layout")?;
+edit_position(ctx)?;
         let row=state(ctx)?; bounded(&row)?;
         label(&row,"Select a display, then drag",17)?;
         label(&row,"Resolution and refresh rate",18)?;
-        label(&row,"Confirmed settings update",17)?;
+        label(&row,"Changes are saved locally.",17)?;
         ctx.picture(&format!("Displays-{mode}.png"))?;
         keyboard.key("Escape")?;
-        cases.push(json!({"mode":mode,"consumer":"Displays","focus":row}));
+        Ok(json!({"mode":mode,"consumer":"Displays","focus":row}))
+}
+pub fn run(ctx: &mut Context) -> Result<()> {
+let mutations=launch(ctx)?;
+    let mut keyboard = Keyboard::start(ctx, "essential-dialog-keyboard.log")?;
+    wait("essential dialog IPC", || Ok((ctx.ipc("state", &[])? == "{}").then_some(())))?;
+    let mut cases = Vec::new();
+    for mode in ["light", "dark"] {
+cases.push(force(ctx,&mut keyboard,mode)?);
+cases.push(pair(ctx,&mut keyboard,mode)?);
+cases.push(displays(ctx,&mut keyboard,mode)?);
     }
     need(!mutations.exists(), format!("Essential dialog provider mutation: {}", fs::read_to_string(&mutations).unwrap_or_default()))?;
     let log=fs::read_to_string(ctx.opt.output.join("essential-dialog-shell.log"))?;
@@ -117,4 +128,13 @@ pub fn run(ctx: &mut Context) -> Result<()> {
         "scope":"Production native Force, Pair and Display controls under both palettes with physical Return and private read-only providers"}))?;
     println!("PASS essential dialogs: {} native cases",cases.len());
     Ok(())
+}
+
+fn select_partner(ctx:&Context,keyboard:&mut Keyboard)->Result<()>{
+        wait("Pair private status",||Ok((state(ctx)?["pairReady"]==true).then_some(())))?;
+        let candidate="Compatible private partner with a descriptive document title · Private application";
+        ctx.ipc("focus", &[candidate])?; focused(ctx,candidate)?;
+        keyboard.key("space")?;
+        wait("Pair physical selection",||Ok((state(ctx)?["selected"]==0).then_some(())))?;
+Ok(())
 }

@@ -70,7 +70,7 @@ ShellRoot {
             const labels = walk(surface).filter(item => shown(item) && item.text && item.font && item.fontInfo);
             const expected = c.consumer === "Force" ? [["Force Quit ",17],["The captured application changed",13]] :
                 c.consumer === "Pair" ? [["Choose a compatible partner",12],["The selected partner",12]] :
-                [["Select a display, then drag",11],["Resolution and refresh rate",12],["Confirmed settings update",11]];
+                [["Select a display, then drag",11],["Resolution and refresh rate",12],["Changes are saved locally.",11]];
             const receipt = [];
             for (const [prefix, base] of expected) {
                 const label = labels.find(item => item.text.startsWith(prefix));
