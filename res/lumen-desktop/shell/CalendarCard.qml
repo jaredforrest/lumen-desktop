@@ -25,7 +25,10 @@ PanelSurface {
     signal eventRequested(var event, date day)
     signal accountsRequested()
     property string observedToday:""
-    onTodayChanged:{
+    property bool dayHeld:false
+    onTodayChanged:syncToday()
+    function syncToday(){
+        if(dayHeld)return;
         const key=iso(today);if(key===observedToday)return;observedToday=key;
         if(followingToday){
             const changed=month.getFullYear()!==today.getFullYear() || month.getMonth()!==today.getMonth();

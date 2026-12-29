@@ -50,7 +50,15 @@ Column {
                 Accessible.checked:selected
                 Accessible.name:valid?Qt.formatDateTime(dateValue,"dddd d MMMM yyyy")+(current?", today":"")+(selected?", selected":"")+(card.dayEvents(dateValue).length?", "+card.dayEvents(dateValue).length+" events":""):""
                 property var activationDate:null
-                onPressed:activationDate=new Date(dateValue)
+                // A midnight refresh disables the delegate and cancels its press.
+                onPressed:{
+                    activationDate=new Date(dateValue);
+                    card.dayHeld=true;
+                }
+                onPressedChanged:if(!pressed){
+                    card.dayHeld=false;
+                    Qt.callLater(card.syncToday);
+                }
                 onCanceled:activationDate=null
                 onClicked:{const day=activationDate || new Date(dateValue);activationDate=null;card.selectDate(day);dateGrid.forceActiveFocus();}
                 background:Item {
