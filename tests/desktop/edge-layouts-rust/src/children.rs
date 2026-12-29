@@ -31,8 +31,8 @@ impl Children {
             .stdin
             .as_mut()
             .ok_or("Interactive child input unavailable")?;
-        input.write_all(command.as_bytes())?;
-        input.write_all(b"\n")?;
+        // Deliver the entire line before the client can exit on the quit byte.
+        input.write_all(format!("{command}\n").as_bytes())?;
         input.flush()?;
         Ok(())
     }
