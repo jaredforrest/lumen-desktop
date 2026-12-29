@@ -19,10 +19,10 @@ Deploy through the consumer's own update mechanism only when needed.
 ```sh
 nix flake check --print-build-logs --option abort-on-warn true
 nix build .#shell --out-link artifacts/shell-package --option abort-on-warn true
-LUMEN_TEST_SHELL_LAUNCHER="$PWD/artifacts/shell-package/bin/lumen-desktop-shell" nix develop --command nu tests/desktop/run_backend_tests.nu --output artifacts/backends
+nix develop --command nu tests/ci/integration-smoke.nu
 ```
 
-`flake check` runs publication contracts and backend unit tests in the build sandbox. The integration command additionally exercises the Nix evaluator and QML helpers with private fixtures. Backend tests use temporary directories and private D-Bus sessions. A test must never connect to an actual account, edit a live profile, send a transfer or perform a session power action.
+`flake check` runs publication contracts and backend unit tests in the build sandbox. The integration command additionally exercises the Files share menu, Settings, tooltips, shortcuts and calendar with private fixtures. Backend tests use temporary directories and private D-Bus sessions. A test must never connect to an actual account, edit a live profile, send a transfer or perform a session power action.
 
 Render tests use a nested headless compositor. Build the shell, compositor and test runtime first; pass their actual immutable paths through the test command's arguments. `lumen-appearance-controls-fixture`, `lumen-installed-smoke-fixture`, and `lumen-calendar-qa popover` create their own fixtures and output logs/images under the requested fresh artifact directory. Native fixtures that exercise system-facing behavior use a private user and network namespace.
 
