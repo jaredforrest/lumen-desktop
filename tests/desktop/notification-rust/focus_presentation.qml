@@ -16,7 +16,8 @@ ShellRoot {
   }
  }
  function snapshot(name,next){
-  const labels=centre.children.filter(child=>child.visible && child.text!==undefined).map(child=>String(child.text));
+  const items=[];for(const panel of centre.children)for(const item of panel.children)items.push(item);
+  const labels=items.filter(child=>child.visible && child.text!==undefined).map(child=>String(child.text));
   const expected=name==="active"?"Do Not Disturb is on\nNo notifications":"No notifications";
   if(labels.length!==1 || labels[0]!==expected)throw Error("painted centre label mismatch "+JSON.stringify(labels));
   capturePending=true;

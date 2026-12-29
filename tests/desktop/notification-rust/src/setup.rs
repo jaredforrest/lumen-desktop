@@ -71,6 +71,7 @@ fn environment(options: &Options, private: &Path) -> Result<BTreeMap<String, Str
         ("LIBGL_ALWAYS_SOFTWARE", "1"),
         ("WLR_LIBINPUT_NO_DEVICES", "1"),
         ("QT_QPA_PLATFORM", "wayland"),
+        ("QT_IM_MODULE", "compose"),
         ("QT_QUICK_BACKEND", "software"),
         ("QT_QPA_PLATFORMTHEME", "generic"),
         ("QT_NO_XDG_DESKTOP_PORTAL", "1"),
