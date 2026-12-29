@@ -67,9 +67,16 @@ pub(super) fn clear(
     state_wait(shell, vars, "Search settings", |v| {
         v["settingsVisible"] == true && v["settingsPage"] == "Search" && v["settingsBusy"] == false
     })?;
+    // The file can already be absent after disabling history. Wait for the
+    // clear operation to retire the held record's generation before releasing it.
+    let epoch = history_path.with_file_name("generation.json");
+    let before = fs::read(&epoch)?;
     pointer_button("Clear Search History", shell, pointer, vars)?;
     wait("actual clear", || {
-        Ok((state(shell, vars)?["settingsBusy"] == false && !history_path.exists()).then_some(()))
+        Ok((state(shell, vars)?["settingsBusy"] == false
+            && fs::read(&epoch)? != before
+            && !history_path.exists())
+        .then_some(()))
     })?;
     Ok(())
 }
