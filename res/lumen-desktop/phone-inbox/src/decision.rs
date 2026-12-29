@@ -89,15 +89,7 @@ fn authorize(
         let Some(response) = input.credential else {
             return Ok(Json(options.clone()));
         };
-        let mut proof = serde_json::to_vec(&response).map_err(|_| bad)?;
-        if proof.len() > 16384 || !response.is_object() {
-            return Err(bad);
-        }
-        proof.push(b'\n');
-        job.proof = Some(proof);
-        job.consume(true)?;
-        job.phase = "Verifying";
-        return Ok(Json(json!({"ok":true})));
+        return submit_worker_proof(job, response);
     }
     if let Some(response) = input.credential {
         let (until, choice, state) = job.challenge.take().ok_or(bad)?;
@@ -123,4 +115,17 @@ fn authorize(
         .map_err(|_| bad)?;
     job.challenge = Some((Instant::now() + Duration::from_secs(90), yes, state));
     Ok(Json(json!(opts)))
+}
+
+fn submit_worker_proof(job: &mut Job, response: Value) -> Result<Json<Value>, StatusCode> {
+    let bad = StatusCode::FORBIDDEN;
+    let mut proof = serde_json::to_vec(&response).map_err(|_| bad)?;
+    if proof.len() > 16384 || !response.is_object() {
+        return Err(bad);
+    }
+    proof.push(b'\n');
+    job.proof = Some(proof);
+    job.consume(true)?;
+    job.phase = "Verifying";
+    Ok(Json(json!({"ok":true})))
 }
