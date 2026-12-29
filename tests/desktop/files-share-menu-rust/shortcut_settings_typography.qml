@@ -50,7 +50,8 @@ ShellRoot {
    pane=find("settings-configured-shortcuts");check(pane,"Actual shortcut editor missing");pane.service=editorService;pane.dirty=false;pane.synchronize();
    editor.openPage("Accessibility");editor.navigate("Accessibility","configured-shortcuts");
    waitFor(()=>editor.visible && editor.revealedControl===pane && pane.activeFocus,"Settings did not reveal/focus configured shortcuts");
-   viewport=find("settings-content-scroll");paintRoot=find("settings-search").parent;
+   viewport=find("settings-content-scroll");paintRoot=viewport.parent;
+   check(inside(pane,paintRoot) && inside(find("settings-search"),paintRoot),"Capture both content and navigation");
    check(Math.abs(editor.width-c.width)<2 && Math.abs(editor.height-c.height)<2,"Actual Settings size differs from requested case");
    const targets=["shortcut-editor-action","shortcut-editor-chord","shortcut-editor-apply","shortcut-editor-disable","shortcut-editor-restore","shortcut-editor-discard"];
    const frames=[];
@@ -59,7 +60,7 @@ ShellRoot {
     for(let attempt=0;attempt<20 && !focused(item);attempt++){keyClick(Qt.Key_Tab);wait(30);}
     waitFor(()=>focused(item) && revealed(item),"Tab focus was not revealed: "+targets[index]);
     if(index===1){keyClick(Qt.Key_End);keyClick("X");check(pane.dirty,"Real typing did not create a disposable draft");}
-    const texts=textGeometry();
+    const texts=textGeometry();check(texts.length>0,"No visible shortcut text measured");
     const label=item.contentItem && item.contentItem.color!==undefined?item.contentItem:item;
     const frame="__OUTPUT__/"+c.name+"-"+index+".png";capture(frame);
     frames.push({target:targets[index],frame:frame,bounds:rectangle(item),color:String(label.color),scrollY:viewport.contentY,texts:texts});
