@@ -69,7 +69,9 @@ impl Fixture {
                 .find(|n| n.starts_with("wayland-") && !n.ends_with(".lock")))
         })?;
         self.env.insert("WAYLAND_DISPLAY".into(), display);
-        self.start(&["wtype", "-s", "30000"], "keyboard.log")?;
+        // Keep the seat keyboard alive through the full AT-SPI traversal.
+        // ChildProcess stops it at teardown, even on an early failure.
+        self.start(&["wtype", "-s", "600000"], "keyboard.log")?;
         thread::sleep(Duration::from_millis(100));
         Ok(())
     }
