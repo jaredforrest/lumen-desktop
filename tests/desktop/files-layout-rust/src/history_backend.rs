@@ -53,6 +53,11 @@ pub(super) fn stop(fixture: &Fixture, children: &mut Children, shell: usize) -> 
             })
             .then_some(()))
     })?;
+    // Process exit can precede the QML transport exit handler. Send F5 only
+    // after Files has seen the disconnect and retired its old transport.
+    history_wait(fixture, "Files acknowledged disconnection", |state| {
+        state["backendReady"] == false && state["ready"] == false
+    })?;
     Ok(committed)
 }
 

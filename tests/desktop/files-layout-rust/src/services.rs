@@ -2,19 +2,18 @@ use super::*;
 
 pub(super) fn jobs(
     runtime: &std::path::Path,
-    fixture: &SelectionFixture,
+    fixture: &Fixture,
     children: &mut Children,
 ) -> Result<()> {
     let file_jobs = fixture
-        .0
         .envs
         .get("LUMEN_FILE_JOBS_BIN")
         .ok_or("File jobs binary missing")?;
     children.launch(
         file_jobs,
         &["serve"],
-        &fixture.0.envs,
-        &fixture.0.out.join("file-jobs.log"),
+        &fixture.envs,
+        &fixture.out.join("file-jobs.log"),
         false,
     )?;
     wait("Files operations socket", || {
@@ -86,22 +85,30 @@ pub(super) fn shell(
 
 pub(super) fn input(
     options: &Options,
-    fixture: &SelectionFixture,
+    fixture: &Fixture,
     children: &mut Children,
 ) -> Result<usize> {
+    // Keep a keyboard attached for the full sandbox lifetime. Losing the last
+    // keyboard drops Wayland focus between separate shortcut invocations.
     children.launch(
         "wtype",
-        &["-s", "60000"],
-        &fixture.0.envs,
-        &fixture.0.out.join("keyboard.log"),
+        &["-s", "300000"],
+        &fixture.envs,
+        &fixture.out.join("keyboard.log"),
         false,
     )?;
     let pointer = children.launch(
         options.pointer.to_str().ok_or("Pointer binary invalid")?,
         &["pointer", "move", "0", "0"],
-        &fixture.0.envs,
-        &fixture.0.out.join("pointer.log"),
+        &fixture.envs,
+        &fixture.out.join("pointer.log"),
         true,
     )?;
+    // The interactive driver creates its pointer on the first motion.
+    fixture.pointer(children, pointer, "m 0 0")?;
+    wait("virtual pointer on the private seat", || {
+        let seats = call("swaymsg", &["-r", "-t", "get_seats"], &fixture.envs)?;
+        Ok(seats.contains("0:0:wlr_virtual_pointer_v1").then_some(()))
+    })?;
     Ok(pointer)
 }

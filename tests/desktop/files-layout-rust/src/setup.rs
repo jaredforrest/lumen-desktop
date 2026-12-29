@@ -149,8 +149,8 @@ pub(super) fn launch(
     options: &Options,
     fixture: &Fixture,
     children: &mut Children,
-) -> Result<usize> {
-    children.launch(
+) -> Result<(usize, usize)> {
+    let shell = children.launch(
         "quickshell",
         &["-p", fixture.qml.to_str().ok_or("QML path invalid")?],
         &fixture.envs,
@@ -167,20 +167,6 @@ pub(super) fn launch(
     fixture.ipc("select", &[])?;
     fixture.invariant()?;
     fixture.screenshot("files-selected.png")?;
-    children.launch(
-        "wtype",
-        &["-s", "60000"],
-        &fixture.envs,
-        &fixture.out.join("keyboard.log"),
-        false,
-    )?;
-    let pointer = children.launch(
-        options.pointer.to_str().ok_or("Pointer path invalid")?,
-        &["pointer", "move", "0", "0"],
-        &fixture.envs,
-        &fixture.out.join("pointer.log"),
-        true,
-    )?;
-    thread::sleep(Duration::from_millis(200));
-    Ok(pointer)
+    let pointer = services::input(options, fixture, children)?;
+    Ok((shell, pointer))
 }

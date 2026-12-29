@@ -148,20 +148,6 @@ pub(super) fn launch(
     })?;
     history_select(fixture)?;
     fixture.screenshot("files-selected.png")?;
-    children.launch(
-        "wtype",
-        &["-s", "60000"],
-        &fixture.envs,
-        &fixture.out.join("keyboard.log"),
-        false,
-    )?;
-    let pointer = children.launch(
-        options.pointer.to_str().ok_or("Pointer path invalid")?,
-        &["pointer", "move", "0", "0"],
-        &fixture.envs,
-        &fixture.out.join("pointer.log"),
-        true,
-    )?;
-    thread::sleep(Duration::from_millis(200));
+    let pointer = services::input(options, fixture, children)?;
     Ok((shell, pointer))
 }

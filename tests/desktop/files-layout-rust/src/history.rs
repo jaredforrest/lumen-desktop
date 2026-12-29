@@ -76,6 +76,7 @@ pub(super) fn history_inner(options: &Options) -> Result<()> {
     };
     let mut children = Children(Vec::new());
     let mut checks = Vec::new();
+    services::jobs(&runtime, &fixture, &mut children)?;
     history_setup::compositor(options, &runtime, &mut fixture, &mut children)?;
     let (shell, pointer) = history_setup::launch(options, &fixture, &mut children)?;
     let first = fixture.folders["First"].clone();

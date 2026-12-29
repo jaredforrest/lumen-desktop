@@ -1,22 +1,23 @@
 
- property var context:ownedWindowContext
- property var first:primaryFiles
- property var firstService:primaryFilesState
+ property var context:root.ownedContext
+ property var first:root.primaryFiles.item?.window
+ property var firstService:root.primaryFiles.item?.state
  property var second:filesInstances.length?filesInstances[0].window:null
- property var preview:quickLook
+ property var preview:root.quickLookWindow
  property var stub:root
  FloatingWindow {id:other;title:"Unrelated fixture";visible:false;implicitWidth:240;implicitHeight:160;Rectangle{id:otherBody;anchors.fill:parent;color:"#405060"}}
  Component.onCompleted:root.openFiles(@FOLDER@);
  function ownershipAuditKey(): string {
      if (context.keyWindow === first) return "first"
      if ((second && context.keyWindow === second)) return "second"
-     if (context.keyWindow === preview) return "preview"
+     if (preview && context.keyWindow === preview) return "preview"
      if (context.keyWindow === first.informationWindow) return "info"
      if ((second && context.keyWindow === second.informationWindow)) return "secondInfo"
      return ""
  }
  IpcHandler {target:"ownershipAudit"
   function state():string {
+      if (!first || !firstService) return JSON.stringify({ready:false})
       return JSON.stringify({
           filesGroupTitles:root.windowsFor(DesktopEntries.byId("lumen-files")).map(w=>w.title),
           group:root.active && root.entryFor(root.active)?root.entryFor(root.active).id:"",
@@ -27,7 +28,7 @@
           app:context.applicationId,
           menuTarget:stub.filesWindow===first?"first":"second",
           firstActive:first.selectionActive,
-          previewActive:preview.keyActive,
+          previewActive:!!preview && preview.keyActive,
           infoActive:first.informationWindow.keyActive,
           otherActive:otherBody.Window.window?otherBody.Window.window.active:false,
           firstTabs:first.tabs.length,
@@ -35,7 +36,7 @@
       })
   }
   function firstFocus():void{first.focusContents();}
-  function previewFocus():void{preview.show(@DOCUMENT@,first);}
+  function previewFocus():void{root.openQuickLook(@DOCUMENT@,first);}
   function infoFocus():void{first.informationWindow.show({name:"Synthetic document",path:@DOCUMENT@});}
   function secondInfoFocus():void{second.informationWindow.show({name:"Second synthetic document"});}
   function otherFocus():void{other.visible=true;Qt.callLater(()=>otherBody.Window.window.requestActivate());}

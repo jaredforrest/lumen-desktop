@@ -6,6 +6,7 @@ pub(super) fn split_state(fixture: &Fixture) -> Result<Value> {
 pub(super) fn split_panes_inner(
     fixture: &Fixture,
     children: &mut Children,
+    shell: usize,
     pointer: usize,
 ) -> Result<()> {
     let pref = preview::cases(fixture)?;
@@ -22,20 +23,28 @@ pub(super) fn split_panes_inner(
     let saved_column = columns::limits(fixture, &pref, &mut checks)?;
     let original = scale::scale(fixture, &pref, &node, saved_column)?;
     scale::unscale(fixture, &pref, &mut checks, &original, &node, saved_column)?;
-    reopen(fixture, children, &mut checks, saved_preview, saved_column)?;
+    reopen(
+        fixture,
+        children,
+        shell,
+        &mut checks,
+        saved_preview,
+        saved_column,
+    )?;
     split_report(fixture, &mut checks)
 }
 
 fn reopen(
     fixture: &Fixture,
     children: &mut Children,
+    shell: usize,
     checks: &mut Vec<&'static str>,
     saved_preview: i64,
     saved_column: i64,
 ) -> Result<()> {
     fixture.screenshot("files-split-enlarged.png")?;
     fixture.invariant()?;
-    let shell = &mut children.0[1];
+    let shell = &mut children.0[shell];
     unsafe { libc::killpg(shell.id() as i32, libc::SIGTERM) };
     let _ = shell.wait()?;
     children.launch(

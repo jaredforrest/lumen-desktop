@@ -56,10 +56,11 @@ fn inner(options: &Options) -> Result<()> {
     };
     let mut children = Children(Vec::new());
     let mut checks = Vec::new();
+    services::jobs(&runtime, &fixture, &mut children)?;
     setup::compositor(options, &runtime, &mut fixture, &mut children)?;
-    let pointer = setup::launch(options, &fixture, &mut children)?;
+    let (shell, pointer) = setup::launch(options, &fixture, &mut children)?;
     if options.split_panes {
-        return split_panes_inner(&fixture, &mut children, pointer);
+        return split_panes_inner(&fixture, &mut children, shell, pointer);
     }
     sidebar::toggle(&fixture, &mut children, &mut checks, pointer)?;
     sidebar::resize(&fixture, &mut children, &mut checks, pointer)?;
@@ -108,11 +109,11 @@ fn selection_inner(options: &Options) -> Result<()> {
     });
     let mut children = Children(Vec::new());
     let mut checks = Vec::new();
-    services::jobs(&runtime, &fixture, &mut children)?;
+    services::jobs(&runtime, &fixture.0, &mut children)?;
     let (socket, display) = services::compositor(options, &runtime, &fixture, &mut children)?;
     let mut fixture = fixture;
     let files_window = services::shell(&mut fixture, &mut children, &socket, &display)?;
-    let pointer = services::input(options, &fixture, &mut children)?;
+    let pointer = services::input(options, &fixture.0, &mut children)?;
     selection_cases::exercise(
         options,
         &fixture,
