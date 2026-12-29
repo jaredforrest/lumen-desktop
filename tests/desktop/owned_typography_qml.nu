@@ -22,6 +22,24 @@ def ink-count [frame bounds color] {
     if $pixels < 4 { error make {msg: $'Typography text ink missing: ($frame), pixels=($pixels)'} }
 }
 
+def render [fixture: string] {
+    let socket = ($env.XDG_RUNTIME_DIR | path join lumen-file-operations.sock)
+    let server = (job spawn { ^($env.LUMEN_FILE_JOBS_BIN) serve })
+    try {
+        for _ in 1..100 {
+            if ($socket | path exists) { break }
+            sleep 20ms
+        }
+        if not ($socket | path exists) { error make {msg: 'Private file jobs service did not start'} }
+        let run = (^timeout --kill-after=5s 30s quickshell -p $fixture | complete)
+        job kill $server
+        $run
+    } catch {|err|
+        try { job kill $server }
+        error make $err.raw
+    }
+}
+
 def main [consumer?: string, width?: int, mode?: string] {
     let repository = ($env.FILE_PWD | path join .. .. | path expand)
     let font_config = (^nix build ($repository + '#test-owned-font-config') --no-link --print-out-paths | lines | last)
@@ -55,9 +73,12 @@ def main [consumer?: string, width?: int, mode?: string] {
             | str replace '__PALETTES__' ($palette | to json --raw)
             | str replace --all '__DOCUMENTS__' $documents
             | str replace '__OUTPUT__' $output) | save --force ($sandbox | path join fixture.qml)
+        let runtime = ($sandbox | path join runtime ($output | path basename))
+        mkdir $runtime
+        ^chmod 700 $runtime
         let run = (with-env {
             HOME: ($sandbox | path join home)
-            XDG_RUNTIME_DIR: ($sandbox | path join runtime)
+            XDG_RUNTIME_DIR: $runtime
             XDG_STATE_HOME: ($sandbox | path join state)
             XDG_CONFIG_HOME: ($sandbox | path join config)
             XDG_CACHE_HOME: ($sandbox | path join cache)
@@ -73,7 +94,7 @@ def main [consumer?: string, width?: int, mode?: string] {
             LUMEN_FILES_BIN: ($files_package | path join bin lumen-files-rust-wip)
             LUMEN_FILE_TAGS_BIN: ($tags_package | path join bin lumen-file-tags)
             LUMEN_FILE_JOBS_BIN: ($jobs_package | path join bin lumen-file-jobs)
-        } { ^timeout --kill-after=5s 30s quickshell -p ($sandbox | path join fixture.qml) | complete })
+        } { render ($sandbox | path join fixture.qml) })
         let log = ($run.stdout + $run.stderr)
         $run.stdout | save --force ($output | path join stdout.log)
         $run.stderr | save --force ($output | path join stderr.log)

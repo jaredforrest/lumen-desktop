@@ -23,7 +23,11 @@ ShellRoot {
  D.FilesWindow {id:files;shell:stub;service:service}
  D.CalendarWindow {id:calendar;shell:stub}
  function check(value,message){if(!value)throw Error(message+" case="+JSON.stringify(cases[index]));}
- function walk(item){let result=[item];for(const child of item.children || [])result=result.concat(walk(child));return result;}
+ function walk(item,result=[]){
+  result.push(item);
+  for(const child of item.children || [])walk(child,result);
+  return result;
+ }
  function visible(item,stop){while(item && item!==stop){if(!item.visible)return false;item=item.parent;}return item===stop;}
  function text(root,value){return walk(root.contentItem).find(item=>item.text===value && visible(item,root.contentItem));}
  function viewOwner(item,window,entry){const expected={list:"files-list-view",grid:"files-grid-view",columns:"files-column-view",gallery:"files-gallery-view"}[entry.view];while(item && item!==window.contentItem){if(item.objectName===expected)return item;item=item.parent;}return null;}
@@ -39,9 +43,15 @@ ShellRoot {
    if(audit.findings.length){console.error("OWNED_TYPOGRAPHY_FAILURE "+JSON.stringify(audit.findings));Qt.quit();return;}
    console.log("OWNED_TYPOGRAPHY_RESULT "+JSON.stringify(audit.records));Qt.quit();return;
   }
+  check(!service.error,"Files service: "+service.error);
   if(!service.ready || service.busy)return;
   const entry=audit.cases[audit.index],window=entry.app==="Files"?files:calendar;
-  if(audit.stage===0){audit.progress("configure");files.visible=entry.app==="Files";calendar.visible=entry.app==="Calendar";D.Theme.colors=audit.palettes[entry.mode];D.Theme.preferences={textScale:entry.scale,reduceMotion:true};if(entry.app==="Files")service.viewMode=entry.view;else calendar.view=entry.view;window.implicitWidth=entry.width;window.implicitHeight=entry.height;audit.stage=1;return;}
+  if(audit.stage===0){audit.progress("configure");files.visible=entry.app==="Files";calendar.visible=entry.app==="Calendar";if(entry.app==="Files")service.viewMode=entry.view;else calendar.view=entry.view;
+   // Preserve the theme between views. Rebuilding bindings on the outgoing week view blocks rendering.
+   const previous=audit.cases[audit.index-1];
+   if(!previous || previous.mode!==entry.mode)D.Theme.colors=audit.palettes[entry.mode];
+   if(!previous || previous.scale!==entry.scale)D.Theme.preferences={textScale:entry.scale,reduceMotion:true};
+   window.implicitWidth=entry.width;window.implicitHeight=entry.height;audit.stage=1;return;}
   if(audit.stage===1){const native=window.contentItem.Window.window;if(!native)return;native.width=entry.width;native.height=entry.height;audit.stage=2;return;}
   if(window.width!==entry.width || window.height!==entry.height)return;
   const label=entry.app==="Files"?audit.walk(window.contentItem).find(item=>item.text==="An ordinary document.txt" && audit.visible(item,window.contentItem) && audit.viewOwner(item,window,entry)):audit.text(window,"Calendar collection");if(!label){if(audit.waitingFor!=="primary-label"){audit.waitingFor="primary-label";audit.progress("await-primary-label");}return;}if(audit.waitingFor){audit.progress("primary-label-ready");audit.waitingFor="";}check(label,"Actual production primary label");if(entry.app==="Files")check(audit.viewOwner(label,window,entry),"Primary label belongs to actual current view");check(label.fontInfo.family===audit.expectedFamily,"Requested family unresolved: "+label.fontInfo.family+" expected "+audit.expectedFamily);check(label.font.pixelSize===Math.round((entry.app==="Files" && entry.view==="gallery"?11:12)*entry.scale),"Primary label ignored text scale: "+label.font.pixelSize);

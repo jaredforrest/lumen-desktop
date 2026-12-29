@@ -45,6 +45,8 @@ ShellRoot {
   if(stage===1){
    if(c.consumer==="CalendarEditor"){if(!calendar.calendarState.loaded || calendar.calendarState.busy)return;calendar.create(calendar.selected);audit.stage=2;return;}
    if(c.consumer==="Audio"){audit.primary=items.find(item=>item.text===audio.label && item.font);audit.target=items.find(item=>typeof item.mapToItem==="function" && item.Accessible.name==="Mute "+audio.label);}
+   // The read-only fixture provider must finish discovery before the slider can take focus.
+   if(c.consumer==="Brightness" && (!brightness.display || brightness.display.bus!=="private"))return;
    if(c.consumer==="Brightness"){audit.tooltip=items.find(item=>item.text && item.contentItem && item.padding===7 && typeof item.open==="function");check(tooltip,"Actual brightness tooltip missing");tooltip.visible=true;audit.primary=tooltip.contentItem;audit.target=items.find(item=>typeof item.mapToItem==="function" && item.Accessible.name==="Display brightness");}
    if(c.consumer==="Date"){audit.target=items.find(item=>typeof item.mapToItem==="function" && item.Accessible.name==="Starts year");audit.primary=target.contentItem;}
    if(c.consumer==="Spin"){audit.target=spin;audit.primary=spin.contentItem;}
