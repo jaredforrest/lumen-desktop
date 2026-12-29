@@ -11,11 +11,21 @@ ShellRoot {
  QtObject {id:stub;property var windowGroupPresentation:groupState.state;property var groupMembershipDrag:null;property int focusEpoch:0;property var windows:[];property var exportedMenu:exported;function claimPopup(owner){}function activeFiles(window){}function focusWindow(window){} }
  D.FilesState {id:filesService;persistViewPreferences:false;path:Quickshell.env("HOME")}
  D.FilesWindow {id:files;shell:stub;service:filesService;visible:false}
- D.WindowOverview {id:overview;shell:stub}
+ D.WindowOverview {
+  id:overview
+  shell:stub
+  property int completedRefreshes:0
+  onBusyChanged:if(!busy && request.action==="status")completedRefreshes++
+ }
  function find(item,name){if(item.objectName===name)return item;for(const child of item.children || []){const found=find(child,name);if(found)return found;}return null;}
  function controller(){const handle=find(overview.contentItem,"desktop-window-drag-"+sourceId);if(handle)observedController=handle.controller;return observedController;}
  function outputControl(item){if(item.currentIndex!==undefined && item.model && typeof item.model==="object" && Array.from(item.model).some(row=>row.name==="HEADLESS-1" && row.logicalId==="connector:HEADLESS-1"))return item;for(const child of item.children || []){const found=outputControl(child);if(found)return found;}return null;}
  IpcHandler {target:"groupAudit"
+  function refreshCount():int{return overview.completedRefreshes;}
+  function handleCaptured(name:string):bool{
+   const handle=find(overview.contentItem,name);
+   return !!handle && handle.enabled && !!handle.captured;
+  }
   function status():string{const drag=controller();return JSON.stringify({state:groupState.state,visible:overview.visible,overviewActive:overview.overviewActive,busy:overview.busy,revision:overview.revision,epoch:overview.sessionEpoch,error:overview.error,snapshot:overview.transferSnapshot,windows:overview.windows,desktops:overview.workspaces,drag:drag?{active:drag.active,busy:drag.busy,commits:drag.commits,error:drag.error,request:drag.request}:null});}
   function open(id:string):void{sourceId=Number(id);overview.showForWindow(sourceId);}
   function showFiles():void{files.visible=true;}
