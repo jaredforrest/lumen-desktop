@@ -1,7 +1,7 @@
 // Qt Wayland requests FileTransfer ahead of text/uri-list. The private
 // session bus has no desktop portal. Forward the actual peer descriptors
 // without mounting FUSE or connecting to the user's document portal.
-use super::*;
+use std::fs;
 use std::{collections::HashMap, os::fd::AsRawFd};
 use zbus::{
     fdo,
@@ -53,15 +53,11 @@ impl Transfers {
         self.pending.remove(&key);
     }
 }
-pub(super) fn serve(ctx: &Context) -> Result<zbus::blocking::Connection> {
-    let address = ctx
-        .vars
-        .get("DBUS_SESSION_BUS_ADDRESS")
-        .ok_or("Missing private bus")?;
-    Ok(
-        zbus::blocking::connection::Builder::address(address.as_str())?
-            .serve_at("/org/freedesktop/portal/documents", Transfers::default())?
-            .name("org.freedesktop.portal.Documents")?
-            .build()?,
-    )
+pub(super) fn serve(
+    address: &str,
+) -> Result<zbus::blocking::Connection, Box<dyn std::error::Error>> {
+    Ok(zbus::blocking::connection::Builder::address(address)?
+        .serve_at("/org/freedesktop/portal/documents", Transfers::default())?
+        .name("org.freedesktop.portal.Documents")?
+        .build()?)
 }

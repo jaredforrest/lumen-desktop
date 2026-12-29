@@ -1,3 +1,4 @@
+#[path = "../../file_transfer_portal.rs"]
 mod portal;
 use super::*;
 
@@ -127,7 +128,11 @@ fn target(ctx: &Context, qml: &Path, key: &str) -> Result<(f64, f64)> {
 pub fn run(ctx: &mut Context) -> Result<()> {
     let busy = ctx.opt.scenario == "dock-offer-busy";
     setup::environment(ctx)?;
-    let _portal = portal::serve(ctx)?;
+    let _portal = portal::serve(
+        ctx.vars
+            .get("DBUS_SESSION_BUS_ADDRESS")
+            .ok_or("Missing private bus")?,
+    )?;
     let offer = setup::prepare(ctx, busy)?;
     let mut checks = if busy {
         busy::check(ctx, &offer)?

@@ -2,7 +2,11 @@
 (import ../../../packages/owned-rust.nix { inherit pkgs; }) {
   pname = "lumen-desktop-policy-fixture";
   version = "0.1.0";
-  src = ./.;
+  src = pkgs.lib.fileset.toSource {
+    root = ../.;
+    fileset = pkgs.lib.fileset.unions [ ./. ../file_transfer_portal.rs ];
+  };
+  sourceRoot = "source/desktop-policy-rust";
   cargoLock.lockFile = ./Cargo.lock;
   env.LUMEN_DBUS_DAEMON = "${pkgs.dbus}/bin/dbus-daemon";
   env.LUMEN_GRIM = "${pkgs.grim}/bin/grim";

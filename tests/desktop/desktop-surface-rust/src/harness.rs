@@ -47,6 +47,7 @@ pub fn private_session() -> Result<()> {
     command
         .args(env::args_os().skip(1))
         .arg("--inside")
+        .env("LUMEN_PRIVATE_SURFACE_ROOT", &root)
         .env("HOME", &root)
         .env("XDG_RUNTIME_DIR", &root);
     for name in [

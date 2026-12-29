@@ -2,7 +2,11 @@
 (import ../../../packages/owned-rust.nix { inherit pkgs; }) {
   pname = "lumen-desktop-surface-fixture";
   version = "0.1.0";
-  src = ./.;
+  src = pkgs.lib.fileset.toSource {
+    root = ../.;
+    fileset = pkgs.lib.fileset.unions [ ./. ../file_transfer_portal.rs ];
+  };
+  sourceRoot = "source/desktop-surface-rust";
   cargoLock.lockFile = ./Cargo.lock;
   nativeBuildInputs = [ pkgs.pkg-config ];
   buildInputs = [ pkgs.gtk3 ];
