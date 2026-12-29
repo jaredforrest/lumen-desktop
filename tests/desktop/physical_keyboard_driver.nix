@@ -1,11 +1,12 @@
 { pkgs }:
-pkgs.runCommand "lumen-test-physical-keyboard" {
-  nativeBuildInputs = [ pkgs.stdenv.cc pkgs.pkg-config pkgs.wayland-scanner ];
-  buildInputs = [ pkgs.wayland pkgs.libxkbcommon ];
-} ''
-  protocol=${pkgs.wtype.src}/protocol/virtual-keyboard-unstable-v1.xml
-  wayland-scanner client-header "$protocol" virtual-keyboard-unstable-v1-client-protocol.h
-  wayland-scanner private-code "$protocol" protocol.c
-  mkdir -p "$out/bin"
-  cc -Wall -Wextra -Werror -I. ${./application_fixture/keyboard.c} protocol.c $(pkg-config --cflags --libs wayland-client xkbcommon) -o "$out/bin/lumen-test-physical-keyboard"
-''
+(import ../../packages/owned-rust.nix { inherit pkgs; }) {
+  pname = "lumen-test-physical-keyboard";
+  version = "0.1.0";
+  src = ./keyboard-rust;
+  cargoLock.lockFile = ./keyboard-rust/Cargo.lock;
+  postPatch = ''
+    cp ${pkgs.wtype.src}/protocol/virtual-keyboard-unstable-v1.xml protocol.xml
+  '';
+  env.XKB_CLI = "${pkgs.libxkbcommon}/bin/xkbcli";
+  env.XKB_ROOT = "${pkgs.xkeyboard_config}/share/X11/xkb";
+}

@@ -1,0 +1,10 @@
+[package]
+name = "lumen-test-physical-keyboard"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+libc = "0.2"
+wayland-client = "0.31.15"
+wayland-scanner = "0.31.11"
+wayland-backend = "0.3.17"
