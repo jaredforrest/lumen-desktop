@@ -4,10 +4,10 @@
   test-screen-reader-tools = pkgs.symlinkJoin { name = "screen-reader-test-tools"; paths = [ pkgs.glib.dev pkgs.util-linux ]; };
   test-speech-source = pkgs.speechd.src;
   test-speech-dispatcher = import ../tests/desktop/speech_dispatcher_package.nix { inherit pkgs; };
-  test-session-lock = import ../tests/desktop/session_lock_driver.nix { inherit pkgs; };
+  test-session-lock = import ../tests/desktop/wayland-fixtures { inherit pkgs; };
   test-session-bus = pkgs.dbus;
   clipboard-observer = import ../packages/clipboard-observer.nix { inherit pkgs; };
-  test-clipboard-producer = import ../tests/desktop/clipboard_producer.nix { inherit pkgs; };
+  test-clipboard-producer = import ../tests/desktop/wayland-fixtures { inherit pkgs; };
   test-window-relationships = import ../tests/desktop/window_relationship_client.nix { inherit pkgs; };
   test-xwayland-server = compositorPkgs.xwayland;
   test-xwayland-relationships = import ../tests/desktop/xwayland_relationship_client.nix { inherit pkgs; };
@@ -34,7 +34,7 @@
   test-toplevel-identity-wire = import ../tests/desktop/toplevel-identity-wire-rust { inherit pkgs; };
   test-toplevel-identity-environment = pkgs.coreutils;
   test-window-inventory-environment = pkgs.buildEnv { name = "lumen-window-inventory-environment"; paths = [ pkgs.coreutils privateBus pkgs.glib (import ../tests/desktop/provider-isolation { inherit pkgs; }) ]; };
-  test-projection-environment = pkgs.buildEnv { name = "lumen-projection-environment"; paths = [ pkgs.coreutils privateBus pkgs.glib pkgs.grim (import ../tests/desktop/projection_pointer_driver.nix { inherit pkgs; }) (import ../tests/desktop/projection-client-rust { inherit pkgs; }) (import ../tests/desktop/session_lock_driver.nix { inherit pkgs; }) (import ../tests/desktop/provider-isolation { inherit pkgs; }) ]; };
+  test-projection-environment = pkgs.buildEnv { name = "lumen-projection-environment"; paths = [ pkgs.coreutils privateBus pkgs.glib pkgs.grim (import ../tests/desktop/projection_pointer_driver.nix { inherit pkgs; }) (import ../tests/desktop/projection-client-rust { inherit pkgs; }) (import ../tests/desktop/wayland-fixtures { inherit pkgs; }) (import ../tests/desktop/provider-isolation { inherit pkgs; }) ]; };
   test-projection-protocol-client = import ../tests/desktop/projection-client-rust { inherit pkgs; };
   test-toplevel-identity-legacy-compositor = compositorPkgs.sway;
   test-media-control-fixture = import ../tests/desktop/media-control-rust { inherit pkgs; };
