@@ -4,7 +4,7 @@ let
   inherit (tools) stateRust nuExec;
   inherit (commands) windowGeometryRust;
   windowGeometry = nuExec { name = "lumen-window-geometry"; command = "${windowGeometryRust}/bin/lumen-window-geometry"; runtimeInputs = [ pkgs.sway ]; };
-  clipboardObserver = import ./clipboard-observer.nix { inherit pkgs; };
+  clipboardObserver = import ./clipboard-wire.nix { inherit pkgs; };
   clipboardHistoryRust = pkgs.callPackage ./clipboard-history.nix { };
   clipboardHistory = nuExec {
     name = "lumen-clipboard-history";

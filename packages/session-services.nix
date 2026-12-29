@@ -9,7 +9,7 @@ let
   menuRuntime = import ../packages/global-menu-runtime.nix { inherit pkgs; };
   menuVisibility = pkgs.callPackage ./menu-visibility.nix { };
   personalServices = import ../packages/lumen-personal-services.nix { inherit pkgs; timeZone = desktopTimeZone; };
-  fileClipboard = import ../packages/file-clipboard.nix { inherit pkgs; };
+  fileClipboard = import ../packages/clipboard-wire.nix { inherit pkgs; };
   fileClipboardClient = pkgs.callPackage ./file-clipboard-client.nix { };
   bluetoothPower = pkgs.callPackage ./bluetooth-power.nix { };
   bluetoothPair = pkgs.callPackage ./bluetooth-pair.nix { };
