@@ -61,6 +61,13 @@ pub(super) fn shell(shell_source: &Path, out: &Path, fixture: &Path) -> Result<(
     fs::create_dir(&documents)?;
     fs::write(documents.join("Example.txt"), "Fixture content")?;
     let original = fs::read_to_string(shell_source.join("shell.qml"))?;
+    let windows = fixture.join("DesktopWindows.qml");
+    let base = fs::read_to_string(&windows)?;
+    fs::write(&windows, base.replacen(
+        "ShellRoot {",
+        "ShellRoot {\n    property alias auditSession: sessionOptions\n    property alias auditQuit: forceQuitDialog",
+        1,
+    ))?;
     let insert = include_str!("../surface-audit.qml.inc")
         .replace(
             "__DOCS__",

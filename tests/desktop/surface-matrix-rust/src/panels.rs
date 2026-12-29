@@ -38,7 +38,9 @@ impl Audit<'_> {
             return Ok(None);
         };
         let header = if ["Controls", "Date", "Now Playing", "VPN"].contains(&name) {
-            let pixel = image.pixel(x + w / 2, y + 5);
+            // Date paints separate cards inside the panel’s 12 px inset.
+            let inset = if name == "Date" { 12 } else { 0 };
+            let pixel = image.pixel(x + w / 2, y + inset + 5);
             if pixel.iter().max().copied().unwrap_or(0) <= 10 {
                 return Ok(None);
             };
