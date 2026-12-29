@@ -102,7 +102,7 @@ impl Driver {
         }
         if name == "session" {
             require(
-                commands.contains("Cancel") && commands.contains("Continue"),
+                commands.contains("Cancel") && commands.contains("Restart"),
                 format!("Session footer commands missing: {commands:?}"),
             )?;
         }

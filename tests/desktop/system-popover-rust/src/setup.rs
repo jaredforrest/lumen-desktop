@@ -101,11 +101,11 @@ pub(super) fn audit(fixture: &std::path::Path) -> Result<()> {
     let menu = fixture.join("MenuBar.qml");
     let text = fs::read_to_string(&menu)?;
     require(
-        text.contains("id: dismiss"),
+        text.contains("id:dismiss"),
         "Menu dismiss audit anchor missing",
     )?;
-    fs::write(&menu,text.replacen("id: dismiss",
-        "id: dismiss;Component.onCompleted:bar.shell.auditWindows=bar.shell.auditWindows.concat([dismiss])",1))?;
+    fs::write(&menu,text.replacen("id:dismiss",
+        "id:dismiss;Component.onCompleted:bar.shell.auditWindows=bar.shell.auditWindows.concat([dismiss])",1))?;
     let shell = fixture.join("shell.qml");
     let mut text = fs::read_to_string(&shell)?;
     let end = text.rfind('}').ok_or("Shell closing brace missing")?;

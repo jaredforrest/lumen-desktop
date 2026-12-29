@@ -1,7 +1,8 @@
 
+ SessionOptions {id:sessionOptions;executeActions:false}
  property var auditWindows:[]
  IpcHandler {target:"popoverAudit"
-  function open(name:string):void {root.claimPopup("");sessionOptions.visible=false;if(name==="session"){sessionOptions.executeActions=false;sessionOptions.show("reboot");sessionOptions.error="A deliberately long translated diagnostic describes why the application observation is unavailable. Save your documents and cancel to keep this session open.";}else root.showMenu(name);}
+  function open(name:string):void {root.claimPopup("");sessionOptions.visible=false;if(name==="session"){sessionOptions.executeActions=false;sessionOptions.show("reboot");sessionOptions.error="A deliberately long translated diagnostic describes why the application observation is unavailable. Save your documents and cancel to keep this session open.";}else root.showMenu(name,root.preferredOutput());}
   function longLabels():void {for(const window of root.auditWindows){function scan(item){if(item.label!==undefined && item.label==="Displays")item.label="Display configuration and arrangement preferences";for(const child of item.children || [])scan(child);}scan(window.contentItem);}}
   function ready():bool{return true;}
   function state():string {
