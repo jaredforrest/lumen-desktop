@@ -38,8 +38,8 @@ ShellRoot {
                     toggle.checked = entry.checked;
                     root.stage = 1; return;
                 }
-                const track = root.walk(toggle).find(item => item.width === 32 && item.height === 20);
-                const thumb = track ? Array.from(track.children).find(item => item.width === 16) : null;
+                const track = root.walk(toggle).find(item => item.width === 36 && item.height === 22);
+                const thumb = track ? Array.from(track.children).find(item => item.width === 18 && item.height === 18 && item.y === 2) : null;
                 if (!thumb) throw Error("Missing actual switch indicator");
                 const at = thumb.mapToItem(toggle, 0, 0);
                 const indicator = thumb.border.width > 0 ? thumb.border.color : thumb.color;
@@ -48,7 +48,7 @@ ShellRoot {
                     boundary:root.rgba(indicator), thumb:root.rgba(thumb.color), border:thumb.border.width,
                     rect:{x:at.x,y:at.y,width:thumb.width,height:thumb.height},
                     capture:Quickshell.env("LUMEN_SWITCH_CAPTURE_DIR") + "/switch-" + root.step + ".png"};
-                if (thumb.x !== (entry.checked ? 14 : 2)) throw Error("Incorrect physical state position");
+                if (thumb.x !== (entry.checked ? 16 : 2)) throw Error("Incorrect physical state position");
                 root.painting = true;
                 if (!toggle.grabToImage(result => {
                     try {

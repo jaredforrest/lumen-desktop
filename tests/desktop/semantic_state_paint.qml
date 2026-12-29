@@ -21,6 +21,7 @@ ShellRoot {
             anchors.fill: parent
             color: D.Theme.colors.background
             Column {
+                id: controls
                 x: 20; y: 20; width: 580; spacing: 12
                 Repeater {
                     id: statuses
@@ -59,6 +60,8 @@ ShellRoot {
                     D.Theme.preferences = {reduceMotion:true,increaseContrast:entry.contrast};
                     root.stage = 1; return;
                 }
+                // A width change can rewrap labels before the next positioner pass.
+                controls.forceLayout();
                 const rows = [];
                 for (let index = 0; index < statuses.count; index++) {
                     const item = statuses.itemAt(index);
@@ -69,9 +72,9 @@ ShellRoot {
                         padding:item.leftPadding,foreground:root.rgba(item.color),background:root.rgba(frame.color),
                         rect:{x:at.x,y:at.y,width:item.width,height:item.height}});
                 }
-                const track = root.walk(toggle).find(item => item.width === 32 && item.height === 20);
-                const thumb = track ? Array.from(track.children).find(item => item.width === 16) : null;
-                if (!thumb || thumb.x !== 14 || !toggle.checked) throw Error("Checked switch lacks positional state");
+                const track = root.walk(toggle).find(item => item.width === 36 && item.height === 22);
+                const thumb = track ? Array.from(track.children).find(item => item.width === 18 && item.height === 18 && item.y === 2) : null;
+                if (!thumb || thumb.x !== 16 || !toggle.checked) throw Error("Checked switch lacks positional state");
                 if (!radio.Accessible.name.includes("Connected") || !radio.Accessible.checked || disabled.enabled) throw Error("State metadata lost");
                 root.painting = true;
                 const file = Quickshell.env("LUMEN_SEMANTIC_CAPTURE_DIR") + "/" + entry.mode + "-" + entry.contrast + "-" + entry.width + ".png";

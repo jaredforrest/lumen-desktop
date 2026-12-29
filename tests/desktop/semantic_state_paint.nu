@@ -59,7 +59,7 @@ if ($receipt | length) != 1 { error make {msg: $'Missing semantic paint receipt:
 let cases = ($receipt | first | split row 'SEMANTIC_PAINT_RESULT ' | last | from json)
 if ($cases | length) != 8 { error make {msg: 'Expected eight semantic theme, contrast and width cases'} }
 for case in $cases {
-    if $case.checkedThumb != 14 or not $case.disabled or not ($case.radio | str contains Connected) {
+    if $case.checkedThumb != 16 or not $case.disabled or not ($case.radio | str contains Connected) {
         error make {msg: 'Non-hue switch, radio or disabled state missing'}
     }
     for row in $case.statuses {

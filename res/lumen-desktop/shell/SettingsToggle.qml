@@ -18,7 +18,7 @@ AbstractButton {
         }
         Rectangle {
             id:switchTrack;anchors.right:parent.right;anchors.verticalCenter:parent.verticalCenter;width:36;height:22;radius:11
-            color:root.checked?Theme.selectionFill:Theme.dark?"#636366":"#b9b9bf";opacity:root.enabled?1:0.4
+            color:root.checked?Theme.selectionFill:Theme.dark?"#636366":"#86868c";opacity:root.enabled?1:0.4
             border.color:root.activeFocus?Theme.colors.text:"transparent";border.width:root.activeFocus?2:0
             Rectangle {x:root.checked?16:2;y:2;width:18;height:18;radius:9;color:"white";border.width:0}
         }
