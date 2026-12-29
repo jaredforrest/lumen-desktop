@@ -5,7 +5,7 @@ Canvas {
     property string name
     property color ink:Theme.colors.text
     property url imageSource:""
-    readonly property url vectorSource:imageSource.toString()?imageSource:name==="wifi"?Qt.resolvedUrl("icons/wifi.svg"):""
+    readonly property url vectorSource:imageSource.toString()?imageSource:name==="wifi" && GraphicsInfo.api!==GraphicsInfo.Software?Qt.resolvedUrl("icons/wifi.svg"):""
     Image {id:vectorIcon;anchors.fill:parent;visible:source.toString()!=="" && status===Image.Ready;source:root.vectorSource;sourceSize:Qt.size(root.width*3,root.height*3);fillMode:Image.PreserveAspectFit;smooth:true;mipmap:true;onStatusChanged:root.requestPaint();layer.enabled:true;layer.effect:MultiEffect {colorization:1;colorizationColor:root.ink}}
     onImageSourceChanged:requestPaint()
     width:22;height:22
