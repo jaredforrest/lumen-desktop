@@ -6,6 +6,8 @@ import "assets/shell" as D
 ShellRoot {
  id:fixture
  QtObject {id:service
+  property var deployment:({state:"idle",message:""})
+  property string deploymentMessage:""
   property var menuBarPreferences:D.Theme.menuBarPreferences
   property var preferences:D.Theme.preferences
   property var desktopPreferences:D.Theme.desktopPreferences
