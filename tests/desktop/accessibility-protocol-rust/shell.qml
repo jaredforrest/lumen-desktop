@@ -19,11 +19,10 @@ ShellRoot {id:mock;property int disabledPresses:0
  FloatingWindow {id:widgetWindow;visible:false;title:"Widget accessibility";implicitWidth:700;implicitHeight:950;D.FocusFlickable {anchors.fill:parent;anchors.margins:16;contentWidth:width;contentHeight:editor.implicitHeight;D.DesktopWidgetEditor {id:editor;width:parent.width;service:widgets}}}
  QtObject {id:overviewShell;function claimPopup(owner){}}
  D.WindowOverview {id:overview;shell:overviewShell}
- QtObject {id:sessionLifecycle;property bool available:true;property var session:({phase:"idle",token:"",error:""});property var commands:[];signal sessionAuthorized(var authorization);function sessionCommand(action,value){commands=commands.concat([{action:action,value:value}]);if(action==="session_cancel")session={phase:"idle",token:"",error:""};return true;}}
- D.SessionOptions {id:sessionWindow;lifecycle:sessionLifecycle;executeActions:false;onConfirmed:mock.finalActions++}
+ D.SessionOptions {id:sessionWindow;executeActions:false;onConfirmed:mock.finalActions++}
  property int finalActions:0
  QtObject {id:noticeService;property bool available:true;property var expandedCards:({});property var invocations:[];property var commands:[];function invoke(notification,action){invocations=invocations.concat([{id:notification.id,action:action}]);}function command(value){commands=commands.concat([value]);}function toggleExpanded(id){}}
- QtObject {id:searchService;property var files:[];property var preview:({});property bool searching:false;property bool opening:false;property bool scanning:false;property int indexed:0;property bool limited:false;property bool unreadable:false;property bool more:false;property string error:"";signal opened();function search(value){}function requestPreview(value){}}
+ QtObject {id:searchService;property var files:[];property var preview:({});property bool searching:false;property bool opening:false;property bool scanning:false;property int indexed:0;property bool limited:false;property bool unreadable:false;property bool more:false;property string error:"";signal opened();signal browseRequested(string path);function search(value){}function requestPreview(value){}}
  QtObject {id:launchShell;property var search:searchService;property var entries:[];property var notifications:({dnd:false,available:false});property var audioState:({muted:false,available:false});property var exportedMenu:({state:{menu:null},label:function(value){return value;}});property date currentDate:new Date();property var launches:[];function activate(entry,newWindow){launches=launches.concat([entry.id]);}function appLabel(entry){return entry.name;}function appIcon(entry){return "";}}
  FloatingWindow {id:actionsWindow;visible:false;title:"Shell action accessibility";implicitWidth:950;implicitHeight:800
   Column {anchors.fill:parent;spacing:18
@@ -53,6 +52,6 @@ ShellRoot {id:mock;property int disabledPresses:0
  function groupsShow():void {overview.show("");}
  function groupsClose():void {overview.visible=false;}
  function groupsStatus():string {return JSON.stringify({visible:overview.visible,busy:overview.busy,request:overview.request});}
- function sessionShow():void {sessionWindow.show("reboot");sessionWindow.preflighting=true;sessionLifecycle.session={phase:"waiting",token:"fixture-token",action:"reboot",waiting:"Fixture editor",remaining:1,error:""};}
- function sessionStatus():string {return JSON.stringify({visible:sessionWindow.visible,finalActions:mock.finalActions,commands:sessionLifecycle.commands});}}
+ function sessionShow():void {sessionWindow.show("reboot");}
+ function sessionStatus():string {return JSON.stringify({visible:sessionWindow.visible,finalActions:mock.finalActions,executeActions:sessionWindow.executeActions});}}
 }

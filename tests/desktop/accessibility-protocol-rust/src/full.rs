@@ -8,15 +8,24 @@ impl Fixture {
         check("owned Files fixture", || {
             Ok(self.desktop_ipc("filesStatus", &[])?["path"] == documents.display().to_string())
         })?;
-        let view = self.must("Files view", false)?;
+        self.check_files_traversal()?;
+        self.tree_artifact("owned-windows-tree.json")
+    }
+
+    fn check_files_traversal(&self) -> Result<()> {
+        let view = self.must("Files view", true)?;
         ensure(view.role == "combo box", "Files view selector role")?;
-        self.focus(&view.reference)?;
+        check("Files view has keyboard focus", || {
+            self.focus(&view.reference)?;
+            Ok(self.named("Files view", true)?.is_some_and(|r| r.focused))
+        })?;
         self.keys(&["-k", "Tab"])?;
         check("Files real keyboard traversal", || {
-            Ok(self.tree()?.iter().any(|r| r.focused))
-        })?;
-        self.tree_artifact("owned-windows-tree.json")?;
-        Ok(())
+            Ok(self
+                .tree()?
+                .iter()
+                .any(|r| r.focused && r.name == "Preview" && r.role == "push button"))
+        })
     }
 
     fn prepare_documents(&mut self) -> Result<PathBuf> {

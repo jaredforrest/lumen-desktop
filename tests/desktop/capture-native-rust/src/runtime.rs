@@ -94,7 +94,7 @@ pub(super) fn private_session(o: &Options) -> Result<Session> {
 pub(super) fn launch_bus(o: &Options, f: &mut Session) -> Result<Connection> {
     f.launch(
         &s(&o.atspi.join("libexec/at-spi-bus-launcher")),
-        &["--launch-immediately", "--a11y=1"],
+        &["--launch-immediately"],
         "a11y.log",
         false,
     )?;
@@ -105,6 +105,8 @@ pub(super) fn launch_bus(o: &Options, f: &mut Session) -> Result<Connection> {
     wait("private accessibility bus", 15, || {
         Ok(owned(&session, "org.a11y.Bus")?.then_some(()))
     })?;
+    let status = Proxy::new(&session, "org.a11y.Bus", "/org/a11y/bus", "org.a11y.Status")?;
+    status.set_property("IsEnabled", true)?;
     Ok(session)
 }
 

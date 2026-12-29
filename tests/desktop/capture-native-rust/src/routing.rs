@@ -32,7 +32,7 @@ pub(super) fn control_center(
     let row = wait("actual Control Centre report button", 15, || {
         named(
             accessibility,
-            "Capture observations…, PipeWire-visible activity",
+            "Screen & audio access…, Review capture activity",
             &f.out,
         )
     })?;

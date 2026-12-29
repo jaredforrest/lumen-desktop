@@ -108,29 +108,12 @@ pub fn start(
         &[
             launcher.display().to_string(),
             "--launch-immediately".into(),
-            "--a11y=1".into(),
-            "--screen-reader=1".into(),
         ],
         "a11y-bus.log",
         environment,
     )?;
     host.wait_name(&session, "org.a11y.Bus", launcher_pid)?;
-    let runtime = Builder::new_current_thread().enable_all().build()?;
-    let builder = zbus::connection::Builder::address(session.as_str())?;
-    let connection = runtime.block_on(async {
-        tokio::time::timeout(Duration::from_millis(500), builder.build()).await
-    })??;
-    let address: String = runtime.block_on(async {
-        tokio::time::timeout(Duration::from_millis(500), async {
-            let proxy =
-                Proxy::new(&connection, "org.a11y.Bus", "/org/a11y/bus", "org.a11y.Bus").await?;
-            proxy.call("GetAddress", &()).await
-        })
-        .await
-    })??;
-    if !address.starts_with("unix:path=/run/fixture/") {
-        return Err(fail("Accessibility bus escaped private runtime"));
-    }
+    let address = enable_accessibility(&session)?;
     environment.insert("AT_SPI_BUS_ADDRESS".into(), address.clone());
     environment.insert("GTK_A11Y".into(), "atspi".into());
     environment.insert(
@@ -149,4 +132,32 @@ pub fn start(
     )?;
     host.wait_name(&address, "org.a11y.atspi.Registry", registry_pid)?;
     BusProvider::connect(&address)
+}
+
+fn enable_accessibility(session: &str) -> Result<String> {
+    let runtime = Builder::new_current_thread().enable_all().build()?;
+    let builder = zbus::connection::Builder::address(session)?;
+    let connection = runtime.block_on(async {
+        tokio::time::timeout(Duration::from_millis(500), builder.build()).await
+    })??;
+    let address: String = runtime.block_on(async {
+        tokio::time::timeout(Duration::from_millis(500), async {
+            let status = Proxy::new(
+                &connection,
+                "org.a11y.Bus",
+                "/org/a11y/bus",
+                "org.a11y.Status",
+            )
+            .await?;
+            status.set_property("IsEnabled", true).await?;
+            let proxy =
+                Proxy::new(&connection, "org.a11y.Bus", "/org/a11y/bus", "org.a11y.Bus").await?;
+            proxy.call("GetAddress", &()).await
+        })
+        .await
+    })??;
+    if !address.starts_with("unix:path=/run/fixture/") {
+        return Err(fail("Accessibility bus escaped private runtime"));
+    }
+    Ok(address)
 }

@@ -13,8 +13,8 @@ impl Fixture {
             "removed widget restores focus",
             "Overview group Return and AT-SPI dispatch exact fresh intents",
             "Overview dialog returns focus to opener",
-            "session dialog role/context/read order and disabled waiting action",
-            "keyboard session cancellation without host action",
+            "session dialog role, context, read order and default focus",
+            "keyboard session cancellation and one simulated AT-SPI confirmation",
             "notification primary and stack actions work through AT-SPI and keyboard",
             "launcher toolbar toggles expose checkbox state and accept keyboard and assistive actions",
             "disabled application provider blocks grid action",
@@ -32,9 +32,10 @@ impl Fixture {
             ]);
         }
         self.events = self.state_events()?;
+        let status: Value = serde_json::from_slice(&fs::read(self.output("bus-status.json"))?)?;
         save(
             &self.output("result.json"),
-            &json!({"passed":true,"bus":self.bus_address,"status":{"IsEnabled":true,"ScreenReaderEnabled":true},"events":self.events,"checks":checks}),
+            &json!({"passed":true,"bus":self.bus_address,"status":status,"events":self.events,"checks":checks}),
         )?;
         println!("{}", self.output("result.json").display());
         Ok(())

@@ -63,11 +63,13 @@ impl Driver {
         let atspi = fs::canonicalize(&self.opt.atspi)?;
         self.launch(
             &atspi.join("libexec/at-spi-bus-launcher"),
-            &["--launch-immediately", "--a11y=1", "--screen-reader=1"],
+            &["--launch-immediately"],
             "a11y-bus.log",
         )?;
         let session = BusConnection::session()?;
         self.wait_for("AT-SPI bus", || name_owned(&session, "org.a11y.Bus"))?;
+        let status = Proxy::new(&session, "org.a11y.Bus", "/org/a11y/bus", "org.a11y.Status")?;
+        status.set_property("IsEnabled", true)?;
         let a11y_service = Proxy::new(&session, "org.a11y.Bus", "/org/a11y/bus", "org.a11y.Bus")?;
         let address: String = a11y_service.call("GetAddress", &())?;
         self.vars

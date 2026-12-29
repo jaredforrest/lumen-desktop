@@ -60,6 +60,8 @@ impl Native {
             let owned: bool = dbus.call("NameHasOwner", &("org.a11y.Bus",))?;
             Ok(owned.then_some(()))
         })?;
+        let status = Proxy::new(&bus, "org.a11y.Bus", "/org/a11y/bus", "org.a11y.Status")?;
+        status.set_property("IsEnabled", true)?;
         let service = Proxy::new(&bus, "org.a11y.Bus", "/org/a11y/bus", "org.a11y.Bus")?;
         let address: String = service.call("GetAddress", &())?;
         ensure(
@@ -161,7 +163,7 @@ impl Native {
         ensure(launcher.is_file(), "AT-SPI launcher missing")?;
         self.launch(
             launcher.to_str().ok_or("AT-SPI launcher path")?,
-            &["--launch-immediately", "--a11y=1", "--screen-reader=1"],
+            &["--launch-immediately"],
             "a11y-bus",
             false,
         )?;

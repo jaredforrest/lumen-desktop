@@ -6,18 +6,15 @@ impl Fixture {
     pub(super) fn start_a11y(&mut self) -> Result<()> {
         let exe = self.o.atspi.join("libexec/at-spi-bus-launcher");
         self.start(
-            &[
-                exe.to_str().ok_or("AT-SPI path")?,
-                "--launch-immediately",
-                "--a11y=1",
-                "--screen-reader=1",
-            ],
+            &[exe.to_str().ok_or("AT-SPI path")?, "--launch-immediately"],
             "bus.log",
         )?;
         let bus = Connection::session()?;
         check("private bus launcher ownership", || {
             has_owner(&bus, "org.a11y.Bus")
         })?;
+        let status = Proxy::new(&bus, "org.a11y.Bus", "/org/a11y/bus", "org.a11y.Status")?;
+        status.set_property("IsEnabled", true)?;
         let proxy = Proxy::new(&bus, "org.a11y.Bus", "/org/a11y/bus", "org.a11y.Bus")?;
         let address: String = proxy.call("GetAddress", &())?;
         ensure(
@@ -27,7 +24,7 @@ impl Fixture {
         self.bus_address = address.clone();
         self.env
             .insert("AT_SPI_BUS_ADDRESS".into(), address.clone());
-        self.check_status(&bus)?;
+        self.check_status(&status)?;
         let reg = self.o.atspi.join("libexec/at-spi2-registryd");
         self.start(&[reg.to_str().ok_or("registry path")?], "registry.log")?;
         let a11y = zbus::blocking::connection::Builder::address(address.as_str())?.build()?;
@@ -124,28 +121,14 @@ impl Fixture {
         Ok(())
     }
 
-    fn check_status(&self, bus: &Connection) -> Result<()> {
-        let props = Proxy::new(
-            &bus,
-            "org.a11y.Bus",
-            "/org/a11y/bus",
-            "org.freedesktop.DBus.Properties",
-        )?;
-        let all: std::collections::HashMap<String, OwnedValue> =
-            props.call("GetAll", &("org.a11y.Status",))?;
-        ensure(
-            bool::try_from(all.get("IsEnabled").ok_or("IsEnabled")?.try_clone()?)?
-                && bool::try_from(
-                    all.get("ScreenReaderEnabled")
-                        .ok_or("ScreenReaderEnabled")?
-                        .try_clone()?,
-                )?,
-            "private AT-SPI status",
-        )?;
+    fn check_status(&self, status: &Proxy<'_>) -> Result<()> {
+        // The pinned AT-SPI service exposes IsEnabled only. Read it back
+        // from the private bus instead of inferring it from launcher flags.
+        let enabled: bool = status.get_property("IsEnabled")?;
+        ensure(enabled, "private AT-SPI status")?;
         save(
             &self.output("bus-status.json"),
-            &json!({"IsEnabled":true,"ScreenReaderEnabled":true}),
-        )?;
-        Ok(())
+            &json!({"IsEnabled": enabled}),
+        )
     }
 }
