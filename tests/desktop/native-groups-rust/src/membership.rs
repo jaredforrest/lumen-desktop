@@ -40,11 +40,18 @@ fn point(ctx: &Context, name: &str, output: &str) -> Result<(f64, f64)> {
     Ok((x, y))
 }
 fn start(ctx: &mut Context, n: usize) -> Result<(f64, f64)> {
+    let prior = ctx.ipc("refreshCount", &[])?;
+    wait("membership status cycle", || {
+        Ok((ctx.ipc("refreshCount", &[])? != prior).then_some(()))
+    })?;
     ready(ctx)?;
     let id = integer(&ctx.captured[n]["id"])?;
     let p = point(ctx, &format!("group-drag-{id}"), "")?;
     ctx.move_pointer(p.0, p.1)?;
     ctx.press()?;
+    wait("membership handle press", || {
+        Ok((ctx.ipc("handleCaptured", &[&format!("group-drag-{id}")])? == "true").then_some(()))
+    })?;
     ctx.move_pointer(p.0 + 14., p.1 + 2.)?;
     wait("native membership drag", || {
         Ok(truth(&ui(ctx)?["drag"]["active"]).then_some(()))
