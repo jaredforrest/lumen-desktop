@@ -28,6 +28,21 @@ pub(super) fn open(ctx: &mut Context, first: &Value) -> Result<()> {
     ctx.picture("overview.png")?;
     ctx.launch("wtype", &["-s", "60000"], "keyboard.log", false)?;
     ctx.pointer_start()?;
+    // Attach the virtual pointer before setting the first drag origin.
+    ctx.pointer_command("m 0 0")?;
+    wait("Overview virtual pointer", || {
+        let seats = ctx.sway(&["-t", "get_seats"])?;
+        Ok(seats
+            .as_array()
+            .is_some_and(|rows| {
+                rows.iter().any(|seat| {
+                    seat["capabilities"]
+                        .as_i64()
+                        .is_some_and(|bits| bits & 1 != 0)
+                })
+            })
+            .then_some(()))
+    })?;
     Ok(())
 }
 pub(super) fn names(ctx: &Context, output: &Value) -> Result<(Vec<Value>, String, String)> {
