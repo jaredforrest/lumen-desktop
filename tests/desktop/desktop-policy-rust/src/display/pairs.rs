@@ -42,7 +42,20 @@ pub(super) fn coupled(ctx: &mut Context, settings: &Path) -> Result<()> {
         "Existing secondary pair lost identity during coupling",
     )?;
     ctx.checked(&format!("lumen_pair ratio {} 0.6", pair_a["id"]))?;
+    wait("secondary pair ratio applied to both clients", || {
+        let a = ctx.find(&pair_a["id"])?.ok_or("Pair A disappeared")?;
+        let b = ctx.find(&pair_b["id"])?.ok_or("Pair B disappeared")?;
+        let left = number(&a["rect"]["width"])?;
+        let right = number(&b["rect"]["width"])?;
+        // A 60:40 split permits one pixel of rounding at the shared edge.
+        Ok((right > 0 && (2 * left - 3 * right).abs() <= 5).then_some(()))
+    })?;
     ctx.checked(&format!("lumen_pair leave {}", pair_a["id"]))?;
+    wait("secondary pair survivor", || {
+        let a = ctx.find(&pair_a["id"])?.ok_or("Pair A disappeared")?;
+        let b = ctx.find(&pair_b["id"])?.ok_or("Pair B disappeared")?;
+        Ok((a["rect"] == original_a && b["lumen_pair"]["survivor"] == true).then_some(()))
+    })?;
     ctx.checked(&format!("lumen_pair leave {}", pair_b["id"]))?;
     restore(ctx, &pair_a, &pair_b, original_a, original_b)?;
     let rejected = Command::new(&ctx.swaymsg)
