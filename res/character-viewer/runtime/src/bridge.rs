@@ -1,4 +1,4 @@
-//! Optional GTK/Wayland input-method-v2 bridge. The C layer owns the protocol role.
+//! Optional GTK/Wayland input-method-v2 bridge. The Rust plugin owns the protocol role.
 use std::cell::RefCell;
 use std::ffi::{CStr,CString,c_char,c_int,c_void};
 use std::rc::{Rc,Weak};

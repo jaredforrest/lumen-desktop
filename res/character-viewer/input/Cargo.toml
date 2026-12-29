@@ -1,0 +1,23 @@
+[package]
+name = "lumen-character-input"
+version = "0.1.0"
+edition = "2024"
+
+[lib]
+name = "character_input"
+crate-type = ["cdylib"]
+
+[[bin]]
+name = "lumen-test-input-method"
+path = "src/fixture/main.rs"
+
+[dependencies]
+wayland-client = "0.31.15"
+wayland-backend = "0.3.17"
+wayland-scanner = "0.31.11"
+wayland-protocols = { version = "0.32.13", features = ["client", "unstable"] }
+rustix = { version = "1", features = ["event"] }
+gtk-sys = "0.19"
+gdk-sys = "0.19"
+glib-sys = "0.22"
+gobject-sys = "0.22"

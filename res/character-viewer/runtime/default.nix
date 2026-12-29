@@ -2,24 +2,9 @@
 let
   source = pkgs.lib.cleanSourceWith {
     src = ../.;
-    filter = path: type: !(pkgs.lib.hasSuffix ".nu" path);
+    filter = path: type: !(pkgs.lib.hasSuffix ".nu" path) && path != toString ../input;
   };
-  bridge = builtins.derivation {
-    name = "character-viewer-input-bridge-0.1.0";
-    system = pkgs.stdenv.hostPlatform.system;
-    builder = "${pkgs.nushell}/bin/nu";
-    args = [ "${./bridge-build.nu}" "${source}/input-method.c" (import ../protocols) ];
-    PATH = pkgs.lib.makeBinPath [ pkgs.wayland-scanner pkgs.pkg-config pkgs.stdenv.cc pkgs.coreutils ];
-    PKG_CONFIG_PATH =
-      let
-        inputs = map pkgs.lib.getDev [
-          pkgs.gtk3 pkgs.wayland pkgs.libxkbcommon pkgs.pango pkgs.cairo
-          pkgs.gdk-pixbuf pkgs.atk pkgs.glib pkgs.harfbuzz pkgs.fontconfig
-          pkgs.freetype pkgs.libepoxy pkgs.fribidi pkgs.pixman pkgs.zlib
-        ];
-      in pkgs.lib.makeSearchPath "lib/pkgconfig" inputs
-        + ":" + pkgs.lib.makeSearchPath "share/pkgconfig" inputs;
-  };
+  bridge = import ../input { inherit pkgs; };
   binary = (import ../../../packages/owned-rust.nix { inherit pkgs; }) {
     pname = "character-viewer-runtime";
     version = "0.1.0";
@@ -40,7 +25,7 @@ in builtins.derivation {
     "${source}/icons"
     "${source}/emoji-test.txt"
     "${source}/UNICODE-LICENSE.txt"
-    "${bridge}/lib/libcharacter-input.so"
+    "${bridge}/lib/libcharacter_input.so"
     "${../../lumen-desktop/appearance/palette.json}"
     "${pkgs.fontconfig.lib}/lib/libfontconfig.so.1"
     fontFile
