@@ -93,7 +93,13 @@ pub(super) fn release(
         f.key("Escape")?;
     } else if let Some(destination) = spring {
         wait_true("actual spring folder navigation", || {
-            Ok(state(f, qml)?["path"] == destination.display().to_string())
+            let files = state(f, qml)?;
+            let path = destination.display().to_string();
+            Ok(files["path"] == path
+                && files["ready"] == true
+                && files["busy"] == false
+                && files["nativeDrop"]["containsDrag"] == true
+                && files["nativeDrop"]["destination"] == path)
         })?;
     } else {
         pause(200);
