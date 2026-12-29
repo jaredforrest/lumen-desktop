@@ -10,6 +10,7 @@ ShellRoot {id:mock
  property int activated:0
  property string activatedApp:""
  signal dismissPopups(string owner)
+ signal nativeFocusResult(var result)
  function entryFor(w){return null;}
  function nameForAppId(a,b){return a;}
  function preferredOutput(){return "";}

@@ -46,6 +46,15 @@ pub fn run(ctx: &mut Context) -> Result<()> {
     Ok(())
 }
 fn configure(ctx: &mut Context) -> Result<()> {
+    let palette: Value =
+        serde_json::from_slice(&fs::read("res/lumen-desktop/appearance/palette.json")?)?;
+    let appearance = ctx.opt.output.join("appearance.json");
+    save(
+        &appearance,
+        &json!({"font":palette["font"], "palette":palette["light"]}),
+    )?;
+    ctx.vars
+        .insert("LUMEN_APPEARANCE_STATE".into(), path(&appearance));
     for (name, value) in [
         ("WLR_BACKENDS", "headless"),
         ("WLR_RENDERER", "pixman"),
@@ -66,22 +75,7 @@ fn configure(ctx: &mut Context) -> Result<()> {
 fn prepare(out: &Path) -> Result<PathBuf> {
     let source = env::current_dir()?.join("res/lumen-desktop/shell");
     let fixture = out.join("fixture");
-    fs::create_dir(&fixture)?;
-    for name in ["AppSwitcher.qml", "AppSwitcherModel.js"] {
-        fs::copy(source.join(name), fixture.join(name))?;
-    }
-    fs::write(
-        fixture.join("qmldir"),
-        "singleton Theme 1.0 Theme.qml\nAppSwitcher 1.0 AppSwitcher.qml\nAppIcon 1.0 AppIcon.qml\n",
-    )?;
-    fs::write(
-        fixture.join("Theme.qml"),
-        "pragma Singleton\nimport QtQuick\nQtObject {property string font:\"Sans\";property string outline:\"#999999\";property var colors:({background:\"#eeeeee\",outline:\"#999999\",surface:\"#ffffff\",accent:\"#0088ff\",text:\"#000000\"})}",
-    )?;
-    fs::write(
-        fixture.join("AppIcon.qml"),
-        "import QtQuick\nRectangle {property var iconSource;color:\"#ffffff\"}",
-    )?;
+    copy_tree(&source, &fixture)?;
     fs::write(fixture.join("shell.qml"), include_str!("../model.qml"))?;
     Ok(fixture)
 }
