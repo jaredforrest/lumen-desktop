@@ -13,6 +13,7 @@ fn painted_pixels(image: &image::RgbImage, color: &Value) -> Result<usize> {
 
 pub(super) fn toggle(args: &Args) -> Result<()> {
     let mut session = Session::new(args)?;
+    super::compositor::appearance(&session, false)?;
     let ui = session.ui.to_string_lossy().into_owned();
     session.launch("quickshell", &["-p", &ui], "qt")?;
     let mut cases = read_cases(&mut session)?;

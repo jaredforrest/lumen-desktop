@@ -27,6 +27,8 @@ ShellRoot {
   const samples=[];
   for(const row of root.rows()){
    const control=root.button(row.name);if(!control)return;
+   // Lay out the newly populated sidebar before mapping marks into the frame.
+   control.parent.forceLayout();
    const mark=root.find(control.contentItem,item=>item.color!==undefined && item.width===13 && item.height===13);
    const glyph=mark?root.find(mark,item=>item.text==="✓"):null;if(!mark || !glyph || !control.checked)throw Error("Missing actual checked calendar mark");
    const contrast=root.ratio(glyph.color,mark.color);if(contrast<4.5)throw Error("Calendar checked mark "+entry.mode+" "+mark.color+" foreground "+glyph.color+" contrast "+contrast);
