@@ -83,9 +83,8 @@ pub(super) fn confirmation(fixture: &Fixture) -> Result<()> {
     fixture.ipc(&["sessionShow", "logout"])?;
     fixture.ipc(&["sessionConfirm"])?;
     require(
-        fixture.state()?["confirmed"] == "" && fixture.state()?["sessionVisible"] == true,
-        "Unavailable session action",
+        fixture.state()?["confirmed"] == "logout" && fixture.state()?["sessionVisible"] == false,
+        "Confirmed logout signal without running a system command",
     )?;
-    fixture.key(&["-s", "200", "-k", "Escape"])?;
     Ok(())
 }

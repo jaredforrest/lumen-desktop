@@ -59,6 +59,7 @@ pub(super) fn configure(options: &Options, env: &mut BTreeMap<String, String>) -
         ("WLR_RENDERER", "pixman"),
         ("WLR_LIBINPUT_NO_DEVICES", "1"),
         ("QT_QPA_PLATFORM", "wayland"),
+        ("QT_IM_MODULE", "compose"),
         ("GDK_BACKEND", "wayland"),
         ("GLOBAL_MENU_ENABLED", "0"),
         ("LUMEN_FILE_SERVICE", "0"),

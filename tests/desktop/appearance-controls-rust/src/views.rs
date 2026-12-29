@@ -118,7 +118,7 @@ pub(super) fn report(fixture: &Fixture) -> Result<()> {
         "combo keyboard selection commits highlighted row",
         "colour RGB and alpha round trip",
         "automatic scrollbar idle hide",
-        "session cancellation and unavailable observation blocks termination",
+        "session cancellation and explicit confirmation with execution disabled",
         "Help search via real keyboard",
         "Downloads preview reports all twenty files",
         "isolated preview, inspector, utilities and display fixtures in light/dark with 150/200 percent captures",

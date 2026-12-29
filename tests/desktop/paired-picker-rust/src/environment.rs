@@ -89,6 +89,7 @@ pub(super) fn environment(launcher: &Path, root: &Path) -> Result<BTreeMap<Strin
         ("WLR_RENDERER", "pixman"),
         ("WLR_LIBINPUT_NO_DEVICES", "1"),
         ("QT_QPA_PLATFORM", "wayland"),
+        ("QT_IM_MODULE", "compose"),
         ("QT_QUICK_BACKEND", "software"),
         ("QT_QPA_PLATFORMTHEME", "generic"),
         ("QT_NO_XDG_DESKTOP_PORTAL", "1"),
