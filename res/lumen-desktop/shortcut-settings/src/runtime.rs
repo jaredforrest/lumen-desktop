@@ -65,9 +65,6 @@ fn connect() -> Result<(UnixStream, Value)> {
     }
     let stream = UnixStream::connect(&path).map_err(|e| e.to_string())?;
     stream
-        .set_read_timeout(Some(Duration::from_millis(500)))
-        .map_err(|e| e.to_string())?;
-    stream
         .set_write_timeout(Some(Duration::from_millis(500)))
         .map_err(|e| e.to_string())?;
     let peer = credentials(&stream)?;
@@ -104,10 +101,16 @@ fn config(stream: &mut UnixStream) -> Result<Value> {
     serde_json::from_slice(&body).map_err(|e| e.to_string())
 }
 pub fn observe(source: &Path) -> Result<Value> {
+    observe_with_timeout(source, Duration::from_millis(500))
+}
+fn observe_with_timeout(source: &Path, read_timeout: Duration) -> Result<Value> {
     if !source.starts_with("/nix/store") || !source.is_file() {
         return Err("Immutable shortcut generation required".into());
     }
     let (mut stream, mut epoch) = connect()?;
+    stream
+        .set_read_timeout(Some(read_timeout))
+        .map_err(|e| e.to_string())?;
     let config = config(&mut stream)?;
     if config.get("lumen_config_valid").is_none() {
         return Err("The running compositor lacks load validation. Start a new session with the updated compositor.".into());
@@ -171,7 +174,8 @@ pub fn confirmed(source: &Path) -> Result<Value> {
     Ok(epoch)
 }
 pub fn publish(source: &Path) -> Result<Value> {
-    let epoch = observe(source)?;
+    // exec_always can run before the first effects frame releases the IPC loop.
+    let epoch = observe_with_timeout(source, Duration::from_secs(3))?;
     let path = record_path()?;
     if path.symlink_metadata().is_ok() {
         safe_record(&path)?;
