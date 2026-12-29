@@ -13,6 +13,8 @@ def main [launcher: string, basic: string, effects: string] {
         $'__EGL_VENDOR_LIBRARY_FILENAMES=($driver)/share/glvnd/egl_vendor.d/50_mesa.json'
         $'LIBGL_DRIVERS_PATH=($driver)/lib/dri'
         'GALLIUM_DRIVER=llvmpipe'
+        # Use local compose input in this private seat without an input method.
+        'QT_IM_MODULE=compose'
     ]
     for case in [
         {name: basic, scenario: window-mru-inventory, provider: ($basic | path expand), flags: []}
