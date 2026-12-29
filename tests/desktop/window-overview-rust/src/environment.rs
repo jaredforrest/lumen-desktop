@@ -29,6 +29,8 @@ pub(super) fn environment(launcher: &Path, private: &PrivateRoot) -> Result<Envi
         ("WLR_RENDERER", "pixman"),
         ("WLR_LIBINPUT_NO_DEVICES", "1"),
         ("QT_QPA_PLATFORM", "wayland"),
+        // This headless compositor has no input-method service. Use Qt’s local Compose handler.
+        ("QT_IM_MODULE", "compose"),
         ("QT_QUICK_BACKEND", "software"),
         ("QT_QPA_PLATFORMTHEME", "generic"),
         ("QT_NO_XDG_DESKTOP_PORTAL", "1"),
