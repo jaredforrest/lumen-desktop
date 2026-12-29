@@ -5,6 +5,8 @@ pub(super) fn list(
     mode: &str,
     small: bool,
 ) -> Result<Value> {
+    // Keep the previous preview pointer out of newly mapped hover-select rows.
+    ctx.move_pointer((1., 1.))?;
     open(ctx, "launcher")?;
     ctx.ipc("layout", &["list"])?;
     type_query(ctx, keyboard, "application", 2)?;
@@ -161,4 +163,24 @@ pub(super) fn show_folder(
         json!([{"path":"/home/fixture/document.txt","parent":true,"token":"private-token","browse":true}]),
     )?;
     Ok(json!({"mode":mode,"small":small,"case":"captured-file-show-folder","paint":show_paint}))
+}
+
+pub(super) fn attach_pointer(ctx: &mut Context) -> Result<()> {
+    ctx.pointer_start()?;
+    // The first motion registers the device, so send it before positioning the wheel.
+    ctx.pointer_command("m 0 0")?;
+    wait("launcher virtual pointer", || {
+        let seats = ctx.sway(&["-t", "get_seats"])?;
+        Ok(seats
+            .as_array()
+            .is_some_and(|rows| {
+                rows.iter().any(|seat| {
+                    seat["capabilities"]
+                        .as_i64()
+                        .is_some_and(|bits| bits & 1 != 0)
+                })
+            })
+            .then_some(()))
+    })?;
+    Ok(())
 }

@@ -126,7 +126,7 @@ fn launch(ctx: &mut Context) -> Result<Value> {
 pub fn run(ctx: &mut Context) -> Result<()> {
     let palette = launch(ctx)?;
     let mut keyboard = Keyboard::start(ctx, "launcher-keyboard.log")?;
-    ctx.pointer_start()?;
+    selection::attach_pointer(ctx)?;
     ready(
         ctx,
         |r| r["width"].as_i64().unwrap_or(0) > 0,
