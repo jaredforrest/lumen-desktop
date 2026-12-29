@@ -74,3 +74,28 @@ pub(super) fn placed(
     };
     Ok(windows(workspace, app).len() == count)
 }
+
+pub(super) fn ordering(state: &Path, vars: &Environment) -> Result<()> {
+    let before = spaces(state, &["status"], vars)?;
+    let identities: BTreeMap<String, String> = ["1", "2", "3"]
+        .iter()
+        .map(|name| Ok((name.to_string(), desktop_id(&before, name)?)))
+        .collect::<Result<_>>()?;
+    check(
+        order(&before)? == ["3", "2", "1"],
+        "Recent desktop order changed",
+    )?;
+    spaces(state, &["ordering", "false"], vars)?;
+    let ordered = spaces(state, &["status"], vars)?;
+    check(
+        order(&ordered)? == ["1", "2", "3"],
+        "Fixed desktop order changed",
+    )?;
+    check(
+        ["1", "2", "3"]
+            .iter()
+            .all(|name| desktop_id(&ordered, name).ok().as_ref() == identities.get(*name)),
+        "Desktop identity changed",
+    )?;
+    Ok(())
+}

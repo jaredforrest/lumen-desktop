@@ -12,7 +12,7 @@ pub(super) fn inside(output_dir: &Path, launcher: &Path, compositor: &Path) -> R
     start(output_dir, compositor, &runtime, &mut children, &mut vars)?;
     anchors(output_dir, &mut children, &vars)?;
     watcher(output_dir, &mut children, &state, &vars)?;
-    third_window(output_dir, &mut children, &vars)?;
+    third_window(output_dir, &mut children, &state, &vars)?;
     ordering(&state, &vars)?;
     let display_id = assign(&state, &vars)?;
     placement(output_dir, &mut children, &vars)?;
@@ -155,7 +155,12 @@ fn watcher(
     })?;
     Ok(())
 }
-fn third_window(output_dir: &Path, children: &mut Children, vars: &Environment) -> Result<()> {
+fn third_window(
+    output_dir: &Path,
+    children: &mut Children,
+    state: &Path,
+    vars: &Environment,
+) -> Result<()> {
     sway(&["workspace \"3\""], vars)?;
     children.launch(
         "foot",
@@ -168,31 +173,10 @@ fn third_window(output_dir: &Path, children: &mut Children, vars: &Environment) 
     })?;
     for name in ["1", "2", "3"] {
         sway(&[&format!("workspace {name:?}")], vars)?;
-        pause(200);
+        wait("watcher records workspace focus", || {
+            let snapshot = spaces(state, &["status"], vars)?;
+            Ok((order(&snapshot)?.first().is_some_and(|entry| entry == name)).then_some(()))
+        })?;
     }
-    Ok(())
-}
-fn ordering(state: &Path, vars: &Environment) -> Result<()> {
-    let before = spaces(state, &["status"], vars)?;
-    let identities: BTreeMap<String, String> = ["1", "2", "3"]
-        .iter()
-        .map(|name| Ok((name.to_string(), desktop_id(&before, name)?)))
-        .collect::<Result<_>>()?;
-    check(
-        order(&before)? == ["3", "2", "1"],
-        "Recent desktop order changed",
-    )?;
-    spaces(state, &["ordering", "false"], vars)?;
-    let ordered = spaces(state, &["status"], vars)?;
-    check(
-        order(&ordered)? == ["1", "2", "3"],
-        "Fixed desktop order changed",
-    )?;
-    check(
-        ["1", "2", "3"]
-            .iter()
-            .all(|name| desktop_id(&ordered, name).ok().as_ref() == identities.get(*name)),
-        "Desktop identity changed",
-    )?;
     Ok(())
 }
