@@ -59,15 +59,21 @@ fn report(ctx: &mut Context, checks: &[&str]) -> Result<()> {
         "res/lumen-desktop/spaces/src/lib.rs",
         "res/lumen-desktop/spaces/src/bin/lumen-window-overview.rs",
         "res/lumen-desktop/shell/WindowOverview.qml",
-        "tests/desktop/fixture_xdg.h",
-        "tests/desktop/relationship_windows.h",
+        "tests/desktop/wayland-fixtures/Cargo.toml",
+        "tests/desktop/wayland-fixtures/Cargo.lock",
+        "tests/desktop/wayland-fixtures/src/lib.rs",
+        "tests/desktop/wayland-fixtures/src/windows.rs",
+        "tests/desktop/wayland-fixtures/src/commands.rs",
+        "tests/desktop/wayland-fixtures/src/input.rs",
+        "tests/desktop/wayland-fixtures/src/dispatch.rs",
+        "tests/desktop/wayland-fixtures/src/bin/lumen-test-window-relationships.rs",
         "res/lumen-desktop/shell/OverviewWindowCard.qml",
     ] {
         sources.insert(relative.into(), json!(hash(&ctx.repo.join(relative))?));
     }
     save(
         &ctx.opt.output.join("result.json"),
-        &json!({"fixtureSourceHashes":fixture_hashes(ctx)?,"passed":true,"checks":checks,"liveSocketUnchanged":env::var("SWAYSOCK").ok()==ctx.original_socket,"effects":ctx.opt.effects,"helper":{"path":path(client),"sha256":hash(client)?,"sourceSha256":hash(&ctx.repo.join("tests/desktop/window_relationship_client.c"))?},"sourceHashes":sources}),
+        &json!({"fixtureSourceHashes":fixture_hashes(ctx)?,"passed":true,"checks":checks,"liveSocketUnchanged":env::var("SWAYSOCK").ok()==ctx.original_socket,"effects":ctx.opt.effects,"helper":{"path":path(client),"sha256":hash(client)?,"sourceSha256":hash(&ctx.repo.join("tests/desktop/wayland-fixtures/src/lib.rs"))?},"sourceHashes":sources}),
     )?;
     Ok(())
 }
