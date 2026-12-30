@@ -37,7 +37,7 @@
     name = "lumen-backend-units";
     inherit system;
     builder = "${pkgs.nushell}/bin/nu";
-    args = [ "${../tests/project/backend_units.nu}" "${self}" ];
+    args = [ "${../tests/project/backend_units.nu}" "${import ../packages/model-source.nix { inherit pkgs; root = self; }}" ];
     PATH = pkgs.lib.makeBinPath ([ pkgs.nushell ] ++ inputs);
     LUMEN_SHELL_IPC_BIN = "${pkgs.callPackage ../packages/shell-ipc.nix { }}/bin/lumen-shell-ipc";
   };
