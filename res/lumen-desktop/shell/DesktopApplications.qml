@@ -52,7 +52,7 @@ DesktopWindows {
         const recovered=applicationLifecycle.activationHistory.map(appId=>{const entry=root.entryFor({appId:appId,title:""});return entry?entry.id:appId;});
         const current=active && windows.includes(active)?windowIdentity(active):"";
         const liveLocal=Object.keys(applicationHistoryWindows).filter(id=>(applicationHistoryWindows[id] || []).some(window=>windows.includes(window)));
-        applicationActivationHistory=SwitcherModel.recoverApplicationOrder(applicationActivationHistory,recovered,current,applicationHistoryInstances,instances,!!applicationHistoryEpoch && applicationHistoryEpoch!==applicationLifecycle.sessionEpoch,liveLocal);
+        applicationActivationHistory=SwitcherModel.recoverApplicationOrder(applicationActivationHistory,recovered,current,{previous:applicationHistoryInstances,current:instances,changedEpoch:!!applicationHistoryEpoch && applicationHistoryEpoch!==applicationLifecycle.sessionEpoch,liveLocal:liveLocal});
         applicationHistoryInstances=instances;applicationHistoryEpoch=applicationLifecycle.sessionEpoch;
     }
     Connections {target:applicationLifecycle
@@ -93,7 +93,7 @@ DesktopWindows {
     readonly property var recentApps:recentAppIds.map(id=>entries.find(entry=>DockModel.sameEntry(id,entry.id))).filter(Boolean)
     readonly property bool dockPreferencesBusy:settingsState.applying
     readonly property var configuredDockPins:DockModel.configuredPins(ReferenceDock.items,entries,Theme.preferences.dockPins)
-    property var referenceDock: DockModel.build(ReferenceDock.items, entries, runningExtras, Theme.preferences.dockPins, recentApps, Theme.preferences.dockRecentApps!==false,Theme.preferences.dockFolders,Theme.preferences.dockFiles,Theme.preferences.dockMinimizeDestination==="windows"?minimizedWindows.items:[])
+    property var referenceDock: DockModel.build(ReferenceDock.items,entries,runningExtras,{pins:Theme.preferences.dockPins,recent:recentApps,showRecent:Theme.preferences.dockRecentApps!==false,folders:Theme.preferences.dockFolders,files:Theme.preferences.dockFiles,minimized:Theme.preferences.dockMinimizeDestination==="windows"?minimizedWindows.items:[]})
     function canConfigureDockEntry(entry){return !DockModel.sameEntry(entry.id,"lumen-files");}
     function isDockPinned(entry){return configuredDockPins.some(id=>DockModel.sameEntry(id,entry.id));}
     function updateDockPin(entry,action){if(!dockPreferencesBusy)settingsState.setPreference("dockPins",DockModel.updatePins(configuredDockPins,entry.id,action));}

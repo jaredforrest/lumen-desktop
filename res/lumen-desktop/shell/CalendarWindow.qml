@@ -146,8 +146,8 @@ FloatingWindow {
                 const item=content.Window.window.activeFocusItem;if(!item)return;
                 let ancestor=item;while(ancestor && ancestor!==main)ancestor=ancestor.parent;if(!ancestor)return;
                 const at=item.mapToItem(main,0,0),flick=calendarViewport.contentItem;
-                flick.contentX=ScrollGeometry.reveal(flick.contentX,availableWidth,main.width,at.x,item.width,0);
-                flick.contentY=ScrollGeometry.reveal(flick.contentY,availableHeight,main.height,at.y,item.height,0);
+                flick.contentX=ScrollGeometry.reveal(flick.contentX,availableWidth,main.width,{start:at.x,length:item.width,margin:0});
+                flick.contentY=ScrollGeometry.reveal(flick.contentY,availableHeight,main.height,{start:at.y,length:item.height,margin:0});
             }
             Connections {target:content.Window.window;function onActiveFocusItemChanged(){Qt.callLater(calendarViewport.revealFocus);}}
             Connections {target:content.Window.window?content.Window.window.activeFocusItem:null;ignoreUnknownSignals:true

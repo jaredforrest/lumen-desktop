@@ -70,7 +70,7 @@ DesktopModelChecks {
         deep(s.reconcile(rows,initial),{paths:['/one'],current:1,anchor:2},'Unselected focused object stays focused');
         deep(s.reconcile([rows[2],rows[0],rows[1]],initial),{paths:['/one'],current:2,anchor:0},'Resort preserves exact independent roles');
         deep(s.reconcile([rows[0],row('/two',99),rows[2]],initial),{paths:['/one'],current:-1,anchor:2},'Replacement cannot inherit focused object');
-        const transaction=s.begin(rows,['/one'],1,2,'folder:grid:output1','replace');
+        const transaction=s.begin(rows,['/one'],{current:1,anchor:2,context:'folder:grid:output1',mode:'replace'});
         deep(s.finish(transaction,rows,'folder:grid:output1',[rows[2]]),{paths:['/three'],current:1,anchor:2});
         deep(initial.selection,[s.ref(rows[0])],'Band preview must not mutate the original set');
         deep(s.combine(initial,[rows[0],rows[1]],'toggle').selection,[s.ref(rows[1])]);
@@ -78,7 +78,7 @@ DesktopModelChecks {
         equal(s.finish(transaction,rows,'other:grid:output1',[rows[2]]),null,'Different folder/output/view cannot receive release');
         equal(s.finish(transaction,[rows[1],rows[0],rows[2]],transaction.context,[rows[2]]),null,'Resort cancels a captured geometry transaction');
         equal(s.finish(transaction,[rows[0],row('/two',99),rows[2]],transaction.context,[rows[2]]),null,'Replacement cancels band');
-        equal(s.begin([{path:'/unknown'}],[],0,0,'folder','replace'),null,'Missing identity fails closed');
+        equal(s.begin([{path:'/unknown'}],[],{current:0,anchor:0,context:'folder',mode:'replace'}),null,'Missing identity fails closed');
         equal(s.ref({path:'/unsafe',identity:{device:1,inode:Math.pow(2,60)}}),null,'Already rounded identity fails closed');
         const rect=s.rectangle({x:40,y:50},{x:10,y:5});deep(rect,{x:10,y:5,width:30,height:45});
         const boxes=[{row:rows[0],x:0,y:0,width:15,height:15},{row:rows[1],x:20,y:20,width:20,height:20},{row:rows[2],x:40,y:0,width:20,height:30}];
@@ -114,15 +114,15 @@ DesktopModelChecks {
         equal(Interaction.activationWindow([a1],b1,[]),a1);
     }
     function appSwitcher() {
-        deep(AppSwitcher.recoverApplicationOrder(['b','a','c'],['b','c','a'],'b',{a:['old']},{a:['new']},false,['a']),['b','a','c']);
+        deep(AppSwitcher.recoverApplicationOrder(['b','a','c'],['b','c','a'],'b',{previous:{a:['old']},current:{a:['new']},changedEpoch:false,liveLocal:['a']}),['b','a','c']);
         // An app that exited before observer hydration cannot lend its rank to
         // a later process advertising the same identifier.
-        deep(AppSwitcher.recoverApplicationOrder(['short','kept'],['kept','short'],'kept',{}, {short:['replacement'],kept:['live']},false,[]),['kept','short']);
-        deep(AppSwitcher.recoverApplicationOrder(['short','kept'],['kept','short'],'kept',{}, {short:['replacement'],kept:['live']},false,['short']),['kept','short']);
-        deep(AppSwitcher.recoverApplicationOrder(['short','kept'],['short','kept'],'new', {short:['old']},{short:['replacement']},false,[]),['new','short','kept']);
-        deep(AppSwitcher.recoverApplicationOrder(['short'],[],'',{}, {short:['replacement']},false,[]),[]);
-        deep(AppSwitcher.recoverApplicationOrder(['short'],[],'',{}, {},false,['short']),['short']);
-        deep(AppSwitcher.recoverApplicationOrder(['old'],['recovered'],'new',{}, {},true,['old']),['new','recovered']);
+        deep(AppSwitcher.recoverApplicationOrder(['short','kept'],['kept','short'],'kept',{previous:{},current:{short:['replacement'],kept:['live']},changedEpoch:false,liveLocal:[]}),['kept','short']);
+        deep(AppSwitcher.recoverApplicationOrder(['short','kept'],['kept','short'],'kept',{previous:{},current:{short:['replacement'],kept:['live']},changedEpoch:false,liveLocal:['short']}),['kept','short']);
+        deep(AppSwitcher.recoverApplicationOrder(['short','kept'],['short','kept'],'new',{previous:{short:['old']},current:{short:['replacement']},changedEpoch:false,liveLocal:[]}),['new','short','kept']);
+        deep(AppSwitcher.recoverApplicationOrder(['short'],[],'',{previous:{},current:{short:['replacement']},changedEpoch:false,liveLocal:[]}),[]);
+        deep(AppSwitcher.recoverApplicationOrder(['short'],[],'',{previous:{},current:{},changedEpoch:false,liveLocal:['short']}),['short']);
+        deep(AppSwitcher.recoverApplicationOrder(['old'],['recovered'],'new',{previous:{},current:{},changedEpoch:true,liveLocal:['old']}),['new','recovered']);
         const odd={app:'__proto__'};
         equal(AppSwitcher.snapshot([odd],[],window=>window.app).length,1);
         const a1={app:'a'},a2={app:'a'},b1={app:'b'},c1={app:'c'},gone={app:'gone'};

@@ -85,12 +85,12 @@ ShellRoot {
         throws(()=>Drop.paths(Array(1001).fill('file:///tmp/a')));throws(()=>Drop.uris([{row:{path:'relative'}}]));
     }
     function scrollGeometry() {
-        equal(Scroll.reveal(0,200,600,250,40),98);
-        equal(Scroll.reveal(100,200,600,20,40),12);
-        equal(Scroll.reveal(100,200,600,140,30),100);
-        equal(Scroll.reveal(0,200,600,250,300),242);
-        equal(Scroll.reveal(0,200,100,50,30),0);
-        equal(Scroll.reveal(500,200,600,590,30),400);
+        equal(Scroll.reveal(0,200,600,{start:250,length:40}),98);
+        equal(Scroll.reveal(100,200,600,{start:20,length:40}),12);
+        equal(Scroll.reveal(100,200,600,{start:140,length:30}),100);
+        equal(Scroll.reveal(0,200,600,{start:250,length:300}),242);
+        equal(Scroll.reveal(0,200,100,{start:50,length:30}),0);
+        equal(Scroll.reveal(500,200,600,{start:590,length:30}),400);
     }
     function statusStrip() {
         deep(Status.normalize(['search','search','bogus']),['search','battery','sound','focus','controls']);
@@ -154,7 +154,7 @@ ShellRoot {
         equal(Object.getPrototypeOf(Widget.normalize([{id:'safe',type:'clock',positions:JSON.parse('{"__proto__":{"x":0,"y":0}}')}])[0].positions),null);
         for(const type of ['calendar','clock'])for(const size of ['small','medium','large'])for(const bounds of [[480,320],[1280,900],[10,10]]) {
             const width=bounds[0],height=bounds[1];
-            const rect=Widget.placed({type,size,positions:{}},'screen',7,width,height,28);
+            const rect=Widget.placed({type,size,positions:{}},'screen',7,{width:width,height:height,barHeight:28});
             if(!(rect.x>=0 && rect.y>=0 && rect.x+rect.width<=width && rect.y+rect.height<=height))throw Error(JSON.stringify(rect));
         }
         equal(Widget.normalize(Array.from({length:50},(_,i)=>({id:'widget-'+i,type:'clock'}))).length,32);
@@ -162,18 +162,18 @@ ShellRoot {
     function desktopLayout() {
         const row=(name,inode,kind)=>({name,path:'/fixture/'+name,identity:{device:1,inode},directory:false,kind:kind || 'text/plain',tags:[],mtime:1});
         const rows=[row('first',2),row('second',3),row('image',4,'image/png')];
-        const value=DesktopLayout.build(rows,{grouping:'none',positions:{'1:2':[.3,.4]}},[],1000,700,Date.now());
+        const value=DesktopLayout.build(rows,{grouping:'none',positions:{'1:2':[.3,.4]}},[],{width:1000,height:700,now:Date.now()});
         equal(value[0].x,.3*892);equal(value[0].y,.4*600);if(value[1].x+':'+value[1].y===value[2].x+':'+value[2].y)throw Error('Desktop slots overlap');
-        const moved=DesktopLayout.build([Object.assign({},rows[0],{name:'renamed'})],{grouping:'none',positions:{'1:2':[.3,.4]}},[],500,400,Date.now());equal(moved[0].x,.3*392);
-        const grouped=DesktopLayout.build(rows,{grouping:'kind',positions:{}},[],1000,700,Date.now());equal(grouped.length,2);equal(grouped[0].children.length,2);
-        const expanded=DesktopLayout.build(rows,{grouping:'kind',positions:{}},[grouped[0].key],1000,700,Date.now());equal(expanded.length,4);equal(expanded[1].row.name,'first');equal(expanded[2].row.name,'second');
+        const moved=DesktopLayout.build([Object.assign({},rows[0],{name:'renamed'})],{grouping:'none',positions:{'1:2':[.3,.4]}},[],{width:500,height:400,now:Date.now()});equal(moved[0].x,.3*392);
+        const grouped=DesktopLayout.build(rows,{grouping:'kind',positions:{}},[],{width:1000,height:700,now:Date.now()});equal(grouped.length,2);equal(grouped[0].children.length,2);
+        const expanded=DesktopLayout.build(rows,{grouping:'kind',positions:{}},[grouped[0].key],{width:1000,height:700,now:Date.now()});equal(expanded.length,4);equal(expanded[1].row.name,'first');equal(expanded[2].row.name,'second');
         const links=DesktopLayout.identities([row('one',9),row('two',9)]);if(links[0]===links[1] || !/^1:9-[a-f0-9]{16}$/.test(links[0]))throw Error('Hardlink desktop keys');
         equal(DesktopLayout.category(Object.assign({},rows[0],{tags:[{id:'red'},{id:'blue'}]}),'tags',Date.now()),'blue, red');
         equal(DesktopLayout.category(Object.assign({},rows[0],{mtime:Date.now()/1000}),'modified',Date.now()),'Today');
-        deep(DesktopLayout.point(-5,999,500,400,108,100),[0,1]);
-        const anchored=DesktopLayout.build(rows,{grouping:'kind',positions:{},stacks:{'stack:kind:Documents':[.5,.4]}},['stack:kind:Documents'],1000,700,Date.now());
+        deep(DesktopLayout.point(-5,999,{width:500,height:400,itemWidth:108,itemHeight:100}),[0,1]);
+        const anchored=DesktopLayout.build(rows,{grouping:'kind',positions:{},stacks:{'stack:kind:Documents':[.5,.4]}},['stack:kind:Documents'],{width:1000,height:700,now:Date.now()});
         const anchor=anchored.find(item=>item.stack&&item.label==='Documents'),anchoredChild=anchored.find(item=>item.parentStack===anchor.key);equal(anchor.x,446);equal(anchor.y,240);equal(anchoredChild.x,anchor.x);equal(anchoredChild.y,anchor.y+100);
-        const resized=DesktopLayout.build(rows,{grouping:'kind',positions:{},stacks:{'stack:kind:Documents':[.5,.4]}},[],500,400,Date.now());equal(resized.find(item=>item.stack&&item.label==='Documents').x,196);
+        const resized=DesktopLayout.build(rows,{grouping:'kind',positions:{},stacks:{'stack:kind:Documents':[.5,.4]}},[],{width:500,height:400,now:Date.now()});equal(resized.find(item=>item.stack&&item.label==='Documents').x,196);
         const highRows=[row('high-a','1152921504606846977'),row('high-b','1152921504606846978')];
         deep(DesktopLayout.identities(highRows),['1:1152921504606846977','1:1152921504606846978']);
         deep(DesktopLayout.identities([Object.assign({},highRows[0],{name:'renamed'})]),['1:1152921504606846977']);

@@ -14,8 +14,8 @@ Item {
     required property var shell
     property bool active:false
     DesktopLayoutState {id:arrangement;directory:root.directory;rows:root.service.rows;listingBusy:root.service.listingComplete!==true;itemWidth:captionMetrics.tileWidth;itemHeight:captionMetrics.tileHeight;active:root.active}
-    readonly property var displayItems:Layout.build(active?service.rows:[],arrangement.layout,arrangement.expanded,stage.width,stage.height,Date.now(),{width:captionMetrics.tileWidth,height:captionMetrics.tileHeight})
-    DesktopCaptionMetrics {id:captionMetrics;captions:Layout.build(root.active?root.service.rows:[],arrangement.layout,arrangement.expanded,stage.width,stage.height,Date.now()).map(item=>item.stack?item.label+" ("+item.children.length+")":(item.row.link?"↗ ":"")+item.row.name)}
+    readonly property var displayItems:Layout.build(active?service.rows:[],arrangement.layout,arrangement.expanded,{width:stage.width,height:stage.height,now:Date.now(),metrics:{width:captionMetrics.tileWidth,height:captionMetrics.tileHeight}})
+    DesktopCaptionMetrics {id:captionMetrics;captions:Layout.build(root.active?root.service.rows:[],arrangement.layout,arrangement.expanded,{width:stage.width,height:stage.height,now:Date.now()}).map(item=>item.stack?item.label+" ("+item.children.length+")":(item.row.link?"↗ ":"")+item.row.name)}
     readonly property bool externalDragActive:active && shell.nativeFileDragActive===true
     readonly property var inputRectangles:externalDragActive || (shell.nativeFileDragAvailable===true && stage.backgroundDrop.containsDrag && dragTail.running) || dragSnapshot.length>0 || nativeDragActive || stage.dropConfirmation.visible || stage.trashConfirmation.visible || stage.editor.visible || stage.actions.visible?[{x:stage.x,y:stage.y,width:stage.width,height:stage.height}]:displayItems.filter(item=>!item.overflow).map(item=>({x:stage.x+item.x,y:stage.y+item.y,width:item.width,height:item.height}))
     // Native drop completion can precede Qt delivery. Keep an entered target

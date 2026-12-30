@@ -26,6 +26,7 @@
   test-settings-runtime = pkgs.callPackage ../packages/settings-runtime.nix { };
   test-nix-settings-fixture = import ../tests/desktop/nix-settings-rust { inherit pkgs; };
   authorization-agent = import ../packages/lumen-authorization-agent.nix { inherit pkgs; };
+  model-scripts = import ../packages/model-scripts.nix { inherit pkgs; };
   global-menu-runtime = session.menuRuntime;
   session-lock-status = pkgs.callPackage ../packages/session-lock-status.nix { };
   phone-inbox = pkgs.callPackage ../packages/phone-inbox.nix { };

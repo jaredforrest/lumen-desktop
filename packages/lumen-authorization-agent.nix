@@ -1,5 +1,6 @@
 { pkgs }:
 let
+  # Keep the prompt-aware retry fix until the pinned upstream handles noninteractive denials.
   agent = pkgs.polkit_gnome.overrideAttrs (old: {
     patches = (old.patches or []) ++ [ ./polkit-local-retry.patch ];
     src = assert old.version == "0.105"; pkgs.fetchFromGitHub {

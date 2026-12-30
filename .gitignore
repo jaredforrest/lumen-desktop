@@ -8,3 +8,4 @@ __pycache__/
 *.pem
 
 /res/lumen-desktop/share-destinations/target/
+/res/lumen-desktop/shell/*.js

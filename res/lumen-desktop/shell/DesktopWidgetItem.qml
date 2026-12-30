@@ -16,7 +16,7 @@ FocusScope {
     readonly property bool reduceTransparency:root.shell.widgets.preferences.reduceTransparency || !!Theme.preferences.reduceTransparency || Theme.increaseContrast
     property var preview:null
     property var gesture:null
-    readonly property var geometry:Model.placed(descriptor,outputName,widgetIndex,availableWidth,availableHeight,Theme.barHeight)
+    readonly property var geometry:Model.placed(descriptor,outputName,widgetIndex,{width:availableWidth,height:availableHeight,barHeight:Theme.barHeight})
     readonly property string label:descriptor.type==="clock"?"Local time":"Calendar"
     objectName:"desktop-widget-"+descriptor.id
     x:preview?preview.x:geometry.x;y:preview?preview.y:geometry.y;width:geometry.width;height:geometry.height
@@ -29,7 +29,7 @@ FocusScope {
     }
     function cancelMove(){gesture=null;preview=null;}
     function beginMove(point){gesture={point:point,x:x,y:y};preview={x:x,y:y};}
-    function moveTo(x,y){if(!gesture)return;preview=Model.placed(descriptor,outputName,widgetIndex,availableWidth,availableHeight,Theme.barHeight,{x:x/Math.max(1,availableWidth-width),y:y/Math.max(1,availableHeight-height-80)});}
+    function moveTo(x,y){if(!gesture)return;preview=Model.placed(descriptor,outputName,widgetIndex,{width:availableWidth,height:availableHeight,barHeight:Theme.barHeight,positionOverride:{x:x/Math.max(1,availableWidth-width),y:y/Math.max(1,availableHeight-height-80)}});}
     function commitMove(){if(!gesture || !preview)return;const p=preview;gesture=null;shell.widgets.positionWidget(descriptor.id,outputName,p.x/Math.max(1,availableWidth-width),p.y/Math.max(1,availableHeight-height-80));preview=null;}
     onDescriptorChanged:cancelMove()
     onAvailableWidthChanged:cancelMove()

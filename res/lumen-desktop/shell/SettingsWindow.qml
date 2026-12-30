@@ -75,7 +75,7 @@ FloatingWindow {
         revealedControl=item;
         if(!item)return;
         const at=item.mapToItem(scroller.contentItem,0,0);
-        scroller.contentY=ScrollGeometry.reveal(scroller.contentY,scroller.height,scroller.contentHeight,at.y,item.height,12);
+        scroller.contentY=ScrollGeometry.reveal(scroller.contentY,scroller.height,scroller.contentHeight,{start:at.y,length:item.height,margin:12});
         if(item.enabled)item.forceActiveFocus(Qt.OtherFocusReason);
     }
     function navigate(name,control) {
@@ -119,7 +119,7 @@ FloatingWindow {
             while(ancestor && ancestor!==viewport.contentItem)ancestor=ancestor.parent;
             if(!ancestor)continue;
             const at=item.mapToItem(viewport.contentItem,0,0);
-            viewport.contentY=ScrollGeometry.reveal(viewport.contentY,viewport.height,viewport.contentHeight,at.y,item.height,8);
+            viewport.contentY=ScrollGeometry.reveal(viewport.contentY,viewport.height,viewport.contentHeight,{start:at.y,length:item.height,margin:8});
         }
     }
     Connections {target:content.Window.window;function onActiveFocusItemChanged(){Qt.callLater(root.revealFocus);}}

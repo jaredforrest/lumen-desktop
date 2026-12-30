@@ -14,6 +14,16 @@ Keep broader validation separate from the edit and test loop. Run expensive
 checks in the background and check their exit status before release.
 Deploy through the consumer's own update mechanism only when needed.
 
+### TypeScript models
+
+Author Qt script libraries and the Electron menu adapter in TypeScript.
+Build with `nix build .#model-scripts --no-link` to check types and emit the
+runtime scripts. The shell and offscreen checks consume these automatically.
+Entering `nix develop` refreshes ignored model scripts beside the QML for
+source-tree fixtures. Re-enter after editing TypeScript. Use namespace imports
+from `"./OtherModel.js"` and a leading `// .pragma library` for shared Qt state.
+Do not commit the generated runtime files.
+
 ### Broader validation
 
 ```sh

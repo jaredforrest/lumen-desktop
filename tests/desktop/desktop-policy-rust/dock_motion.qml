@@ -29,7 +29,7 @@ ShellRoot {
         ]
         property bool dockPreferencesBusy: settings.applying
         property bool emptyModel:false
-        property var referenceDock: emptyModel?[]:Model.build(reference,apps,[],settings.preferences.dockPins,[apps[3]],true,settings.preferences.dockFolders,settings.preferences.dockFiles)
+        property var referenceDock: emptyModel?[]:Model.build(reference,apps,[],{pins:settings.preferences.dockPins,recent:[apps[3]],showRecent:true,folders:settings.preferences.dockFolders,files:settings.preferences.dockFiles})
         property string popupOwner: ""
         property date currentDate: new Date()
         property var activations: []

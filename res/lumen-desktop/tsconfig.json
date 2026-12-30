@@ -1,0 +1,12 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleDetection": "force",
+    "lib": ["ES2022"],
+    "strict": false,
+    "noEmitOnError": true,
+    "rootDir": "."
+  },
+  "include": ["shell/*.ts", "global-menu/*.ts", "runtime.d.ts"]
+}

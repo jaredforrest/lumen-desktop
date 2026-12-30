@@ -6,7 +6,7 @@ import "assets/shell" as D
 import "assets/shell/DockModel.js" as Model
 ShellRoot {id:stub
  property var entry:({id:"synthetic-documents",name:"Documents",icon:"application-x-executable"})
- property var referenceDock:Model.build([], [entry],[entry],[],[],false,[],[],mini.items)
+ property var referenceDock:Model.build([],[entry],[entry],{pins:[],recent:[],showRecent:false,folders:[],files:[],minimized:mini.items})
  property string popupOwner:""
  property bool dockPreferencesBusy:false
  property string aliasError:""

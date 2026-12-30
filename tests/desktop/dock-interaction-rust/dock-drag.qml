@@ -11,7 +11,7 @@ ShellRoot {
   property bool runningA:false
   property bool replaced:false
   property bool dockPreferencesBusy:settings.busy || forcedBusy
-  property var referenceDock:Model.build(reference,apps,runningA?[apps[0]]:[],settings.preferences.dockPins,[],false,settings.preferences.dockFolders,settings.preferences.dockFiles)
+  property var referenceDock:Model.build(reference,apps,runningA?[apps[0]]:[],{pins:settings.preferences.dockPins,recent:[],showRecent:false,folders:settings.preferences.dockFolders,files:settings.preferences.dockFiles})
   property string popupOwner:""
   property date currentDate:new Date()
   property var activations:[]

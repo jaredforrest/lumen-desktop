@@ -17,7 +17,7 @@ ApplicationWindow {
   id:test;name:"ActualShortcutEditor";when:false
   function find(item,name){if(item.objectName===name)return item;for(const child of item.children || []){const value=find(child,name);if(value)return value;}return null;}
   function waitUntil(f){for(let elapsed=0;elapsed<6000;elapsed+=20){if(f())return;wait(20);}check(false,"Shortcut state deadline");}
-  function reveal(item){item.forceActiveFocus();const at=item.mapToItem(viewport.contentItem,0,0);viewport.contentY=ScrollGeometry.reveal(viewport.contentY,viewport.height,viewport.contentHeight,at.y,item.height,8);waitUntil(()=>{const point=item.mapToItem(viewport,0,0);return point.y>=0 && point.y+item.height<=viewport.height && point.x>=0 && point.x+item.width<=viewport.width;});}
+  function reveal(item){item.forceActiveFocus();const at=item.mapToItem(viewport.contentItem,0,0);viewport.contentY=ScrollGeometry.reveal(viewport.contentY,viewport.height,viewport.contentHeight,{start:at.y,length:item.height,margin:8});waitUntil(()=>{const point=item.mapToItem(viewport,0,0);return point.y>=0 && point.y+item.height<=viewport.height && point.x>=0 && point.x+item.width<=viewport.width;});}
   function typeChord(value){const field=find(pane,"shortcut-editor-chord");reveal(field);mouseClick(field,field.width/2,field.height/2);keyClick(Qt.Key_A,Qt.ControlModifier);for(let c of value)keyClick(c);equal(field.text,value);check(pane.dirty);}
   function click(name){const item=find(pane,name);check(item.enabled,name+" disabled");reveal(item);mouseClick(item,item.width/2,item.height/2);}
   function test_actual(){
