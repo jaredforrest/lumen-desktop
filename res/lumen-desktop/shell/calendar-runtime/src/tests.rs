@@ -19,7 +19,15 @@ fn dates() -> (NaiveDate, NaiveDate, Tz) {
 #[test]
 fn parses_london_time_and_selected_date() {
     let (root, _) = fixture(
-        "BEGIN:VCALENDAR\nVERSION:2.0\nBEGIN:VEVENT\nUID:fixture\nDTSTART:20261008T080000Z\nDTEND:20261008T090000Z\nSUMMARY:Appointment\nEND:VEVENT\nEND:VCALENDAR\n",
+        "BEGIN:VCALENDAR\n\
+         VERSION:2.0\n\
+         BEGIN:VEVENT\n\
+         UID:fixture\n\
+         DTSTART:20261008T080000Z\n\
+         DTEND:20261008T090000Z\n\
+         SUMMARY:Appointment\n\
+         END:VEVENT\n\
+         END:VCALENDAR\n",
     );
     let (selected, month, tz) = dates();
     let result = read_icloud(root.path(), selected, month, tz);
@@ -29,7 +37,17 @@ fn parses_london_time_and_selected_date() {
 #[test]
 fn excludes_weekly_exception_and_rejects_symlink() {
     let (root, path) = fixture(
-        "BEGIN:VCALENDAR\nVERSION:2.0\nBEGIN:VEVENT\nUID:fixture\nDTSTART:20261001T080000Z\nDTEND:20261001T090000Z\nRRULE:FREQ=WEEKLY;COUNT=4\nEXDATE:20261015T080000Z\nSUMMARY:Recurring\nEND:VEVENT\nEND:VCALENDAR\n",
+        "BEGIN:VCALENDAR\n\
+         VERSION:2.0\n\
+         BEGIN:VEVENT\n\
+         UID:fixture\n\
+         DTSTART:20261001T080000Z\n\
+         DTEND:20261001T090000Z\n\
+         RRULE:FREQ=WEEKLY;COUNT=4\n\
+         EXDATE:20261015T080000Z\n\
+         SUMMARY:Recurring\n\
+         END:VEVENT\n\
+         END:VCALENDAR\n",
     );
     let (selected, month, tz) = dates();
     let result = read_icloud(root.path(), selected, month, tz);
@@ -55,7 +73,29 @@ fn excludes_weekly_exception_and_rejects_symlink() {
 #[test]
 fn detached_instance_replaces_master_and_cancelled_instance_disappears() {
     let (root, _) = fixture(
-        "BEGIN:VCALENDAR\nVERSION:2.0\nBEGIN:VEVENT\nUID:fixture\nDTSTART;TZID=Europe/London:20261001T090000\nDTEND;TZID=Europe/London:20261001T100000\nRRULE:FREQ=WEEKLY;COUNT=3\nSUMMARY:Original\nEND:VEVENT\nBEGIN:VEVENT\nUID:fixture\nRECURRENCE-ID;TZID=Europe/London:20261008T090000\nDTSTART;TZID=Europe/London:20261008T120000\nDTEND;TZID=Europe/London:20261008T130000\nSUMMARY:Moved\nEND:VEVENT\nBEGIN:VEVENT\nUID:fixture\nRECURRENCE-ID;TZID=Europe/London:20261015T090000\nDTSTART;TZID=Europe/London:20261015T090000\nSTATUS:CANCELLED\nEND:VEVENT\nEND:VCALENDAR\n",
+        "BEGIN:VCALENDAR\n\
+         VERSION:2.0\n\
+         BEGIN:VEVENT\n\
+         UID:fixture\n\
+         DTSTART;TZID=Europe/London:20261001T090000\n\
+         DTEND;TZID=Europe/London:20261001T100000\n\
+         RRULE:FREQ=WEEKLY;COUNT=3\n\
+         SUMMARY:Original\n\
+         END:VEVENT\n\
+         BEGIN:VEVENT\n\
+         UID:fixture\n\
+         RECURRENCE-ID;TZID=Europe/London:20261008T090000\n\
+         DTSTART;TZID=Europe/London:20261008T120000\n\
+         DTEND;TZID=Europe/London:20261008T130000\n\
+         SUMMARY:Moved\n\
+         END:VEVENT\n\
+         BEGIN:VEVENT\n\
+         UID:fixture\n\
+         RECURRENCE-ID;TZID=Europe/London:20261015T090000\n\
+         DTSTART;TZID=Europe/London:20261015T090000\n\
+         STATUS:CANCELLED\n\
+         END:VEVENT\n\
+         END:VCALENDAR\n",
     );
     let (selected, month, tz) = dates();
     let result = read_icloud(root.path(), selected, month, tz);
@@ -68,7 +108,15 @@ fn detached_instance_replaces_master_and_cancelled_instance_disappears() {
 #[test]
 fn all_day_end_is_exclusive() {
     let (root, _) = fixture(
-        "BEGIN:VCALENDAR\nVERSION:2.0\nBEGIN:VEVENT\nUID:fixture\nDTSTART;VALUE=DATE:20261008\nDTEND;VALUE=DATE:20261010\nSUMMARY:Two days\nEND:VEVENT\nEND:VCALENDAR\n",
+        "BEGIN:VCALENDAR\n\
+         VERSION:2.0\n\
+         BEGIN:VEVENT\n\
+         UID:fixture\n\
+         DTSTART;VALUE=DATE:20261008\n\
+         DTEND;VALUE=DATE:20261010\n\
+         SUMMARY:Two days\n\
+         END:VEVENT\n\
+         END:VCALENDAR\n",
     );
     let (selected, month, tz) = dates();
     let result = read_icloud(root.path(), selected, month, tz);
@@ -78,7 +126,16 @@ fn all_day_end_is_exclusive() {
 #[test]
 fn london_recurrence_keeps_wall_time_when_clocks_change() {
     let (root, _) = fixture(
-        "BEGIN:VCALENDAR\nVERSION:2.0\nBEGIN:VEVENT\nUID:fixture\nDTSTART;TZID=Europe/London:20261024T090000\nDTEND;TZID=Europe/London:20261024T100000\nRRULE:FREQ=DAILY;COUNT=3\nSUMMARY:Daily\nEND:VEVENT\nEND:VCALENDAR\n",
+        "BEGIN:VCALENDAR\n\
+         VERSION:2.0\n\
+         BEGIN:VEVENT\n\
+         UID:fixture\n\
+         DTSTART;TZID=Europe/London:20261024T090000\n\
+         DTEND;TZID=Europe/London:20261024T100000\n\
+         RRULE:FREQ=DAILY;COUNT=3\n\
+         SUMMARY:Daily\n\
+         END:VEVENT\n\
+         END:VCALENDAR\n",
     );
     let month = parse_day("2026-10-01").unwrap();
     let tz = chrono_tz::Europe::London;

@@ -1,6 +1,7 @@
 use super::*;
 use std::fs;
-const RAW: &str = "BEGIN:VEVENT\nUID:fixture\nDTSTART:20261008T080000Z\nDTEND:20261008T090000Z\nSUMMARY:Appointment\nX-EVOLUTION-CALDAV-ETAG:version-one\nEND:VEVENT\n";
+mod events;
+use events::RAW;
 fn manifest() -> Value {
     json!({"accounts":[{"id":"account"}],"calendars":[{"id":"source","accountId":"account","name":"Fixture",
                 "accessRole":"writer"}],"pendingDiscovery":false})
@@ -177,7 +178,7 @@ fn accepted_edit_stays_success_when_cache_refresh_fails() {
 }
 #[test]
 fn generated_occurrence_update_is_scoped_to_this_instance() {
-    let raw = "BEGIN:VEVENT\nUID:fixture\nDTSTART:20261001T080000Z\nDTEND:20261001T090000Z\nRRULE:FREQ=WEEKLY;COUNT=3\nSUMMARY:Master\nX-EVOLUTION-CALDAV-ETAG:version-one\nEND:VEVENT\n";
+    let raw = events::SERIES;
     let (root, mut request) = fixture_with(raw);
     request["action"] = json!("update");
     let mut backend = Fake::new();
