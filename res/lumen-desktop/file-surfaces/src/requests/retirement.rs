@@ -13,7 +13,7 @@ where
     ) -> Result<(), Unavailable> {
         let mut leases = Vec::new();
         {
-            let mut state = self.state.lock().unwrap();
+            let mut state = self.lock_state()?;
             for request_id in request_ids {
                 let Some(job) = state.jobs.get_mut(request_id) else {
                     continue;
@@ -52,7 +52,7 @@ where
                     "Preview retirement is still waiting for its worker",
                 ));
             }
-            let mut state = self.state.lock().unwrap();
+            let mut state = self.lock_state()?;
             if state
                 .jobs
                 .get(&request_id)
@@ -66,7 +66,7 @@ where
 
     pub fn close(&self) -> Result<(), Unavailable> {
         self.resources.close()?;
-        let mut state = self.state.lock().unwrap();
+        let mut state = self.lock_state()?;
         state.jobs.clear();
         state.sources.clear();
         state.reserved.clear();

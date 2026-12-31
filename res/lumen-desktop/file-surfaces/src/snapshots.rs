@@ -98,12 +98,19 @@ where
         })
     }
 
+    fn lock_state(&self) -> Result<std::sync::MutexGuard<'_, State>, crate::captured::Unavailable> {
+        self.state.lock().map_err(|_| {
+            self.changed.notify_all();
+            failure("provider_failure", "Preview tracking is unavailable")
+        })
+    }
+
     pub fn provider_lease(&self) -> &str {
         &self.provider_lease
     }
 
     pub fn close(&self) -> Result<(), crate::captured::Unavailable> {
-        let mut state = self.state.lock().unwrap();
+        let mut state = self.lock_state()?;
         if state.leases.values().any(|value| value.pins > 0) {
             return Err(failure(
                 "provider_failure",
@@ -135,7 +142,8 @@ where
     V: Fn(&Path, &str) -> Result<(), String> + Send + Sync,
 {
     fn drop(&mut self) {
-        let mut state = self.owner.state.lock().unwrap();
+        // Never process untrusted bookkeeping or panic while unwinding a worker.
+        let Ok(mut state) = self.owner.lock_state() else { return };
         if let Some(entry) = state.leases.get_mut(&self.lease) {
             entry.pins -= 1;
             if entry.pins == 0 && entry.retired {

@@ -68,3 +68,18 @@ fn application_registration_tracks_link_and_target_identity() {
 fn file_uri_encodes_unusual_names_without_shell_interpretation() {
     assert_eq!(uri(Path::new("/tmp/a # $b")), "file:///tmp/a%20%23%20%24b");
 }
+
+#[test]
+fn poisoned_selection_store_rejects_access_and_allows_shutdown() {
+    let captured = Captured::new().unwrap();
+    let failure = std::panic::catch_unwind(|| {
+        let _guard = captured.entries.lock();
+        panic!("interrupted selection update");
+    });
+    assert!(failure.is_err());
+    assert!(matches!(
+        captured.selected("missing"),
+        Err(Unavailable { reason: "provider_failure", .. })
+    ));
+    captured.retire(&["missing".into()]);
+}

@@ -64,6 +64,12 @@ impl Captured {
         })
     }
 
+    fn lock_entries(&self) -> Result<std::sync::MutexGuard<'_, HashMap<String, Selection>>, Unavailable> {
+        self.entries.lock().map_err(|_| {
+            Unavailable::new("provider_failure", "Captured selections are unavailable")
+        })
+    }
+
     pub fn generation(&self) -> &str {
         &self.generation
     }
@@ -93,7 +99,7 @@ impl Captured {
                 "The selected file changed",
             ));
         }
-        let mut entries = self.entries.lock().unwrap();
+        let mut entries = self.lock_entries()?;
         if entries.len() >= MAX_CAPABILITIES {
             return Err(Unavailable::new(
                 "policy_limit",
@@ -115,10 +121,7 @@ impl Captured {
     }
 
     pub fn selected(&self, key: &str) -> Result<Selection, Unavailable> {
-        let selection = self
-            .entries
-            .lock()
-            .unwrap()
+        let selection = self.lock_entries()?
             .get(key)
             .cloned()
             .ok_or_else(|| {
@@ -143,7 +146,7 @@ impl Captured {
         token: Option<String>,
     ) -> Result<(), Unavailable> {
         self.selected(key)?;
-        let mut entries = self.entries.lock().unwrap();
+        let mut entries = self.lock_entries()?;
         let selection = entries.get_mut(key).ok_or_else(|| {
             Unavailable::new(
                 "source_changed",
@@ -156,7 +159,7 @@ impl Captured {
     }
 
     pub fn retire(&self, keys: &[String]) {
-        let mut entries = self.entries.lock().unwrap();
+        let Ok(mut entries) = self.lock_entries() else { return };
         for key in keys {
             entries.remove(key);
         }
