@@ -40,6 +40,9 @@ ShellRoot {id:fixture
              minimized:state.items});
      check(separate.length===3 && separate.filter(x=>x.action==="minimized-window").length===2,
          "window destination missing");state.windows=[];step++;return;}
- if(step===4){check(state.items.length===0,"retired entries retained");console.log("PASS retained minimized capabilities, live bindings, stale pointer/replacement refusal and application default");Qt.quit();}
+ if(step===4){check(state.items.length===0,"retired entries retained");
+     console.log(
+     "PASS retained minimized capabilities, live bindings, stale pointer/replacement refusal and application default");
+     Qt.quit();}
  }catch(e){console.error("FAIL "+e);Qt.exit(1);}}}
 }

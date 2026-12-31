@@ -21,7 +21,10 @@ Column {
     onVisibleChanged:if(visible)load()
     Component.onCompleted:if(visible)load()
     PanelLabel {text:"Hot Corners";font.weight:Font.DemiBold}
-    PanelLabel {width:parent.width;wrapMode:Text.WordWrap;font.pixelSize:11;color:Theme.colors.muted;text:root.nativeAvailable?"Actions run once on corner entry. Leave the corner before activating again. Disabled by default.":"The compositor does not currently provide native corner observation. Saved configuration remains available."}
+    PanelLabel {width:parent.width;wrapMode:Text.WordWrap;font.pixelSize:11;color:Theme.colors.muted;
+        text:root.nativeAvailable?
+        "Actions run once on corner entry. Leave the corner before activating again. Disabled by default.":
+        "The compositor does not currently provide native corner observation. Saved configuration remains available."}
     DesktopComboBox {id:corner;width:parent.width;model:["Top left","Top right","Bottom left","Bottom right"];
         Accessible.name:"Configure screen corner"}
     DesktopComboBox {width:parent.width;model:["Disabled","Window Overview","Application windows","Show desktop",

@@ -163,7 +163,8 @@ FilesWindowBase {
         if(root.service.applicationRequestId>0 && (!item || item.path!==root.service.applicationRequestPath ||
                     JSON.stringify(item.actionFacts)!==JSON.stringify(root.service.applicationRequestFacts)))root
             .service.cancelApplications();
-        if(root.applicationsSelection && (!item || item.path!==root.applicationsPath || JSON.stringify(item.actionFacts)!==JSON.stringify(root.applicationsSelection.facts)))browser.dialogs.openWithItem.close();
+        if(root.applicationsSelection && (!item || item.path!==root.applicationsPath || JSON.stringify(
+            item.actionFacts)!==JSON.stringify(root.applicationsSelection.facts)))browser.dialogs.openWithItem.close();
         if(previewOpen || galleryMode)schedulePreview();
     }
     onGalleryModeChanged:schedulePreview()

@@ -188,7 +188,8 @@ ShellRoot {
   function manySwitcher():void {audit.actions=[];audit.wanted="";layer.visible=false;switcher.visible=false;audit.family="switcher";stub.entries=Array.from({length:8},(_,i)=>({id:"fixture."+i,name:"Application "+(i+1),noDisplay:false}));stub.windows=stub.entries.map((entry,i)=>({appId:entry.id,title:entry.name+" document",id:201+i,pid:101+i}));switcher.command("begin");}
   function select(index:int):void {launcher.selectedIndex=index;}
   function removeSelected():void {const key=launcher.current.id;stub.entries=stub.entries.filter(item=>item.id!==key);}
-  function longPreview():void {searchService.preview={type:"text",text:Array.from({length:40},(_,i)=>"Line "+(i+1)+": readable bounded private preview content.").join("\n")+"\nFINAL PRIVATE PREVIEW LINE",truncated:true};}
+  function longPreview():void {searchService.preview={type:"text",text:Array.from({length:40},(_,i)=>"Line "+(i+1)+
+      ": readable bounded private preview content.").join("\n")+"\nFINAL PRIVATE PREVIEW LINE",truncated:true};}
   function openFiles():void {searchService.files=[{kind:"file",id:"private-file",path:"/home/fixture/document.txt",title:"Private document",subtitle:"Private text file",token:"private-token",size:42,mtime:0}];launcher.setProvider("Files");launcher.previewOpen=true;}
 
   function open(value:string):void {resetEntries();audit.actions=[];audit.wanted="";layer.visible=false;switcher.visible=false;audit.family=value;if(value==="switcher")switcher.command("begin");else {layer.visible=true;if(value==="launcher"){launcher.setProvider("Applications");Qt.callLater(launcher.focusSearch);}}}

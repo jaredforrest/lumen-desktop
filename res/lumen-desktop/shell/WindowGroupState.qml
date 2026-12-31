@@ -33,7 +33,10 @@ QtObject {
     property Timer expiry:Timer {interval:2200;onTriggered:root.unavailable()}
     property Timer retry:Timer {interval:3000;onTriggered:root.observer.running=true}
     property Timer modeApply:Timer {interval:100;onTriggered:root.reconcileMode()}
-    property Timer modeDeadline:Timer {interval:15000;onTriggered:{modeWorker.timedOut=true;root.presentationError="Group presentation confirmation timed out. Check the current session state, then choose Retry to try again.";modeWorker.signal(15);modeKill.restart();}}
+    property Timer modeDeadline:Timer {interval:15000;onTriggered:{modeWorker.timedOut=true;
+        root.presentationError=
+        "Group presentation confirmation timed out. Check the current session state, then choose Retry to try again.";
+        modeWorker.signal(15);modeKill.restart();}}
     property Timer modeKill:Timer {interval:500;onTriggered:if(modeWorker.running)modeWorker.signal(9)}
     property Process modeWorker:Process {
         property bool received:false
