@@ -150,28 +150,38 @@ fn write_status(
     }
 }
 
-// One extra read across the entire remote sync. Leave time for the other
-// calendars and atomic cache writes before the parent stops us at 100s.
-pub(super) fn retry_once<F>(
+// The parent stops the provider at 100s. Reserve 15s for cache writes
+// and exit, and stop scheduling retries 15s before the read deadline.
+pub(super) fn retry_reads(
     remote: bool,
     start: Instant,
-    mut fetch: F,
-) -> impl FnMut(&str) -> Result<Value, FetchError>
-where
-    F: FnMut(&str, Option<Instant>) -> Result<Value, FetchError>,
-{
-    let mut available = remote;
+    mut sleep: impl FnMut(Duration),
+    mut fetch: impl FnMut(&str, Option<Instant>) -> Result<Value, FetchError>,
+) -> impl FnMut(&str) -> Result<Value, FetchError> {
+    let read_deadline = start + Duration::from_secs(85);
+    let retry_cutoff = start + Duration::from_secs(70);
     move |uid| {
-        let first = fetch(uid, None);
-        if !available
-            || start.elapsed() >= Duration::from_secs(70)
-            || !matches!(first, Err(FetchError::Temporary))
-        {
-            return first;
+        if !remote {
+            return fetch(uid, None);
         }
-        available = false;
-        std::thread::sleep(Duration::from_millis(250));
-        fetch(uid, Some(Instant::now() + Duration::from_secs(15)))
+        if Instant::now() >= read_deadline {
+            return Err(FetchError::Temporary);
+        }
+        let mut result = fetch(uid, Some(read_deadline));
+        for delay in [Duration::from_millis(250), Duration::from_secs(1)] {
+            if !matches!(result, Err(FetchError::Temporary))
+                || Instant::now() + delay >= retry_cutoff
+            {
+                break;
+            }
+            sleep(delay);
+            let now = Instant::now();
+            if now >= retry_cutoff {
+                break;
+            }
+            result = fetch(uid, Some(read_deadline.min(now + Duration::from_secs(15))));
+        }
+        result
     }
 }
 
@@ -183,8 +193,11 @@ pub fn sync_month(root: &Path, month: NaiveDate, refresh_remote: bool) -> Result
         .unwrap_or(chrono_tz::Europe::London);
     #[cfg(not(feature = "color"))]
     let tz = chrono_tz::Europe::London;
-    let load = retry_once(refresh_remote, Instant::now(), |uid, deadline| {
-        eds::fetch(uid, month, tz, refresh_remote, deadline)
-    });
+    let load = retry_reads(
+        refresh_remote,
+        Instant::now(),
+        std::thread::sleep,
+        |uid, deadline| eds::fetch(uid, month, tz, refresh_remote, deadline),
+    );
     sync_month_with(root, month, eds::discover, load)
 }
