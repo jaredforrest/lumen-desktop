@@ -1,4 +1,6 @@
+mod retry;
 use super::*;
+pub(super) use retry::retry_reads;
 fn lock_settings(settings: &Path) -> Result<fs::File, String> {
     fs::create_dir_all(settings).map_err(|_| "The calendar cache could not be written")?;
     let lock = OpenOptions::new()
@@ -147,41 +149,6 @@ fn write_status(
             "Some Google calendars are offline or still syncing. Cached events are available."
                 .into(),
         )
-    }
-}
-
-// The parent stops the provider at 100s. Reserve 15s for cache writes
-// and exit, and stop scheduling retries 15s before the read deadline.
-pub(super) fn retry_reads(
-    remote: bool,
-    start: Instant,
-    mut sleep: impl FnMut(Duration),
-    mut fetch: impl FnMut(&str, Option<Instant>) -> Result<Value, FetchError>,
-) -> impl FnMut(&str) -> Result<Value, FetchError> {
-    let read_deadline = start + Duration::from_secs(85);
-    let retry_cutoff = start + Duration::from_secs(70);
-    move |uid| {
-        if !remote {
-            return fetch(uid, None);
-        }
-        if Instant::now() >= read_deadline {
-            return Err(FetchError::Temporary);
-        }
-        let mut result = fetch(uid, Some(read_deadline));
-        for delay in [Duration::from_millis(250), Duration::from_secs(1)] {
-            if !matches!(result, Err(FetchError::Temporary))
-                || Instant::now() + delay >= retry_cutoff
-            {
-                break;
-            }
-            sleep(delay);
-            let now = Instant::now();
-            if now >= retry_cutoff {
-                break;
-            }
-            result = fetch(uid, Some(read_deadline.min(now + Duration::from_secs(15))));
-        }
-        result
     }
 }
 
