@@ -1,4 +1,4 @@
-use super::*;
+use super::Path;
 pub(super) fn encode_uri(path: &Path) -> String {
     use std::os::unix::ffi::OsStrExt;
     let mut uri = "file://".to_owned();

@@ -1,4 +1,4 @@
-use super::*;
+use super::{Result, Value, native_nodes};
 fn foreign(value: &Value) -> Result<&str> {
     let id = value.as_str().ok_or("Native window identity unavailable")?;
     if id.len() != 32

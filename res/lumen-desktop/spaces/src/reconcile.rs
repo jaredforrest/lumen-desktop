@@ -1,4 +1,4 @@
-use super::*;
+use super::{HashSet, Policy, Result, Value, json, new_id, number, string};
 impl Policy {
     pub fn reconcile(&mut self, workspaces: &[Value], outputs: &[Value]) -> Result<()> {
         let before = self.state.clone();

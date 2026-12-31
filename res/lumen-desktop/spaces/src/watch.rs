@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    AsRawFd, Duration, HashSet, PathBuf, Policy, Result, UnixStream, Value, Write, epoch,
+    json, membership_command, place, receive, refresh, send, socket, sway,
+};
 pub(super) fn run_watch(mut policy: Policy) -> Result<()> {
     let path = socket()?;
     let expected = epoch(&path)?;

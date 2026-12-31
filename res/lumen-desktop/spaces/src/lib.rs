@@ -148,7 +148,7 @@ mod catalog;
 mod membership;
 mod reconcile;
 mod sticky;
-pub use membership::*;
+pub use membership::{membership, membership_reason, process_instance, windows};
 pub use sticky::*;
 pub mod display_policy;
 #[cfg(test)]

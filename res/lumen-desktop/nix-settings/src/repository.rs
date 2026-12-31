@@ -1,4 +1,4 @@
-use super::*;
+use super::{PathBuf, SettingsResult, fs, git, required_env, run_command, runtime};
 
 pub(super) struct Repository {
     pub(super) repo: PathBuf,

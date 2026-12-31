@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    BTreeSet, Lifecycle, MAX_APP_IDS, MAX_PROCESSES, Process, Value, exited, pidfd,
+    process_identity, valid_app_id,
+};
 impl Lifecycle {
     pub fn observe(&mut self, node: &Value) {
         if node["shell"] != "xdg_shell" || !node["window"].is_null() {

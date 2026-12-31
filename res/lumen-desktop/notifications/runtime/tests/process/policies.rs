@@ -1,4 +1,4 @@
-use super::*;
+use super::{Proxy, command, json, notify, snapshot, wait_policy};
 pub(super) async fn check(standard: &Proxy<'_>, ui: &Proxy<'_>) {
     focus(standard, ui).await;
     command(
@@ -46,8 +46,13 @@ pub(super) async fn check(standard: &Proxy<'_>, ui: &Proxy<'_>) {
     assert_eq!(snapshot(&ui).await["rows"][0]["unread"], false);
 }
 async fn focus(standard: &Proxy<'_>, ui: &Proxy<'_>) {
-    command(&ui,json!({"action":"focus","operation":"profile","profile":{"id":"work","name":"Work",
-                "allowedApps":["calendar"],"allowCritical":false,"schedules":[]}})).await.unwrap();
+    command(
+        &ui,
+        json!({"action":"focus","operation":"profile","profile":{"id":"work","name":"Work",
+                "allowedApps":["calendar"],"allowCritical":false,"schedules":[]}}),
+    )
+    .await
+    .unwrap();
     command(&ui, json!({"action":"focus","profile":"work"}))
         .await
         .unwrap();

@@ -1,4 +1,4 @@
-use super::*;
+use super::{BTreeMap, Command, Result, Value, env};
 pub(super) fn read_settings() -> Result<Value> {
     let binary = env::var("LUMEN_NIX_SETTINGS_BIN").unwrap_or_else(|_| "lumen-nix-settings".into());
     let output = Command::new(binary)

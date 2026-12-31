@@ -1,4 +1,4 @@
-use super::*;
+use super::{PathBuf, Result};
 
 #[derive(Default)]
 pub(super) struct Options {

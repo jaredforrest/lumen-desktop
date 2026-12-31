@@ -1,4 +1,4 @@
-use super::*;
+use super::{Child, Command, Duration, ProfileResult, Value, thread};
 use std::process::ExitStatus;
 fn windows(pid: u32) -> ProfileResult<Vec<i64>> {
     let output = Command::new("swaymsg")

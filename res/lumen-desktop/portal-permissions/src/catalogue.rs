@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    CATALOGUE, HashMap, Provider, SCOPE, Target, Value, call, digest, identity, json,
+    not_found, revision, safe_name,
+};
 
 impl Provider {
     pub(super) async fn entries(

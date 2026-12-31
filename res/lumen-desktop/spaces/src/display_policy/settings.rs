@@ -1,4 +1,6 @@
-use super::*;
+use super::{
+    HashSet, PathBuf, Result, Value, display_identity, env, fs, identity_record, json, preferences,
+};
 fn settings_path() -> Vec<PathBuf> {
     if let Some(active) = env::var_os("LUMEN_NIX_SETTINGS_ACTIVE") {
         return vec![PathBuf::from(active)];
@@ -105,9 +107,11 @@ pub fn project(
     let mut rows = Vec::new();
     for output in outputs.iter().filter(|output| output["active"] == true) {
         let key = display_identity(output)?;
-        rows.push(json!({"name":output["name"],"identity":identity_record(&key)?,
+        rows.push(
+            json!({"name":output["name"],"identity":identity_record(&key)?,
             "label":output["model"].as_str().filter(|word| !word.is_empty()).unwrap_or(
-                output["name"].as_str().unwrap_or(""))}));
+                output["name"].as_str().unwrap_or(""))}),
+        );
     }
     let record = preferred
         .map(identity_record)

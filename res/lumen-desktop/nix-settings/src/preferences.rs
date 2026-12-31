@@ -1,4 +1,4 @@
-use super::*;
+use super::{SettingsResult, Value, json};
 pub(super) fn normalize_menu(mut value: Value) -> SettingsResult<Value> {
     let Some(object) = value.as_object_mut() else {
         return Ok(value);

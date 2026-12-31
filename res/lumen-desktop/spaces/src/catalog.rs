@@ -1,4 +1,4 @@
-use super::*;
+use super::{HashMap, HashSet, Policy, Result, Value, json, new_id};
 impl Policy {
     pub fn require_revision(&self, revision: i64) -> Result<()> {
         if self.state["revision"].as_i64() != Some(revision) {

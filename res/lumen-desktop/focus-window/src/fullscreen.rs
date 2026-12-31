@@ -1,4 +1,4 @@
-use super::*;
+use super::{Result, Value, native_nodes, swaymsg};
 pub(super) fn exit(args: &[String]) -> Result<()> {
     if args.len() != 2 || args[1].is_empty() || args[1].len() > 256 {
         return Err("An output name is required".into());

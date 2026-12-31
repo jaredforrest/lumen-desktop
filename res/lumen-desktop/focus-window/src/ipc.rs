@@ -1,4 +1,4 @@
-use super::*;
+use super::{Command, Duration, Instant, Read, Result, Stdio, Value, thread};
 pub(super) fn swaymsg(args: &[&str]) -> Result<Value> {
     let mut child = Command::new("swaymsg")
         .args(args)
