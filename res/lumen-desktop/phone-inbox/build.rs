@@ -21,7 +21,7 @@ fn main() -> io::Result<()> {
     }
     println!("cargo:rerun-if-changed=src/index.html");
     let page = fs::read_to_string("src/index.html")?;
-    if page.matches("__REVIEW_SCRIPT__").count() != 1
+    if page.matches("/*__REVIEW_SCRIPT__*/").count() != 1
         || page.matches("__NONCE__").count() != 1
         || script.to_ascii_lowercase().contains("</script")
         || script.contains("__NONCE__")
@@ -30,6 +30,6 @@ fn main() -> io::Result<()> {
     }
     fs::write(
         out.join("index.html"),
-        page.replace("__REVIEW_SCRIPT__", &script),
+        page.replace("/*__REVIEW_SCRIPT__*/", &script),
     )
 }
