@@ -1,5 +1,7 @@
 { pkgs, system, nixpkgs, compositorPkgs, settings, session, office, browserPipeChild, ... }:
-{
+let
+  compositorWith = options: import ../packages/sway-window-controls.nix (options // { pkgs = compositorPkgs; });
+in {
   stage-artifacts = pkgs.callPackage ../packages/artifact-staging.nix { };
   shortcut-layout = pkgs.callPackage ../packages/shortcut-layout.nix { };
   shortcut-settings = pkgs.callPackage ../packages/shortcut-settings.nix { };
@@ -32,15 +34,12 @@
   phone-inbox = pkgs.callPackage ../packages/phone-inbox.nix { };
   phone-inbox-page = import ../packages/phone-inbox-page.nix { inherit pkgs; };
   phone-approval = pkgs.callPackage ../packages/phone-approval.nix { };
-  compositor = import ../packages/sway-window-controls.nix { pkgs = compositorPkgs; effects = true; };
-  compositor-basic = import ../packages/sway-window-controls.nix { pkgs = compositorPkgs; effects = false; };
-  test-all-desktops-legacy-compositor = import ../packages/sway-window-controls.nix { pkgs = compositorPkgs;
-      allDesktopProjection = false; };
-  test-all-desktops-legacy-effects = import ../packages/sway-window-controls.nix { pkgs = compositorPkgs;
-      effects = true; allDesktopProjection = false; };
-  test-native-focus-legacy-compositor = import ../packages/sway-window-controls.nix { pkgs = compositorPkgs;
-      nativeFocusGuard = false; };
-  test-display-spaces-legacy-compositor = import ../packages/sway-window-controls.nix { pkgs = compositorPkgs; displaySpaces = false; };
+  compositor = compositorWith { effects = true; };
+  compositor-basic = compositorWith { effects = false; };
+  test-all-desktops-legacy-compositor = compositorWith { allDesktopProjection = false; };
+  test-all-desktops-legacy-effects = compositorWith { effects = true; allDesktopProjection = false; };
+  test-native-focus-legacy-compositor = compositorWith { nativeFocusGuard = false; };
+  test-display-spaces-legacy-compositor = compositorWith { displaySpaces = false; };
   utilities = import ../packages/utilities.nix { inherit pkgs; };
   file-jobs-rust = import ../packages/file-jobs-rust.nix { inherit pkgs; };
   ci-native-namespace-policy = import ../packages/ci-native-namespace-policy.nix { inherit pkgs; };
