@@ -24,7 +24,10 @@ Item {
     Column {
         visible:launcher.provider==="Clipboard" && !clipboard.enabled
         x:20;y:10;width:parent.width-40;spacing:6
-        PanelLabel {width:parent.width;wrapMode:Text.WordWrap;text:"Clipboard history is off. Enabling it saves future supported copied text on this computer. Sensitive text may be included unless its source marks it secret.";font.pixelSize:Theme.textSize(12)}
+        PanelLabel {width:parent.width;wrapMode:Text.WordWrap;text:
+                "Clipboard history is off. Enabling it saves future supported copied text on this computer. " +
+                    "Sensitive text may be included unless its source marks it secret.";
+            font.pixelSize:Theme.textSize(12)}
         DialogButton {text:"Enable Clipboard History";enabled:!clipboard.busy;onClicked:clipboard.enable()}
     }
     component ResultTile: Rectangle {

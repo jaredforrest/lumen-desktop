@@ -71,7 +71,11 @@ Column {
                         "");onClicked:root.service.restore(root.device.key,option.key)}
         }
     }
-    PanelLabel {width:root.width;wrapMode:Text.Wrap;text:"Gesture bindings are currently global, not per-device. Layout, modifier remapping and security policy remain in the host configuration. Devices with indistinguishable identifiers cannot be controlled separately.";color:Theme.colors.muted}
+    PanelLabel {width:root.width;wrapMode:Text.Wrap;text:
+            "Gesture bindings are currently global, not per-device. Layout, modifier remapping and security " +
+                "policy remain in the host configuration. Devices with indistinguishable identifiers cannot be " +
+                "controlled separately.";
+        color:Theme.colors.muted}
     DialogButton {objectName:"input-forget-profile";visible:!!root.device && root.device.saved;
         width:Math.min(implicitWidth,parent.width);text:"Forget saved device profile…";enabled:!root.service.busy;
         onClicked:root.prepareForget()}

@@ -57,7 +57,14 @@ PanelWindow {
                     elide:Text.ElideNone}
                 PanelLabel {width:parent.width;text:root.source?root.source.title:"Reading captured window…";
                     textFormat:Text.PlainText;font.weight:Font.DemiBold;wrapMode:Text.WordWrap;elide:Text.ElideNone}
-                PanelLabel {width:parent.width;wrapMode:Text.WordWrap;elide:Text.ElideNone;textRole:"label";color:Theme.colors.muted;text:root.paired?"Choose a replacement partner, swap sides, or return this window to its desktop.":root.source && !root.canChoose && !root.survivor?"This window cannot be paired in its current state.":root.survivor?"This window remains full screen. Return it to its previous desktop when ready.":"Choose a compatible partner. The pair shares a separate full-screen desktop; drag its divider to resize."}
+                PanelLabel {width:parent.width;wrapMode:Text.WordWrap;elide:Text.ElideNone;
+                    textRole:"label";color:Theme.colors.muted;text:root.paired?
+                        "Choose a replacement partner, swap sides, or return this window to its desktop.":root.source &&
+                        !root.canChoose && !root.survivor?"This window cannot be paired in its current state.":
+                        root.survivor?"This window remains full screen. Return it to its previous desktop when ready.":
+                        "Choose a compatible partner. The pair shares a separate full-screen desktop; drag its " +
+                            "divider to resize."
+                }
                 ListView {id:list;width:parent.width;
                     height:root.candidates.length?Math.min(Math.round(180*Theme.textScale),contentHeight):Math.max(50,
                         emptyState.implicitHeight+16);clip:true;spacing:5;model:root.candidates;

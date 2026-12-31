@@ -5,7 +5,8 @@
  property var second:filesInstances.length?filesInstances[0].window:null
  property var preview:root.quickLookWindow
  property var stub:root
- FloatingWindow {id:other;title:"Unrelated fixture";visible:false;implicitWidth:240;implicitHeight:160;Rectangle{id:otherBody;anchors.fill:parent;color:"#405060"}}
+ FloatingWindow {id:other;title:"Unrelated fixture";visible:false;implicitWidth:240;
+     implicitHeight:160;Rectangle{id:otherBody;anchors.fill:parent;color:"#405060"}}
  Component.onCompleted:root.openFiles(@FOLDER@);
  function ownershipAuditKey(): string {
      if (context.keyWindow === first) return "first"

@@ -20,7 +20,10 @@ ShellRoot {
   AbstractButton {id:button;x:260;y:200;width:48;height:30;hoverEnabled:true;activeFocusOnTab:true;
       Accessible.name:"Named control";Accessible.description:"Essential explanation stays available";
       background:Rectangle {color:D.Theme.colors.surface} contentItem:Text {text:"Help";color:D.Theme.colors.text}}
-  D.OwnedToolTip {id:tip;target:button;text:"A deliberately long supplementary explanation that wraps at enlarged text size and remains inside the owning window near its lower right edge."}
+  D.OwnedToolTip {id:tip;target:button;text:
+          "A deliberately long supplementary explanation that wraps at enlarged text size and remains inside " +
+              "the owning window near its lower right edge."
+  }
   Popup {id:replacement;x:30;y:30;width:180;height:100;focus:true;modal:true;closePolicy:Popup.CloseOnEscape;
       contentItem:Text {text:"Replacement overlay"}}
   Component {id:disposable;AbstractButton {id:disposableButton;x:20;y:160;width:60;height:28;hoverEnabled:true;

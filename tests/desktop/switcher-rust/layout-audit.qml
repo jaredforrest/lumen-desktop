@@ -1,4 +1,8 @@
-    function layoutTextTree(object,seen){if(!object || seen.includes(object))return [];seen.push(object);let text=[];if(typeof object.text==="string" && object.visible!==false)text.push(object.text);for(const list of [object.children,object.data])if(list && typeof list.length==="number")for(let i=0;i<list.length;i++)text=text.concat(layoutTextTree(list[i],seen));if(object.contentItem)text=text.concat(layoutTextTree(object.contentItem,seen));return text;}
+    function layoutTextTree(object,seen){if(!object || seen.includes(object))return [];seen.push(object);
+        let text=[];if(typeof object.text==="string" && object.visible!==false)text.push(object.text);
+        for(const list of [object.children,object.data])if(list && typeof list.length==="number")for(let i=0;
+            i<list.length;i++)text=text.concat(layoutTextTree(list[i],seen));
+        if(object.contentItem)text=text.concat(layoutTextTree(object.contentItem,seen));return text;}
     function layoutKeycapsVisible(window){
         if(!window || !window.visible)return false;
         const item=window.findControl("shortcut-layout-observed-bindings",window.contentItem);

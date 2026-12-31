@@ -7,7 +7,10 @@ Column {
     spacing:9
     property string selectedUri:""
     PanelLabel {text:"Network Locations";font.pixelSize:17;font.weight:Font.DemiBold}
-    PanelLabel {width:parent.width;wrapMode:Text.WordWrap;font.pixelSize:11;color:Theme.colors.muted;text:"Connect to a server using its address. Passwords and keyring choices are handled by the system authentication dialog. Do not include credentials in the address."}
+    PanelLabel {width:parent.width;wrapMode:Text.WordWrap;font.pixelSize:11;color:Theme.colors.muted;text:
+            "Connect to a server using its address. Passwords and keyring choices are handled by the system " +
+                "authentication dialog. Do not include credentials in the address."
+    }
     Row {width:parent.width;spacing:7
         DesktopTextField {id:address;width:Math.max(120,parent.width-100);height:32;Accessible.name:"Server address";
             placeholderText:"smb://server/share or sftp://server/folder";color:Theme.colors.text;font.family:Theme.font;
@@ -71,5 +74,10 @@ Column {
             " entries · Network browsing is read-only here."}
     DialogButton {width:parent.width;text:"Open This Folder in Files";
         enabled:!!root.service.localPath && !root.service.busy;onClicked:root.openLocalFolder(root.service.localPath)}
-    PanelLabel {visible:!!root.service.current && root.service.current.state==="connected" && !root.service.localPath && !root.service.busy;width:parent.width;wrapMode:Text.WordWrap;font.pixelSize:11;color:Theme.colors.muted;text:"This provider has no local filesystem path. Read-only browsing is available above; full Files operations require the host's GVfs FUSE integration."}
+    PanelLabel {visible:!!root.service.current && root.service.current.state==="connected" &&
+            !root.service.localPath && !root.service.busy;width:parent.width;
+        wrapMode:Text.WordWrap;font.pixelSize:11;color:Theme.colors.muted;text:
+            "This provider has no local filesystem path. Read-only browsing is available above; full Files " +
+                "operations require the host's GVfs FUSE integration."
+    }
 }

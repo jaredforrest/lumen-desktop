@@ -60,7 +60,9 @@ ShellRoot {
                 audit.owner = force;
                 force.applicationName = "Private captured document application with a long descriptive name";
                 force.visible = true;
-                force.fail("The captured application changed while preparing this request. Close and select the intended application again.");
+                force.fail(
+                    "The captured application changed while preparing this request. Close and select the " +
+                        "intended application again.");
             } else if (kind === "Pair") {
                 audit.owner = pair;
                 pair.open(101, "left");

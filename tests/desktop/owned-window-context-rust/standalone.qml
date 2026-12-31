@@ -7,13 +7,17 @@ ShellRoot {
  id:fixture
  D.OwnedWindowContext {id:context}
  QtObject {id:exported;property var state:({appName:"",title:"",windowId:0})}
- QtObject {id:stub;property int focusEpoch:0;property var windows:[];property var exportedMenu:exported;property var ownedContext:context;property var filesWindow:first;function activeFiles(window){filesWindow=window;}function focusWindow(window){}function focusOwnedWindow(title){Quickshell.execDetached(["swaymsg",'[title="^'+title+'$"] focus']);} }
+ QtObject {id:stub;property int focusEpoch:0;property var windows:[];property var exportedMenu:exported;
+     property var ownedContext:context;property var filesWindow:first;function activeFiles(window){
+         filesWindow=window;}function focusWindow(window){}function focusOwnedWindow(title){
+         Quickshell.execDetached(["swaymsg",'[title="^'+title+'$"] focus']);} }
  D.FilesState {id:firstService;persistViewPreferences:false;path:@FOLDER@;viewMode:"list"}
  D.FilesState {id:secondService;persistViewPreferences:false;path:@FOLDER@;viewMode:"list"}
  D.FilesWindow {id:first;shell:stub;service:firstService;visible:true}
  D.FilesWindow {id:second;shell:stub;service:secondService;windowNumber:2;visible:false}
  D.QuickLookWindow {id:preview}
- FloatingWindow {id:other;title:"Unrelated fixture";visible:false;implicitWidth:240;implicitHeight:160;Rectangle{id:otherBody;anchors.fill:parent;color:"#405060"}}
+ FloatingWindow {id:other;title:"Unrelated fixture";visible:false;implicitWidth:240;
+     implicitHeight:160;Rectangle{id:otherBody;anchors.fill:parent;color:"#405060"}}
  Component.onCompleted:{firstService.navigate(firstService.path);secondService.navigate(secondService.path);}
  function ownershipAuditKey(): string {
      if (context.keyWindow === first) return "first"

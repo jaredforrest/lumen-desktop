@@ -10,8 +10,18 @@ Column {
     visible:controller.page==="Search";width:parent.width;spacing:12
     PanelLabel {width:parent.width;wrapMode:Text.WordWrap;text:"Search applications, personal folders and ~/data.";
         font.pixelSize:Theme.textSize(14)}
-    PanelLabel {width:parent.width;wrapMode:Text.WordWrap;text:"Desktop, Documents, Downloads, Pictures, Music, Videos and data. Filters: kind:folder, kind:file, ext:pdf, in:Documents, since:2026-01-01, before:2027-01-01. Dates filter the last modification time.";color:Theme.colors.muted}
-    SettingsToggle {objectName:"settings-control-save-recent-search-queries";width:parent.width;text:"Save recent search queries";detail:"Keep up to 20 queries on this device. Queries can contain sensitive text. Clipboard searches are excluded.";checked:controller.service.searchPreferences.queryHistory===true;enabled:controller.service.available && !controller.interactionBusy;onClicked:controller.service.setSearchPreference("queryHistory",checked)}
+    PanelLabel {width:parent.width;wrapMode:Text.WordWrap;text:
+            "Desktop, Documents, Downloads, Pictures, Music, Videos and data. Filters: kind:folder, kind:file, " +
+                "ext:pdf, in:Documents, since:2026-01-01, before:2027-01-01. Dates filter the last modification " +
+                "time.";
+        color:Theme.colors.muted}
+    SettingsToggle {objectName:"settings-control-save-recent-search-queries";
+        width:parent.width;text:"Save recent search queries";detail:
+            "Keep up to 20 queries on this device. Queries can contain sensitive text. Clipboard searches are " +
+                "excluded.";
+        checked:controller.service.searchPreferences.queryHistory===true;
+        enabled:controller.service.available && !controller.interactionBusy;
+        onClicked:controller.service.setSearchPreference("queryHistory",checked)}
     ControlRow {objectName:"settings-control-clear-search-history";width:parent.width;text:"Clear Search History";
         enabled:!settingsHistory.busy;onClicked:settingsHistory.clear()}
     PanelLabel {visible:!!settingsHistory.error;width:parent.width;wrapMode:Text.WordWrap;text:settingsHistory.error;
@@ -35,7 +45,11 @@ Column {
         enabled:settingsClipboard.enabled && !settingsClipboard.busy;onClicked:settingsClipboard.clear()}
     PanelLabel {visible:!!settingsClipboard.error;width:parent.width;wrapMode:Text.WordWrap;
         text:settingsClipboard.error;color:Theme.colors.muted}
-    PanelLabel {width:parent.width;wrapMode:Text.WordWrap;text:"Disabled providers are excluded from results. Disabling Clipboard here does not revoke collection consent; use Disable Clipboard History above to stop collection. Query history is saved only when enabled above.";color:Theme.colors.muted;font.pixelSize:Theme.textSize(11)}
+    PanelLabel {width:parent.width;wrapMode:Text.WordWrap;text:
+            "Disabled providers are excluded from results. Disabling Clipboard here does not revoke collection " +
+                "consent; use Disable Clipboard History above to stop collection. Query history is saved only when " +
+                "enabled above.";
+        color:Theme.colors.muted;font.pixelSize:Theme.textSize(11)}
     ControlRow {objectName:"settings-control-open-search";width:parent.width;text:"Open Search";detail:"Super+P";
         onClicked:{controller.visible=false;controller.shell.launchApps();}}
     ControlRow {objectName:"settings-control-refresh-file-index";width:parent.width;text:"Refresh file index";

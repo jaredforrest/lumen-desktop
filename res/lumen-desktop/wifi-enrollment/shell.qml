@@ -44,8 +44,10 @@ ShellRoot {
             Label {
                 Layout.fillWidth:true; wrapMode:Text.Wrap; textFormat:Text.PlainText
                 text: dialog.removeLink
-                    ? "Stop future transfers for this network. The saved password and current connection will stay on this machine."
-                    : "You’ll approve each password transfer in Bitwarden. Once saved, this machine can connect even before login."
+                    ? "Stop future transfers for this network. The saved password and current connection will " +
+                        "stay on this machine."
+                    : "You’ll approve each password transfer in Bitwarden. Once saved, this machine can connect " +
+                        "even before login."
             }
             ScrollView { id: scroller
                 Layout.fillWidth:true; Layout.fillHeight:true
