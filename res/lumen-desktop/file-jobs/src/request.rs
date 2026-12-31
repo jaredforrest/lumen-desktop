@@ -100,7 +100,7 @@ impl Jobs {
         data["paths"] = json!(paths_json);
         let token = Arc::new(AtomicBool::new(false));
         {
-            let mut inner = self.inner.lock().unwrap();
+            let mut inner = self.lock_jobs()?;
             if let Some(existing_id) = existing_request(&inner, &request_id, &fingerprint)? {
                 drop(inner);
                 let mut state = self.state();

@@ -10,7 +10,7 @@ impl Jobs {
             self.run_items(id, data, action, &mut records, &mut errors)
         };
         {
-            let mut inner = self.inner.lock().unwrap();
+            let Ok(mut inner) = self.lock_jobs() else { return };
             inner.undo.extend(records);
             let surplus = inner.undo.len().saturating_sub(20);
             if surplus > 0 {
@@ -31,17 +31,14 @@ impl Jobs {
                 );
             }
         }
-        let mut inner = self.inner.lock().unwrap();
+        let Ok(mut inner) = self.lock_jobs() else { return };
         while inner.jobs.len() > 40 {
             inner.jobs.remove(0);
         }
         inner.tokens.remove(id);
     }
     fn undo(&self, id: &str) -> JobResult<()> {
-        let record = self
-            .inner
-            .lock()
-            .unwrap()
+        let record = self.lock_jobs()?
             .undo
             .last()
             .cloned()
@@ -52,7 +49,7 @@ impl Jobs {
                     return Err("The moved item has changed; Undo cannot safely restore it".into());
                 }
                 self.transfer(id, &record.destination, &record.source, true, "skip")?;
-                self.inner.lock().unwrap().undo.pop();
+                self.lock_jobs()?.undo.pop();
                 self.update(id, json!({"completed":1,"selected":record.source}));
             }
             UndoEntry::Copy(record) => match record.undo(
@@ -60,7 +57,7 @@ impl Jobs {
                 |path, message| self.recovery(id, path, message),
             ) {
                 copy_undo::Outcome::Complete(path) => {
-                    self.inner.lock().unwrap().undo.pop();
+                    self.lock_jobs()?.undo.pop();
                     self.update(id,json!({"completed":1,"recoveryPath":path,
                                 "undoMessage":
                                 "Copy undone. The copied item is in Trash; use Put Back to restore it."}));
@@ -70,7 +67,7 @@ impl Jobs {
                     return Err(error);
                 }
                 copy_undo::Outcome::Preserved { path, error } => {
-                    self.inner.lock().unwrap().undo.pop();
+                    self.lock_jobs()?.undo.pop();
                     self.update(id, json!({"recoveryPath":path,"undoMessage":error}));
                     return Err(error);
                 }
@@ -96,10 +93,7 @@ impl Jobs {
             let item = self.perform(id, data, action, &path, records);
             match item {
                 Ok(target) => {
-                    let completed = self
-                        .inner
-                        .lock()
-                        .unwrap()
+                    let completed = self.lock_jobs()?
                         .jobs
                         .iter()
                         .find(|job| job["id"] == id)
