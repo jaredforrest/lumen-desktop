@@ -57,12 +57,38 @@ pub(crate) fn local(value: DatePerhapsTime, tz: Tz) -> Option<DateTime<Tz>> {
     }
 }
 
-pub(crate) fn next_month(month: NaiveDate) -> NaiveDate {
-    if month.month() == 12 {
-        NaiveDate::from_ymd_opt(month.year() + 1, 1, 1).unwrap()
-    } else {
-        NaiveDate::from_ymd_opt(month.year(), month.month() + 1, 1).unwrap()
+#[derive(Clone, Copy)]
+pub(crate) struct MonthRange {
+    lo: DateTime<Tz>,
+    hi: DateTime<Tz>,
+}
+
+impl MonthRange {
+    fn new(month: NaiveDate, tz: Tz) -> Option<Self> {
+        let next = month
+            .with_day(1)?
+            .checked_add_months(chrono::Months::new(1))?;
+        Some(Self {
+            lo: localize(tz, month.and_time(NaiveTime::MIN))?,
+            hi: localize(tz, next.and_time(NaiveTime::MIN))?,
+        })
     }
+}
+
+#[cfg(feature = "eds")]
+fn unfolded(raw: &str) -> Vec<String> {
+    let mut lines: Vec<String> = Vec::new();
+    for line in raw.lines() {
+        let line = line.trim_end_matches('\r');
+        if let Some(rest) = line.strip_prefix([' ', '\t'])
+            && let Some(previous) = lines.last_mut()
+        {
+            previous.push_str(rest);
+        } else {
+            lines.push(line.to_owned());
+        }
+    }
+    lines
 }
 
 pub(crate) fn bounded(value: Option<&str>, limit: usize, fallback: &str) -> String {

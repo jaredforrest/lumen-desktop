@@ -20,7 +20,7 @@ fn run() -> Result<i32, String> {
     {
         let day = today(tz);
         let request = json!({"action":"sync","selectedDate":day.to_string(),
-            "month":day.with_day(1).unwrap().to_string()});
+            "month":day.with_day(1).ok_or("Invalid calendar month")?.to_string()});
         let result = handle(&request, &options)?;
         if !result["syncError"].as_str().unwrap_or("").is_empty() {
             println!("Calendar sync needs attention; cached events were retained.");

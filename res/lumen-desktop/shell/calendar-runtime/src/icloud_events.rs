@@ -1,7 +1,6 @@
 use super::{
     BTreeSet, Calendar, Component, DateTime, Digest, Duration, EventLike, HashSet, MAX_OCCURRENCES,
-    NaiveDate, NaiveTime, Path, Sha256, Timelike, Tz, Value, bounded, json, local, localize,
-    occurrences, push_warning,
+    Path, Sha256, Timelike, Tz, Value, bounded, json, local, occurrences, push_warning,
 };
 #[cfg(feature = "color")]
 fn calendar_color(calendar: &Calendar) -> String {
@@ -73,19 +72,28 @@ pub(super) struct EventFile<'a> {
     pub name: &'a str,
 }
 
+#[derive(Default)]
+pub(super) struct Events {
+    pub rows: Vec<Value>,
+    pub marks: BTreeSet<String>,
+    pub warnings: Vec<String>,
+    pub occurrences: usize,
+}
+
 pub(super) fn event_rows(
     calendar: &Calendar,
     source: EventFile,
-    tz: Tz,
-    month: NaiveDate,
-    month_end: NaiveDate,
-    rows: &mut Vec<Value>,
-    marks: &mut BTreeSet<String>,
-    warnings: &mut Vec<String>,
-    occurrences: &mut usize,
+    range: super::MonthRange,
+    events: &mut Events,
 ) {
-    let lo = localize(tz, month.and_time(NaiveTime::MIN)).unwrap();
-    let hi = localize(tz, month_end.and_time(NaiveTime::MIN)).unwrap();
+    let Events {
+        rows,
+        marks,
+        warnings,
+        occurrences,
+    } = events;
+    let super::MonthRange { lo, hi } = range;
+    let tz = lo.timezone();
     #[cfg(feature = "color")]
     let color = calendar_color(calendar);
     let overrides = overrides(calendar, tz);
@@ -97,7 +105,7 @@ pub(super) fn event_rows(
         }
         let Some(expansion) = event
             .get_start()
-            .and_then(|start| occurrences::expand(&view, start, tz, lo, hi, MAX_OCCURRENCES))
+            .and_then(|start| occurrences::expand(&view, start, range, MAX_OCCURRENCES))
         else {
             push_warning(warnings, "An unreadable calendar event was skipped");
             continue;
@@ -124,7 +132,7 @@ pub(super) fn event_rows(
             if start >= hi || end <= lo {
                 continue;
             }
-            occurrences::mark(marks, month, month_end, start, end);
+            occurrences::mark(marks, lo.date_naive(), hi.date_naive(), start, end);
             let row = make_row(event, &source, expansion.all_day, start, end);
             #[cfg(feature = "color")]
             let row = with_color(row, &color);

@@ -149,3 +149,14 @@ fn london_recurrence_keeps_wall_time_when_clocks_change() {
         25.0 * 3600.0
     );
 }
+
+#[test]
+fn month_range_checks_rollover_and_unrepresentable_dates() {
+    let december = parse_day("2026-12-01").unwrap();
+    let range = MonthRange::new(december, chrono_tz::UTC).unwrap();
+    assert_eq!(range.hi.date_naive(), parse_day("2027-01-01").unwrap());
+    assert!(MonthRange::new(NaiveDate::MAX, chrono_tz::UTC).is_none());
+    let root = tempfile::tempdir().unwrap();
+    let view = read_icloud(root.path(), december, NaiveDate::MAX, chrono_tz::UTC);
+    assert_eq!(view["warning"], "Invalid calendar month");
+}

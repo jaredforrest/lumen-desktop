@@ -97,18 +97,7 @@ fn fold(line: &str) -> String {
     result
 }
 
-fn unfolded(raw: &str) -> Vec<String> {
-    let mut lines: Vec<String> = Vec::new();
-    for line in raw.lines() {
-        let line = line.trim_end_matches('\r');
-        if (line.starts_with(' ') || line.starts_with('\t')) && !lines.is_empty() {
-            lines.last_mut().unwrap().push_str(&line[1..]);
-        } else {
-            lines.push(line.to_owned());
-        }
-    }
-    lines
-}
+use crate::unfolded;
 
 fn property(line: &str) -> &str {
     line.split_once(':')

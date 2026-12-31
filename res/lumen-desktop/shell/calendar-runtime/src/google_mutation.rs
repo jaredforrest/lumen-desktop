@@ -25,7 +25,10 @@ impl NativeBackend {
         if self.client.as_ref().is_none_or(|(old, _)| old != uid) {
             self.client = Some((uid.to_owned(), eds::WriteClient::connect(uid)?));
         }
-        Ok(&self.client.as_ref().unwrap().1)
+        self.client
+            .as_ref()
+            .map(|(_, client)| client)
+            .ok_or_else(|| "Missing calendar client".into())
     }
 }
 impl Backend for NativeBackend {
