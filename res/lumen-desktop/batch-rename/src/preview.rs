@@ -30,7 +30,11 @@ fn selection(request: &Value) -> Result<Selection> {
         )?);
         expected.push(identity(&item["identity"])?);
     }
-    let parent = paths[0].parent().unwrap().to_path_buf();
+    let parent = paths
+        .first()
+        .and_then(|path| path.parent())
+        .ok_or("Select items in one folder")?
+        .to_path_buf();
     if paths
         .iter()
         .any(|path| path.parent() != Some(parent.as_path()))
@@ -58,8 +62,7 @@ fn build_rows(
     for (path, identity) in paths.into_iter().zip(expected) {
         let before = path
             .file_name()
-            .unwrap()
-            .to_str()
+            .and_then(|name| name.to_str())
             .ok_or("A captured local selection is required")?
             .to_owned();
         let after = transform(&before, &request["rule"])?;

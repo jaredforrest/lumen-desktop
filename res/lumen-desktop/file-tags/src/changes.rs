@@ -1,7 +1,6 @@
 use super::{
-    ATTRIBUTE, AsRawFd, CString, File, FromRawFd, MAX_RAW, Path, Result, Value, cpath,
-    expected_identity, json, missing, path, projection, read_raw_fd, read_raw_path, unsupported,
-    validate,
+    ATTRIBUTE, AsRawFd, File, FromRawFd, MAX_RAW, Path, Result, Value, cpath, expected_identity,
+    json, missing, path, projection, read_raw_fd, read_raw_path, unsupported, validate,
 };
 pub(super) fn open_item(path: &Path) -> Result<File> {
     let path = cpath(path)?;
@@ -46,7 +45,7 @@ pub(super) fn write_tags(request: &Value) -> Result<Value> {
             );
         }
     }
-    let attribute = CString::new(ATTRIBUTE).unwrap();
+    let attribute = ATTRIBUTE;
     if ids.is_empty() {
         if unsafe { libc::fremovexattr(file.as_raw_fd(), attribute.as_ptr()) } != 0 {
             let error = std::io::Error::last_os_error();
@@ -95,7 +94,7 @@ pub(super) fn copy_tags(request: &Value) -> Result<Value> {
         return Err("Tag metadata exceeds its size limit".into());
     }
     let destination = cpath(destination)?;
-    let attribute = CString::new(ATTRIBUTE).unwrap();
+    let attribute = ATTRIBUTE;
     if unsafe {
         libc::lsetxattr(
             destination.as_ptr(),

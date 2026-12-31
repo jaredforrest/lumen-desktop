@@ -69,7 +69,12 @@ fn apply(fd: &OwnedFd, rows: &mut [Row]) -> bool {
             rows[index].error = "Stopped after the preceding error".into();
             continue;
         }
-        let previous = rows[index].facts.unwrap();
+        let Some(previous) = rows[index].facts else {
+            rows[index].status = "failed";
+            rows[index].error = "Missing captured identity; preview the selection again".into();
+            stopped = true;
+            continue;
+        };
         let result = rename(fd, &mut rows[index], previous);
         match result {
             Ok(observed) => {

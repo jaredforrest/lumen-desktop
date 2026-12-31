@@ -1,6 +1,4 @@
-use super::{
-    ATTRIBUTE, AsRawFd, CString, File, IDS, MAX_RAW, Path, Result, TAGS, Value, cpath, json,
-};
+use super::{ATTRIBUTE, AsRawFd, File, IDS, MAX_RAW, Path, Result, TAGS, Value, cpath, json};
 pub(super) fn missing(code: i32) -> bool {
     code == libc::ENODATA
 }
@@ -10,7 +8,7 @@ pub(super) fn unsupported(code: i32) -> bool {
 
 pub(super) fn read_raw_path(path: &Path) -> std::io::Result<Option<Vec<u8>>> {
     let path = cpath(path).map_err(std::io::Error::other)?;
-    let attribute = CString::new(ATTRIBUTE).unwrap();
+    let attribute = ATTRIBUTE;
     let mut raw = vec![0_u8; MAX_RAW + 1];
     let length = unsafe {
         libc::lgetxattr(
@@ -32,7 +30,7 @@ pub(super) fn read_raw_path(path: &Path) -> std::io::Result<Option<Vec<u8>>> {
 }
 
 pub(super) fn read_raw_fd(file: &File) -> std::io::Result<Option<Vec<u8>>> {
-    let attribute = CString::new(ATTRIBUTE).unwrap();
+    let attribute = ATTRIBUTE;
     let mut raw = vec![0_u8; MAX_RAW + 1];
     let length = unsafe {
         libc::fgetxattr(
