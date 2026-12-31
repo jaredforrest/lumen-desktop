@@ -84,14 +84,11 @@ impl Observer<'_> {
             (current_tree, row) = owned_current(args, owner, start, &path, session, captured)?;
         }
         let _ = current_tree;
-        let (margin_width, margin_height) = args.margins.unwrap_or((0, 0));
         let Some(plan) = owned_geometry::restore_plan(
             &row,
             &saved,
-            args.min_width,
-            args.min_height,
-            margin_width,
-            margin_height,
+            (args.min_width, args.min_height),
+            args.margins.unwrap_or((0, 0)),
         )?
         else {
             return Ok(false);

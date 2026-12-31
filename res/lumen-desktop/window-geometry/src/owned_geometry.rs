@@ -22,13 +22,16 @@ pub fn owner_key(value: &str) -> Result<&str> {
 
 mod validation;
 use validation::{dimension, document, record};
-pub fn state_directory() -> PathBuf {
+fn desktop_directory() -> PathBuf {
     env::var_os("XDG_STATE_HOME")
         .map(PathBuf::from)
         .unwrap_or_else(|| {
             PathBuf::from(env::var_os("HOME").unwrap_or_default()).join(".local/state")
         })
-        .join("lumen-desktop/owned-geometry")
+        .join("lumen-desktop")
+}
+pub fn state_directory() -> PathBuf {
+    desktop_directory().join("owned-geometry")
 }
 
 pub struct Store {
@@ -165,7 +168,7 @@ pub use placement::{eligible, observed, output_for, restore_plan};
 pub fn enabled() -> bool {
     let path = env::var_os("LUMEN_APPEARANCE_STATE")
         .map(PathBuf::from)
-        .unwrap_or_else(|| state_directory().parent().unwrap().join("appearance.json"));
+        .unwrap_or_else(|| desktop_directory().join("appearance.json"));
     fs::metadata(&path).is_ok_and(|info| info.len() <= 1024 * 1024)
         && fs::read(&path)
             .ok()

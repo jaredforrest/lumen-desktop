@@ -50,15 +50,13 @@ pub fn observed(row: &Row, output: &str) -> Result<Option<Value>> {
 pub fn restore_plan(
     row: &Row,
     saved: &Value,
-    min_width: i64,
-    min_height: i64,
-    margin_width: i64,
-    margin_height: i64,
+    (min_width, min_height): (i64, i64),
+    (margin_width, margin_height): (i64, i64),
 ) -> Result<Option<Value>> {
     if !eligible(row) {
         return Ok(None);
     }
-    let saved = record(saved)?;
+    let saved = super::validation::parse(saved)?;
     let workspace = row
         .workspace
         .as_ref()
@@ -78,29 +76,19 @@ pub fn restore_plan(
         return Ok(None);
     }
     let width = minimum_width.max(
-        saved["width"]
-            .as_i64()
-            .unwrap()
+        saved
+            .width
             .min((area.width - margin_width.max(0) - pad_width).max(minimum_width)),
     );
     let height = minimum_height.max(
-        saved["height"]
-            .as_i64()
-            .unwrap()
+        saved
+            .height
             .min((area.height - margin_height.max(0) - pad_height).max(minimum_height)),
     );
     let outer_width = width + pad_width;
     let outer_height = height + pad_height;
-    let x = area.x
-        + (saved["x"]
-            .as_i64()
-            .unwrap()
-            .clamp(0, area.width - outer_width));
-    let y = area.y
-        + (saved["y"]
-            .as_i64()
-            .unwrap()
-            .clamp(0, area.height - outer_height));
+    let x = area.x + (saved.x.clamp(0, area.width - outer_width));
+    let y = area.y + (saved.y.clamp(0, area.height - outer_height));
     Ok(Some(
         json!({"width":width,"height":height,"outerWidth":outer_width,"outerHeight":outer_height,"x":x,"y":y}),
     ))
