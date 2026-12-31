@@ -1,4 +1,4 @@
-use super::*;
+use super::{Result, Value, Window, current_workspace, modal_target, windows};
 /// Native identity validation belongs to the caller; this shared policy keeps
 /// modal redirection, application unhiding and workspace restoration consistent.
 pub struct NativePlan {

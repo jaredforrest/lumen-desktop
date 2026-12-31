@@ -1,4 +1,6 @@
-use super::*;
+use super::{
+    AsRawFd, CString, Facts, File, FromRawFd, Identity, Instant, JobResult, OsStr, OsStrExt, fs,
+};
 pub(super) fn name(value: &OsStr) -> JobResult<CString> {
     CString::new(value.as_bytes()).map_err(|_| "Invalid Trash path".into())
 }

@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    Control, HashSet, LIFETIME, MAX_WINDOWS, MetadataExt, OpenOptions,
+    OpenOptionsExt, Read, Result, Value, now,
+};
 
 impl Control {
     pub(super) fn read(&self, value: &str) -> Result<Value> {

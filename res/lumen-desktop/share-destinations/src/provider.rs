@@ -1,4 +1,4 @@
-use super::*;
+use super::{Command, CommandExt, Duration, Instant, LIMIT, Path, Result, Stdio, pipes};
 // Hold the session leader unreaped until the entire owned group is retired.
 // Subreaper ownership is scoped to this synchronous single-operation executable.
 pub(super) fn exchange(

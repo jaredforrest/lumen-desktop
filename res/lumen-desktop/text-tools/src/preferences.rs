@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    AsRawFd, OpenOptions, OpenOptionsExt, PathBuf, Result, Value, Write, env, fs, json, language,
+    output, required,
+};
 pub(super) fn settings() -> Result<Value> {
     let bin = env::var("LUMEN_NIX_SETTINGS_BIN").unwrap_or_else(|_| "lumen-nix-settings".into());
     serde_json::from_str(&output(&bin, &["read"], 120)?).map_err(|e| e.to_string())

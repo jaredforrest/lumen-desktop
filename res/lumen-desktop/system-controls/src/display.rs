@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    AsRawFd, OpenOptions, OpenOptionsExt, Path, PathBuf, PermissionsExt, Result, Value, env, fs,
+    json, run,
+};
 fn boottime() -> f64 {
     let mut time = libc::timespec {
         tv_sec: 0,
@@ -70,7 +73,7 @@ fn topology_identity() -> String {
 }
 
 mod devices;
-use devices::*;
+use devices::{backlight_device, backlight_displays, backlight_name, detect_devices, vcp_level};
 fn read_displays(state: &mut Value, now: f64) {
     let mut values = Vec::new();
     let devices = state["devices"].as_array().cloned().unwrap_or_default();

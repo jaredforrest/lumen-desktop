@@ -1,4 +1,6 @@
-use super::*;
+use super::{
+    AsRawFd, Duration, INTERRUPTED, Instant, LIMIT, Ordering, Read, Result, Write,
+};
 
 use std::process::{Child, ChildStdin};
 pub(super) fn pump(

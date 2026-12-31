@@ -1,4 +1,4 @@
-use super::*;
+use super::{File, MetadataExt, OsStringExt, PathBuf, RawValue, Result, fs};
 // JSON filenames use surrogate escapes for undecodable Unix bytes. Preserve their
 // literal JSON and filesystem identity; never coerce through a lossy UTF-8 string.
 fn path_bytes(raw: &RawValue) -> Result<Vec<u8>> {

@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    AsRawFd, File, MetadataExt, OpenOptions, OpenOptionsExt, OsStrExt, Path, PathBuf,
+    Read, ToolResult, Value, Write, absolute, env, fs, json, subject_source,
+};
 pub(super) fn file_facts(metadata: &fs::Metadata) -> [i128; 6] {
     [
         metadata.dev() as i128,

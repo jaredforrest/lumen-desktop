@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    Command, Duration, Instant, PathBuf, PermissionsExt, Read, Result, Stdio, Write, env, fs,
+    thread,
+};
 pub(super) fn which(name: &str) -> Option<PathBuf> {
     if name.contains('/') {
         let path = PathBuf::from(name);

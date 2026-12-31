@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    AsRawFd, Command, Duration, Instant, OpenOptions, OpenOptionsExt, Path, Read, Result, Stdio,
+    Utc, Write, fs, json, private_write, status, thread, validate_local_discovery,
+};
 pub(super) fn sync_failure(diagnostic: &str) -> &'static str {
     let lower = diagnostic.to_ascii_lowercase();
     if lower.contains("401") || lower.contains("unauthorized") {

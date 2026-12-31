@@ -1,4 +1,8 @@
-use super::*;
+use super::{
+    AsRawFd, AtomicBool, Facts, File, HashMap, Inner, JobResult, MAX_JOURNAL_BYTES, Mutex, OsStr,
+    PathBuf, Read, Trash, Value, Write, directory, fs, identity, json, name, open_at, stat_fd,
+    token, trash_root,
+};
 impl Trash {
     pub fn new() -> JobResult<Self> {
         Self::new_at(trash_root()?)

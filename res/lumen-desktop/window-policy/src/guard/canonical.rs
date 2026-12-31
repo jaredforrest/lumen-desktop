@@ -1,4 +1,4 @@
-use super::*;
+use super::{MAX_DEPTH, MAX_TOPOLOGY_BYTES, OMIT, Result, Value};
 fn value_size(value: &Value) -> Result<usize> {
     let bytes = match value {
         Value::Null => 1,

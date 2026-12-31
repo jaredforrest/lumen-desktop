@@ -1,5 +1,8 @@
 use super::traversal::{read_names, walk};
-use super::*;
+use super::{
+    Limits, MetadataExt, OpenOptionsExt, OsStrExt, Path, Report, Result, destination_parent,
+    fs, io, matches, patterns,
+};
 pub(super) fn stage(root: &Path, includes: &str, output: &Path, limits: Limits) -> Result<Report> {
     let policy = patterns(includes)?;
     let root = root.canonicalize()?;

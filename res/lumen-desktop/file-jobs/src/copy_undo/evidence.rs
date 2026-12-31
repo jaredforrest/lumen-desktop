@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    AsRawFd, Budget, CStr, CString, Digest, Facts, File, Instant, IntoRawFd, JobResult, OsStr,
+    Read, Sha256, message, trash,
+};
 pub(super) fn names(parent: &File, limit: usize, deadline: Instant) -> JobResult<Vec<String>> {
     // read_dir on /proc/self/fd opens another descriptor without O_NOATIME.
     // Preserve the metadata of copied directories while inspecting eligibility.

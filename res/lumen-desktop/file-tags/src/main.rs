@@ -34,9 +34,9 @@ fn path<'a>(request: &'a Value, key: &str) -> Result<&'a Path> {
 mod changes;
 mod inspection;
 mod metadata;
-use changes::*;
-use inspection::*;
-use metadata::*;
+use changes::{copy_tags, write_tags};
+use inspection::{describe_link, identity_details, inspect};
+use metadata::{missing, projection, read_raw_fd, read_raw_path, unsupported, validate};
 fn component(value: &Value) -> Result<u64> {
     if let Some(text) = value.as_str() {
         if text.is_empty()

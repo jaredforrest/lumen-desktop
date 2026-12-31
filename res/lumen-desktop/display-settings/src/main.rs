@@ -34,8 +34,8 @@ mod modes;
 mod pending;
 mod recovery;
 use actions::handle;
-use modes::*;
-use pending::*;
+use modes::{apply_one, identity, mode_string, output_data, setting, validate};
+use pending::{atomic, confirmation_live, lock, now, pending_path, read, revert, start_guard};
 use recovery::{guard, watch};
 fn settings(args: &[&str]) -> DisplayResult<Value> {
     serde_json::from_slice(&output(

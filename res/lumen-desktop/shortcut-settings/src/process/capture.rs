@@ -1,4 +1,4 @@
-use super::*;
+use super::{AsRawFd, Child, Duration, INTERRUPTED, Instant, Ordering, Read, Reply, Result};
 
 pub(super) fn collect(
     child: &mut Child,

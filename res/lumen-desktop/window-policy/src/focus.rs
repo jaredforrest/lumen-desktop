@@ -1,4 +1,4 @@
-use super::*;
+use super::{Result, Value, Window, current_workspace, exact, modal_target, windows};
 pub fn focus_command(
     tree: &Value,
     app: &str,

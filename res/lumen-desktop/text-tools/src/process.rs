@@ -1,4 +1,6 @@
-use super::*;
+use super::{
+    Command, Duration, Instant, Ordering, Read, Result, STOP, Stdio, Value, Write, thread,
+};
 pub(super) fn command(
     name: &str,
     args: &[&str],

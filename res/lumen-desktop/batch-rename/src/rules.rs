@@ -1,4 +1,4 @@
-use super::*;
+use super::{Component, Path, PathBuf, Result, Value};
 pub(super) fn normalize_path(value: &str) -> Result<PathBuf> {
     if !value.starts_with('/') || value.contains('\0') {
         return Err("A captured local selection is required".into());

@@ -1,4 +1,4 @@
-use super::*;
+use super::{Duration, JobResult, UnixStream, Value, Write, endpoint, json, read_line};
 pub(super) fn client() -> JobResult<Value> {
     let mut line = read_line(&mut std::io::stdin(), 1024 * 1024)?;
     line.push(b'\n');

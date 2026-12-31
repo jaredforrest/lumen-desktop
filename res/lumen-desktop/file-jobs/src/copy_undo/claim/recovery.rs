@@ -1,4 +1,4 @@
-use super::*;
+use super::{Claim, JobResult, OsStr, Outcome, Path, PathBuf, anchored_path, trash};
 impl Claim<'_> {
     pub(super) fn resolve(
         &self,

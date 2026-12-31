@@ -1,3 +1,4 @@
+use super::{inspection::link_error, metadata::decode};
 use super::*;
 
 #[test]

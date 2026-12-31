@@ -29,11 +29,17 @@ const CONFIRM_SECONDS: u64 = 120;
 const PUBLIC_ENVELOPE_BYTES: usize = 128;
 
 mod descriptors;
-pub(crate) use descriptors::*;
+use descriptors::name;
+pub(crate) use descriptors::{
+    bounded_names, directory, identity, mkdir_at, mount_id, observed, open_at, remove_at,
+    rename_exact, stat_fd,
+};
 mod capture;
 use capture::capture;
 mod protocol;
-use protocol::*;
+use protocol::{
+    bounded_public, encoded_size, error_fields, limits, selected_identity, token, token_value,
+};
 mod confirmation;
 mod deletion;
 mod journal;

@@ -1,4 +1,4 @@
-use super::*;
+use super::{AsRawFd, Command, DEADLINE, MAX_BYTES, Read, Stdio, Value};
 fn boottime() -> Result<f64, String> {
     let mut stamp = libc::timespec {
         tv_sec: 0,

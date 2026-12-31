@@ -1,4 +1,4 @@
-use super::*;
+use super::{Field, Value};
 pub(super) const FIELDS: &[Field] = &[
     Field {
         key: "repeat_rate",

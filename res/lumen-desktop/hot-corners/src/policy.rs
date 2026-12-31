@@ -1,4 +1,4 @@
-use super::*;
+use super::{ACTIONS, CORNERS, HashSet, MODIFIERS, Result, Value, json};
 pub(super) fn validate(value: &Value) -> Result<Value> {
     let supplied = value.as_object().ok_or("Unknown corner")?;
     if supplied.keys().any(|key| !CORNERS.contains(&key.as_str())) {

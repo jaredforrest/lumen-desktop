@@ -1,4 +1,4 @@
-use super::*;
+use super::{Command, Path, Policy, Read, TcpListener, fs};
 pub(super) fn listener(policy: &Policy) -> std::io::Result<TcpListener> {
     let sock = socket2::Socket::new(socket2::Domain::IPV4, socket2::Type::STREAM, None)?;
     sock.bind_device(Some(b"tailscale0"))?;

@@ -1,4 +1,4 @@
-use super::*;
+use super::{Result, Value, cpath, expected_identity, json, path, projection, read_raw_path};
 pub(super) fn link_error(code: i32) -> (&'static str, &'static str) {
     match code {
         libc::ENOENT | libc::ENOTDIR => ("broken", "The symbolic-link target is missing."),

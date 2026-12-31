@@ -1,4 +1,4 @@
-use super::*;
+use super::{AsRawFd, CStr, Component, File, JobResult, OsStr, OsStrExt, Path, PathBuf};
 #[link(name = "archive")]
 unsafe extern "C" {
     fn archive_read_new() -> *mut libc::c_void;

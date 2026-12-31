@@ -1,4 +1,4 @@
-use super::*;
+use super::{JobResult, Jobs, UndoEntry, Value, copy_undo, json, local_path, snapshot};
 impl Jobs {
     pub(super) fn run(&self, id: &str, data: &Value) {
         let action = data["operation"].as_str().unwrap_or("");
@@ -24,8 +24,11 @@ impl Jobs {
             ),
             Err(error) => {
                 errors.push(error.clone());
-                self.update(id, json!({"state":if error.starts_with("Cancelled;") {"cancelled"}
-                            else {"failed"},"errors":errors}));
+                self.update(
+                    id,
+                    json!({"state":if error.starts_with("Cancelled;") {"cancelled"}
+                            else {"failed"},"errors":errors}),
+                );
             }
         }
         let mut inner = self.inner.lock().unwrap();

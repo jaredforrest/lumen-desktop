@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    AsRawFd, Duration, FileTypeExt, MAGIC, MetadataExt, Read, Result, UnixStream, Value, Write,
+    env, json,
+};
 fn connect(path: &str) -> Result<(UnixStream, (u64, u64, i32))> {
     let before = std::fs::metadata(path).map_err(|e| e.to_string())?;
     if !before.file_type().is_socket() {

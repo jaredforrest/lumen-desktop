@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    File, ImageFormat, ImageReader, MetadataExt, OpenOptions, OpenOptionsExt, Read, Result,
+    Seek, SeekFrom, Value, Write, fs, json, key_for, runtime,
+};
 pub(super) fn image_info(path: &str) -> Result<Value> {
     if !path.starts_with('/') || path.contains(['\n', '\r', '\0']) {
         return Err("Choose an absolute local PNG or JPEG file.".into());

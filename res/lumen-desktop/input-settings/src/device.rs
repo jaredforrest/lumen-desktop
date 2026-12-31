@@ -1,4 +1,4 @@
-use super::*;
+use super::{Digest, FIELDS, Field, Map, Result, Sha256, Value, ipc, json, saved, valid};
 fn identity(device: &Value) -> Value {
     json!({"identifier":device["identifier"].as_str().unwrap_or(""),
         "name":device["name"].as_str().unwrap_or(""),"type":device["type"].as_str().unwrap_or("")})

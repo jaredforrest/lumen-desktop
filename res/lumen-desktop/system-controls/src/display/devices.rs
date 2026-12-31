@@ -1,4 +1,4 @@
-use super::*;
+use super::{Path, Value, fs, json};
 pub(super) fn detect_devices(output: &str) -> Vec<Value> {
     output
         .split("Display ")
@@ -95,7 +95,7 @@ mod tests {
         ] {
             assert_eq!(backlight_name(invalid), None);
         }
-        let root = env::temp_dir().join(format!("lumen-backlight-test-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("lumen-backlight-test-{}", std::process::id()));
         fs::create_dir_all(root.join("intel_backlight")).unwrap();
         fs::write(root.join("intel_backlight/max_brightness"), "7500\n").unwrap();
         fs::write(root.join("intel_backlight/brightness"), "3750\n").unwrap();

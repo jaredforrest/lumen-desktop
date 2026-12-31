@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    Command, Duration, Instant, OpenOptions, OpenOptionsExt, Path, PathBuf,
+    Stdio, Write, clock, env, fs, io, json, read, sample, thread,
+};
 
 struct Profiler(std::process::Child);
 impl std::ops::Deref for Profiler {
@@ -151,9 +154,12 @@ fn collect(
         && !ipc.with_file_name("instance.lock").exists()
         && !read(directory.join("profiler.log")).contains("Connected to 127.0.0.1:")
         && Path::new(&format!("/proc/{pid}")).exists();
-    fs::write(directory.join("result.json"),
+    fs::write(
+        directory.join("result.json"),
         json!({"ready":ready,"trace_complete":read(&trace).trim_end().ends_with("</trace>"),
-                "blocked_before_gui":blocked,"finished_monotonic":clock()}).to_string())?;
+                "blocked_before_gui":blocked,"finished_monotonic":clock()})
+        .to_string(),
+    )?;
     save_units(systemctl, directory)?;
     if blocked {
         unsafe {

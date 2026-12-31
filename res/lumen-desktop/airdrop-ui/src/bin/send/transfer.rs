@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    Child, Command, Duration, PathBuf, Receiver, Write, lines, message, mpsc, progress, stop_group,
+    streaming_child,
+};
 pub(super) fn send_command(paths: &[PathBuf], address: &str) -> Command {
     let mut command = Command::new("iphone-airdrop");
     if paths.len() == 1 {

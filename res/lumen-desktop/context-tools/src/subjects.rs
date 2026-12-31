@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    Command, Path, PathBuf, PermissionsExt, Regex, ToolResult, Value, absolute, fs, json, quoted,
+    xdg,
+};
 fn subjects() -> ToolResult<PathBuf> {
     let path = xdg("XDG_CACHE_HOME", ".cache")?.join("lumen-desktop/subjects");
     fs::create_dir_all(&path).map_err(|error| error.to_string())?;
@@ -79,8 +82,6 @@ pub(super) fn cutout(value: &str) -> ToolResult<Value> {
         .permissions();
     permissions.set_mode(0o600);
     fs::set_permissions(&target, permissions).map_err(|error| error.to_string())?;
-    Ok(
-        json!({"subject":target,"uri":file_uri(&target)?,
-                "message":"Subject extracted locally · inspect the edges before saving"}),
-    )
+    Ok(json!({"subject":target,"uri":file_uri(&target)?,
+                "message":"Subject extracted locally · inspect the edges before saving"}))
 }

@@ -1,4 +1,8 @@
-use super::*;
+use super::{
+    AsRawFd, Budget, Captured, DELETE_SECONDS, Duration, Facts, File, Instant, JobResult, Ordering,
+    OsStr, Plan, Trash, Value, capture, delete_tree, directory, error_fields, json, mkdir_at,
+    name, observed, remove_at, rename_exact,
+};
 mod staging;
 struct Deletion<'a> {
     service: &'a Trash,

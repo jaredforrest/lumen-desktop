@@ -1,4 +1,4 @@
-use super::*;
+use super::{DisplayResult, Value, json, output};
 pub(super) fn output_data() -> DisplayResult<Vec<Value>> {
     serde_json::from_slice::<Vec<Value>>(&output("swaymsg", &["-r", "-t", "get_outputs"], 4)?)
         .map_err(|error| error.to_string())

@@ -1,4 +1,6 @@
-use super::*;
+use super::{
+    AsRawFd, File, Identity, Inner, JobResult, OsStr, Trash, directory, identity, name, stat_fd,
+};
 impl Trash {
     pub(super) fn recovery(&self, inner: &mut Inner, root: &File, create: bool) -> JobResult<File> {
         let current = identity(root)?;

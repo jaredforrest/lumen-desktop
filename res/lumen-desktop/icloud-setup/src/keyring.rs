@@ -1,4 +1,4 @@
-use super::*;
+use super::{Command, Duration, Instant, PathBuf, Result, Stdio, Write, env, io, thread};
 pub(super) fn secret_tool() -> Result<PathBuf> {
     for directory in env::split_paths(&env::var_os("PATH").unwrap_or_default()) {
         let candidate = directory.join("secret-tool");

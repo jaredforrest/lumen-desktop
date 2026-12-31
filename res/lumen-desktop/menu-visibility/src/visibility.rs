@@ -1,4 +1,4 @@
-use super::*;
+use super::{BTreeMap, Result, Value};
 pub(super) fn snapshot(tree: &Value, outputs: &Value) -> Result<BTreeMap<String, bool>> {
     let outputs = outputs.as_array().ok_or("Invalid compositor snapshot")?;
     if !tree.is_object() {

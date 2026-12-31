@@ -27,11 +27,13 @@ struct Field {
     source: &'static str,
 }
 mod controls;
-use controls::*;
+use controls::{FIELDS, field, valid};
 mod device;
 mod edit;
 mod ipc;
-use device::*;
+use device::{
+    apply_value, confirmed, current_value, devices, exact_device, object, rows, snapshot, values,
+};
 use edit::handle;
 use ipc::{connect, ipc, response, send};
 fn settings(args: &[&str]) -> Result<Value> {
@@ -129,6 +131,7 @@ fn main() {
 
 #[cfg(test)]
 mod tests {
+    use super::device::safe_identifier;
     use super::*;
     #[test]
     fn validates_only_exact_device_controls() {

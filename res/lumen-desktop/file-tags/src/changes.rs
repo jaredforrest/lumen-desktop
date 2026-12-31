@@ -1,4 +1,8 @@
-use super::*;
+use super::{
+    ATTRIBUTE, AsRawFd, CString, File, FromRawFd, MAX_RAW, Path, Result, Value, cpath,
+    expected_identity, json, missing, path, projection, read_raw_fd, read_raw_path, unsupported,
+    validate,
+};
 pub(super) fn open_item(path: &Path) -> Result<File> {
     let path = cpath(path)?;
     let fd = unsafe {

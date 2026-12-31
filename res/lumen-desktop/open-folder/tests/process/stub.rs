@@ -1,4 +1,4 @@
-use super::*;
+use super::{Path, env, fs};
 const PREFIX: [&str; 5] = ["-p", "/test/shell", "ipc", "call", "desktop"];
 
 pub(super) fn stub() {

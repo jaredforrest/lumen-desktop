@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    BTreeMap, CString, File, JobResult, MetadataExt, OpenOptions, OpenOptionsExt, OsStrExt,
+    Path, PathBuf, PermissionsExt, Signature, fs,
+};
 pub(super) fn signature(path: &Path) -> JobResult<Signature> {
     let info = fs::symlink_metadata(path).map_err(|error| error.to_string())?;
     Ok(metadata_signature(&info))

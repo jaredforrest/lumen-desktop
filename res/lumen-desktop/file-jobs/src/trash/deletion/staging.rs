@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    AsRawFd, Budget, Deletion, Facts, File, JobResult, Ordering, OsStr, capture, delete_tree,
+    directory, json, mkdir_at, name, observed, remove_at, rename_exact,
+};
 impl Deletion<'_> {
     fn recheck(&self) -> JobResult<()> {
         let Self {

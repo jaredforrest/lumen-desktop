@@ -1,4 +1,4 @@
-use super::*;
+use super::{HashSet, Result, Value, flag, id, json, object, rows, window_mode};
 pub(super) fn group_facts(data: &Value) -> Result<Value> {
     let facts = object(data)?;
     if id(&data["version"], false)? != 1

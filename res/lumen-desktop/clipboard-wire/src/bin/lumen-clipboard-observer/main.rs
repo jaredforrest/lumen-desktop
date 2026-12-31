@@ -1,6 +1,6 @@
 //! Only forward new, non-sensitive plain text from the exact selected offer.
 mod transfer;
-use lumen_clipboard_wire::*;
+use lumen_clipboard_wire::{Device, Manager, Offer, WlSeat, connect, device, offer};
 use std::{
     io::{self, Write},
     process::ExitCode,

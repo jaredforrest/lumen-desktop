@@ -1,4 +1,4 @@
-use lumen_clipboard_wire::*;
+use lumen_clipboard_wire::{Device, Manager, Offer, WlSeat, connect, device, source};
 use source::ZwlrDataControlSourceV1 as Source;
 use std::{fs::File, io::Write, process::ExitCode};
 use wayland_client::{

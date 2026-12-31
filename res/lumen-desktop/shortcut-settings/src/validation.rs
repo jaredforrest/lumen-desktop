@@ -1,4 +1,6 @@
-use super::*;
+use super::{
+    Duration, Result, Snapshot, Value, Write, candidate, directory, json, process,
+};
 pub(super) fn validate(s: &Snapshot, row: &Value, chord: Option<&str>) -> Result<()> {
     let bindings = candidate_bindings(s, row, chord)?;
     let path = directory()?.join(format!("candidate-{}.json", std::process::id()));

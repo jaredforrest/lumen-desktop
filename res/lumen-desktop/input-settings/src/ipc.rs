@@ -1,4 +1,4 @@
-use super::*;
+use super::{Duration, MAGIC, Read, Result, UnixStream, Value, Write, env};
 pub(super) fn connect() -> Result<UnixStream> {
     let path = env::var("SWAYSOCK").map_err(|_| "The compositor input provider is unavailable.")?;
     if path.is_empty() {

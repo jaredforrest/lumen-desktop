@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    Duration, MetadataExt, Path, Result, Value, fallback, fs, json, lock, runtime, status,
+    sway, symlink, thread,
+};
 pub(super) fn apply() -> Result<Value> {
     let _lock = lock(&runtime()?.join("wallpaper-render.lock"))?;
     let snapshot = status()?;

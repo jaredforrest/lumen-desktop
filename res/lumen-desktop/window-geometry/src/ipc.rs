@@ -1,4 +1,4 @@
-use super::*;
+use super::{Duration, Instant, Path, Read, Result, Row, UnixStream, Value, Write, matching, tree};
 pub(super) fn send(stream: &mut UnixStream, kind: u32, value: &str) -> Result<()> {
     let mut packet = Vec::with_capacity(14 + value.len());
     packet.extend_from_slice(b"i3-ipc");

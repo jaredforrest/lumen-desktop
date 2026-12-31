@@ -1,4 +1,4 @@
-use super::*;
+use super::{Path, PathBuf, Result, Value, env, fs, running, update};
 fn expanded(value: &str) -> PathBuf {
     if value == "~" {
         return env::var_os("HOME")

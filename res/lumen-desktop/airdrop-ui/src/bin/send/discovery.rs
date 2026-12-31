@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    Child, Command, Duration, Instant, Receiver, Stdio, Write, lines, message, mpsc,
+    progress, stop_group, streaming_child,
+};
 pub(super) fn peers(output: &str) -> Vec<(String, String)> {
     output
         .lines()

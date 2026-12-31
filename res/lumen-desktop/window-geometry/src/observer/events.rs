@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    Duration, Instant, Observer, Read, Result, Row, State, UnixStream, Value, execute, fingerprint,
+    integer, json, owned_emit, owned_geometry, receive,
+};
 impl Observer<'_> {
     pub(super) fn input(&self, state: &mut State) -> Result<bool> {
         let pending = &mut state.pending;

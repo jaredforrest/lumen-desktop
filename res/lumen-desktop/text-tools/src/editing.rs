@@ -1,4 +1,4 @@
-use super::*;
+use super::{Duration, Instant, Result, Value, command, json, output, text, thread};
 pub(super) fn selection() -> Result<String> {
     let text = output(
         "wl-paste",

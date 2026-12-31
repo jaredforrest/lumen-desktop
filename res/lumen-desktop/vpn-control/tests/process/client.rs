@@ -1,4 +1,4 @@
-use super::*;
+use super::{OpenOptions, Read, Write, env, fs, json, process};
 pub(super) fn client(name: &str) {
     let args: Vec<String> = env::args().skip(1).collect();
     let mut log = OpenOptions::new()

@@ -29,7 +29,10 @@ mod operations;
 mod request;
 mod transfer;
 mod trash_items;
-use metadata::*;
+use metadata::{
+    copy_tag_metadata, make_writable, metadata_signature, move_exact, preserve_times, signature,
+    snapshot, snapshot_metadata, sync_directory, sync_tree,
+};
 fn python_json(value: &Value) -> String {
     match value {
         Value::String(value) => serde_json::to_string(value)
@@ -109,7 +112,7 @@ pub fn local_path(value: &str) -> JobResult<PathBuf> {
 }
 
 pub use trash_items::trash_items;
-use trash_items::*;
+use trash_items::{quote_path, restore_info, trash_root, unix_date, unquote_path};
 
 fn now() -> JobResult<f64> {
     Ok(SystemTime::now()
