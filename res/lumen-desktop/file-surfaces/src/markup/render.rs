@@ -1,4 +1,4 @@
-use super::*;
+use super::{AtomicBool, Rgba, RgbaImage, Stroke, Tool, Unavailable, canceled, unavailable};
 const MAX_RENDER_WORK: f64 = 64_000_000.0;
 pub(super) fn plan(
     strokes: &[Stroke],

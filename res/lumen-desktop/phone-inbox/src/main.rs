@@ -26,7 +26,9 @@ use tokio::{
     sync::oneshot,
     time::timeout,
 };
-use webauthn_rs::prelude::*;
+use webauthn_rs::prelude::{
+    Passkey, PasskeyAuthentication, PasskeyRegistration, Url, Uuid, Webauthn, WebauthnBuilder,
+};
 type Error = Box<dyn std::error::Error + Send + Sync>;
 type App = Arc<Inbox>;
 const MAX: usize = 16 * 1024 * 1024;

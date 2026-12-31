@@ -1,4 +1,4 @@
-use super::*;
+use super::{Duration, HashSet, Index, Ordering, PathBuf, RecursiveMode, Value, Watcher, json};
 impl Index {
     pub fn status(&self) -> Value {
         let status = self.status.lock().unwrap();

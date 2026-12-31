@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    Arc, AtomicBool, Connection, Duration, HashSet, Index, IndexRow, LineService, Mutex, Path,
+    PathBuf, PermissionsExt, Result, Sender, Status, Value, env, fs, json, params,
+};
 impl Index {
     fn set_scope(conn: &Connection, roots: &[PathBuf]) -> Result<()> {
         let scope = serde_json::to_string(

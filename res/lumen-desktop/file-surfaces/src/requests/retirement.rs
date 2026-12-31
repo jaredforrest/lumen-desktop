@@ -1,4 +1,4 @@
-use super::*;
+use super::{Duration, Instant, Metadata, Path, PreviewRequests, Unavailable, invalid};
 impl<I, V> PreviewRequests<I, V>
 where
     I: Fn(&Path, &Metadata) -> Result<String, String> + Send + Sync,

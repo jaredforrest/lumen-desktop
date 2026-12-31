@@ -1,4 +1,4 @@
-use super::*;
+use super::{Path, Unavailable};
 use std::process::{Command, Stdio};
 use std::thread;
 use std::time::{Duration, Instant};

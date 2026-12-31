@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    Bridge, Duration, ErrorKind, IconThemeExt, PathBuf, Rc, RefCell, Slot, Value, Viewer,
+    appearance, daemon, target,
+};
 pub(super) fn initialize() {
     gtk::init().expect("GTK display is unavailable");
     appearance::register_font();

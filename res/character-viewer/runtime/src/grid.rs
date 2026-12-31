@@ -1,4 +1,8 @@
-use super::*;
+use super::{
+    AdjustmentExt, AtkObjectExt, BoxExt, ButtonExt, ContainerExt, EntryExt, FlowBoxExt, LabelExt,
+    Rc, ScrolledWindowExt, StyleContextExt, ToggleButtonExt, Value, Viewer, WidgetExt,
+    render_sections,
+};
 impl Viewer {
     pub(super) fn render(self: &Rc<Self>) {
         let selected_section = self.section.borrow().clone();

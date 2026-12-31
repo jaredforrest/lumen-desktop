@@ -1,4 +1,4 @@
-use super::*;
+use super::{Value, fold, json};
 pub(super) fn sort(rows: &mut [Value], data: &Value) -> Result<(), String> {
     let sort = data["sort"].as_str().unwrap_or("name");
     if !["name", "modified", "size", "kind"].contains(&sort) {

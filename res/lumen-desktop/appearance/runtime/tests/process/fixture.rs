@@ -1,4 +1,6 @@
-use super::*;
+use super::{
+    Command, PathBuf, Read, SystemTime, UNIX_EPOCH, Value, env, fs, json, process, symlink,
+};
 pub(super) fn settings() -> ! {
     let args: Vec<String> = env::args().skip(1).collect();
     let path = env::var("FAKE_SETTINGS").unwrap();

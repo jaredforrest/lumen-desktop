@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    Connection, Entry, HashSet, Index, MetadataExt, Ordering, PathBuf, Result, fs,
+    normalize, now_ns, params,
+};
 struct Refresh {
     visited: usize,
     limited: bool,

@@ -5,8 +5,12 @@ mod daemon;
 mod target;
 use bridge::Bridge;
 use character_viewer_catalogue::{base_key, catalogue, load_state, render_sections, save_state};
-use gtk::glib::translate::*;
-use gtk::prelude::*;
+use gtk::glib::translate::ToGlibPtr;
+use gtk::prelude::{
+    AdjustmentExt, AtkObjectExt, BoxExt, ButtonExt, Cast, ContainerExt, EditableExt, EntryExt,
+    FlowBoxExt, GtkWindowExt, IconThemeExt, LabelExt, ObjectType, PopoverExt, ScrolledWindowExt,
+    SearchEntryExt, StyleContextExt, ToggleButtonExt, WidgetExt, WidgetExtManual,
+};
 use serde_json::{Value, json};
 use std::cell::{Cell, RefCell};
 use std::io::ErrorKind;

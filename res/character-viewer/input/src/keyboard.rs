@@ -1,5 +1,9 @@
-use super::*;
-use gdk_sys::*;
+use super::{CStr, Proxy, STATE, c_char};
+use gdk_sys::{
+    GDK_CONTROL_MASK, GDK_KEY_PRESS, GDK_KEY_RELEASE, GDK_MOD1_MASK, GDK_SHIFT_MASK,
+    GDK_SUPER_MASK, GdkEvent, gdk_display_get_default, gdk_display_get_default_seat,
+    gdk_event_free, gdk_event_new, gdk_event_set_device, gdk_seat_get_keyboard,
+};
 use std::{fs::File, os::unix::fs::FileExt};
 
 #[link(name = "xkbcommon")]

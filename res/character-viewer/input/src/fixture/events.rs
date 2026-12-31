@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    Connection, Dispatch, Handle, Manager, State, WEnum, delegate_noop, grab, method, wl_keyboard,
+    wl_registry, wl_seat,
+};
 delegate_noop!(State: ignore wl_seat::WlSeat);
 delegate_noop!(State: ignore Manager);
 impl Dispatch<wl_registry::WlRegistry, ()> for State {

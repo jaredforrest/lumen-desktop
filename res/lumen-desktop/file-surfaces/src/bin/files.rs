@@ -1,6 +1,6 @@
 //! Installed Rust 2024 Files JSON-lines command for the QML surface.
 use chrono::{DateTime, Local, Utc};
-use gio::prelude::*;
+use gio::prelude::{FileExt, MountExt, VolumeExt, VolumeMonitorExt};
 use lumen_file_surfaces::{
     captured::{Captured, Facts},
     files,

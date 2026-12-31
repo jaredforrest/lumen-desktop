@@ -7,5 +7,8 @@ pub mod __interfaces {
     };
     include!(concat!(env!("OUT_DIR"), "/interfaces.rs"));
 }
-use self::__interfaces::*;
+use self::__interfaces::{
+    ZWP_INPUT_METHOD_KEYBOARD_GRAB_V2_INTERFACE, ZWP_INPUT_METHOD_MANAGER_V2_INTERFACE,
+    ZWP_INPUT_METHOD_V2_INTERFACE, ZWP_INPUT_POPUP_SURFACE_V2_INTERFACE,
+};
 include!(concat!(env!("OUT_DIR"), "/client_code.rs"));

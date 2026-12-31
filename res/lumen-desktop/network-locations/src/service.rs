@@ -1,5 +1,8 @@
 use crate::address::{PROTOCOLS, address};
-use gio::prelude::*;
+use gio::prelude::{
+    CancellableExt, FileEnumeratorExt, FileExt, FileExtManual, MountExt, MountOperationExt,
+    ObjectExt, VfsExt, VolumeMonitorExt,
+};
 use glib::translate::{ToGlibPtr, from_glib_full};
 use serde_json::{Value, json};
 use std::cell::RefCell;

@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    MAX_SOURCE, MAX_WORKING_SET, Metadata, MetadataExt, OpenOptions, OpenOptionsExt,
+    Path, PathBuf, PermissionsExt, Read, Snapshots, Write, failure, fs, private_directory,
+};
 use std::fs::File;
 impl<I, V> Snapshots<I, V>
 where

@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    AtkObjectExt, BoxExt, ButtonExt, ContainerExt, EntryExt, Rc, SearchEntryExt, StyleContextExt,
+    Viewer, WidgetExt,
+};
 pub(super) fn categories(viewer: &Rc<Viewer>, side_items: &gtk::Box, toolbar: &gtk::Box) {
     sidebar(viewer, side_items);
     for (section, icon) in [

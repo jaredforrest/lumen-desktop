@@ -1,4 +1,9 @@
-use super::*;
+use super::{
+    App, Arc, AsyncReadExt, AsyncWriteExt, ConnectInfo, DefaultBodyLimit, Duration, Error,
+    Html, Instant, IntoResponse, Json, MAX, Next, Policy, Request, Response, Router, SocketAddr,
+    State, StatusCode, UnixStream, Uuid, Value, decision, get, json, listen, middleware, post,
+    timeout, tls_config,
+};
 pub(super) fn exact_authority(req: &Request, expected: &str) -> bool {
     let authority = req.uri().authority().map(|a| a.as_str());
     let mut hosts = req.headers().get_all("host").iter();
@@ -90,7 +95,10 @@ pub(super) async fn review_server(p: Policy) -> Result<(), Error> {
             "/",
             get(
                 |axum::Extension(nonce): axum::Extension<String>| async move {
-                    Html(include_str!(concat!(env!("OUT_DIR"), "/index.html")).replace("__NONCE__", &nonce))
+                    Html(
+                        include_str!(concat!(env!("OUT_DIR"), "/index.html"))
+                            .replace("__NONCE__", &nonce),
+                    )
                 },
             ),
         )

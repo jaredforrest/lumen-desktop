@@ -1,4 +1,4 @@
-use super::*;
+use super::{ACCENTS, Value};
 pub(super) fn valid(key: &str, value: &Value) -> bool {
     match key {
         "textScale" => value

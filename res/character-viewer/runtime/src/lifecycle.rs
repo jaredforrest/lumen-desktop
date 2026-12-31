@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    Bridge, Duration, GtkWindowExt, ObjectType, Rc, Slot, Viewer, WidgetExt, WidgetExtManual,
+    target,
+};
 pub(super) fn connect(
     viewer: &Rc<Viewer>,
     native: bool,

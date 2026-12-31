@@ -1,4 +1,4 @@
-use super::*;
+use super::{Proxy, STATE, keyboard, null_mut};
 pub struct Repeat {
     timer: u32,
     key: u32,

@@ -1,4 +1,4 @@
-use super::*;
+use super::{Rgba, Unavailable, Value, unavailable};
 const MAX_STROKES: usize = 512;
 const MAX_POINTS: usize = 8192;
 #[derive(Clone)]

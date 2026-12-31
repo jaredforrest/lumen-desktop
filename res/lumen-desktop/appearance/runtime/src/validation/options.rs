@@ -1,4 +1,4 @@
-use super::*;
+use super::{Value, valid};
 pub(crate) fn valid_option(section: &str, key: &str, value: &Value) -> bool {
     match section {
         "appearance" => valid(key, value),

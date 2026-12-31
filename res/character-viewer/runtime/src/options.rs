@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    AtkObjectExt, BoxExt, ButtonExt, ContainerExt, FlowBoxExt, LabelExt, PopoverExt, Rc,
+    ScrolledWindowExt, StyleContextExt, Value, Viewer, WidgetExt, base_key,
+};
 impl Viewer {
     pub(super) fn options(self: &Rc<Self>, button: &gtk::Button, item: &Value) {
         if let Some(previous) = self.popover.borrow_mut().take() {

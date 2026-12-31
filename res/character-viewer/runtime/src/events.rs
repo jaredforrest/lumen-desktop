@@ -1,4 +1,4 @@
-use super::*;
+use super::{EditableExt, EntryExt, PopoverExt, Rc, Viewer, WidgetExt};
 pub(super) fn keys(viewer: &Rc<Viewer>) {
     let weak = Rc::downgrade(&viewer);
     viewer.window.connect_key_press_event(move |_, event| {

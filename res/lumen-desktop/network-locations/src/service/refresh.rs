@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    Connection, FileExt, HashSet, MountExt, Shared, VfsExt, VolumeMonitorExt, address, cancel,
+    changed, host, new_id,
+};
 pub(super) fn refresh_mounts(shared: &Shared, notify: bool) {
     let mounts = shared.borrow().monitor.mounts();
     let mut present = HashSet::new();

@@ -1,8 +1,12 @@
 //! Requests on the GTK-owned default queue. The Rust scanner supplies the ABI
 //! metadata and opcodes from the pinned input-method-v2 protocol.
-use super::*;
+use super::{CStr, Proxy, c_void, events, null_mut, protocol};
 use protocol::{
-    __interfaces::*, zwp_input_method_manager_v2 as manager, zwp_input_method_v2 as method,
+    __interfaces::{
+        ZWP_INPUT_METHOD_KEYBOARD_GRAB_V2_INTERFACE, ZWP_INPUT_METHOD_MANAGER_V2_INTERFACE,
+        ZWP_INPUT_METHOD_V2_INTERFACE, ZWP_INPUT_POPUP_SURFACE_V2_INTERFACE,
+    },
+    zwp_input_method_manager_v2 as manager, zwp_input_method_v2 as method,
 };
 use wayland_backend::protocol::{Interface, wl_argument as Arg, wl_interface, wl_message};
 use wayland_client::protocol::{

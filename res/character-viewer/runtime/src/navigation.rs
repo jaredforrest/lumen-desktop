@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    Cast, Cell, Duration, GtkWindowExt, Rc, ToGlibPtr, Value, Viewer, WidgetExt, json, save_state,
+    target,
+};
 impl Viewer {
     pub(super) fn synthesize_focus(&self) {
         let Some(gdk_window) = self.window.window() else {

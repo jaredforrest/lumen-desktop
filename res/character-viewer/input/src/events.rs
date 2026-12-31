@@ -1,4 +1,4 @@
-use super::*;
+use super::{CStr, CString, Proxy, STATE, c_void, protocol, repeat, wire};
 use protocol::{
     zwp_input_method_keyboard_grab_v2 as grab, zwp_input_method_v2 as im,
     zwp_input_popup_surface_v2 as surface,
