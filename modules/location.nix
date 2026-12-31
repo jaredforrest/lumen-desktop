@@ -11,13 +11,18 @@ in {
     systemd.packages = [ service ];
     systemd.timers.lumen-location.wantedBy = [ "timers.target" ];
     networking.networkmanager.dispatcherScripts = [{
-      source = pkgs.writeShellScript "lumen-location-network-change" ''
-        case "$2" in
-          up|dhcp4-change|dhcp6-change|connectivity-change)
-            ${pkgs.systemd}/bin/systemctl --no-block start lumen-location.service
-            ;;
-        esac
-      '';
+      source = pkgs.writeTextFile {
+        name = "lumen-location-network-change";
+        executable = true;
+        text = ''
+          #!${pkgs.nushell}/bin/nu --no-config-file
+          def main [interface: string, event: string] {
+            if $event in [up dhcp4-change dhcp6-change connectivity-change] {
+              ^${pkgs.systemd}/bin/systemctl --no-block start lumen-location.service
+            }
+          }
+        '';
+      };
     }];
   };
 }

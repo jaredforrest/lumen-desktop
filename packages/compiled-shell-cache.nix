@@ -5,22 +5,15 @@ let
     <policy context="default"><allow send_destination="*"/>
     <allow receive_sender="*"/><allow own="*"/></policy></busconfig>
   '';
-  seed = import ./shell-cache-seed.nix { inherit pkgs launcher quickshell assets; };
-in pkgs.runCommand "lumen-compiled-shell-cache" {
-  nativeBuildInputs = [ pkgs.coreutils pkgs.findutils pkgs.diffutils pkgs.jq pkgs.dbus ];
-} ''
-  mkdir "$TMPDIR/cold" "$TMPDIR/warm" "$TMPDIR/copied-cache"
-  runSeed() {
-    env TMPDIR="$1" LOCALE_ARCHIVE=${pkgs.glibcLocales}/lib/locale/locale-archive LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8 \
-    timeout --kill-after=5 60 ${pkgs.dbus}/bin/dbus-run-session --config-file ${policy} -- ${seed} "$2"
-  }
-  runSeed "$TMPDIR/cold" "$out"
-  install -m600 "$out"/* "$TMPDIR/copied-cache/"
-  snapshot() {
-    (cd "$TMPDIR/copied-cache"; sha256sum *; stat --format="%n %Y %y" *)
-  }
-  snapshot > "$TMPDIR/before"
-  runSeed "$TMPDIR/warm" "$TMPDIR/copied-cache"
-  snapshot > "$TMPDIR/after"
-  cmp "$TMPDIR/before" "$TMPDIR/after"
-''
+in builtins.derivation {
+  name = "lumen-compiled-shell-cache";
+  system = pkgs.stdenv.hostPlatform.system;
+  builder = "${pkgs.nushell}/bin/nu";
+  args = [ "${./compiled-shell-cache.nu}" "${./shell-cache-seed.rs}" "${policy}" ];
+  PATH = pkgs.lib.makeBinPath [
+    pkgs.coreutils pkgs.jq pkgs.dbus pkgs.rustc pkgs.stdenv.cc pkgs.sway launcher
+  ];
+  SHELL_ASSETS = "${assets}/shell";
+  QUICKSHELL = "${quickshell}/bin/quickshell";
+  LOCALE_ARCHIVE = "${pkgs.glibcLocales}/lib/locale/locale-archive";
+}

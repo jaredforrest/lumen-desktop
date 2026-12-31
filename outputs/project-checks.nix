@@ -18,6 +18,12 @@
     args = [ "${../tests/project/asset_overrides.nu}" "${icons}" "${mark}" "${wallpaper}" "${assets}" "${login.assets}" ];
     PATH = pkgs.lib.makeBinPath [ pkgs.diffutils pkgs.coreutils ];
   };
+  compiled-shell-cache = import ../packages/compiled-shell-cache.nix {
+    inherit pkgs;
+    assets = import ../packages/assets.nix { inherit pkgs; };
+    launcher = session.shellLauncher;
+    quickshell = import ../packages/quickshell-runtime.nix { inherit pkgs; cache = true; };
+  };
   font-configuration = import ../tests/project/font-configuration.nix { inherit pkgs; };
   consumer-boundary = assert import ../tests/project/boundary.nix { inherit nixpkgs system; }; pkgs.writeText "lumen-consumer-boundary" "passed";
   codex-session = pkgs.runCommand "lumen-codex-session-check" {

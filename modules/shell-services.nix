@@ -10,21 +10,7 @@
     Service = {
       Type = "oneshot";
       Environment = [ "QML_DISK_CACHE_PATH=${shellCachePath}" ];
-      ExecStart = pkgs.writeShellScript "seed-compiled-shell-cache" ''
-        set -euo pipefail
-        cache="$QML_DISK_CACHE_PATH"
-        if ! mkdir -p -m700 "$cache"; then
-          echo "Compiled cache unavailable; using normal QML compilation." >&2
-          exit 0
-        fi
-        if [[ ! -e "$cache/.precompiled" ]]; then
-          if ${pkgs.coreutils}/bin/install -m600 ${shellCache}/* "$cache/"; then
-            touch "$cache/.precompiled" || :
-          else
-            echo "Compiled cache could not be seeded; using normal QML compilation." >&2
-          fi
-        fi
-      '';
+      ExecStart = "${pkgs.nushell}/bin/nu --no-config-file ${./install-cache.nu} ${pkgs.coreutils}/bin ${shellCache}";
     };
     Install.WantedBy = [ "lumen-nix-settings.service" "lumen-desktop-shell.service" ];
   };
