@@ -12,7 +12,13 @@ use std::time::Duration;
 
 mod http;
 use http::handle;
-const PAGE: &[u8] = include_bytes!("../page.html");
+const PAGE: &[u8] = concat!(
+    include_str!("../page.html"),
+    "<script>",
+    include_str!(concat!(env!("OUT_DIR"), "/page.js")),
+    "</script>"
+)
+.as_bytes();
 const DOWNLOAD_CHUNK: &[u8] = b"Local disposable download.\n";
 pub fn payload() -> Vec<u8> {
     DOWNLOAD_CHUNK.repeat(8192 * 8)
