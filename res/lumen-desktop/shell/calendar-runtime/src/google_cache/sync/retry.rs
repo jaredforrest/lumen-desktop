@@ -1,4 +1,4 @@
-use super::*;
+use super::{Duration, FetchError, Instant, Value};
 
 // The parent stops the provider at 100s. Reserve 15s for cache writes
 // and exit, and stop scheduling retries 15s before the read deadline.
