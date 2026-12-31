@@ -55,7 +55,8 @@ fn encode(image: &RgbaImage, temp_path: &Path) -> Result<File, Unavailable> {
     Ok(output)
 }
 fn link(directory: &File, temporary: &str, name: &std::ffi::OsStr) -> Result<(), Unavailable> {
-    let source = CString::new(temporary.as_bytes()).unwrap();
+    let source = CString::new(temporary.as_bytes())
+        .map_err(|_| unavailable("provider_failure", "Invalid staging filename"))?;
     let destination = CString::new(name.as_bytes())
         .map_err(|_| unavailable("invalid_request", "Choose a new PNG destination"))?;
     // SAFETY: both file names are NUL-free and both descriptors refer to the same verified directory.
@@ -121,7 +122,8 @@ pub(super) fn publish(
     canceled(cancel)?;
     validate()?;
     let (requested, parent, directory) = open_directory(target)?;
-    let name = target.file_name().unwrap();
+    let name = target.file_name()
+        .ok_or_else(|| unavailable("invalid_request", "Choose a new PNG destination"))?;
     if parent.join(name) == fs::canonicalize(original).unwrap_or_else(|_| original.to_path_buf()) {
         return Err(unavailable(
             "target_exists",

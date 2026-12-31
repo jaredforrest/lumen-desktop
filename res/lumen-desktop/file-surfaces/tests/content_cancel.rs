@@ -1,7 +1,8 @@
 mod support;
 use serde_json::{Value, json};
 use std::io::Write;
-use std::process::Command;
+#[path = "support/preview.rs"]
+mod preview;
 use std::time::{Duration, Instant};
 fn run_helper() {
     let mut input = String::new();
@@ -29,15 +30,9 @@ fn cancel_content_kills_the_owned_helper_and_keeps_the_visible_snapshot() {
     if std::env::var_os("LUMEN_CONTENT_FIXTURE_CHILD").is_some() {
         return run_helper();
     }
-    let (Ok(tags), Ok(preview)) = (
-        std::env::var("LUMEN_TEST_FILE_TAGS"),
-        std::env::var("LUMEN_TEST_FILE_PREVIEW"),
-    ) else {
+    let Some((runtime, mut command)) = preview::fixture() else {
         return;
     };
-    let runtime = tempfile::tempdir().unwrap();
-    use std::os::unix::fs::PermissionsExt;
-    std::fs::set_permissions(runtime.path(), std::fs::Permissions::from_mode(0o700)).unwrap();
     let source = runtime.path().join("source.txt");
     let marker = runtime.path().join("marker.json");
     std::fs::write(&source, "captured bytes").unwrap();
@@ -47,10 +42,7 @@ fn cancel_content_kills_the_owned_helper_and_keeps_the_visible_snapshot() {
         receiver,
         reader,
     } = support::start(
-        Command::new(env!("CARGO_BIN_EXE_lumen-owned-preview-rust-wip"))
-            .env("XDG_RUNTIME_DIR", runtime.path())
-            .env("LUMEN_FILE_TAGS_BIN", tags)
-            .env("LUMEN_FILE_PREVIEW_BIN", preview)
+        command
             .env("LUMEN_CONTEXT_TOOLS", std::env::current_exe().unwrap())
             .env("LUMEN_CONTENT_FIXTURE_CHILD", "1")
             .env("LUMEN_CONTENT_MARKER", &marker),
@@ -60,7 +52,8 @@ fn cancel_content_kills_the_owned_helper_and_keeps_the_visible_snapshot() {
     let preview = read_preview(&mut input, &receiver, generation, &source);
     let resource = std::path::PathBuf::from(preview["resourcePath"].as_str().unwrap());
     let capability = preview["actionCapability"].as_str().unwrap();
-    writeln!(input, "{}", json!({"id":2,"action":"resource-action","generation":generation,"capability":capability,"operation":"ocr"})).unwrap();
+    writeln!(input, "{}", json!({"id":2,"action":"resource-action","generation":generation,
+        "capability":capability,"operation":"ocr"})).unwrap();
     let helper = await_helper(&marker);
     assert_eq!(helper["path"], json!(resource));
     cancel(&mut input, &receiver, generation, capability);

@@ -56,19 +56,22 @@ pub(super) fn dispatch(
 ) {
     let action = request["action"].as_str().unwrap_or("").to_owned();
     let id = request["id"].clone();
-    let result = perform(&index, &session, &request, &action);
+    let result = perform(&index, &session, &request, &action).and_then(|value| {
+        if action == "preview" {
+            if let (Some(request_id), Some(key)) =
+                (request["id"].as_u64(), value["actionCapability"].as_str())
+            {
+                let Ok(mut entries) = capabilities.lock() else {
+                    session.actions.retire(&[key.to_owned()]);
+                    return Err("Preview capability tracking is unavailable".into());
+                };
+                entries.insert(request_id, key.to_owned());
+            }
+        }
+        Ok(value)
+    });
     match result {
         Ok(mut value) => {
-            if action == "preview" {
-                if let (Some(request_id), Some(key)) =
-                    (request["id"].as_u64(), value["actionCapability"].as_str())
-                {
-                    capabilities
-                        .lock()
-                        .unwrap()
-                        .insert(request_id, key.to_owned());
-                }
-            }
             if let Some(object) = value.as_object_mut() {
                 object.insert("id".into(), id);
                 object.insert("action".into(), json!(action));
@@ -84,9 +87,11 @@ pub(super) fn dispatch(
                             .retire(&[request_id], None, Duration::from_secs(0), false);
                 }
             }
-            emit(
-                json!({"id":id,"action":action,"previewGeneration":session.requests.generation(),"reason":"provider_failure","error":"The file is unavailable, the query is incomplete, or its application could not be opened"}),
-            );
+            emit(json!({
+                "id":id, "action":action, "previewGeneration":session.requests.generation(),
+                "reason":"provider_failure",
+                "error":"The file is unavailable, the query is incomplete, or its application could not be opened"
+            }));
         }
     }
 }

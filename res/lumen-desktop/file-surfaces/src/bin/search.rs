@@ -1,9 +1,10 @@
 use lumen_file_surfaces::preview::PreviewSession;
 use lumen_file_surfaces::search::{Index, configured_roots};
+use lumen_file_surfaces::wire::next_line;
 use serde_json::{Value, json};
 use std::collections::{HashMap, HashSet};
 use std::env;
-use std::io::{self, BufRead};
+use std::io::{self, Write};
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, mpsc};
 use std::thread;
@@ -15,35 +16,7 @@ enum Event {
     Dirty(PathBuf),
     Closed,
 }
-fn next_line(input: &mut impl BufRead) -> io::Result<Option<Option<Vec<u8>>>> {
-    let mut bytes = Vec::new();
-    let mut oversized = false;
-    loop {
-        let available = input.fill_buf()?;
-        if available.is_empty() {
-            return if bytes.is_empty() && !oversized {
-                Ok(None)
-            } else {
-                Ok(Some((!oversized).then_some(bytes)))
-            };
-        }
-        let count = available
-            .iter()
-            .position(|byte| *byte == b'\n')
-            .map_or(available.len(), |position| position + 1);
-        let ended = available[count - 1] == b'\n';
-        if bytes.len() + count > 65_537 {
-            oversized = true;
-        }
-        if !oversized {
-            bytes.extend_from_slice(&available[..count]);
-        }
-        input.consume(count);
-        if ended {
-            return Ok(Some((!oversized).then_some(bytes)));
-        }
-    }
-}
+
 fn start_scan(index: &Arc<Index>, force: bool) {
     if index.begin_scan(force) {
         let index = index.clone();
@@ -66,7 +39,7 @@ fn listen(tx: &mpsc::Sender<Event>, watch_rx: mpsc::Receiver<PathBuf>) {
     let input_events = tx.clone();
     thread::spawn(move || {
         let mut input = io::stdin().lock();
-        while let Ok(Some(line)) = next_line(&mut input) {
+        while let Ok(Some(line)) = next_line(&mut input, 65_537) {
             let event = match line {
                 Some(line) => match serde_json::from_slice::<Value>(&line) {
                     Ok(value) if value.is_object() => Event::Request(value),
@@ -97,8 +70,7 @@ fn serve(
                 if !workers::submit(
                     &mut workers,
                     &index,
-                    &session,
-                    &capabilities,
+                    (&session, &capabilities),
                     request,
                     &emit,
                 ) {
@@ -137,10 +109,8 @@ fn run() -> lumen_file_surfaces::search::Result<()> {
     unsafe {
         libc::umask(0o077);
     }
-    let output_lock = Arc::new(Mutex::new(()));
-    let emit: Arc<dyn Fn(Value) + Send + Sync> = Arc::new(move |value| {
-        let _guard = output_lock.lock().unwrap();
-        println!("{value}");
+    let emit: Arc<dyn Fn(Value) + Send + Sync> = Arc::new(|value| {
+        let _ = writeln!(io::stdout().lock(), "{value}");
     });
     let cache = env::var_os("XDG_CACHE_HOME")
         .map(PathBuf::from)

@@ -1,5 +1,5 @@
 use super::{
-    Facts, LIMIT, MetadataExt, Path, PathBuf, TAG_IDS, Value,
+    Facts, LIMIT, MetadataExt, Path, TAG_IDS, Value,
     fold, fs, json, kind, uri,
 };
 fn terms(raw_query: &str) -> Result<(String, Vec<&str>), String> {
@@ -50,7 +50,6 @@ pub(super) fn scan(
             continue;
         }
         let inspection_path = item.path();
-        let path = folder.join(&name);
         let info = match fs::symlink_metadata(&inspection_path) {
             Ok(info) => info,
             Err(_) => {
@@ -58,7 +57,7 @@ pub(super) fn scan(
                 continue;
             }
         };
-        let Some(row) = inspect_row(&inspection_path, path, name, info, &tag_terms, inspect)?
+        let Some(row) = inspect_row(folder, (&inspection_path, info), name, &tag_terms, inspect)?
         else {
             continue;
         };
@@ -71,10 +70,9 @@ pub(super) fn scan(
     Ok((rows, limited, unreadable))
 }
 fn inspect_row(
-    inspection_path: &Path,
-    path: PathBuf,
+    folder: &Path,
+    (inspection_path, info): (&Path, fs::Metadata),
     name: String,
-    info: fs::Metadata,
     tag_terms: &[&str],
     inspect: &impl Fn(&Value) -> Result<Value, String>,
 ) -> Result<Option<Value>, String> {
@@ -93,6 +91,7 @@ fn inspect_row(
         return Ok(None);
     }
     let file_kind = kind(&name, directory);
+    let path = folder.join(&name);
     Ok(Some(json!({
         "actionFacts":facts.wire(),"identity":metadata["identity"],"renameFollow":metadata["renameFollow"],
         "tags":tags,"tagsSupported":metadata["supported"],"tagsError":metadata["error"],

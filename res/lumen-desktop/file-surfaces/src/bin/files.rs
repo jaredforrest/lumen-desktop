@@ -7,11 +7,12 @@ use lumen_file_surfaces::{
     line_service::LineService,
 };
 use notify::RecursiveMode;
+use lumen_file_surfaces::wire::next_line;
 use serde_json::{Value, json};
 use std::env;
 use std::ffi::CString;
 use std::fs;
-use std::io::{self, BufRead, Write};
+use std::io::{self, Write};
 use std::os::unix::ffi::OsStrExt;
 use std::os::unix::fs::{MetadataExt, symlink};
 use std::path::{Path, PathBuf};
@@ -47,6 +48,19 @@ struct Service {
     latest_list: Mutex<Value>,
 }
 
+impl Service {
+    fn tag(&self, value: &Value) -> Result<Value, String> {
+        self.tags.lock().map_err(|_| "File tags are unavailable")?.tag(value)
+    }
+
+    fn accept(&self, request: &Value) -> Result<(), &'static str> {
+        if request["action"] == "list" {
+            *self.latest_list.lock().map_err(|_| "Folder tracking is unavailable")? = request["id"].clone();
+        }
+        Ok(())
+    }
+}
+
 type Output = Arc<Mutex<io::Stdout>>;
 
 fn emit(output: &Output, value: &Value) {
@@ -56,35 +70,7 @@ fn emit(output: &Output, value: &Value) {
     }
 }
 
-fn next_line(input: &mut impl BufRead) -> io::Result<Option<Option<Vec<u8>>>> {
-    let mut bytes = Vec::new();
-    let mut oversized = false;
-    loop {
-        let available = input.fill_buf()?;
-        if available.is_empty() {
-            return if bytes.is_empty() && !oversized {
-                Ok(None)
-            } else {
-                Ok(Some((!oversized).then_some(bytes)))
-            };
-        }
-        let count = available
-            .iter()
-            .position(|byte| *byte == b'\n')
-            .map_or(available.len(), |position| position + 1);
-        let ended = available[count - 1] == b'\n';
-        if bytes.len() + count > 65_537 {
-            oversized = true;
-        }
-        if !oversized {
-            bytes.extend_from_slice(&available[..count]);
-        }
-        input.consume(count);
-        if ended {
-            return Ok(Some((!oversized).then_some(bytes)));
-        }
-    }
-}
+
 
 impl Service {
     fn new(output: Output) -> Result<Self, String> {
@@ -112,7 +98,7 @@ fn main() {
     };
     let mut input = io::stdin().lock();
     let mut workers: Vec<std::thread::JoinHandle<()>> = Vec::new();
-    while let Ok(Some(line)) = next_line(&mut input) {
+    while let Ok(Some(line)) = next_line(&mut input, 65_537) {
         let request = match line {
             Some(line) => match serde_json::from_slice::<Value>(&line) {
                 Ok(request) if request.is_object() => Some(request),
@@ -139,8 +125,9 @@ fn main() {
             );
             continue;
         }
-        if request["action"] == "list" {
-            *service.latest_list.lock().unwrap() = request["id"].clone();
+        if let Err(error) = service.accept(&request) {
+            emit(&output, &json!({"id":request["id"],"action":request["action"],"error":error}));
+            continue;
         }
         let output = output.clone();
         let service = service.clone();

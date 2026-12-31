@@ -23,10 +23,11 @@ fn retire(request: &Value, session: &PreviewSession, capabilities: &Capabilities
         emit(json!({"error":"Invalid search request"}));
         return;
     };
-    let keys = ids
-        .iter()
-        .filter_map(|id| capabilities.lock().unwrap().remove(id))
-        .collect::<Vec<_>>();
+    let keys = {
+        // Retirement only revokes access, including after a worker fails.
+        let mut entries = capabilities.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        ids.iter().filter_map(|id| entries.remove(id)).collect::<Vec<_>>()
+    };
     session.actions.retire(&keys);
     let keep = request["keepSourceToken"].as_str();
     let result = session
@@ -46,8 +47,7 @@ fn retire(request: &Value, session: &PreviewSession, capabilities: &Capabilities
 pub(super) fn submit(
     workers: &mut Workers,
     index: &Arc<Index>,
-    session: &Arc<PreviewSession>,
-    capabilities: &Capabilities,
+    (session, capabilities): (&Arc<PreviewSession>, &Capabilities),
     request: Value,
     emit: &Emit,
 ) -> bool {

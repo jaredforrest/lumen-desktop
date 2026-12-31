@@ -9,8 +9,7 @@ impl PreviewSession {
         &self,
         capability: &str,
         operation: &str,
-        application: Option<&str>,
-        choice: Option<&str>,
+        (application, choice): (Option<&str>, Option<&str>),
         parameters: &Value,
         cancel: &AtomicBool,
     ) -> Result<Value, Unavailable> {
