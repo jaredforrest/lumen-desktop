@@ -54,10 +54,10 @@ fn frame(stream: &mut UnixStream, kind: u32, body: &Value) -> Result<Value> {
         .write_all(payload.as_bytes())
         .map_err(|e| e.to_string())?;
     stream.read_exact(&mut header).map_err(|e| e.to_string())?;
-    let length = u32::from_le_bytes(header[6..10].try_into().unwrap()) as usize;
+    let length = u32::from_le_bytes([header[6], header[7], header[8], header[9]]) as usize;
     if &header[..6] != MAGIC
         || length > 65536
-        || u32::from_le_bytes(header[10..14].try_into().unwrap()) != kind
+        || header[10..] != kind.to_le_bytes()
     {
         return Err("Invalid IPC frame".into());
     }

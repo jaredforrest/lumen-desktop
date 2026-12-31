@@ -90,10 +90,10 @@ pub fn tree(stream: &UnixStream, deadline: Instant) -> Result<Value> {
     transfer(stream, &mut request, true, deadline)?;
     let mut header = [0; 14];
     transfer(stream, &mut header, false, deadline)?;
-    if &header[..6] != b"i3-ipc" || u32::from_le_bytes(header[10..14].try_into().unwrap()) != 4 {
+    if &header[..6] != b"i3-ipc" || header[10..] != 4u32.to_le_bytes() {
         return Err("Unexpected compositor tree reply".into());
     }
-    let size = u32::from_le_bytes(header[6..10].try_into().unwrap()) as usize;
+    let size = u32::from_le_bytes([header[6], header[7], header[8], header[9]]) as usize;
     if size > crate::MAX_FRAME {
         return Err("Compositor response exceeds limit".into());
     }
@@ -151,11 +151,11 @@ pub fn drain(stream: &mut UnixStream) -> Result<Vec<(u32, Value)>> {
         std::thread::sleep(Duration::from_millis(1));
     }
 }
-fn frame_size(header: &[u8], bytes: usize) -> Result<usize> {
+fn frame_size(header: &[u8; 14], bytes: usize) -> Result<usize> {
     if &header[..6] != b"i3-ipc" {
         return Err("Invalid queued event header".into());
     }
-    let length = u32::from_le_bytes(header[6..10].try_into().unwrap()) as usize;
+    let length = u32::from_le_bytes([header[6], header[7], header[8], header[9]]) as usize;
     let frame = length
         .checked_add(14)
         .ok_or("Invalid queued event length")?;

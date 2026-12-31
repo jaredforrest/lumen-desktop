@@ -127,9 +127,9 @@ pub fn seats(socket: &mut UnixStream, end: Instant) -> Result<Vec<u8>, String> {
     }
     let mut header = [0; 14];
     read_exact(socket, &mut header, end)?;
-    let size = u32::from_le_bytes(header[6..10].try_into().unwrap()) as usize;
+    let size = u32::from_le_bytes([header[6], header[7], header[8], header[9]]) as usize;
     if &header[..6] != b"i3-ipc"
-        || u32::from_le_bytes(header[10..14].try_into().unwrap()) != 101
+        || header[10..] != 101u32.to_le_bytes()
         || size > MAX
     {
         return Err("Native keyboard frame exceeds limits".into());

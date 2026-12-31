@@ -28,8 +28,8 @@ pub(super) fn send(stream: &mut UnixStream, kind: u32, payload: &str) -> Result<
 pub(super) fn response(stream: &mut UnixStream) -> Result<(u32, Value)> {
     let mut header = [0u8; 14];
     stream.read_exact(&mut header).map_err(|e| e.to_string())?;
-    let length = u32::from_le_bytes(header[6..10].try_into().unwrap()) as usize;
-    let kind = u32::from_le_bytes(header[10..14].try_into().unwrap());
+    let length = u32::from_le_bytes([header[6], header[7], header[8], header[9]]) as usize;
+    let kind = u32::from_le_bytes([header[10], header[11], header[12], header[13]]);
     if &header[..6] != MAGIC || length > 4 * 1024 * 1024 {
         return Err("Invalid compositor response".into());
     }

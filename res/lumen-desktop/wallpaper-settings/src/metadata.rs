@@ -79,7 +79,7 @@ fn animated_png(path: &str) -> Result<bool> {
     loop {
         let mut header = [0u8; 8];
         file.read_exact(&mut header).map_err(|e| e.to_string())?;
-        let length = u32::from_be_bytes(header[..4].try_into().unwrap()) as i64;
+        let length = u32::from_be_bytes([header[0], header[1], header[2], header[3]]) as i64;
         match &header[4..] {
             b"acTL" => return Ok(true),
             b"IDAT" | b"IEND" => return Ok(false),

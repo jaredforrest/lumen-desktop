@@ -29,8 +29,8 @@ fn packet(stream: &mut UnixStream) -> Result<(u32, Value)> {
     if &header[..6] != b"i3-ipc" {
         return Err("Invalid compositor packet".into());
     }
-    let length = u32::from_le_bytes(header[6..10].try_into().unwrap()) as usize;
-    let kind = u32::from_le_bytes(header[10..14].try_into().unwrap());
+    let length = u32::from_le_bytes([header[6], header[7], header[8], header[9]]) as usize;
+    let kind = u32::from_le_bytes([header[10], header[11], header[12], header[13]]);
     if length > 16 * 1024 * 1024 {
         return Err("Invalid compositor packet".into());
     }

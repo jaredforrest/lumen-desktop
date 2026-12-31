@@ -38,8 +38,8 @@ fn frame(stream: &mut UnixStream, kind:u32, body:&Value) -> Result<Value> {
     stream.write_all(&header).map_err(|e| e.to_string())?;
     stream.write_all(payload.as_bytes()).map_err(|e| e.to_string())?;
     stream.read_exact(&mut header).map_err(|e| e.to_string())?;
-    let length=u32::from_le_bytes(header[6..10].try_into().unwrap()) as usize;
-    if &header[..6]!=MAGIC || length>65536 || u32::from_le_bytes(header[10..14].try_into().unwrap())!=kind {
+    let length = u32::from_le_bytes([header[6], header[7], header[8], header[9]]) as usize;
+    if &header[..6]!=MAGIC || length>65536 || header[10..] != kind.to_le_bytes() {
         return Err("Invalid IPC frame".into());
     }
     let mut payload=vec![0u8;length];stream.read_exact(&mut payload).map_err(|e| e.to_string())?;
@@ -81,10 +81,10 @@ impl LockAuthority {
             }
             if self.buffer.len()>131072 { return Err("Invalid authority event".into()); }
         }
-        while self.buffer.len()>=14 {
-            let length=u32::from_le_bytes(self.buffer[6..10].try_into().unwrap()) as usize;
-            let kind=u32::from_le_bytes(self.buffer[10..14].try_into().unwrap());
-            if &self.buffer[..6]!=MAGIC || length>65536 || kind==0x80000006 {
+        while let Some(header) = self.buffer.first_chunk::<14>() {
+            let length = u32::from_le_bytes([header[6], header[7], header[8], header[9]]) as usize;
+            let kind = u32::from_le_bytes([header[10], header[11], header[12], header[13]]);
+            if &header[..6]!=MAGIC || length>65536 || kind==0x80000006 {
                 return Err("Invalid authority event".into());
             }
             if self.buffer.len()<14+length { break; }
