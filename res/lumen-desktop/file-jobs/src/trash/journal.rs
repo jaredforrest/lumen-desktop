@@ -41,7 +41,7 @@ impl Trash {
     }
 
     fn restore_history(&self) -> JobResult<()> {
-        let mut inner = self.inner.lock().unwrap();
+        let mut inner = self.state()?;
         if inner.root_identity.is_none() {
             return Ok(());
         }
@@ -154,12 +154,12 @@ fn load_operations(recovery: &File) -> JobResult<Vec<Value>> {
         return Err("Trash recovery journal changed while it was read".into());
     }
     let saved: Value = serde_json::from_slice(&raw).map_err(|error| error.to_string())?;
-    if saved["version"] != 1 || !saved["operations"].is_object() {
+    if saved["version"] != 1 {
         return Err("Unsupported Trash journal".into());
     }
     let mut operations = saved["operations"]
         .as_object()
-        .unwrap()
+        .ok_or("Unsupported Trash journal")?
         .values()
         .cloned()
         .collect::<Vec<_>>();

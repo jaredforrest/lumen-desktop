@@ -98,12 +98,14 @@ impl Deletion<'_> {
             ..
         } = *self;
         let mut manifest = captured.tree.clone();
-        manifest[0].facts = moved;
+        manifest
+            .first_mut()
+            .ok_or("Missing captured Trash item")?
+            .facts = moved;
         self.outcome["state"] = json!("deleting");
         service.update_outcome(token, index, &self.outcome)?;
         delete_tree(
             &stage,
-            "data",
             &manifest,
             &service.stop,
             deadline,
@@ -136,11 +138,14 @@ impl Deletion<'_> {
         service.update_outcome(token, index, &self.outcome)?;
         let moved = self.stage_payload(&stage)?;
         let moved_meta = self.stage_record(&stage)?;
-        files.sync_all().map_err(|error| error.to_string())?;
-        info.sync_all().map_err(|error| error.to_string())?;
-        stage.sync_all().map_err(|error| error.to_string())?;
+        sync_stage(files, info, &stage)?;
         #[cfg(test)]
-        if let Some(hook) = service.after_stage.lock().unwrap().as_ref() {
+        if let Some(hook) = service
+            .after_stage
+            .lock()
+            .map_err(|_| "Trash staging hook interrupted")?
+            .as_ref()
+        {
             hook()?;
         }
         self.delete_staged(stage, moved, moved_meta)?;
@@ -154,4 +159,11 @@ impl Deletion<'_> {
         self.outcome["recoveryPath"] = json!("");
         Ok(())
     }
+}
+
+fn sync_stage(files: &File, info: &File, stage: &File) -> JobResult<()> {
+    files.sync_all().map_err(|error| error.to_string())?;
+    info.sync_all().map_err(|error| error.to_string())?;
+    stage.sync_all().map_err(|error| error.to_string())?;
+    Ok(())
 }

@@ -1,6 +1,6 @@
 use super::{
-    BTreeMap, CString, File, JobResult, MetadataExt, OpenOptions, OpenOptionsExt, OsStrExt,
-    Path, PathBuf, PermissionsExt, Signature, fs,
+    BTreeMap, CString, File, JobResult, MetadataExt, OpenOptions, OpenOptionsExt, OsStrExt, Path,
+    PathBuf, PermissionsExt, Signature, fs,
 };
 pub(super) fn signature(path: &Path) -> JobResult<Signature> {
     let info = fs::symlink_metadata(path).map_err(|error| error.to_string())?;
@@ -76,7 +76,7 @@ pub(super) fn move_exact(source: &Path, destination: &Path) -> std::io::Result<(
 }
 
 pub(super) fn copy_tag_metadata(source: &Path, destination: &Path) -> JobResult<()> {
-    let name = CString::new("user.lumen.tags.v1").unwrap();
+    let name = c"user.lumen.tags.v1";
     let source = CString::new(source.as_os_str().as_bytes()).map_err(|error| error.to_string())?;
     let destination =
         CString::new(destination.as_os_str().as_bytes()).map_err(|error| error.to_string())?;

@@ -10,6 +10,7 @@ impl Trash {
         {
             return Err("The personal Trash root changed".into());
         }
+        let root_mount = current.mount;
         inner.root_identity = Some(current);
         if create {
             let name = name(OsStr::new(".lumen-deletion"))?;
@@ -22,7 +23,7 @@ impl Trash {
         let recovery = directory(root.as_raw_fd(), OsStr::new(".lumen-deletion"), true)?;
         let info = stat_fd(&recovery)?;
         let current = identity(&recovery)?;
-        if info.st_mode & 0o077 != 0 || current.mount != inner.root_identity.unwrap().mount {
+        if info.st_mode & 0o077 != 0 || current.mount != root_mount {
             return Err("Trash recovery directory must be private and on the same mount".into());
         }
         if inner

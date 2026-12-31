@@ -1,3 +1,5 @@
+#[path = "fixtures/isolated.rs"]
+mod isolated;
 use serde_json::{Value, json};
 use std::fs::{self, OpenOptions};
 use std::io::Write;

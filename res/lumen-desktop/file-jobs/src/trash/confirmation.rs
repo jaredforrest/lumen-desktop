@@ -1,6 +1,6 @@
 use super::{
-    Arc, Instant, JobResult, MAX_ERROR_BYTES, MAX_JOURNAL_BYTES, MAX_NODES, Ordering, Plan,
-    Trash, Value, bounded_public, encoded_size, json, limits, thread, token_value,
+    Arc, Instant, JobResult, MAX_ERROR_BYTES, MAX_JOURNAL_BYTES, MAX_NODES, Ordering, Plan, Trash,
+    Value, bounded_public, encoded_size, json, limits, thread, token_value,
 };
 impl Trash {
     pub(super) fn status_payload(
@@ -86,7 +86,8 @@ impl Trash {
 
     pub fn confirm(self: &Arc<Self>, value: &Value, jobs_busy: bool) -> JobResult<Value> {
         let token = token_value(value)?.to_owned();
-        let mut inner = self.inner.lock().unwrap();
+        let mut slot = self.worker.lock().map_err(|_| "Trash worker interrupted")?;
+        let mut inner = self.state()?;
         if let Some(operation) = inner.history.iter().find(|entry| entry["id"] == token) {
             let status = Self::status_payload(
                 &inner.history,
@@ -95,19 +96,7 @@ impl Trash {
             );
             return bounded_public(status);
         }
-        if inner.active.is_some() {
-            return Err("Wait for the current deletion or stop it first".into());
-        }
-        if jobs_busy {
-            return Err("Wait for the current file operation or cancel it first".into());
-        }
-        let plan = inner
-            .pending
-            .remove(&token)
-            .ok_or("This confirmation expired; review the Trash again")?;
-        if plan.expires <= Instant::now() {
-            return Err("This confirmation expired; review the Trash again".into());
-        }
+        let plan = Self::take_confirmation(&mut inner, &token, jobs_busy)?;
         let (_root, _files, _info, _) = self.roots(&mut inner, Some(plan.roots))?;
         self.reserve(&token, &plan, &inner.history)?;
         let previous = inner.history.clone();
@@ -139,14 +128,46 @@ impl Trash {
         inner.active = Some(token.clone());
         self.stop.store(false, Ordering::SeqCst);
         drop(inner);
-        self.start_worker(token, plan);
+        *slot = Some(self.start_worker(slot.take(), token, plan)?);
         Ok(status)
     }
-    fn start_worker(self: &Arc<Self>, token: String, plan: Plan) {
-        if let Some(previous) = self.worker.lock().unwrap().take() {
+    fn take_confirmation(
+        inner: &mut super::Inner,
+        token: &str,
+        jobs_busy: bool,
+    ) -> JobResult<Plan> {
+        if inner.active.is_some() {
+            return Err("Wait for the current deletion or stop it first".into());
+        }
+        if jobs_busy {
+            return Err("Wait for the current file operation or cancel it first".into());
+        }
+        let plan = inner
+            .pending
+            .remove(token)
+            .ok_or("This confirmation expired; review the Trash again")?;
+        if plan.expires <= Instant::now() {
+            return Err("This confirmation expired; review the Trash again".into());
+        }
+        Ok(plan)
+    }
+    fn start_worker(
+        self: &Arc<Self>,
+        previous: Option<thread::JoinHandle<()>>,
+        token: String,
+        plan: Plan,
+    ) -> JobResult<thread::JoinHandle<()>> {
+        if let Some(previous) = previous {
             let _ = previous.join();
         }
         let engine = Arc::clone(self);
-        *self.worker.lock().unwrap() = Some(thread::spawn(move || engine.run(&token, plan)));
+        let id = token.clone();
+        thread::Builder::new()
+            .spawn(move || engine.run(&id, plan))
+            .map_err(|error| {
+                let message = format!("Could not start Trash worker: {error}");
+                self.finish_operation(&token, Err(message.clone()));
+                message
+            })
     }
 }

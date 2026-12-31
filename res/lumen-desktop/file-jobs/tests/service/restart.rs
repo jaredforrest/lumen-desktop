@@ -6,13 +6,8 @@ struct TrashClient {
 
 impl TrashClient {
     fn start(bin: &str, root: &std::path::Path) -> Self {
-        let runtime = root.join("runtime");
-        let mut process = Command::new(bin)
+        let mut process = isolated::command(bin, root)
             .arg("trash-client")
-            .env("HOME", root.join("home"))
-            .env("XDG_RUNTIME_DIR", runtime)
-            .env("XDG_DATA_HOME", root.join("data"))
-            .env("XDG_STATE_HOME", root.join("state"))
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())
@@ -66,12 +61,8 @@ fn launch_trash_service(bin: &str, root: &std::path::Path) -> Service {
         .unwrap();
     let runtime = root.join("runtime");
     let mut service = Service(Some(
-        Command::new(bin)
+        isolated::command(bin, root)
             .arg("serve")
-            .env("HOME", root.join("home"))
-            .env("XDG_RUNTIME_DIR", &runtime)
-            .env("XDG_DATA_HOME", root.join("data"))
-            .env("XDG_STATE_HOME", root.join("state"))
             .stdout(Stdio::from(log.try_clone().unwrap()))
             .stderr(Stdio::from(log))
             .spawn()

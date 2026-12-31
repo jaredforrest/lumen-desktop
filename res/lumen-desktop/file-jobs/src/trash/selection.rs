@@ -1,7 +1,7 @@
 use super::{
     Budget, CONFIRM_SECONDS, Duration, File, HashSet, Identity, Inner, Instant, JobResult,
-    MAX_ITEMS, OsStr, PREPARE_SECONDS, Path, Plan, Trash, Value, bounded_names, capture,
-    json, limits, selected_identity, token,
+    MAX_ITEMS, OsStr, PREPARE_SECONDS, Path, Plan, Trash, Value, bounded_names, capture, json,
+    limits, selected_identity, token,
 };
 impl Trash {
     fn selected_items(
@@ -53,7 +53,7 @@ impl Trash {
         {
             return Err("Select at least one Trash item".into());
         }
-        let mut inner = self.inner.lock().unwrap();
+        let mut inner = self.state()?;
         if inner.active.is_some() {
             return Err("Wait for the current deletion or stop it first".into());
         }

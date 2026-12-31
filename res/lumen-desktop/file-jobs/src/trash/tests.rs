@@ -40,3 +40,26 @@ fn finished(engine: &Trash) -> Value {
 mod recovery;
 mod rollback;
 mod selection;
+
+#[test]
+fn interrupted_state_blocks_confirmation_and_other_jobs() {
+    let root = root();
+    let path = item(&root, "kept");
+    let engine = Arc::new(Trash::new_at(root.clone()).unwrap());
+    let plan = engine.prepare(&json!("empty"), None).unwrap();
+    let interrupted = Arc::clone(&engine);
+    assert!(
+        thread::spawn(move || {
+            let _guard = interrupted.inner.lock().unwrap();
+            panic!("simulate interrupted state update");
+        })
+        .join()
+        .is_err()
+    );
+    assert!(engine.status().is_err());
+    assert!(engine.busy());
+    assert!(engine.confirm(&plan["token"], false).is_err());
+    engine.close();
+    assert_eq!(fs::read(path).unwrap(), b"kept");
+    fs::remove_dir_all(root).unwrap();
+}
