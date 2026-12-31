@@ -6,7 +6,7 @@ use lumen_file_surfaces::{
     files,
     line_service::LineService,
 };
-use notify::{RecursiveMode, Watcher as _};
+use notify::RecursiveMode;
 use serde_json::{Value, json};
 use std::env;
 use std::ffi::CString;

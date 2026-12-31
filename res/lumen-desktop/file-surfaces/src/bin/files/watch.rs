@@ -1,4 +1,5 @@
-use super::*;
+use super::{Arc, Mutex, Output, PathBuf, RecursiveMode, emit, json};
+use notify::Watcher as _;
 pub(super) struct WatchState {
     watcher: Option<notify::RecommendedWatcher>,
     current: Arc<Mutex<Option<PathBuf>>>,

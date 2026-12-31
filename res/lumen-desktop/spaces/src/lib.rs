@@ -149,7 +149,7 @@ mod membership;
 mod reconcile;
 mod sticky;
 pub use membership::{membership, membership_reason, process_instance, windows};
-pub use sticky::*;
+pub use sticky::{reconcile_membership, reconcile_membership_observed};
 pub mod display_policy;
 #[cfg(test)]
 mod tests;

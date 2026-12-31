@@ -1,4 +1,12 @@
-use super::{Claim, JobResult, OsStr, Outcome, Path, PathBuf, anchored_path, trash};
+use super::{Claim, JobResult, OsStr, Outcome, Path, PathBuf, File, AsRawFd, OsStrExt, fs, message, trash};
+pub(super) fn anchored_path(parent: &File) -> JobResult<PathBuf> {
+    let path = fs::read_link(format!("/proc/self/fd/{}", parent.as_raw_fd())).map_err(message)?;
+    if !path.is_absolute() || path.as_os_str().as_bytes().ends_with(b" (deleted)") {
+        return Err("The recovery folder no longer has a reachable path".into());
+    }
+    Ok(path)
+}
+
 impl Claim<'_> {
     pub(super) fn resolve(
         &self,

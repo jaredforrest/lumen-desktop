@@ -1,5 +1,5 @@
 //! Validate every local file and declared MIME type before launching a Dock drop.
-use gio::prelude::*;
+use gio::prelude::{AppInfoExt, FileExt};
 use serde_json::{Value, json};
 use std::{env, fs, path::PathBuf, process::ExitCode};
 

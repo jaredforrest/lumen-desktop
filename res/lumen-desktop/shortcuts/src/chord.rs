@@ -1,4 +1,4 @@
-use super::*;
+use super::{HashSet, Physical};
 fn words(source: &str) -> Result<Vec<String>, String> {
     let mut result = Vec::new();
     let mut current = String::new();

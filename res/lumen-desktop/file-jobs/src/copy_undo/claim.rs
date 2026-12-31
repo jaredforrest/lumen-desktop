@@ -1,11 +1,9 @@
-use super::*;
-fn anchored_path(parent: &File) -> JobResult<PathBuf> {
-    let path = fs::read_link(format!("/proc/self/fd/{}", parent.as_raw_fd())).map_err(message)?;
-    if !path.is_absolute() || path.as_os_str().as_bytes().ends_with(b" (deleted)") {
-        return Err("The recovery folder no longer has a reachable path".into());
-    }
-    Ok(path)
-}
+use super::{
+    AsRawFd, DirBuilderExt, Facts, File, Identity, JobResult, OsStr, OsStrExt, Outcome, Path,
+    PathBuf, Record, Write, fs, manifest, message, quote_path, same_after_rename, trash, unix_date,
+    uuid,
+};
+use recovery::anchored_path;
 fn write_private(parent: &File, name: &str, bytes: &[u8]) -> JobResult<Facts> {
     let mut file = trash::open_at(
         parent.as_raw_fd(),

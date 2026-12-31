@@ -1,5 +1,5 @@
 //! The same per-user palette state as the desktop shell, without a Python watcher.
-use gtk::prelude::*;
+use gtk::prelude::{CssProviderExt, GtkSettingsExt};
 use serde_json::{Value,json};
 use std::fs;
 use std::path::PathBuf;
