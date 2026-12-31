@@ -29,6 +29,7 @@
   '';
   session-lock-status = self.packages.${system}.session-lock-status;
   phone-inbox = self.packages.${system}.phone-inbox;
+  phone-inbox-page = self.packages.${system}.phone-inbox-page;
   phone-approval = self.packages.${system}.phone-approval;
   source-contracts = builtins.derivation {
     name = "lumen-source-contracts";

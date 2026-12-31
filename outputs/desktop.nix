@@ -30,6 +30,7 @@
   global-menu-runtime = session.menuRuntime;
   session-lock-status = pkgs.callPackage ../packages/session-lock-status.nix { };
   phone-inbox = pkgs.callPackage ../packages/phone-inbox.nix { };
+  phone-inbox-page = import ../packages/phone-inbox-page.nix { inherit pkgs; };
   phone-approval = pkgs.callPackage ../packages/phone-approval.nix { };
   compositor = import ../packages/sway-window-controls.nix { pkgs = compositorPkgs; effects = true; };
   compositor-basic = import ../packages/sway-window-controls.nix { pkgs = compositorPkgs; effects = false; };

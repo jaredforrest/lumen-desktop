@@ -87,7 +87,7 @@ pub(super) async fn review_server(p: Policy) -> Result<(), Error> {
             "/",
             get(
                 |axum::Extension(nonce): axum::Extension<String>| async move {
-                    Html(include_str!("index.html").replace("__NONCE__", &nonce))
+                    Html(include_str!(concat!(env!("OUT_DIR"), "/index.html")).replace("__NONCE__", &nonce))
                 },
             ),
         )

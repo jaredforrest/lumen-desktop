@@ -1,0 +1,11 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "preserve",
+    "moduleDetection": "legacy",
+    "strict": true,
+    "noEmitOnError": true,
+    "rootDir": "."
+  },
+  "files": ["review.ts", "credentials.ts", "ui.ts"]
+}
