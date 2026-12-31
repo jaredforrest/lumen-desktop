@@ -1,5 +1,5 @@
 use super::{
-    Connection, FileExt, Rc, Result, Shared, Value, VfsExt, address, begin, browse, cancel,
+    Connection, FileExt, Rc, Result, Shared, Value, VfsExt, address, begin_mount, browse, cancel,
     changed, disconnect, host, json, mounted, new_id, refresh_mounts, response,
 };
 fn valid_id(value: &str) -> bool {
@@ -69,9 +69,9 @@ fn connect(shared: &Shared, id: i64, action: &str, request: &Value) -> Result<()
     shared
         .borrow_mut()
         .connection_mut(&connection)
-        .unwrap()
+        .ok_or("This network location is no longer known")?
         .generation += 1;
-    let cancellable = begin(
+    let (cancellable, toolkit) = begin_mount(
         shared,
         id,
         if action == "connect" {
@@ -80,25 +80,20 @@ fn connect(shared: &Shared, id: i64, action: &str, request: &Value) -> Result<()
             "reconnect"
         },
         &connection,
-        120,
-        true,
     )?;
-    {
+    let root = {
         let mut backend = shared.borrow_mut();
-        let entry = backend.connection_mut(&connection).unwrap();
+        let entry = backend
+            .connection_mut(&connection)
+            .ok_or("This network location is no longer known")?;
         entry.state = "connecting";
         entry.error.clear();
         entry.path.clear();
         entry.can_disconnect = false;
-    }
-    changed(shared);
-    let (root, toolkit) = {
-        let backend = shared.borrow();
-        (
-            backend.connection(&connection).unwrap().root.clone(),
-            backend.operations[&id].toolkit.clone().unwrap(),
-        )
+        entry.root.clone()
     };
+    changed(shared);
+    let token = cancellable.clone();
     let weak = Rc::downgrade(shared);
     root.mount_enclosing_volume(
         gio::MountMountFlags::NONE,
@@ -106,7 +101,7 @@ fn connect(shared: &Shared, id: i64, action: &str, request: &Value) -> Result<()
         Some(&cancellable),
         move |result| {
             if let Some(shared) = weak.upgrade() {
-                mounted(&shared, id, result);
+                mounted(&shared, id, &token, result);
             }
         },
     );
@@ -140,7 +135,7 @@ fn new_connection(shared: &Shared, request: &Value) -> Result<String> {
             .ok_or("Enter a server address of at most 4096 bytes")?,
         false,
     )?;
-    let scheme = uri.split_once(':').unwrap().0;
+    let scheme = uri.split_once(':').ok_or("Enter a valid server address")?.0;
     if !shared.borrow().protocols().contains(&scheme) {
         return Err(
             "This network protocol is unavailable; enable its GVfs provider in the host configuration",
@@ -179,7 +174,11 @@ fn existing_connection(shared: &Shared, request: &Value) -> Result<String> {
         ) {
             return Err("This network location is busy");
         }
-        let scheme = entry.uri.split_once(':').unwrap().0;
+        let scheme = entry
+            .uri
+            .split_once(':')
+            .ok_or("Enter a valid server address")?
+            .0;
         if !backend.protocols().contains(&scheme) {
             return Err(
                 "This network protocol is unavailable; enable its GVfs provider in the host configuration",

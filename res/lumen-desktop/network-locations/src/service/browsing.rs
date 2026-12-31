@@ -30,8 +30,12 @@ pub(super) fn browse(shared: &Shared, id: i64, connection: &str, uri: Option<&st
     for old in retired {
         cancel(shared, old, "A newer folder request replaced this request");
     }
-    let cancellable = begin(shared, id, "browse", connection, 8, false)?;
-    shared.borrow_mut().operations.get_mut(&id).unwrap().target = Some(target.clone());
+    let cancellable = begin(shared, id, "browse", connection, None)?;
+    let folder = Folder {
+        target: target.clone(),
+        root,
+        token: cancellable.clone(),
+    };
     let weak = Rc::downgrade(shared);
     target.enumerate_children_async(
         "standard::name,standard::display-name,standard::type,standard::size,time::modified",
@@ -40,18 +44,15 @@ pub(super) fn browse(shared: &Shared, id: i64, connection: &str, uri: Option<&st
         Some(&cancellable),
         move |result| {
             let Some(shared) = weak.upgrade() else { return };
-            if !shared.borrow().alive(id) {
+            if !shared.borrow().active(id, &folder.token) {
                 return;
             }
             match result {
                 Ok(enumerator) => {
-                    shared
-                        .borrow_mut()
-                        .operations
-                        .get_mut(&id)
-                        .unwrap()
-                        .enumerator = Some(enumerator);
-                    next_batch(&shared, id);
+                    if let Some(op) = shared.borrow_mut().operations.get_mut(&id) {
+                        op.enumerator = Some(enumerator.clone());
+                    }
+                    next_batch(&shared, id, folder, enumerator);
                 }
                 Err(error) => finish(&shared, id, Err(error)),
             }
@@ -59,15 +60,14 @@ pub(super) fn browse(shared: &Shared, id: i64, connection: &str, uri: Option<&st
     );
     Ok(())
 }
-fn next_batch(shared: &Shared, id: i64) {
-    if !shared.borrow().alive(id) {
-        return;
-    }
-    let (enumerator, cancellable) = {
-        let backend = shared.borrow();
-        let op = &backend.operations[&id];
-        (op.enumerator.clone().unwrap(), op.cancellable.clone())
-    };
+struct Folder {
+    target: gio::File,
+    root: gio::File,
+    token: gio::Cancellable,
+}
+fn next_batch(shared: &Shared, id: i64, folder: Folder, enumerator: gio::FileEnumerator) {
+    let cancellable = folder.token.clone();
+    let next = enumerator.clone();
     let weak = Rc::downgrade(shared);
     enumerator.next_files_async(
         32,
@@ -75,40 +75,37 @@ fn next_batch(shared: &Shared, id: i64) {
         Some(&cancellable),
         move |result| {
             let Some(shared) = weak.upgrade() else { return };
-            if !shared.borrow().alive(id) {
+            if !shared.borrow().active(id, &folder.token) {
                 return;
             }
             match result {
-                Ok(infos) => received_batch(&shared, id, infos),
+                Ok(infos) => received_batch(&shared, id, infos, folder, next),
                 Err(error) => finish(&shared, id, Err(error)),
             }
         },
     );
 }
-fn received_batch(shared: &Shared, id: i64, infos: Vec<gio::FileInfo>) {
-    let (target, root) = {
-        let backend = shared.borrow();
-        let op = &backend.operations[&id];
-        (
-            op.target.clone().unwrap(),
-            backend.connection(&op.connection).unwrap().root.clone(),
-        )
-    };
-    append_rows(shared, id, &infos, &target);
-    let continuing = {
-        let backend = shared.borrow();
-        let op = &backend.operations[&id];
-        !infos.is_empty() && op.rows.len() <= 100 && op.scanned <= 1000
-    };
-    if continuing {
-        next_batch(shared, id);
-        return;
-    }
+fn received_batch(
+    shared: &Shared,
+    id: i64,
+    infos: Vec<gio::FileInfo>,
+    folder: Folder,
+    enumerator: gio::FileEnumerator,
+) {
     let (mut rows, scanned) = {
         let mut backend = shared.borrow_mut();
-        let op = backend.operations.get_mut(&id).unwrap();
+        let Some(op) = backend.operations.get_mut(&id) else {
+            return;
+        };
+        append_rows(op, &infos, &folder.target);
+        if !infos.is_empty() && op.rows.len() <= 100 && op.scanned <= 1000 {
+            drop(backend);
+            next_batch(shared, id, folder, enumerator);
+            return;
+        }
         (std::mem::take(&mut op.rows), op.scanned)
     };
+    let Folder { target, root, .. } = folder;
     rows.sort_by_key(|row| {
         (
             !row["directory"].as_bool().unwrap_or(false),
@@ -134,12 +131,10 @@ fn received_batch(shared: &Shared, id: i64, infos: Vec<gio::FileInfo>) {
     );
 }
 
-fn append_rows(shared: &Shared, id: i64, infos: &[gio::FileInfo], target: &gio::File) {
+fn append_rows(op: &mut super::Operation, infos: &[gio::FileInfo], target: &gio::File) {
     for info in infos {
         let name = info.name();
         let Some(name) = name.to_str() else { continue };
-        let mut backend = shared.borrow_mut();
-        let op = backend.operations.get_mut(&id).unwrap();
         op.scanned += 1;
         if op.scanned > 1000 {
             break;

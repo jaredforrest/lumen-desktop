@@ -88,7 +88,7 @@ fn register(shared: &Shared, mount: gio::Mount) -> Option<String> {
         }
     };
     let mut backend = shared.borrow_mut();
-    let entry = backend.connection_mut(&id).unwrap();
+    let entry = backend.connection_mut(&id)?;
     entry.mount = Some(mount.clone());
     if !matches!(
         entry.state,

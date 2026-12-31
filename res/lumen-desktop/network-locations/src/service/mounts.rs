@@ -1,5 +1,6 @@
 use super::{
-    FileExt, MountExt, Rc, Result, Shared, ToGlibPtr, begin, changed, finish, from_glib_full, json,
+    FileExt, MountExt, Rc, Result, Shared, ToGlibPtr, begin_mount, changed, finish, from_glib_full,
+    json,
 };
 struct MountCallback(Box<dyn FnOnce(std::result::Result<gio::Mount, glib::Error>)>);
 fn find_mount_async(
@@ -36,8 +37,13 @@ fn find_mount_async(
     }
 }
 
-pub(super) fn mounted(shared: &Shared, id: i64, result: std::result::Result<(), glib::Error>) {
-    if !shared.borrow().alive(id) {
+pub(super) fn mounted(
+    shared: &Shared,
+    id: i64,
+    token: &gio::Cancellable,
+    result: std::result::Result<(), glib::Error>,
+) {
+    if !shared.borrow().active(id, token) {
         return;
     }
     if let Err(error) = result {
@@ -48,21 +54,29 @@ pub(super) fn mounted(shared: &Shared, id: i64, result: std::result::Result<(), 
     }
     let (target, cancellable) = {
         let backend = shared.borrow();
-        let op = &backend.operations[&id];
-        (
-            backend.connection(&op.connection).unwrap().root.clone(),
-            op.cancellable.clone(),
-        )
+        let Some(op) = backend.operations.get(&id) else {
+            return;
+        };
+        let Some(entry) = backend.connection(&op.connection) else {
+            return;
+        };
+        (entry.root.clone(), op.cancellable.clone())
     };
     let weak = Rc::downgrade(shared);
+    let token = cancellable.clone();
     find_mount_async(&target, &cancellable, move |result| {
         if let Some(shared) = weak.upgrade() {
-            located(&shared, id, result);
+            located(&shared, id, &token, result);
         }
     });
 }
-fn located(shared: &Shared, id: i64, result: std::result::Result<gio::Mount, glib::Error>) {
-    if !shared.borrow().alive(id) {
+fn located(
+    shared: &Shared,
+    id: i64,
+    token: &gio::Cancellable,
+    result: std::result::Result<gio::Mount, glib::Error>,
+) {
+    if !shared.borrow().active(id, token) {
         return;
     }
     let mount = match result {
@@ -74,8 +88,12 @@ fn located(shared: &Shared, id: i64, result: std::result::Result<gio::Mount, gli
     };
     let (connection, path, uri) = {
         let backend = shared.borrow();
-        let op = &backend.operations[&id];
-        let entry = backend.connection(&op.connection).unwrap();
+        let Some(op) = backend.operations.get(&id) else {
+            return;
+        };
+        let Some(entry) = backend.connection(&op.connection) else {
+            return;
+        };
         (
             entry.id.clone(),
             entry
@@ -88,7 +106,9 @@ fn located(shared: &Shared, id: i64, result: std::result::Result<gio::Mount, gli
     };
     {
         let mut backend = shared.borrow_mut();
-        let entry = backend.connection_mut(&connection).unwrap();
+        let Some(entry) = backend.connection_mut(&connection) else {
+            return;
+        };
         entry.mount = Some(mount.clone());
         entry.state = "connected";
         entry.path = path.clone();
@@ -116,15 +136,17 @@ pub(super) fn disconnect(shared: &Shared, id: i64, connection: &str) -> Result<(
             .clone()
             .ok_or("This network location cannot be disconnected")?
     };
-    let cancellable = begin(shared, id, "disconnect", connection, 30, true)?;
+    let (cancellable, toolkit) = begin_mount(shared, id, "disconnect", connection)?;
     {
         let mut backend = shared.borrow_mut();
-        let entry = backend.connection_mut(connection).unwrap();
+        let entry = backend
+            .connection_mut(connection)
+            .ok_or("This network location is no longer known")?;
         entry.state = "disconnecting";
         entry.error.clear();
     }
     changed(shared);
-    let toolkit = shared.borrow().operations[&id].toolkit.clone().unwrap();
+    let token = cancellable.clone();
     let weak = Rc::downgrade(shared);
     mount.unmount_with_operation(
         gio::MountUnmountFlags::NONE,
@@ -132,7 +154,7 @@ pub(super) fn disconnect(shared: &Shared, id: i64, connection: &str) -> Result<(
         Some(&cancellable),
         move |result| {
             let Some(shared) = weak.upgrade() else { return };
-            if !shared.borrow().alive(id) {
+            if !shared.borrow().active(id, &token) {
                 return;
             }
             match result {
@@ -147,10 +169,18 @@ pub(super) fn disconnect(shared: &Shared, id: i64, connection: &str) -> Result<(
 }
 
 fn disconnected(shared: &Shared, id: i64) {
-    let connection = shared.borrow().operations[&id].connection.clone();
+    let connection = {
+        let backend = shared.borrow();
+        let Some(op) = backend.operations.get(&id) else {
+            return;
+        };
+        op.connection.clone()
+    };
     let generation = {
         let mut backend = shared.borrow_mut();
-        let entry = backend.connection_mut(&connection).unwrap();
+        let Some(entry) = backend.connection_mut(&connection) else {
+            return;
+        };
         entry.state = "disconnected";
         entry.mount = None;
         entry.path.clear();
@@ -159,11 +189,8 @@ fn disconnected(shared: &Shared, id: i64) {
         entry.generation += 1;
         entry.generation
     };
-    shared
-        .borrow_mut()
-        .operations
-        .get_mut(&id)
-        .unwrap()
-        .generation = generation;
+    if let Some(op) = shared.borrow_mut().operations.get_mut(&id) {
+        op.generation = generation;
+    }
     finish(shared, id, Ok(json!({"disconnected":true})));
 }

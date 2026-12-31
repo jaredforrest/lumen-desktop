@@ -46,7 +46,6 @@ struct Operation {
     toolkit: Option<gio::MountOperation>,
     timer: Option<glib::SourceId>,
     enumerator: Option<gio::FileEnumerator>,
-    target: Option<gio::File>,
     rows: Vec<Value>,
     scanned: usize,
 }
@@ -91,6 +90,12 @@ impl Backend {
     fn connection_mut(&mut self, id: &str) -> Option<&mut Connection> {
         self.connections.iter_mut().find(|entry| entry.id == id)
     }
+    fn active(&self, id: i64, token: &gio::Cancellable) -> bool {
+        self.operations
+            .get(&id)
+            .is_some_and(|op| op.cancellable == *token)
+            && self.alive(id)
+    }
     fn alive(&self, id: i64) -> bool {
         self.operations
             .get(&id)
@@ -102,6 +107,7 @@ impl Backend {
     }
 }
 
+mod authentication;
 mod browsing;
 mod events;
 mod mounts;
@@ -111,7 +117,7 @@ mod requests;
 use browsing::browse;
 pub use events::run;
 use mounts::{disconnect, mounted};
-use operations::{begin, cancel, finish};
+use operations::{begin, begin_mount, cancel, finish};
 use refresh::refresh_mounts;
 use requests::dispatch;
 fn emit(value: Value) {
@@ -144,4 +150,36 @@ fn host(uri: &str) -> String {
         .ok()
         .and_then(|value| value.host().map(|host| host.to_string()))
         .unwrap_or_default()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn retired_callbacks_cannot_update_a_reused_request_id() -> Result<()> {
+        let shared = Rc::new(RefCell::new(Backend::new(true)));
+        let uri = "smb://server/share";
+        shared.borrow_mut().connections.push(Connection {
+            id: "test".into(),
+            uri: uri.into(),
+            name: "server".into(),
+            state: "connected",
+            path: String::new(),
+            error: String::new(),
+            root: gio::File::for_uri(uri),
+            mount: None,
+            can_disconnect: true,
+            generation: 0,
+        });
+        let old = begin(&shared, 1, "browse", "test", None)?;
+        cancel(&shared, 1, "cancelled");
+        let new = begin(&shared, 1, "browse", "test", None)?;
+        assert!(!shared.borrow().active(1, &old));
+        assert!(shared.borrow().active(1, &new));
+        shared.borrow_mut().connections[0].generation += 1;
+        assert!(!shared.borrow().active(1, &new));
+        cancel(&shared, 1, "cancelled");
+        Ok(())
+    }
 }
