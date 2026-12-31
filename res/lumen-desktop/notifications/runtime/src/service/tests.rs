@@ -38,7 +38,7 @@ fn snapshot_read_cannot_consume_pending_privacy_publication() {
     );
 }
 #[test]
-#[ignore]
+#[ignore = "Run by snapshot_read_cannot_consume_pending_privacy_publication with an isolated environment"]
 fn snapshot_publication_child() {
     // Run in a separate environment with no compositor, account or settings
     // provider. Provider loss deterministically switches always to never

@@ -1,25 +1,5 @@
 #!/usr/bin/env nu
-def ink-count [frame bounds color] {
-    let x = ($bounds.x | math round | into int)
-    let y = ($bounds.y | math round | into int)
-    let width = ($bounds.width | math round | into int)
-    let height = ($bounds.height | math round | into int)
-    if $width <= 0 or $height <= 0 { error make {msg: 'Empty Overview text crop'} }
-    let rgb = ($color | parse -r '(?<rgb>[0-9a-fA-F]{6})$' | first | get rgb)
-    let target = [($rgb | str substring 0..<2 | into int --radix 16) ($rgb | str substring 2..<4 | into int --radix 16) ($rgb | str substring 4..<6 | into int --radix 16)]
-    let histogram = (^magick $frame -crop $'($width)x($height)+($x)+($y)' +repage -format '%c' histogram:info: | lines)
-    mut pixels = 0
-    for line in $histogram {
-        let parsed = ($line | parse -r '^\s*(?<count>\d+): \((?<r>\d+),(?<g>\d+),(?<b>\d+)')
-        if ($parsed | is-empty) { continue }
-        let pixel = ($parsed | first)
-        let actual = [($pixel.r | into int) ($pixel.g | into int) ($pixel.b | into int)]
-        if (($actual.0 - $target.0) | math abs) <= 32 and (($actual.1 - $target.1) | math abs) <= 32 and (($actual.2 - $target.2) | math abs) <= 32 {
-            $pixels += ($pixel.count | into int)
-        }
-    }
-    if $pixels < 4 or $pixels >= ($width * $height * 0.6) { error make {msg: $'Overview painted ink invalid: ($pixels) in ($frame)'} }
-}
+use typography_ink.nu ink-count
 
 def main [] {
     let repository = ($env.FILE_PWD | path join .. .. | path expand)
@@ -74,7 +54,7 @@ def main [] {
         }
         $identities = ($identities | append $identity)
         if not ($row.capture | path exists) { error make {msg: $'Missing Overview frame: ($row.capture)'} }
-        ink-count $row.capture $row.paintedText $row.paintedColor
+        ink-count $row.capture $row.paintedText $row.paintedColor 32 --limit
     }
     rm --recursive --force $sandbox
     print 'PASS 48 production Overview typography frames with focus and painted ink'

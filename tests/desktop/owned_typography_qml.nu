@@ -1,26 +1,7 @@
 #!/usr/bin/env nu
 use typography_cases.nu *
 
-def ink-count [frame bounds color] {
-    let x = ($bounds.x | math round | into int)
-    let y = ($bounds.y | math round | into int)
-    let width = ($bounds.width | math round | into int)
-    let height = ($bounds.height | math round | into int)
-    if $width <= 0 or $height <= 0 { error make {msg: 'Empty typography text crop'} }
-    let target = [r g b] | each {|channel| (($color | get $channel) * 255 | math round | into int) }
-    let histogram = (^magick $frame -crop $'($width)x($height)+($x)+($y)' +repage -format '%c' histogram:info: | lines)
-    mut pixels = 0
-    for line in $histogram {
-        let parsed = ($line | parse -r '^\s*(?<count>\d+): \((?<r>\d+),(?<g>\d+),(?<b>\d+)')
-        if ($parsed | is-empty) { continue }
-        let pixel = ($parsed | first)
-        let actual = [($pixel.r | into int) ($pixel.g | into int) ($pixel.b | into int)]
-        if (($actual.0 - $target.0) | math abs) <= 6 and (($actual.1 - $target.1) | math abs) <= 6 and (($actual.2 - $target.2) | math abs) <= 6 {
-            $pixels += ($pixel.count | into int)
-        }
-    }
-    if $pixels < 4 { error make {msg: $'Typography text ink missing: ($frame), pixels=($pixels)'} }
-}
+use typography_ink.nu ink-count
 
 def render [fixture: string] {
     let socket = ($env.XDG_RUNTIME_DIR | path join lumen-file-operations.sock)
@@ -116,8 +97,8 @@ def main [consumer?: string, width?: int, mode?: string] {
             if not ($row.capture | path exists) { error make {msg: $'Owned typography capture missing: ($row.capture)'} }
             let dimensions = (^magick identify -format '%w %h' $row.capture | str trim)
             if $dimensions != $'($row.entry.width) ($row.entry.height)' { error make {msg: $'Owned typography frame dimensions wrong: ($identity), ($dimensions)'} }
-            ink-count $row.capture $row.paintedText $row.paintedText.color
-            if $row.paintedEvent != null { ink-count $row.capture $row.paintedEvent $row.paintedEvent.color }
+            ink-count $row.capture $row.paintedText $row.paintedText.color 6
+            if $row.paintedEvent != null { ink-count $row.capture $row.paintedEvent $row.paintedEvent.color 6 }
         }
     }
     if ($identities | length) != (($batches | length) * 16) { error make {msg: 'Owned typography corpus omitted cases'} }

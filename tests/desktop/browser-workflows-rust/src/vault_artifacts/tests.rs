@@ -73,7 +73,7 @@ fn timeout_never_reflects_argument() {
     assert!(!message.contains("synthetic-secret"));
 }
 #[test]
-#[ignore]
+#[ignore = "Child process of timeout_never_reflects_argument, held open past the test deadline"]
 fn sleep_helper() {
     std::thread::sleep(Duration::from_secs(1));
 }

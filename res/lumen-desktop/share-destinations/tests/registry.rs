@@ -118,26 +118,23 @@ fn duplicate_and_injected_outcomes_refused() {
         assert!(invoke(std::slice::from_ref(&p), &f.request(&p)).is_err());
     }
 }
+fn subreaper_role() -> libc::c_int {
+    let mut current: libc::c_int = 0;
+    // SAFETY: prctl writes one int into a live, exclusively borrowed c_int.
+    let result = unsafe { libc::prctl(libc::PR_GET_CHILD_SUBREAPER, &mut current, 0, 0, 0) };
+    assert_eq!(result, 0);
+    current
+}
 #[test]
 fn scoped_subreaper_role_restored() {
     let f = Fixture::new();
     let p = f.provider("first", "ready");
-    let mut old = 0;
-    unsafe {
-        libc::prctl(libc::PR_GET_CHILD_SUBREAPER, &mut old, 0, 0, 0);
-    }
+    let old = subreaper_role();
     describe(&p).unwrap();
-    let mut now = 0;
-    unsafe {
-        libc::prctl(libc::PR_GET_CHILD_SUBREAPER, &mut now, 0, 0, 0);
-    }
-    assert_eq!(old, now);
+    assert_eq!(old, subreaper_role());
     f.config(&p, |c| c["behavior"] = json!("failure"));
     assert!(describe(&p).is_err());
-    unsafe {
-        libc::prctl(libc::PR_GET_CHILD_SUBREAPER, &mut now, 0, 0, 0);
-    }
-    assert_eq!(old, now);
+    assert_eq!(old, subreaper_role());
 }
 #[test]
 fn missing_configuration_empty_mutable_refused() {
@@ -167,6 +164,7 @@ fn real_interrupt_reaps_endpoint_and_preserves_original() {
         assert!(Instant::now() < deadline);
         std::thread::sleep(Duration::from_millis(5));
     }
+    // SAFETY: the process is the spawned, unreaped test child. SIGTERM has no pointer argument.
     unsafe {
         libc::kill(test.id() as i32, libc::SIGTERM);
     }
@@ -182,8 +180,9 @@ fn real_interrupt_reaps_endpoint_and_preserves_original() {
     assert_eq!(fs::read(&f.file).unwrap(), b"Original synthetic bytes");
 }
 #[test]
-#[ignore]
+#[ignore = "Child process of real_interrupt_reaps_endpoint_and_preserves_original with private provider"]
 fn interrupt_child() {
+    // SAFETY: interrupt has the C signal handler ABI and touches only a static atomic.
     unsafe {
         libc::signal(libc::SIGTERM, interrupt as *const () as usize);
     }
