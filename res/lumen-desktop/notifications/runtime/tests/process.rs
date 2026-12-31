@@ -32,7 +32,7 @@ mod fixture;
 mod peer;
 #[path = "process/policies.rs"]
 mod policies;
-use client::*;
+use client::{command, notify, snapshot, wait_owner, wait_policy, watch};
 use fixture::{Fixture, Service, fake_settings};
 use peer::LockPeer;
 #[tokio::main]

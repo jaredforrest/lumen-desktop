@@ -1,4 +1,4 @@
-use super::*;
+use super::{AsRawFd, FromRawFd, MetadataExt, OwnedFd, PathBuf, UnixStream, env, fs, io};
 pub(super) struct Owner {
     pub(super) pid: i32,
     handle: OwnedFd,

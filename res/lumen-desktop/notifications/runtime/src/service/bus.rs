@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    BUS, Connection, Effects, HashMap, Header, Notifications, Notify, OwnedValue, PATH, UI, error,
+    inline_image, interface, sender,
+};
 fn hint_string(hints: &HashMap<String, OwnedValue>, key: &str) -> String {
     hints
         .get(key)

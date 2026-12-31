@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    BUS, BufRead, Duration, Fixture, HashMap, Instant, OwnedValue, Proxy, Stdio, Str,
+    Value, mpsc, thread,
+};
 pub(super) async fn wait_owner(bus: &Proxy<'_>, expected: bool) {
     let end = Instant::now() + Duration::from_secs(7);
     loop {

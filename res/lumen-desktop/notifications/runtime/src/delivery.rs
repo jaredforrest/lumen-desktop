@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    Action, Core, Effects, LIMIT, Notify, Result, Row, local_image, monotonic, notification_app,
+    notification_icon, notification_summary, timestamp_ms, timestamp_ns,
+};
 impl Core {
     fn identifier(&mut self, request: &Notify) -> u32 {
         let existing = if request.replaces_id > 0 {

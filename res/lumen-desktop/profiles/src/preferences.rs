@@ -1,4 +1,4 @@
-use super::*;
+use super::{Bridge, Command, ProfileResult, Stdio, Value, active_policies, atomic, json};
 fn alert(title: &str, message: &str) {
     let _ = Command::new("zenity")
         .args([
@@ -92,6 +92,7 @@ fn request_application(bridge: &Bridge, proposed: &Value) -> ProfileResult<()> {
 
 #[cfg(test)]
 mod tests {
+    use std::path::PathBuf;
     use super::*;
 
     #[test]

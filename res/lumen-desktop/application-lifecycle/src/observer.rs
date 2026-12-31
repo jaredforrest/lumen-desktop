@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    AsRawFd, Cooperative, Duration, Lifecycle, ObservationStore, PathBuf, Read, Result, SessionEnd,
+    UnixStream, Value, commands, emit, epoch, fs, pending, receive, refresh, send,
+};
 pub(super) fn observe(
     lifecycle: &mut Lifecycle,
     session: &mut SessionEnd,

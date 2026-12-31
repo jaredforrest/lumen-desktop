@@ -1,4 +1,4 @@
-use super::*;
+use super::{Core, Effects, Result, monotonic};
 impl Core {
     pub fn close_notification(&mut self, id: u32, sender: &str) -> Result<Effects> {
         let mut effects = Effects::default();

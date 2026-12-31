@@ -1,4 +1,6 @@
-use super::*;
+use super::{
+    BTreeMap, Digest, Lifecycle, Process, Result, Sha256, Value, exited, json, process_identity,
+};
 impl Lifecycle {
     pub fn observe_focus(&mut self, nodes: &[Value]) {
         let Some(node) = nodes.iter().find(|node| {
@@ -53,8 +55,13 @@ impl Lifecycle {
         self.observe_focus(std::slice::from_ref(focused));
     }
     pub fn records(&self) -> Vec<Value> {
-        self.processes.values().map(|process|json!({"identity":process.identity,
-                    "apps":process.apps.iter().collect::<Vec<_>>()})).collect()
+        self.processes
+            .values()
+            .map(|process| {
+                json!({"identity":process.identity,
+                    "apps":process.apps.iter().collect::<Vec<_>>()})
+            })
+            .collect()
     }
     pub fn rows(&self) -> Vec<Value> {
         let mut apps: BTreeMap<String, (usize, usize, Vec<String>, bool)> = BTreeMap::new();

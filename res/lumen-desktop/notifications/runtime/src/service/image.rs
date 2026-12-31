@@ -1,4 +1,4 @@
-use super::*;
+use super::{DbusValue, HashMap, OpenOptions, OpenOptionsExt, OwnedValue, Structure};
 pub(super) fn inline_image(
     hints: &HashMap<String, OwnedValue>,
     directory: &std::path::Path,

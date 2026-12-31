@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    Child, Command, PathBuf, SystemTime, UNIX_EPOCH, Value, env, fs, json, process,
+    symlink,
+};
 pub(super) fn fake_settings() -> ! {
     let args: Vec<String> = env::args().skip(1).collect();
     let path = env::var("LUMEN_NIX_SETTINGS_ACTIVE").unwrap();

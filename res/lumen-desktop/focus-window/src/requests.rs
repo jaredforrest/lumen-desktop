@@ -1,5 +1,5 @@
-use super::*;
-use capture::*;
+use super::{Result, Value, capture, swaymsg};
+use capture::{capture_identity, capture_window, captured_action, captured_node, layout_hover};
 pub(super) fn captured_request(args: &[String]) -> Result<()> {
     if args[0] == "--capture" {
         if args.len() != 3 {

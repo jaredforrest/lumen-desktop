@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    AsRawFd, DirBuilderExt, File, MetadataExt, ObservationStore, OpenOptions,
+    OpenOptionsExt, Path, PathBuf, RecoveryLease, Result, fs,
+};
 impl ObservationStore {
     pub fn new(runtime: &Path, epoch: &str, boot_id: &str) -> Result<Self> {
         scope(epoch, boot_id)?;
