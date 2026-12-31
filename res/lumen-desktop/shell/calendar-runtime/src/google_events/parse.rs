@@ -1,5 +1,8 @@
 use super::snapshot::Originals;
-use super::*;
+use super::{
+    BTreeMap, Calendar, Component, FromStr, HashSet, MAX_EVENTS, Tz, Value, display_component, eds,
+    local,
+};
 pub(super) fn parse_source(source: &Value) -> Option<(Calendar, Originals)> {
     let mut originals = BTreeMap::new();
     let mut text = String::from("BEGIN:VCALENDAR\nVERSION:2.0\n");

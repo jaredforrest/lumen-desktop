@@ -1,4 +1,11 @@
-use super::*;
+use super::{
+    CString, Object, TimedCall, c_int, discover, e_cal_client_connect_sync,
+    e_cal_client_create_object_sync, e_cal_client_get_object_sync, e_cal_client_modify_object_sync,
+    e_cal_client_remove_object_sync, e_client_is_online, e_client_is_readonly,
+    e_client_refresh_sync, e_source_registry_check_enabled, e_source_registry_new_sync,
+    e_source_registry_ref_source, fixed_error, g_error_free, i_cal_component_as_ical_string,
+    i_cal_component_new_from_string, owned_string, ptr, select_event_text,
+};
 const CONFLICT_FAIL_NO_ITIP: c_int = (1 << 0) | (1 << 4);
 const MODIFY_THIS: c_int = 1;
 const MODIFY_ALL: c_int = 7;

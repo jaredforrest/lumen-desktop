@@ -1,4 +1,8 @@
-use super::*;
+use super::{
+    CStr, Duration, FetchError, GSList, Instant, JoinHandle, Sender, c_char, c_void,
+    e_client_util_free_object_slist, g_cancellable_cancel, g_cancellable_new, g_free,
+    g_object_unref, mpsc, thread,
+};
 pub(super) struct Object(pub(super) *mut c_void);
 impl Drop for Object {
     fn drop(&mut self) {

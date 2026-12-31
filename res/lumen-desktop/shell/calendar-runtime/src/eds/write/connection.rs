@@ -1,4 +1,8 @@
-use super::*;
+use super::{
+    CString, Object, TimedCall, WriteClient, discover, e_cal_client_connect_sync,
+    e_client_is_online, e_client_is_readonly, e_source_registry_check_enabled,
+    e_source_registry_new_sync, e_source_registry_ref_source, fixed_error, ptr,
+};
 impl WriteClient {
     pub fn connect(uid: &str) -> Result<Self, String> {
         let discovery = discover()?;

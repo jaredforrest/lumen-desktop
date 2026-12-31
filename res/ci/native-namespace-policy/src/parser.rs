@@ -1,4 +1,4 @@
-use super::*;
+use super::{Command, Duration, Stdio, Write};
 pub struct ProcessResult {
     pub status: i32,
     pub stdout: String,

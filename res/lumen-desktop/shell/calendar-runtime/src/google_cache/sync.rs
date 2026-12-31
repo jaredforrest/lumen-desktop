@@ -1,5 +1,9 @@
 mod retry;
-use super::*;
+use super::{
+    AsRawFd, Duration, FetchError, Instant, MAX_RESPONSE, NaiveDate, OpenOptions, OpenOptionsExt,
+    Path, Utc, Value, cached_status, eds, fs, generation, json, metadata_dir, month_file,
+    private_write, read_json, refresh_manifest, source_file, sources,
+};
 pub(super) use retry::retry_reads;
 fn lock_settings(settings: &Path) -> Result<fs::File, String> {
     fs::create_dir_all(settings).map_err(|_| "The calendar cache could not be written")?;

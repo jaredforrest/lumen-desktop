@@ -1,4 +1,9 @@
-use super::*;
+use super::{
+    Activation, BTreeSet, CStr, Map, Model, State, context, parse, ptr, symbol_name, syms,
+    xkb_keymap_key_get_name, xkb_keymap_key_get_syms_by_level, xkb_keymap_max_keycode,
+    xkb_keymap_min_keycode, xkb_keymap_num_layouts, xkb_state_key_get_consumed_mods2,
+    xkb_state_key_get_layout, xkb_state_key_get_syms, xkb_state_new, xkb_state_update_mask,
+};
 impl Model {
     pub fn new(text: &str, layout: u32, indexes: &[u32]) -> Result<Self, String> {
         if indexes.len() != 8 || indexes.iter().any(|i| *i != u32::MAX && *i >= 32) {

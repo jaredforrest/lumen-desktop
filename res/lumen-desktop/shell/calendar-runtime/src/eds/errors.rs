@@ -1,4 +1,4 @@
-use super::*;
+use super::{CStr, GError, c_int, c_void, g_error_free, g_quark_to_string};
 #[derive(Debug, PartialEq)]
 pub(crate) enum FetchError {
     Temporary,

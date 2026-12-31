@@ -1,4 +1,14 @@
-use super::*;
+#[cfg(feature = "color")]
+use super::e_source_selectable_get_color;
+use super::{
+    BTreeMap, BTreeSet, FetchError, Instant, Object, TimedCall, Value, c_void,
+    e_source_get_display_name, e_source_get_extension, e_source_get_uid,
+    e_source_goa_get_account_id, e_source_registry_check_enabled, e_source_registry_find_extension,
+    e_source_registry_list_sources, e_source_registry_new_sync,
+    fetch_error, g_list_free_full, g_object_unref, goa_account_get_attention_needed,
+    goa_account_get_calendar_disabled, goa_account_get_id, goa_account_get_provider_type,
+    goa_client_get_accounts, goa_client_new_sync, goa_object_get_account, json, ptr, string,
+};
 /// Return the same account/calendar summary shape as the Python discovery path.
 /// This function does not fetch event data or inspect authentication material.
 pub fn discover() -> Result<Value, String> {
