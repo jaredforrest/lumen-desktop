@@ -58,27 +58,26 @@ pub(super) fn lock_directory(directory: &str) -> Result<(PathBuf, PathBuf, File)
     let path = root.join(format!("{key}.json"));
     Ok((root, path, lock))
 }
-pub(super) fn load(path: &Path, mut layout: Value) -> Result<Value, String> {
+pub(super) fn load(path: &Path, layout: Value) -> Result<Value, String> {
     let file = OpenOptions::new()
         .read(true)
         .custom_flags(libc::O_NOFOLLOW | libc::O_CLOEXEC)
         .open(path);
-    if let Ok(file) = file {
-        let info = file.metadata().map_err(|error| error.to_string())?;
-        owned(&info, false)?;
-        if info.len() > 2_000_000 {
-            return Err("Desktop arrangement exceeds its size limit".into());
-        }
-        let mut bytes = Vec::new();
-        file.take(2_000_001)
-            .read_to_end(&mut bytes)
-            .map_err(|error| error.to_string())?;
-        layout =
-            validate(&serde_json::from_slice::<Value>(&bytes).map_err(|error| error.to_string())?)?;
-    } else if file.unwrap_err().kind() != std::io::ErrorKind::NotFound {
-        return Err("Desktop arrangement could not be read safely".into());
+    let file = match file {
+        Ok(file) => file,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(layout),
+        Err(_) => return Err("Desktop arrangement could not be read safely".into()),
+    };
+    let info = file.metadata().map_err(|error| error.to_string())?;
+    owned(&info, false)?;
+    if info.len() > 2_000_000 {
+        return Err("Desktop arrangement exceeds its size limit".into());
     }
-    Ok(layout)
+    let mut bytes = Vec::new();
+    file.take(2_000_001)
+        .read_to_end(&mut bytes)
+        .map_err(|error| error.to_string())?;
+    validate(&serde_json::from_slice::<Value>(&bytes).map_err(|error| error.to_string())?)
 }
 pub(super) fn persist(root: &Path, path: &Path, layout: &Value) -> Result<(), String> {
     let nonce = std::time::SystemTime::now()

@@ -1,6 +1,5 @@
 use super::{
-    Command, Path, PathBuf, PermissionsExt, Regex, ToolResult, Value, absolute, fs, json, quoted,
-    xdg,
+    Command, Path, PathBuf, PermissionsExt, ToolResult, Value, absolute, fs, json, quoted, xdg,
 };
 fn subjects() -> ToolResult<PathBuf> {
     let path = xdg("XDG_CACHE_HOME", ".cache")?.join("lumen-desktop/subjects");
@@ -18,7 +17,12 @@ pub(super) fn subject_source(value: &str) -> ToolResult<PathBuf> {
         .file_name()
         .and_then(|part| part.to_str())
         .unwrap_or("");
-    let valid_name = Regex::new(r"^[0-9a-f]{32}\.png$").unwrap().is_match(name);
+    let valid_name = name.strip_suffix(".png").is_some_and(|id| {
+        id.len() == 32
+            && id
+                .bytes()
+                .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
+    });
     let parent = path.parent().and_then(|part| fs::canonicalize(part).ok());
     if !metadata.is_file()
         || metadata.file_type().is_symlink()

@@ -128,7 +128,7 @@ fn text_action(action: &str, data: &Value) -> ToolResult<Value> {
     match action {
         "spelling" => check_spelling(text, request_language(&data["language"])?),
         "learn" => learn(text, request_language(&data["language"])?),
-        "detect" => Ok(detectors(text)),
+        "detect" => detectors(text),
         "copy" => {
             command(
                 "wl-copy",

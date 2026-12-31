@@ -6,7 +6,8 @@ static CACHE_ENV: std::sync::Mutex<()> = std::sync::Mutex::new(());
 #[test]
 fn detectors_only_report_actions() {
     let actions =
-        detectors("https://example.org. x@example.org 2026-10-08 2026-02-31 +1 (415) 555-1234");
+        detectors("https://example.org. x@example.org 2026-10-08 2026-02-31 +1 (415) 555-1234")
+            .unwrap();
     let uris: Vec<&str> = actions["actions"]
         .as_array()
         .unwrap()
@@ -98,4 +99,13 @@ fn locale_and_subject_export_preserve_explicit_choices() {
     );
     assert_eq!(fs::read(&destination).unwrap(), b"new PNG");
     fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
+fn word_boundaries() {
+    assert!(valid_word(&"a".repeat(80)));
+    assert!(!valid_word(&"b".repeat(81)));
+    assert!(!valid_word("-no"));
+    assert!(!valid_word("é"));
+    assert!(valid_word("you'll"));
 }

@@ -22,40 +22,46 @@ pub(super) fn command(
     let stderr = child.stderr.take().ok_or("Missing command stderr")?;
     let out_reader = reader(stdout);
     let err_reader = reader(stderr);
+    let result = run_command(name, &mut child, input, timeout);
+    if result.is_err() {
+        let _ = child.kill();
+        let _ = child.wait();
+    }
+    let stdout = out_reader.join();
+    let stderr = err_reader.join();
+    let status = result?;
+    let stdout = stdout
+        .map_err(|_| "Command reader failed")?
+        .map_err(|e| e.to_string())?;
+    let stderr = stderr
+        .map_err(|_| "Command reader failed")?
+        .map_err(|e| e.to_string())?;
+    response(name, status.success(), stdout, stderr)
+}
+fn run_command(
+    name: &str,
+    child: &mut std::process::Child,
+    input: Option<&[u8]>,
+    timeout: Duration,
+) -> Result<std::process::ExitStatus> {
     if let Some(bytes) = input {
         child
             .stdin
             .take()
-            .unwrap()
+            .ok_or("Missing command stdin")?
             .write_all(bytes)
             .map_err(|e| e.to_string())?;
     }
     let deadline = Instant::now() + timeout;
     while Instant::now() < deadline {
         if STOP.load(Ordering::SeqCst) {
-            let _ = child.kill();
-            let _ = child.wait();
-            let _ = out_reader.join();
-            let _ = err_reader.join();
             return Err("Speech stopped".into());
         }
         if let Some(status) = child.try_wait().map_err(|e| e.to_string())? {
-            let stdout = out_reader
-                .join()
-                .map_err(|_| "Command reader failed")?
-                .map_err(|e| e.to_string())?;
-            let stderr = err_reader
-                .join()
-                .map_err(|_| "Command reader failed")?
-                .map_err(|e| e.to_string())?;
-            return response(name, status.success(), stdout, stderr);
+            return Ok(status);
         }
         thread::sleep(Duration::from_millis(20));
     }
-    let _ = child.kill();
-    let _ = child.wait();
-    let _ = out_reader.join();
-    let _ = err_reader.join();
     Err(format!("{name} timed out"))
 }
 pub(super) fn output(name: &str, args: &[&str], timeout: u64) -> Result<String> {

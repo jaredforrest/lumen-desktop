@@ -20,7 +20,8 @@ fn state_path() -> Result<PathBuf> {
 }
 fn snippets(value: Option<&Value>) -> Result<Value> {
     let path = state_path()?;
-    fs::create_dir_all(path.parent().unwrap()).map_err(|e| e.to_string())?;
+    fs::create_dir_all(path.parent().ok_or("Missing snippets directory")?)
+        .map_err(|e| e.to_string())?;
     let lock_path = path.with_extension("lock");
     let lock = OpenOptions::new()
         .write(true)
