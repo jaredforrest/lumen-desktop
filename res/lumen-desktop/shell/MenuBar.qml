@@ -11,7 +11,8 @@ PanelWindow {
     id: bar
     property var exported: shell.exportedMenu
     property string outputName:""
-    readonly property bool outputFullscreen:!!shell.menuVisibility && shell.menuVisibility.available && shell.menuVisibility.outputs[outputName]===true
+    readonly property bool outputFullscreen:!!shell.menuVisibility && shell.menuVisibility.available &&
+        shell.menuVisibility.outputs[outputName]===true
     readonly property bool automaticHide:MenuVisibilityPolicy.automatic(Theme.menuBarPreferences,outputFullscreen)
     readonly property bool automaticFullscreen:outputFullscreen && automaticHide
     property bool edgeRevealed:false
@@ -19,35 +20,46 @@ PanelWindow {
     visible:chromeShown
     onAutomaticHideChanged:{edgeRevealed=false;revealHide.stop();}
     HoverHandler {id:barHover;onHoveredChanged:{if(hovered)revealHide.stop();else revealHide.restart();}}
-    Timer {id:revealHide;interval:500;onTriggered:if(bar.automaticHide && !barHover.hovered && bar.menu==="")bar.edgeRevealed=false}
-    Connections {target:bar;function onMenuChanged(){if(bar.menu!=="")revealHide.stop();else if(bar.automaticHide && !barHover.hovered)revealHide.restart();}}
+    Timer {id:revealHide;interval:500;
+        onTriggered:if(bar.automaticHide && !barHover.hovered && bar.menu==="")bar.edgeRevealed=false}
+    Connections {target:bar;function onMenuChanged(){if(bar.menu!=="")revealHide.stop();
+            else if(bar.automaticHide && !barHover.hovered)revealHide.restart();}}
     PanelWindow {
         id:revealEdge;screen:bar.screen;visible:bar.automaticHide && !bar.chromeShown
         anchors {top:true;left:true;right:true}implicitHeight:1;exclusiveZone:0;color:"transparent"
-        WlrLayershell.namespace:"lumen-menu-reveal";WlrLayershell.layer:WlrLayer.Overlay;WlrLayershell.keyboardFocus:WlrKeyboardFocus.None
-        MouseArea {anchors.fill:parent;hoverEnabled:true;acceptedButtons:Qt.NoButton;onEntered:{bar.edgeRevealed=true;revealHide.restart();}}
+        WlrLayershell.namespace:"lumen-menu-reveal";WlrLayershell.layer:WlrLayer.Overlay;
+        WlrLayershell.keyboardFocus:WlrKeyboardFocus.None
+        MouseArea {anchors.fill:parent;hoverEnabled:true;acceptedButtons:Qt.NoButton;
+            onEntered:{bar.edgeRevealed=true;revealHide.restart();}}
     }
     required property var shell
     required property date clockDate
     // Label and headings must use the same committed focus/menu snapshot.
     property bool usesBridge: Quickshell.env("SWAYSOCK") !== ""
-    readonly property bool ownedFilesContext:!!shell.ownedContext && !!shell.ownedContext.keyWindow && !!shell.ownedContext.mainWindow && shell.ownedContext.applicationId==="lumen-files"
+    readonly property bool ownedFilesContext:!!shell.ownedContext && !!shell.ownedContext.keyWindow &&
+        !!shell.ownedContext.mainWindow && shell.ownedContext.applicationId==="lumen-files"
     property string displayName: ownedFilesContext ? "Files" : usesBridge ? shell.nameForAppId(exported.state.contextAppName || exported.state.appName,exported.state.title) : shell.activeName
-    property bool filesFocused:ownedFilesContext || (usesBridge ? exported.state.appName==="org.quickshell" && exported.state.title.startsWith("Files") : !!shell.active && shell.active.title.startsWith("Files"))
+    property bool filesFocused:ownedFilesContext || (usesBridge ? exported.state.appName==="org.quickshell" &&
+            exported.state.title.startsWith("Files") : !!shell.active && shell.active.title.startsWith("Files"))
     property bool desktopFocused: usesBridge ? exported.state.windowId === 0 : !shell.active
-    property bool special: ["Internet","Wi-Fi","Bluetooth","VPN","Sound","Controls","Focus","Date","Calendar","Now Playing","Files","Settings","Launcher","Capture"].includes(menu)
+    property bool special: ["Internet","Wi-Fi","Bluetooth","VPN","Sound","Controls","Focus","Date","Calendar",
+        "Now Playing","Files","Settings","Launcher","Capture"].includes(menu)
     FontMetrics {id:headingMetrics;font.family:Theme.font;font.pixelSize:Theme.textRole("body")}
     readonly property var menuHeadings: {
-        if(exported.state.supported && exported.state.menu)return exported.state.menu.children.filter(n=>n.visible).map(n=>({label:exported.label(n.label),exportId:n.id,enabled:n.enabled}));
-        return (desktopFocused || filesFocused?["File","Edit","View","Go","Window","Help"]:["Window"]).map(name=>({label:name,heading:name,enabled:true}));
+        if(exported.state.supported && exported.state.menu)return exported.state.menu.children.filter(n=>n.visible).map(
+            n=>({label:exported.label(n.label),exportId:n.id,enabled:n.enabled}));
+        return (desktopFocused || filesFocused?["File","Edit","View","Go","Window","Help"]:["Window"]).map(name=>
+                ({label:name,heading:name,enabled:true}));
     }
-    readonly property var hiddenStatus:statusIcons.layout.overflow.map(id=>({label:statusIcons.labels[id],action:id==="search"?"apps":"status:"+(id==="sound"?"Sound":"Controls")}))
+    readonly property var hiddenStatus:statusIcons.layout.overflow.map(id=>({label:statusIcons.labels[id],
+                action:id==="search"?"apps":"status:"+(id==="sound"?"Sound":"Controls")}))
     SettingsState {id:barSettings}
     readonly property real menuBudget:Math.max(0,(captureIndicator.visible?captureIndicator.x:statusIcons.x)-28)
     readonly property int visibleHeadingCount:MenuLayout.fit(menuHeadings.map(n=>headingMetrics.advanceWidth(n.label)+20),menuBudget-brandButton.width-applicationButton.width-(fullscreenExitButton.visible?fullscreenExitButton.width:0),38,hiddenStatus.length>0)
     readonly property var overflowItems:menuHeadings.slice(visibleHeadingCount).map(n=>({label:n.label,exportId:n.exportId,action:n.enabled?(n.heading?"heading:"+n.heading:"export-menu"):undefined})).concat(hiddenStatus)
     function menuLayoutStatus(){return {width:width,menuEnd:headings.x+headings.width,statusStart:captureIndicator.visible?captureIndicator.x:statusIcons.x,clockWidth:clockButton.width,visible:visibleHeadingCount,headings:menuHeadings.length,overflow:overflowItems.length,overflowLabels:overflowItems.map(n=>n.label)};}
-    function shortcutHint(row){return row && row.enabled!==false && shell.shortcuts?shell.shortcuts.menuHint(row.action || ""):"";}
+    function shortcutHint(row){return row && row.enabled!==false && shell.shortcuts?
+            shell.shortcuts.menuHint(row.action || ""):"";}
     property int builtinIndex:-1
     property var builtinSelection:null
     property bool builtinResetting:false
@@ -69,7 +81,8 @@ PanelWindow {
     function exportX(id) {for(let i=0;i<exportedHeadings.count;i++){const b=exportedHeadings.itemAt(i);if(b.modelData.exportId===id)return b.mapToItem(bar.contentItem,0,0).x;}return overflowButton.mapToItem(bar.contentItem,0,0).x;}
     function headingRing(){return [{heading:"Desktop",x:brandButton.mapToItem(bar.contentItem,0,0).x},{heading:"Application",x:applicationButton.mapToItem(bar.contentItem,0,0).x}].concat(menuHeadings.filter(n=>n.enabled).map(n=>Object.assign({},n,{x:n.exportId!==undefined?exportX(n.exportId):headingX(n.heading)})));}
     function headingX(name){for(let i=0;i<exportedHeadings.count;i++){const b=exportedHeadings.itemAt(i);if(b.modelData.heading===name)return b.mapToItem(bar.contentItem,0,0).x;}return overflowButton.mapToItem(bar.contentItem,0,0).x;}
-    function headingContext(){return {window:menuWindow,hasWindow:!!menuWindow,files:menuFilesWindow,epoch:menuFocusEpoch,appName:menuAppName,exportState:menuExportState};}
+    function headingContext(){return {window:menuWindow,hasWindow:!!menuWindow,files:menuFilesWindow,
+            epoch:menuFocusEpoch,appName:menuAppName,exportState:menuExportState};}
     function validHeadingContext(context){return !(!context || (context.hasWindow && (!context.window || !shell.windows.includes(context.window))) || (context.exportState && context.exportState.supported && (context.exportState.token!==exported.latestState.token || context.exportState.revision!==exported.latestState.revision)));}
     function switchHeading(delta,exportId){
         const ring=headingRing(),i=ring.findIndex(n=>exportId!==undefined?n.exportId===exportId:n.heading===menu);
@@ -77,7 +90,8 @@ PanelWindow {
         const context=exportId!==undefined?exported.invokingContext:headingContext();
         if(!validHeadingContext(context)){menu="";exported.path=[];return;}
         const target=ring[(i+delta+ring.length)%ring.length];
-        if(target.exportId!==undefined){menu="";exported.openMenu(target.exportId,target.x,screen,context);Qt.callLater(()=>{if(exported.path[0]===target.exportId)exported.step(1);});return;}
+        if(target.exportId!==undefined){menu="";exported.openMenu(target.exportId,target.x,screen,context);
+            Qt.callLater(()=>{if(exported.path[0]===target.exportId)exported.step(1);});return;}
         exported.path=[];shell.claimPopup("bar:"+outputName);
         menuWindow=context.window;selectedWindow=context.window;menuFilesWindow=context.files;menuFocusEpoch=context.epoch;menuAppName=context.appName;menuExportState=context.exportState;
         menuX=target.x;menu=target.heading;Qt.callLater(()=>bar.stepBuiltin(1));

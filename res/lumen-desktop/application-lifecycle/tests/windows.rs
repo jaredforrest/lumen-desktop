@@ -26,7 +26,8 @@ fn owners() -> Owners {
 #[test]
 fn same_executable_process_is_not_the_registered_owner() {
     let owners = owners();
-    let node = |index: usize| json!({"id":index+1,"pid":owners.0[index].id(),"app_id":"independent.external","window":null,"shell":"xdg_shell","foreign_toplevel_identifier":format!("surface-{index}")});
+    let node = |index: usize| json!({"id":index+1,"pid":owners.0[index].id(),"app_id":"independent.external",
+            "window":null,"shell":"xdg_shell","foreign_toplevel_identifier":format!("surface-{index}")});
     let mut lifecycle = Lifecycle::default();
     lifecycle.bind_shell_owner(owners.0[0].id());
     assert!(lifecycle.native_coverage_complete(&[node(0)]));
@@ -36,7 +37,11 @@ fn same_executable_process_is_not_the_registered_owner() {
     assert!(!lifecycle.native_coverage_complete(&[node(0)]));
 }
 fn nodes(owners: &Owners, focused: i64) -> Vec<Value> {
-    [(11,0,"app"),(12,0,"app"),(13,1,"other")].into_iter().map(|(id,pid,app)|json!({"id":id,"type":"con","pid":owners.0[pid].id(),"app_id":app,"name":"identical","shell":"xdg_shell","window":null,"foreign_toplevel_identifier":format!("surface-{id}"),"focused":id==focused,"lumen_state":{"version":1,"hidden":false,"minimised":false,"restore_workspace":"one"},"lumen_relationships":{"version":1,"parent_supported":true,"parent":null,"modal":null}})).collect()
+    [(11,0,"app"),(12,0,"app"),(13,1,"other")].into_iter().map(|(id,pid,app)|json!({"id":id,"type":"con",
+                "pid":owners.0[pid].id(),"app_id":app,"name":"identical","shell":"xdg_shell","window":null,
+                "foreign_toplevel_identifier":format!("surface-{id}"),"focused":id==focused,
+                "lumen_state":{"version":1,"hidden":false,"minimised":false,"restore_workspace":"one"},
+                "lumen_relationships":{"version":1,"parent_supported":true,"parent":null,"modal":null}})).collect()
 }
 fn tree(nodes: &[Value]) -> Value {
     json!({"type":"root","nodes":[{"type":"workspace","name":"one","nodes":nodes}]})
@@ -97,7 +102,8 @@ fn exact_duplicate_title_window_order_reopens_and_reused_id_cannot_inherit() {
             .is_ok()
     );
     let mut unregistered = current.clone();
-    unregistered.push(json!({"id":15,"pid":owners.0[0].id(),"app_id":null,"shell":"xdg_shell","window":null,"foreign_toplevel_identifier":"unknown"}));
+    unregistered.push(json!({"id":15,"pid":owners.0[0].id(),"app_id":null,"shell":"xdg_shell","window":null,
+                "foreign_toplevel_identifier":"unknown"}));
     assert!(!reopened.native_coverage_complete(&unregistered));
     assert_eq!(capture(&reopened, 12), chosen);
     assert!(reopened.source_focus_matches(&initial));

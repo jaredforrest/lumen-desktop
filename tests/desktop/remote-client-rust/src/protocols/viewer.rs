@@ -12,7 +12,15 @@ pub(super) fn interactions(f: &mut Harness) -> Result<()> {
     )?;
     save(
         &f.out.join("interaction-acceptance.json"),
-        &json!({"protocol":f.o.protocol,"actualProvider":"Remmina","actualServer":if f.o.protocol=="vnc" {"WayVNC"} else {"xrdp with x11vnc and xrdp-chansrv"},"clipboardDisplaysIndependent":f.o.protocol=="rdp" || f.remote_display.is_some(),"nativeCompositors":if f.remote_display.is_some() {2} else {1},"remoteTargetIdentityRetained":original_target["pid"]==received_remote["pid"],"windowsOS":false,"physicalInput":true,"functionKeyF11":true,"fullscreenEntryAndExit":true,"fullscreenShortcut":"private configured F12+f host chord","originalViewerID":before["id"],"fullscreenViewerID":full["id"],"exitedViewerID":exited["id"],"remoteToLocalClipboard":remote_to_local,"localToRemoteClipboard":local_to_remote,"localReceipt":received_local,"remoteReceipt":received_remote,"hostClipboardAccess":false,"globalHostKeyClaim":false}),
+        &json!({"protocol":f.o.protocol,"actualProvider":"Remmina","actualServer":if f.o.protocol=="vnc" {"WayVNC"}
+                else {"xrdp with x11vnc and xrdp-chansrv"},"clipboardDisplaysIndependent":f.o.protocol=="rdp" ||
+                    f.remote_display.is_some(),"nativeCompositors":if f.remote_display.is_some() {2}
+                else {1},"remoteTargetIdentityRetained":original_target["pid"]==received_remote["pid"],
+                "windowsOS":false,"physicalInput":true,"functionKeyF11":true,"fullscreenEntryAndExit":true,
+                "fullscreenShortcut":"private configured F12+f host chord","originalViewerID":before["id"],
+                "fullscreenViewerID":full["id"],"exitedViewerID":exited["id"],"remoteToLocalClipboard":remote_to_local,
+                "localToRemoteClipboard":local_to_remote,"localReceipt":received_local,"remoteReceipt":received_remote,
+                "hostClipboardAccess":false,"globalHostKeyClaim":false}),
     )?;
     ensure(
         remote_to_local && local_to_remote,

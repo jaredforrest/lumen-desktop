@@ -127,7 +127,8 @@ pub fn membership(node: &Value) -> Result<Option<Value>> {
     Ok(Some(if !p.supported {
         json!({"status":"pending","reason":"Native presentation is suspended for this window’s current state"})
     } else if p.enabled {
-        json!({"status":"active","reason":"Every desktop on this window’s current display; independent visibility masks still apply"})
+        json!({"status":"active",
+                "reason":"Every desktop on this window’s current display; independent visibility masks still apply"})
     } else {
         json!({"status":"pending","reason":"Waiting for checked native presentation"})
     }))

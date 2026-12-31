@@ -109,7 +109,9 @@ pub(super) fn record(
     )?;
     save(
         &f.options.output.join("tiled-projection-physical-drag.json"),
-        &json!({"before":before,"after":after,"originBefore":layout,"originAfter":structural(&origin(f,id)?),"target":view(f,id)?,"current":current_workspace(f)?,"focus":focused(f)?,"pointerLog":fs::read_to_string(log)?}),
+        &json!({"before":before,"after":after,"originBefore":layout,"originAfter":structural(&origin(f,id)?),
+                "target":view(f,id)?,"current":current_workspace(f)?,"focus":focused(f)?,
+                "pointerLog":fs::read_to_string(log)?}),
     )?;
     Ok(())
 }

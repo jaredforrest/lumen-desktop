@@ -1,4 +1,5 @@
-use std::{collections::BTreeMap, env, ffi::OsString, io::{self, Write}, os::unix::{ffi::OsStrExt, process::CommandExt}, process::Command};
+use std::{collections::BTreeMap, env, ffi::OsString, io::{self, Write}, os::unix::{ffi::OsStrExt, process::CommandExt},
+    process::Command};
 use serde_json::Value;
 
 type Environment = BTreeMap<OsString, OsString>;
@@ -7,7 +8,8 @@ fn timing(phase: &str) {
     if env::var_os("LUMEN_SHELL_STARTUP_TIMING").as_deref() != Some(std::ffi::OsStr::new("1")) { return; }
     let mut stamp = libc::timespec { tv_sec: 0, tv_nsec: 0 };
     if unsafe { libc::clock_gettime(libc::CLOCK_MONOTONIC, &mut stamp) } == 0 {
-        eprintln!("lumen-shell-startup phase={phase} monotonic_us={}", stamp.tv_sec * 1_000_000 + stamp.tv_nsec / 1_000);
+        eprintln!("lumen-shell-startup phase={phase} monotonic_us={}",
+            stamp.tv_sec * 1_000_000 + stamp.tv_nsec / 1_000);
     }
 }
 
@@ -97,7 +99,8 @@ mod tests {
         let identity = format!("{}:{}", meta.dev(), meta.ino());
         let read = |flags| startup_caps(path.as_os_str(), &format!("{identity}:{flags}"));
         let caps = read("101").unwrap();
-        assert_eq!(caps, serde_json::json!({"native_window_actions":true,"native_window_controls":false,"compositor_effects":true}));
+        assert_eq!(caps, serde_json::json!({"native_window_actions":true,"native_window_controls":false,
+                    "compositor_effects":true}));
         for invalid in ["", "10", "1110", "10x", "1:1"] { assert!(read(invalid).is_none()); }
         std::fs::remove_file(&path).unwrap();
         assert!(read("111").is_none());
@@ -109,12 +112,15 @@ mod tests {
     #[test]
     fn capabilities_accept_only_actual_booleans_and_reset_inherited_flags() {
         let inherited = BTreeMap::from([("LUMEN_NATIVE_WINDOW_ACTIONS".into(), "1".into())]);
-        let caps = serde_json::json!({"native_window_actions":"true", "native_window_controls":true, "compositor_effects":1});
+        let caps = serde_json::json!({"native_window_actions":"true", "native_window_controls":true,
+                "compositor_effects":1});
         let configured = configure(inherited, Some(&caps));
-        for (key, value) in [("LUMEN_NATIVE_WINDOW_ACTIONS","0"),("LUMEN_NATIVE_WINDOW_CONTROLS","1"),("LUMEN_COMPOSITOR_EFFECTS","0")] {
+        for (key, value) in [("LUMEN_NATIVE_WINDOW_ACTIONS","0"),("LUMEN_NATIVE_WINDOW_CONTROLS","1"),
+            ("LUMEN_COMPOSITOR_EFFECTS","0")] {
             assert_eq!(configured.get(&OsString::from(key)), Some(&OsString::from(value)));
         }
-        assert_eq!(configure(Environment::new(), None).get(&OsString::from("LUMEN_NATIVE_WINDOW_CONTROLS")), Some(&OsString::from("0")));
+        assert_eq!(configure(Environment::new(), None).get(&OsString::from("LUMEN_NATIVE_WINDOW_CONTROLS")),
+            Some(&OsString::from("0")));
     }
     #[test]
     fn prefixes_preserve_inherited_paths_and_accessibility_is_enabled() {
@@ -126,9 +132,11 @@ mod tests {
             ("UNRELATED".into(), "preserved".into()),
         ]);
         let configured = configure(input, None);
-        for (key, value) in [("QT_PLUGIN_PATH","/theme:/multimedia:/inherited"),("QML_IMPORT_PATH","/qml:"),("UNRELATED","preserved")] {
+        for (key, value) in [("QT_PLUGIN_PATH","/theme:/multimedia:/inherited"),("QML_IMPORT_PATH","/qml:"),
+            ("UNRELATED","preserved")] {
             assert_eq!(configured.get(&OsString::from(key)), Some(&OsString::from(value)));
         }
-        for key in ["NO_AT_BRIDGE","GTK_A11Y","LUMEN_LAUNCH_QT_PLUGIN_PREFIX","LUMEN_LAUNCH_QML_IMPORT_PREFIX"] { assert!(!configured.contains_key(&OsString::from(key))); }
+        for key in ["NO_AT_BRIDGE","GTK_A11Y","LUMEN_LAUNCH_QT_PLUGIN_PREFIX","LUMEN_LAUNCH_QML_IMPORT_PREFIX"] {
+            assert!(!configured.contains_key(&OsString::from(key))); }
     }
 }

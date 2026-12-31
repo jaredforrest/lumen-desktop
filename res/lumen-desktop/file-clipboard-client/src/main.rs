@@ -102,7 +102,8 @@ fn write(paths: &[Value], operation: &str) -> ClipboardResult<Value> {
     for item in paths {
         let value = item.as_str().ok_or("Invalid file path")?;
         let path = PathBuf::from(value);
-        let path = if path.is_absolute() { path } else { env::current_dir().map_err(|error| error.to_string())?.join(path) };
+        let path = if path.is_absolute() { path } else { env::current_dir().map_err(|error| error.to_string())?
+                .join(path) };
         uris.push(quote_path(path.to_str().ok_or("Invalid file path")?));
     }
     let scoped = env::var("LUMEN_LAUNCH_SCOPES").ok().as_deref() == Some("1");
@@ -127,7 +128,8 @@ fn write(paths: &[Value], operation: &str) -> ClipboardResult<Value> {
 fn handle(request: &Value) -> ClipboardResult<Value> {
     match request["action"].as_str() {
         Some("read") => read(),
-        Some("parse-uris") => Ok(json!({"paths":paths_from_uris(request["uris"].as_str().ok_or("Missing file URIs")?)?})),
+        Some("parse-uris") =>
+            Ok(json!({"paths":paths_from_uris(request["uris"].as_str().ok_or("Missing file URIs")?)?})),
         Some("write") => write(request["paths"].as_array().ok_or("Missing file paths")?,
             request["operation"].as_str().ok_or("Missing clipboard operation")?),
         _ => Err("Unknown clipboard action".into()),
@@ -150,7 +152,8 @@ mod tests {
     #[test]
     fn only_local_file_uris_are_accepted() {
         assert_eq!(paths_from_uris("file:///tmp/a%20b\r\nfile:///tmp/%23c").unwrap(), ["/tmp/a b", "/tmp/#c"]);
-        for bad in ["https://example.org/x", "file://remote/tmp/a", "file:///tmp/x?query", "file:///tmp/%00x", "file:///tmp/%FF"] {
+        for bad in ["https://example.org/x", "file://remote/tmp/a", "file:///tmp/x?query", "file:///tmp/%00x",
+            "file:///tmp/%FF"] {
             assert!(paths_from_uris(bad).is_err());
         }
         assert_eq!(paths_from_uris("#comment\nfile:///a\nfile:///a").unwrap(), ["/a"]);

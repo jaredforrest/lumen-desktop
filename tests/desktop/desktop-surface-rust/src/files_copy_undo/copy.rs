@@ -100,7 +100,8 @@ pub(super) fn focus(
     let (x, y) = origin(f, title)?;
     save(
         &f.options.output.join("focus-before-click.json"),
-        &json!({"files":state(f,qml)?,"tree":serde_json::from_str::<Value>(&f.sway(&["-t","get_tree","-r"])?)?,"target":at,"surfaceOrigin":[x,y]}),
+        &json!({"files":state(f,qml)?,"tree":serde_json::from_str::<Value>(&f.sway(&["-t","get_tree","-r"])?)?,
+                "target":at,"surfaceOrigin":[x,y]}),
     )?;
     f.cursor(
         x + at["x"].as_f64().ok_or("Copied row x")?.round() as i64,
@@ -133,7 +134,8 @@ pub(super) fn undo(f: &mut Fixture, qml: &Path) -> Result<()> {
     )?;
     save(
         &f.options.output.join("before-keyboard.json"),
-        &json!({"files":state(f,qml)?,"tree":serde_json::from_str::<Value>(&f.sway(&["-t","get_tree","-r"])?)?,"physicalCommand":["wtype","-M","ctrl","-k","z","-m","ctrl"]}),
+        &json!({"files":state(f,qml)?,"tree":serde_json::from_str::<Value>(&f.sway(&["-t","get_tree","-r"])?)?,
+                "physicalCommand":["wtype","-M","ctrl","-k","z","-m","ctrl"]}),
     )?;
     f.call("wtype", &["-M", "ctrl", "-k", "z", "-m", "ctrl"])?;
     wait_true("physical Ctrl+Z completed one Copy Undo", || {

@@ -1,7 +1,8 @@
 { pkgs }:
 let
   source = pkgs.writeText "desktop-defaults.nix" "{}";
-  defaults = pkgs.writeText "standalone-app-defaults.json" (builtins.toJSON (import ../config/application-profiles.nix));
+  defaults = pkgs.writeText "standalone-app-defaults.json" (
+      builtins.toJSON (import ../config/application-profiles.nix));
   # Preserve relative imports without depending on unrelated package recipes.
   schemaSource = pkgs.lib.fileset.toSource {
     root = ../.;

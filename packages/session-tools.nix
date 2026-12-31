@@ -1,7 +1,9 @@
 { pkgs, lib, services }:
 let
   inherit (services) nixSettings shortcutLayout shortcutSettingsRust shortcutValidator;
-  shortcutSettings = nuExec { name = "lumen-shortcut-settings"; command = "${shortcutSettingsRust}/bin/lumen-shortcut-settings"; runtimeInputs = [ nixSettings shortcutValidator shortcutLayout ]; };
+  shortcutSettings = nuExec { name = "lumen-shortcut-settings";
+      command = "${shortcutSettingsRust}/bin/lumen-shortcut-settings";
+      runtimeInputs = [ nixSettings shortcutValidator shortcutLayout ]; };
   wallpaperSettingsRust = pkgs.callPackage ./wallpaper-settings.nix { };
   notificationRuntime = pkgs.callPackage ./notifications-runtime.nix { };
   hotCornersRust = pkgs.callPackage ./hot-corners.nix { };

@@ -83,7 +83,9 @@ pub(super) fn actions(
         ledger
             .source_snapshots
             .push((original, format!("disposable {name}")));
-        ledger.results.push(json!({"case":"incoming","requested_action":action,"gtk_link_translates_to_copy":gtk && action==4,"receipt":receipt,"destination_exists":folder.join(name).exists(),"source_retained":true}));
+        ledger.results.push(json!({"case":"incoming","requested_action":action,
+                    "gtk_link_translates_to_copy":gtk && action==4,"receipt":receipt,
+                    "destination_exists":folder.join(name).exists(),"source_retained":true}));
     }
     Ok(())
 }

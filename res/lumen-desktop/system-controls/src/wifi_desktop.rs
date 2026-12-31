@@ -2,7 +2,8 @@
 use super::{Result, Value, json};
 
 pub fn status() -> Value {
-    json!({"state":"desktop","executable":env!("LUMEN_DESKTOP_VAULT"),"message":"Select a Wi-Fi login in Bitwarden and choose Manage Wi-Fi in Lumen."})
+    json!({"state":"desktop","executable":env!("LUMEN_DESKTOP_VAULT"),
+            "message":"Select a Wi-Fi login in Bitwarden and choose Manage Wi-Fi in Lumen."})
 }
 
 pub fn credential(_: &str, _: &str) -> Result<Option<String>> {

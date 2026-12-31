@@ -140,9 +140,11 @@ impl Native {
     }
     pub(super) fn permissions(&mut self) -> Result<()> {
         let denied = self.permission_request("Block", "denied")?;
-        self.checks.push("Real notification prompt denial updates requesting page and captured origin permission".into());
+        self.checks.push("Real notification prompt denial updates requesting page and captured origin permission"
+                .into());
         self.permission_reset()?;
-        self.checks.push("Actual site controls reset denied notification permission to default without a debugger grant".into());
+        self.checks.push("Actual site controls reset denied notification permission to default without a debugger grant"
+                .into());
         let granted = self.permission_request("Allow", "granted")?;
         self.checks.push(
             "Real captured-origin notification Allow updates provider and requesting page".into(),
@@ -153,7 +155,8 @@ impl Native {
         );
         save(
             &self.out.join("notification-permission-result.json"),
-            &json!({"origin":self.server.as_ref().unwrap().origin(),"denied":denied,"granted":granted,"finalPermission":self.evaluate("Notification.permission")?}),
+            &json!({"origin":self.server.as_ref().unwrap().origin(),"denied":denied,"granted":granted,
+                    "finalPermission":self.evaluate("Notification.permission")?}),
         )?;
         self.finish_result()
     }

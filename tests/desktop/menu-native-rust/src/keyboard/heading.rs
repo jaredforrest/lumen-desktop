@@ -60,7 +60,8 @@ fn traverse(f: &mut Fixture, checks: &mut Vec<&'static str>) -> Result<()> {
         events(f)?.is_empty(),
         "Heading traversal dispatched an event",
     )?;
-    checks.push("Physical heading ring spans owned and exported headings, skips disabled items and retains invoking window");
+    checks.push(
+        "Physical heading ring spans owned and exported headings, skips disabled items and retains invoking window");
 
     Ok(())
 }

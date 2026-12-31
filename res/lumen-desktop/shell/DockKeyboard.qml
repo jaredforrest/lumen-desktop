@@ -16,7 +16,8 @@ Item {
     }
     function move(event) {
         const n=shell.referenceDock.length;
-        controller.keyboardIndex=event.key===Qt.Key_Home?0:event.key===Qt.Key_End?n-1:(controller.keyboardIndex+([Qt.Key_Right,Qt.Key_Down].includes(event.key)?1:-1)+n)%n;
+        controller.keyboardIndex=event.key===Qt.Key_Home?0:event.key===Qt.Key_End?n-1:
+            (controller.keyboardIndex+([Qt.Key_Right,Qt.Key_Down].includes(event.key)?1:-1)+n)%n;
         controller.hovered=controller.keyboardIndex;controller.pointerSlot=controller.keyboardIndex;
     }
 

@@ -75,7 +75,8 @@ pub(super) fn read_only(
     )?;
     let refused = invoke(
         helper,
-        &json!({"action":"set","id":"window.fullscreen.toggle","chord":"Mod4+Control+x","generation":read_only["generation"]}),
+        &json!({"action":"set","id":"window.fullscreen.toggle","chord":"Mod4+Control+x",
+                "generation":read_only["generation"]}),
         values,
     )?;
     require(

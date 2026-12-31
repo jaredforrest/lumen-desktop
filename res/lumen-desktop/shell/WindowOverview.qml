@@ -11,12 +11,14 @@ FloatingWindow {
     FontMetrics {id:titleMetrics;font.family:Theme.font;font.pixelSize:Theme.textRole("label")}
     FontMetrics {id:metadataMetrics;font.family:Theme.font;font.pixelSize:Theme.textRole("metadata")}
     FontMetrics {id:captionMetrics;font.family:Theme.font;font.pixelSize:Theme.textRole("caption")}
-    readonly property real cardHeight:Math.max(100,13+Math.max(38,Math.ceil(titleMetrics.height*2)+8)+10+Math.ceil(metadataMetrics.height)+Math.max(22,Math.ceil(captionMetrics.height)+8)+3)
+    readonly property real cardHeight:Math.max(100,13+Math.max(38,Math.ceil(titleMetrics.height*2)+8)+10+
+            Math.ceil(metadataMetrics.height)+Math.max(22,Math.ceil(captionMetrics.height)+8)+3)
     property var windows:[]
     property var workspaces:[]
     property var outputs:[]
     property var windowGroups:null
-    readonly property var currentWindowGroup:windowGroups && current?windowGroups.groups.find(g=>g.members.some(m=>m.id===current.id && m.pid===current.pid)) || null:null
+    readonly property var currentWindowGroup:windowGroups && current?windowGroups.groups.find(g=>
+            g.members.some(m=>m.id===current.id && m.pid===current.pid)) || null:null
     function captureGroupAction(action,groupId){if(!windowGroups)return null;const data={action:"window-groups",groupAction:action,groupId:groupId,groupRevision:windowGroups.revision,sessionEpoch:sessionEpoch};if(current){data.id=current.id;data.pid=current.pid;}return data;}
     function groupAction(action,groupId){const data=captureGroupAction(action,groupId);if(data)send(data);}
     property bool autoReorder:true

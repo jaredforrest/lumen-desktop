@@ -22,7 +22,8 @@ impl Registrar {
     if let Ok(config)=env::var("LUMEN_TEST_DBUS_CONFIG"){runner.arg(format!("--config-file={config}"));}
     let output=runner.arg("--").arg(env::current_exe().unwrap()).args(["--exact","private_bus","--nocapture"])
         .env("MENU_EXPORT_CHILD","1").output().unwrap();
-    assert!(output.status.success(),"{}{}",String::from_utf8_lossy(&output.stdout),String::from_utf8_lossy(&output.stderr));
+    assert!(output.status.success(),"{}{}",String::from_utf8_lossy(&output.stdout),
+        String::from_utf8_lossy(&output.stderr));
 }
 fn child() {
     tokio::runtime::Runtime::new().unwrap().block_on(async {
@@ -35,12 +36,16 @@ fn child() {
         std::thread::spawn(move ||for line in BufReader::new(stdout).lines().flatten(){
             if let Ok(value)=serde_json::from_str(&line){if tx.send(value).is_err(){break;}}
         });
-        writeln!(exporter.stdin.as_mut().unwrap(),"{}",json!([{"xid":23,"menu":{"id":0,"props":{},"children":[{"id":7,"props":{"label":"Save","enabled":true,"shortcut":[["Control","S"]]},"children":[]}]}}])).unwrap();
+        writeln!(exporter.stdin.as_mut().unwrap(),"{}",
+            json!([{"xid":23,"menu":{"id":0,"props":{},
+                    "children":[{"id":7,"props":{"label":"Save","enabled":true,"shortcut":[["Control","S"]]},
+                    "children":[]}]}}])).unwrap();
         let registered=rx.recv_timeout(Duration::from_secs(5)).unwrap();
         assert_eq!(registered["registered"],true);
         let (owner,path,xid)=registry.0.lock().unwrap().clone().unwrap();assert_eq!(xid,23);
         let menu=zbus::Proxy::new(&conn,owner.as_str(),path.as_str(),"com.canonical.dbusmenu").await.unwrap();
-        let (revision,layout):(u32,(i32,HashMap<String,OwnedValue>,Vec<OwnedValue>))=menu.call("GetLayout",&(0_i32,-1_i32,Vec::<String>::new())).await.unwrap();
+        let (revision,layout):(u32,(i32,HashMap<String,OwnedValue>,Vec<OwnedValue>))=menu.call("GetLayout",
+            &(0_i32,-1_i32,Vec::<String>::new())).await.unwrap();
         assert_eq!(revision,1);assert_eq!(layout.0,0);assert_eq!(layout.2.len(),1);
         menu.call::<_,_,()>("Event",&(7_i32,"clicked",OwnedValue::from(0_i32),0_u32)).await.unwrap();
         let clicked=rx.recv_timeout(Duration::from_secs(5)).unwrap();

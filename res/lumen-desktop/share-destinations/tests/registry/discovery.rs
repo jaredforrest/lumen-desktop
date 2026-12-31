@@ -120,7 +120,8 @@ fn malformed_selection_is_refused() {
 fn malformed_advertisements_fail_independently() {
     let f = Fixture::new();
     let p = f.provider("first", "ready");
-    let base = json!({"schema":1,"generation":"epoch","label":"Fixture","state":"ready","detail":"Choose","actions":["files"]});
+    let base = json!({"schema":1,"generation":"epoch","label":"Fixture","state":"ready","detail":"Choose",
+            "actions":["files"]});
     for (field, value) in [
         ("schema", json!(true)),
         ("label", json!("bad\nlabel")),

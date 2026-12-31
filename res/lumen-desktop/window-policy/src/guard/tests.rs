@@ -25,7 +25,8 @@ fn canonical_golden_and_projection_bounds() {
         bytes.iter().map(|b| format!("{b:02x}")).collect::<String>(),
         "060000000204000000016105000000040002fffffffffffffffe040000000178033ff800000000000004000000017a0101"
     );
-    let a = json!({"id":1,"type":"con","name":"one","representation":"one","rect":{"x":1},"lumen_state":{"hidden":false}});
+    let a = json!({"id":1,"type":"con","name":"one","representation":"one","rect":{"x":1},
+            "lumen_state":{"hidden":false}});
     let mut b = a.clone();
     b["name"] = json!("two");
     b["rect"]["x"] = json!(9);

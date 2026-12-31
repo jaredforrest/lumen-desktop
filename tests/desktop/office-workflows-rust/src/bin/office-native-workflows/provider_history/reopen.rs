@@ -16,7 +16,11 @@ impl Native {
         self.provider_history_same(original, source_hash)?;
         let rows = self.verify_reopened_rows(saved, recovery)?;
         self.provider_history_same(original, source_hash)?;
-        self.set_fact("providerHistoryReopen",json!({"previous":previous,"current":{"conId":self.window["id"],"pid":self.pid,"profileWrapperPid":self.processes[reopened].0.id(),"controlPort":self.port,"source":self.source},"persisted":rows,"controlFrames":self.control.as_ref().ok_or("Reopened controller unavailable")?.frames}));
+        self.set_fact("providerHistoryReopen",
+            json!({"previous":previous,"current":{"conId":self.window["id"],"pid":self.pid,
+                    "profileWrapperPid":self.processes[reopened].0.id(),"controlPort":self.port,"source":self.source},
+                    "persisted":rows,"controlFrames":self.control.as_ref().ok_or("Reopened controller unavailable")?
+                    .frames}));
         self.checks.push("After verified physical document discard and owned process shutdown, an independent native provider reopens source and browses retained captured and recovery versions".into());
         Ok(())
     }

@@ -25,8 +25,10 @@ ShellRoot {
         function act() { throw Error("Unexpected network action"); }
     }
     QtObject { id: vpn; property var mullvad: ({state: "disconnected"}); property var tailscale: ({online: false}) }
-    QtObject { id: notifications; property bool available: false; property bool dnd: false; property var focusState: ({name: ""}) }
-    QtObject { id: stub; property var systemState: controls; property var vpn: vpn; property var notifications: notifications; property string volume: "" }
+    QtObject { id: notifications; property bool available: false; property bool dnd: false;
+        property var focusState: ({name: ""}) }
+    QtObject { id: stub; property var systemState: controls; property var vpn: vpn;
+        property var notifications: notifications; property string volume: "" }
     D.ControlCentre { id: centre; shell: stub; preferences: ({order: ["wifi"], hidden: []}) }
     D.ConnectivityPanel { id: panel; kind: "Wi-Fi"; controls: controls }
     function wifiTile(item) {
@@ -53,12 +55,17 @@ ShellRoot {
                     const value = cases[step - 1], expected = value[2];
                     const tile = labels(centre, []), details = labels(panel, []), control = wifiTile(centre);
                     const summary=value[0]==="connected" && ["full","unknown"].includes(value[1])?"Synthetic":expected;
-                    if (!control || control.active !== (value[0] === "connected") || !control.Accessible.name.includes(summary)) throw Error("Wrong accessible state " + expected);
-                    if (!tile.includes(summary) || !details.some(text => text === expected || text === "Synthetic · " + expected)) throw Error("Wrong labels " + expected + " " + JSON.stringify(tile) + " " + JSON.stringify(details));
+                    if (!control || control.active !== (value[0] === "connected") ||
+                            !control.Accessible.name.includes(summary)) throw Error("Wrong accessible state " +
+                            expected);
+                    if (!tile.includes(summary) || !details.some(text => text === expected || text === "Synthetic · " +
+                                expected)) throw Error("Wrong labels " + expected + " " + JSON.stringify(tile) + " " +
+                            JSON.stringify(details));
                 }
                 if (step === cases.length) { console.log("PASS visible connectivity states"); Qt.quit(); return; }
                 const value = cases[step++];
-                controls.wifi = {available: value[0] !== "service-unavailable", networks: [], name: "Synthetic", phase: value[0], connectivity: value[1]};
+                controls.wifi = {available: value[0] !== "service-unavailable", networks: [], name: "Synthetic",
+                    phase: value[0], connectivity: value[1]};
             } catch (error) {
                 console.error("FAIL " + error);
                 Qt.quit();

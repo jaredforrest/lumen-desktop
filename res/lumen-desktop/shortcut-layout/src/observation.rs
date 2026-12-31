@@ -76,7 +76,8 @@ impl Observer {
             )
         );
         Ok(
-            json!({"version":1,"available":true,"generation":generation,"activeMode":mode,"seats":output,"diagnostics":diagnostics,"commandIdentityVerified":false}),
+            json!({"version":1,"available":true,"generation":generation,"activeMode":mode,"seats":output,
+                    "diagnostics":diagnostics,"commandIdentityVerified":false}),
         )
     }
 

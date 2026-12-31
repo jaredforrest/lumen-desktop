@@ -33,7 +33,8 @@ Item {
     Rectangle {x:content.hostWindow.sidebarWidth;width:parent.width-x;height:parent.height;color:Theme.content}
     Rectangle {width:content.hostWindow.sidebarWidth;height:parent.height;color:Theme.sidebarMaterial}
     Rectangle {x:content.hostWindow.sidebarWidth;width:parent.width-x;height:57;color:Theme.colors.background}
-    MouseArea {x:0;y:0;width:parent.width;height:48;onPressed:if(content.Window.window)content.Window.window.startSystemMove()}
+    MouseArea {x:0;y:0;width:parent.width;height:48;
+        onPressed:if(content.Window.window)content.Window.window.startSystemMove()}
     WindowControls {
         windowName:"Files"
         windowActive:content.Window.window ? content.Window.window.active : false
@@ -55,48 +56,65 @@ Item {
         Drag.mimeData:({"text/uri-list":content.hostWindow.dragUris.join("\r\n")})
         Drag.onDragFinished:Qt.callLater(()=>content.hostWindow.dragging=false)
     }
-    FilesDropArea {id:fileDrop;x:files.x;y:files.y;width:files.width;height:files.height;z:100;enabled:content.hostWindow.service.writable
+    FilesDropArea {id:fileDrop;x:files.x;y:files.y;width:files.width;height:files.height;z:100;
+        enabled:content.hostWindow.service.writable
         currentFolder:content.hostWindow.service.path
         onOpenFolder:path=>content.hostWindow.navigate(path)
         onFilesDropped:(urls,destination)=>content.hostWindow.service.drop(urls,destination)
     }
-    Row {x:content.hostWindow.sidebarWidth+14;y:parent.height-98;visible:!!content.hostWindow.service.currentJob;width:parent.width-x-14;height:36;spacing:8
-        PanelLabel {width:parent.width-78;anchors.verticalCenter:parent.verticalCenter;font.pixelSize:Theme.textRole("metadata");textFormat:Text.PlainText
+    Row {x:content.hostWindow.sidebarWidth+14;y:parent.height-98;visible:!!content.hostWindow.service.currentJob;
+        width:parent.width-x-14;height:36;spacing:8
+        PanelLabel {width:parent.width-78;anchors.verticalCenter:parent.verticalCenter;
+            font.pixelSize:Theme.textRole("metadata");textFormat:Text.PlainText
             text:content.hostWindow.service.currentJob?content.hostWindow.service.currentJob.operation+" · "+content.hostWindow.service.currentJob.completed+"/"+content.hostWindow.service.currentJob.total+" · "+content.hostWindow.service.currentJob.state+(content.hostWindow.service.working?" · "+(content.hostWindow.service.currentJob.bytes/1048576).toFixed(1)+" MB":""):""
             Accessible.name:text
         }
-        DialogButton {width:70;height:26;visible:content.hostWindow.service.working;text:"Cancel";onClicked:content.hostWindow.service.cancelJob()}
+        DialogButton {width:70;height:26;visible:content.hostWindow.service.working;text:"Cancel";
+            onClicked:content.hostWindow.service.cancelJob()}
     }
     Popup {id:sidebarActions;width:175;height:124;modal:true;focus:true;padding:6
         background:Rectangle {radius:8;color:Theme.colors.background;border.color:Theme.outline}
         contentItem:Column {spacing:2
-            ControlRow {width:parent.width;text:"Move Up";enabled:content.hostWindow.sidebarEditIndex>0;onClicked:content.hostWindow.editSidebar("up")}
+            ControlRow {width:parent.width;text:"Move Up";enabled:content.hostWindow.sidebarEditIndex>0;
+                onClicked:content.hostWindow.editSidebar("up")}
             ControlRow {width:parent.width;text:"Move Down";enabled:content.hostWindow.sidebarEditIndex>=0 && content.hostWindow.sidebarEditIndex<content.hostWindow.sidebarFavorites.length-1;onClicked:content.hostWindow.editSidebar("down")}
-            ControlRow {width:parent.width;text:"Remove from Sidebar";onClicked:content.hostWindow.editSidebar("remove")}
+            ControlRow {width:parent.width;text:"Remove from Sidebar";
+                onClicked:content.hostWindow.editSidebar("remove")}
         }
     }
     DesktopTextField {
-        placeholderTextColor:Theme.colors.muted;selectionColor:Theme.colors.accent;selectedTextColor:Theme.colors.selectedText
+        placeholderTextColor:Theme.colors.muted;selectionColor:Theme.colors.accent;
+        selectedTextColor:Theme.colors.selectedText
 
-        id:filter;objectName:"files-filter";x:content.hostWindow.sidebarWidth+14;y:66+content.hostWindow.tabHeight;width:parent.width-x-14;height:30
-        placeholderText:"Filter folder or tag:red";font.family:Theme.font;font.pixelSize:Theme.textRole("label");color:Theme.colors.text;selectByMouse:true
+        id:filter;objectName:"files-filter";x:content.hostWindow.sidebarWidth+14;y:66+content.hostWindow.tabHeight;
+        width:parent.width-x-14;height:30
+        placeholderText:"Filter folder or tag:red";font.family:Theme.font;font.pixelSize:Theme.textRole("label");
+        color:Theme.colors.text;selectByMouse:true
         Accessible.name:"Filter this folder"
-        background:Rectangle {radius:7;color:Theme.colors.background;border.color:filter.activeFocus?Theme.colors.accent:Theme.hairline}
+        background:Rectangle {radius:7;color:Theme.colors.background;
+            border.color:filter.activeFocus?Theme.colors.accent:Theme.hairline}
         onTextEdited:{content.hostWindow.service.query=text;filterDelay.restart();}
-        Keys.onDownPressed:event=>{if(InputOwnership.textOwns(event,content.Window.window))event.accepted=false;else {content.forceActiveFocus();content.hostWindow.step(1);}}
-        onAccepted:{content.hostWindow.service.query=text;content.hostWindow.service.refresh();content.forceActiveFocus();}
+        Keys.onDownPressed:event=>{if(InputOwnership.textOwns(event,content.Window.window))event.accepted=false;
+            else {content.forceActiveFocus();content.hostWindow.step(1);}}
+        onAccepted:{content.hostWindow.service.query=text;content.hostWindow.service.refresh();
+            content.forceActiveFocus();}
     }
     Timer {id:filterDelay;interval:220;onTriggered:content.hostWindow.service.refresh()}
     PanelLabel {
-        id:message;x:content.hostWindow.sidebarWidth+14;y:103+content.hostWindow.tabHeight;width:parent.width-x-14;height:visible?Math.max(48,Math.ceil(messageMetrics.height)*3):0
-        visible:content.hostWindow.service.error!=="" || (content.hostWindow.service.visibleWarning || content.hostWindow.service.warning)!=="" || content.hostWindow.previewMessage!==""
+        id:message;x:content.hostWindow.sidebarWidth+14;y:103+content.hostWindow.tabHeight;width:parent.width-x-14;
+        height:visible?Math.max(48,Math.ceil(messageMetrics.height)*3):0
+        visible:content.hostWindow.service.error!=="" || (content.hostWindow.service.visibleWarning ||
+                content.hostWindow.service.warning)!=="" || content.hostWindow.previewMessage!==""
         text:content.hostWindow.service.error || (content.hostWindow.service.visibleWarning || content.hostWindow.service.warning) || content.hostWindow.previewMessage;wrapMode:Text.WrapAnywhere;textFormat:Text.PlainText;font.pixelSize:Theme.textRole("label");color:Theme.colors.muted;elide:Text.ElideRight;maximumLineCount:3
         MouseArea {anchors.fill:parent;enabled:content.hostWindow.service.error!=="" || (content.hostWindow.service.visibleWarning || content.hostWindow.service.warning)!=="";onClicked:errorDetails.open()}
         FontMetrics {id:messageMetrics;font.family:Theme.font;font.pixelSize:Theme.textRole("label")}
-        Accessible.name:(content.hostWindow.service.error || (content.hostWindow.service.visibleWarning || content.hostWindow.service.warning)?"Operation details: ":"")+text
-        Accessible.onPressAction:if(content.hostWindow.service.error || (content.hostWindow.service.visibleWarning || content.hostWindow.service.warning))errorDetails.open()
+        Accessible.name:(content.hostWindow.service.error || (content.hostWindow.service.visibleWarning ||
+                    content.hostWindow.service.warning)?"Operation details: ":"")+text
+        Accessible.onPressAction:if(content.hostWindow.service.error || (content.hostWindow.service.visibleWarning ||
+                    content.hostWindow.service.warning))errorDetails.open()
     }
-    Popup {id:errorDetails;modal:true;focus:true;width:Math.min(600,content.width-40);height:Math.min(400,content.height-40);anchors.centerIn:parent;padding:18
+    Popup {id:errorDetails;modal:true;focus:true;width:Math.min(600,content.width-40);
+        height:Math.min(400,content.height-40);anchors.centerIn:parent;padding:18
         background:Rectangle {radius:12;color:Theme.colors.background;border.color:Theme.outline}
         contentItem:Column {spacing:12
             PanelLabel {text:"Operation Details";font.weight:Font.DemiBold}
@@ -114,16 +132,19 @@ Item {
         ghost:dragGhost
     }
     Item {
-        id:previewPane;visible:content.hostWindow.previewVisible;x:files.x+files.width+8;y:files.y;width:parent.width-x-14;height:files.height
+        id:previewPane;visible:content.hostWindow.previewVisible;x:files.x+files.width+8;y:files.y;
+        width:parent.width-x-14;height:files.height
         Rectangle {width:1;height:parent.height;color:Theme.hairline}
         Column {
             x:12;width:parent.width-12;spacing:10
             PanelLabel {width:parent.width;text:content.hostWindow.current?content.hostWindow.current.name:"Select an item";textFormat:Text.PlainText;wrapMode:Text.WrapAnywhere;maximumLineCount:3;font.weight:Font.DemiBold}
             PanelLabel {width:parent.width;text:content.hostWindow.current?(content.hostWindow.current.directory?"Folder":content.hostWindow.sizeText(content.hostWindow.current)):"";color:Theme.colors.muted;font.pixelSize:Theme.textRole("metadata")}
-            PreviewResourceConsumer {manager:content.hostWindow.service.previewResourceRetirement;sourceObjects:[sidebarPreviewImage]}
+            PreviewResourceConsumer {manager:content.hostWindow.service.previewResourceRetirement;
+                sourceObjects:[sidebarPreviewImage]}
             Image {id:sidebarPreviewImage;visible:content.hostWindow.service.preview.type==="image";width:parent.width;height:visible?Math.max(80,previewPane.height-105):0;source:visible?content.hostWindow.service.preview.uri || "":"";sourceSize:Qt.size(800,800);fillMode:Image.PreserveAspectFit;asynchronous:true;PanelLabel {visible:parent.status===Image.Error;anchors.centerIn:parent;text:"Preview unavailable";color:Theme.colors.muted}}
             Flickable {
-                visible:content.hostWindow.service.preview.type!=="image";width:parent.width;height:Math.max(40,previewPane.height-110);clip:true;contentHeight:previewText.height;contentWidth:width
+                visible:content.hostWindow.service.preview.type!=="image";width:parent.width;
+                height:Math.max(40,previewPane.height-110);clip:true;contentHeight:previewText.height;contentWidth:width
                 PanelLabel {id:previewText;width:parent.width;text:content.hostWindow.current?content.hostWindow.service.preview.text || content.hostWindow.service.preview.error || (content.hostWindow.service.previewBusy?"Loading preview…":"Preview unavailable"):"";textFormat:Text.PlainText;wrapMode:Text.WrapAnywhere;elide:Text.ElideNone;font.pixelSize:Theme.textRole("label")}
             }
             PanelLabel {visible:!!content.hostWindow.service.preview.truncated;text:"Preview shortened";font.pixelSize:Theme.textRole("caption");color:Theme.colors.muted}

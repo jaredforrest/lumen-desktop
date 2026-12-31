@@ -31,7 +31,8 @@ fn encryption_status_with(mut run: impl FnMut(&str, &[&str]) -> Result<Value, St
     match result {
         Ok(true) => json!({"state":"enabled","value":"Encrypted","detail":"Persistent storage is mounted through an encrypted device. Other disks and removable drives are separate."}),
         Ok(false) => json!({"state":"unknown","value":"Not confirmed","detail":"No active device-encryption layer was found for persistent storage. Other forms of encryption are not assessed here."}),
-        Err(_) => json!({"state":"unknown","value":"Unavailable","detail":"The encryption status of persistent storage could not be read."}),
+        Err(_) => json!({"state":"unknown","value":"Unavailable",
+                "detail":"The encryption status of persistent storage could not be read."}),
     }
 }
 
@@ -43,13 +44,16 @@ fn firmware_flag(directory: &Path, name: &str) -> Result<u8, String> {
 
 fn secure_boot_status(directory: &Path) -> Value {
     match (firmware_flag(directory, "SecureBoot"), firmware_flag(directory, "SetupMode")) {
-        (Ok(1), Ok(0)) => json!({"state":"enabled","value":"On","detail":"Firmware reports Secure Boot is enabled for this boot."}),
-        (Ok(0), Ok(_)) => json!({"state":"disabled","value":"Off","detail":"Firmware reports Secure Boot is disabled."}),
+        (Ok(1), Ok(0)) => json!({"state":"enabled","value":"On",
+                "detail":"Firmware reports Secure Boot is enabled for this boot."}),
+        (Ok(0), Ok(_)) => json!({"state":"disabled","value":"Off",
+                "detail":"Firmware reports Secure Boot is disabled."}),
         _ => json!({"state":"unknown","value":"Unavailable","detail":"Firmware status could not be read. A configured bootloader alone does not confirm Secure Boot is enabled."}),
     }
 }
 
-const DETAIL: &str = "Enrollment and authentication policy are not assessed. Password authentication remains managed by the host.";
+const DETAIL: &str =
+    "Enrollment and authentication policy are not assessed. Password authentication remains managed by the host.";
 
 fn biometric_fact(state: &str, value: &str, detail: &str) -> Value {
     json!({"state":state,"value":value,"detail":format!("{detail} {DETAIL}")})

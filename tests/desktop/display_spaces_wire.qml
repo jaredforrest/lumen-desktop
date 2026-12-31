@@ -39,7 +39,8 @@ ShellRoot {
                     send("{broken"); step++; return;
                 }
                 if (step === 2) {
-                    check(!policy.state.applied && policy.routing.mode === "main", "malformed JSON lost routing or kept authority");
+                    check(!policy.state.applied && policy.routing.mode === "main",
+                        "malformed JSON lost routing or kept authority");
                     send(Object.assign({}, validFrame, {generation: "1"})); step++; return;
                 }
                 if (step === 3) {
@@ -47,8 +48,10 @@ ShellRoot {
                     send(Object.assign({}, validFrame, {independent: true})); step++; return;
                 }
                 if (step === 4) {
-                    check(!policy.state.applied && policy.routing.mode === "main" && policy.lastAccepted.generation === "2", "contradictory authority changed routing");
-                    send(Object.assign({}, validFrame, {session: "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", generation: "0"})); step++; return;
+                    check(!policy.state.applied && policy.routing.mode === "main" &&
+                            policy.lastAccepted.generation === "2", "contradictory authority changed routing");
+                    send(Object.assign({}, validFrame, {session: "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", generation: "0"}));
+                    step++; return;
                 }
                 if (step === 5) {
                     check(policy.state.applied && policy.lastAccepted.generation === "0", "new session refused");

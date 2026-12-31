@@ -152,7 +152,8 @@ impl Session {
         Ok(())
     }
     pub fn process_status(&mut self) -> Value {
-        Value::Array(self.children.iter_mut().map(|m|json!({"argv":m.argv,"returncode":m.child.try_wait().ok().flatten().and_then(|s|s.code())})).collect())
+        Value::Array(self.children.iter_mut().map(|m|json!({"argv":m.argv,
+                    "returncode":m.child.try_wait().ok().flatten().and_then(|s|s.code())})).collect())
     }
 }
 impl Drop for Session {

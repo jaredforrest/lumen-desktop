@@ -98,7 +98,9 @@ fn test(t: &mut Test) -> Result<()> {
     context_actions(t, &two)?;
     files_actions(t, &one, &two, &replacement)?;
     ensure(t.checks.len() == 10, "Preview actions check count changed")?;
-    let result = json!({"passed":true,"checks":t.checks,"launcher":s(&t.o.launcher),"sway":s(&t.o.sway),"effects":t.o.effects,"externalOpenBoundary":"Predispatch captured identity only; an external handler may later reopen its original path."});
+    let result = json!({"passed":true,"checks":t.checks,"launcher":s(&t.o.launcher),"sway":s(&t.o.sway),
+            "effects":t.o.effects,"externalOpenBoundary":
+                "Predispatch captured identity only; an external handler may later reopen its original path."});
     fs::write(
         t.f.out.join("result.json"),
         serde_json::to_vec_pretty(&result)?,

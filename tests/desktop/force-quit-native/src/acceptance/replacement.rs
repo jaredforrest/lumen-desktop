@@ -98,7 +98,8 @@ pub(super) fn mixed(
     replacement_node: &Value,
     bystander_node: &Value,
 ) -> Result<()> {
-    let selection = json!([{"appId":replacement_node["app_id"],"title":replacement_node["name"]},{"appId":bystander_node["app_id"],"title":bystander_node["name"]}]);
+    let selection = json!([{"appId":replacement_node["app_id"],"title":replacement_node["name"]},
+            {"appId":bystander_node["app_id"],"title":bystander_node["name"]}]);
     let outcome = Command::new(&broker)
         .args(["--request-id", "mixed", "prepare", &selection.to_string()])
         .envs(envs)
@@ -124,7 +125,9 @@ pub(super) fn finish(
     fs::write(
         root.join("result.json"),
         serde_json::to_vec_pretty(&json!({"passed":true,"checks":[
-            "Escape preserves stopped target", "Tab and Space terminate exact pidfd target", "same-title replacement rejected", "150 percent native error text and focused Return close", "mixed selection refused"],
+            "Escape preserves stopped target", "Tab and Space terminate exact pidfd target",
+                "same-title replacement rejected", "150 percent native error text and focused Return close",
+                "mixed selection refused"],
             "target":target_state,"retired":retired_state,"bystander":bystander_state}))?,
     )?;
     for child in [replacement, bystander] {

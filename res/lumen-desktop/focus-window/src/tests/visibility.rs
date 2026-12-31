@@ -51,7 +51,8 @@ fn focused_fallback_and_xwayland_identity() {
 fn no_space_switch_and_duplicate_titles() {
     let mut current = window(17, "Current");
     current["focused"] = json!(true);
-    let fixture = json!({"type":"root","nodes":[{"type":"workspace","name":"1","nodes":[current]},{"type":"workspace","name":"2","nodes":[window(18,"Other")]}]});
+    let fixture = json!({"type":"root","nodes":[{"type":"workspace","name":"1","nodes":[current]},
+                {"type":"workspace","name":"2","nodes":[window(18,"Other")]}]});
     let order = ["Other".to_string(), "Current".to_string()];
     assert_eq!(
         app_focus_command(&fixture, "writer", &order, false).unwrap(),

@@ -89,7 +89,8 @@ pub struct Row {
 }
 impl Row {
     pub fn json(&self) -> Value {
-        json!({"name": self.name, "role": self.role, "showing":self.showing,"enabled":self.enabled,"focused":self.focused,"checked":self.checked})
+        json!({"name": self.name, "role": self.role, "showing":self.showing,"enabled":self.enabled,
+                "focused":self.focused,"checked":self.checked})
     }
 }
 pub struct Fixture {

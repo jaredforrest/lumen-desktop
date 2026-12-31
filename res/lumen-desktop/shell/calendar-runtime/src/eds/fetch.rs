@@ -140,7 +140,8 @@ pub(crate) fn fetch(
         }
         let base = lookup(&client, &query, deadline)?;
         let entries = super::components::collect(&client, &base, deadline)?;
-        let result = json!({"events":entries,"accessRole":if e_client_is_readonly(client.0)!=0 {"reader"} else {"writer"},"online":online});
+        let result = json!({"events":entries,"accessRole":if e_client_is_readonly(client.0)!=0 {"reader"}
+                else {"writer"},"online":online});
         if serde_json::to_vec(&result).is_ok_and(|bytes| bytes.len() > MAX_RESPONSE) {
             return Err(
                 "This calendar exceeds the supported cache size. Previous events were kept.".into(),

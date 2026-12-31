@@ -54,7 +54,8 @@ pub(super) fn paused_owner(f: &mut Fixture) -> Result<()> {
         "latest native target survives older restore acknowledgement",
         || Ok((Fixture::saved(&f.node()?) == latest && f.agreement()?).then_some(())),
     )?;
-    f.record(json!({"case":"new native resize survives stale restore acknowledgement","restore":restore,"latest":latest,"received":f.state()?}));
+    f.record(json!({"case":"new native resize survives stale restore acknowledgement","restore":restore,"latest":latest,
+                "received":f.state()?}));
     Ok(())
 }
 
@@ -110,7 +111,8 @@ pub(super) fn client_resize(f: &mut Fixture) -> Result<()> {
             .then_some(()))
         },
     )?;
-    f.record(json!({"case":"client self-resize remains supported after restore acknowledgement","window":f.resize_subject()?}));
+    f.record(json!({"case":"client self-resize remains supported after restore acknowledgement",
+                "window":f.resize_subject()?}));
     f.invoke("showClient", &["false"])?;
     wait("ordinary client unmaps", || {
         Ok(f.resize_subject()?.is_none().then_some(()))

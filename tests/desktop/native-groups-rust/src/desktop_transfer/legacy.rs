@@ -51,7 +51,8 @@ pub(super) fn attempt(ctx: &mut Context) -> Result<(std::process::Output, Value,
     let after = stable(ctx)?;
     save(
         &ctx.opt.output.join("unsupported-command-receipt.json"),
-        &json!({"before":before,"after":after,"reply":reply,"exit":output.status.code(),"stderr":String::from_utf8_lossy(&output.stderr)}),
+        &json!({"before":before,"after":after,"reply":reply,"exit":output.status.code(),
+                "stderr":String::from_utf8_lossy(&output.stderr)}),
     )?;
     Ok((output, reply, before, after))
 }

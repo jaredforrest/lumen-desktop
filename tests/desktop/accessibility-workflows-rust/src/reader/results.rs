@@ -11,7 +11,8 @@ impl Harness {
         let utterances = self.utterances(tool)?;
         save(
             &self.opt.output.join("initial-speech.json"),
-            &json!({"state":self.reader_state(fixture)?,"utterances":utterances,"events":events.lock().map_err(|_| "Event lock")?.clone()}),
+            &json!({"state":self.reader_state(fixture)?,"utterances":utterances,
+                    "events":events.lock().map_err(|_| "Event lock")?.clone()}),
         )?;
         ensure(
             utterances.iter().any(|v| v.contains("Sentinel Alpha"))
@@ -115,7 +116,8 @@ impl Harness {
             }),
             "Timestamped announcement event missing",
         )?;
-        checks.push("ordered reader transcript has real accepted begin/end speech and timestamped announcement event".into());
+        checks.push("ordered reader transcript has real accepted begin/end speech and timestamped announcement event"
+                .into());
         Ok(captured)
     }
 }
@@ -144,7 +146,8 @@ impl Harness {
         )?;
         save(
             &self.opt.output.join("result.json"),
-            &json!({"passed":true,"checks":checks,"utterances":utterances,"orderedSentinels":ordered,"positions":positions,"events":captured}),
+            &json!({"passed":true,"checks":checks,"utterances":utterances,"orderedSentinels":ordered,
+                    "positions":positions,"events":captured}),
         )?;
         self.call(&[
             tool.display().to_string(),

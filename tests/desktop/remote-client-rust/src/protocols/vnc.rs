@@ -111,7 +111,9 @@ fn wrong_identity(f: &mut Harness) -> Result<()> {
     )?;
     return save(
         &f.out.join("acceptance.json"),
-        &json!({"protocol":"VNC","scenario":f.o.scenario,"passed":true,"actualProvider":"Remmina","actualServer":"WayVNC","trustedCA":true,"wrongIPSAN":true,"credentialPrompt":false,"rejection":rejection}),
+        &json!({"protocol":"VNC","scenario":f.o.scenario,"passed":true,"actualProvider":"Remmina",
+                "actualServer":"WayVNC","trustedCA":true,"wrongIPSAN":true,"credentialPrompt":false,
+                "rejection":rejection}),
     );
 }
 fn wrong_password(f: &mut Harness) -> Result<()> {
@@ -126,7 +128,8 @@ fn wrong_password(f: &mut Harness) -> Result<()> {
     )?;
     return save(
         &f.out.join("acceptance.json"),
-        &json!({"protocol":"VNC","scenario":f.o.scenario,"passed":true,"actualProvider":"Remmina","actualServer":"WayVNC","authenticated":false}),
+        &json!({"protocol":"VNC","scenario":f.o.scenario,"passed":true,"actualProvider":"Remmina",
+                "actualServer":"WayVNC","authenticated":false}),
     );
 }
 fn interrupt(f: &mut Harness, server: usize) -> Result<Value> {
@@ -170,6 +173,9 @@ fn reconnect(
     f.pixels("reconnected.png")?;
     save(
         &f.out.join("acceptance.json"),
-        &json!({"protocol":"VNC","scenario":f.o.scenario,"passed":true,"actualProvider":"Remmina","actualServer":"WayVNC","authenticated":true,"numericIPVerified":true,"trustedCA":true,"palettePixels":pixels,"transportLossObserved":true,"reconnect":"manual same-profile client restart","serverCertificateUnchanged":true,"remoteTargetIdentityRetained":true}),
+        &json!({"protocol":"VNC","scenario":f.o.scenario,"passed":true,"actualProvider":"Remmina",
+                "actualServer":"WayVNC","authenticated":true,"numericIPVerified":true,"trustedCA":true,
+                "palettePixels":pixels,"transportLossObserved":true,"reconnect":"manual same-profile client restart",
+                "serverCertificateUnchanged":true,"remoteTargetIdentityRetained":true}),
     )
 }

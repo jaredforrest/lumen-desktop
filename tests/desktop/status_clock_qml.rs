@@ -58,8 +58,10 @@ fn status_clock() {
             }
             unsafe { kill(-(child.id() as i32), 9); }
             let output = child.wait_with_output()?;
-            let combined = format!("{}\n{}", String::from_utf8_lossy(&output.stdout), String::from_utf8_lossy(&output.stderr));
-            assert!(output.status.success() && combined.contains("PASS status clock") && !combined.contains("FAIL "), "{zone}: {combined}");
+            let combined = format!("{}\n{}", String::from_utf8_lossy(&output.stdout),
+                String::from_utf8_lossy(&output.stderr));
+            assert!(output.status.success() && combined.contains("PASS status clock") && !combined.contains("FAIL "),
+                "{zone}: {combined}");
         }
         Ok::<(), std::io::Error>(())
     })();

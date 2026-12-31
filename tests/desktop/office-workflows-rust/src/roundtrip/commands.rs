@@ -36,7 +36,8 @@ impl Workflow {
         let stdout = String::from_utf8(fs::read(stdout_path)?)?;
         let stderr = String::from_utf8(fs::read(stderr_path)?)?;
         let returncode = status.code().unwrap_or(-1);
-        self.commands.push(json!({"label":label,"command":command,"returncode":returncode,"stdoutSha256":sha(stdout.as_bytes()),"stderrSha256":sha(stderr.as_bytes())}));
+        self.commands.push(json!({"label":label,"command":command,"returncode":returncode,
+                    "stdoutSha256":sha(stdout.as_bytes()),"stderrSha256":sha(stderr.as_bytes())}));
         ensure(
             !required || returncode == 0,
             format!("{label} failed; inspect retained stderr"),

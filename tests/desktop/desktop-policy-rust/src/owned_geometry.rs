@@ -110,7 +110,8 @@ pub fn run(ctx: &mut Context, legacy: bool) -> Result<()> {
             continue;
         }
         persist(ctx, kind, key, index, &native, &ready, title)?;
-        checks.push(format!("{kind} placement survives process restart, topology loss, and stale or unsupported identities"));
+        checks.push(
+            format!("{kind} placement survives process restart, topology loss, and stale or unsupported identities"));
         ctx.checked("output HEADLESS-2 enable; output HEADLESS-2 resolution 1000x800")?;
         ctx.checked("focus output HEADLESS-1")?;
     }

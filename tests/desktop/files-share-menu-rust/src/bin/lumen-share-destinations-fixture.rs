@@ -28,7 +28,8 @@ fn run(options: &Options) -> Result<()> {
     fs::write(
         out.join("result.json"),
         serde_json::to_vec_pretty(
-            &json!({"passed":true,"cases":records,"scope":"Software chooser and actual Process event acceptance; no transport or native claim"}),
+            &json!({"passed":true,"cases":records,
+                    "scope":"Software chooser and actual Process event acceptance; no transport or native claim"}),
         )?,
     )?;
     Ok(())
@@ -145,6 +146,7 @@ fn selection() -> Result<(PathBuf, Value)> {
     let original = folder.join("literal $(no-command).txt");
     fs::write(&original, "Original synthetic bytes")?;
     let info = original.metadata()?;
-    let intent = json!({"path":folder,"tab":"fixture","selection":[{"path":original,"device":info.dev().to_string(),"inode":info.ino().to_string()}]});
+    let intent = json!({"path":folder,"tab":"fixture","selection":[{"path":original,"device":info.dev().to_string(),
+                "inode":info.ino().to_string()}]});
     Ok((original, intent))
 }

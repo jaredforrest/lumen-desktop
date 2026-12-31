@@ -39,7 +39,8 @@ ShellRoot {
                     root.stage = 1; return;
                 }
                 const track = root.walk(toggle).find(item => item.width === 36 && item.height === 22);
-                const thumb = track ? Array.from(track.children).find(item => item.width === 18 && item.height === 18 && item.y === 2) : null;
+                const thumb = track ? Array.from(track.children).find(item => item.width === 18 && item.height === 18 &&
+                        item.y === 2) : null;
                 if (!thumb) throw Error("Missing actual switch indicator");
                 const at = thumb.mapToItem(toggle, 0, 0);
                 const indicator = thumb.border.width > 0 ? thumb.border.color : thumb.color;
@@ -53,7 +54,8 @@ ShellRoot {
                 if (!toggle.grabToImage(result => {
                     try {
                         if (!result.saveToFile(observed.capture)) throw Error("Actual switch capture failed");
-                        root.records = root.records.concat([observed]); root.step++; root.stage = 0; root.painting = false;
+                        root.records = root.records.concat([observed]); root.step++; root.stage = 0;
+                        root.painting = false;
                     } catch (error) { console.error("SWITCH_PAINT_FAILURE " + error); Qt.quit(); }
                 }, Qt.size(toggle.width*3,toggle.height*3))) throw Error("Capture refused");
             } catch (error) { console.error("SWITCH_PAINT_FAILURE " + error); Qt.quit(); }

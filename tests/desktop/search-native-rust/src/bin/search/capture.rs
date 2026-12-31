@@ -52,7 +52,8 @@ pub(super) fn reopen(
     fs::write(
         t.f.out.join("held-preview-refusal.json"),
         serde_json::to_vec_pretty(
-            &json!({"capturedPath":captured,"physicalButton":pressed,"afterRemoval":removed,"freshPath":fresh,"openedAfterRelease":t.opened()?}),
+            &json!({"capturedPath":captured,"physicalButton":pressed,"afterRemoval":removed,"freshPath":fresh,
+                    "openedAfterRelease":t.opened()?}),
         )?,
     )?;
     Ok(fresh)

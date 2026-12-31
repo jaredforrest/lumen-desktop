@@ -59,7 +59,8 @@ fn visible_outputs(ctx: &Context) -> Result<Value> {
         .map(|row|json!({"id":row["id"],"name":row["name"],"current_workspace":row["current_workspace"]})).collect()))
 }
 fn identity(node: &Value) -> Value {
-    json!({"id":node["id"],"pid":node["pid"],"foreign":node["foreign_toplevel_identifier"],"parent":node["lumen_relationships"]["parent"],"floating":node["floating"],"state":node["lumen_state"]})
+    json!({"id":node["id"],"pid":node["pid"],"foreign":node["foreign_toplevel_identifier"],
+            "parent":node["lumen_relationships"]["parent"],"floating":node["floating"],"state":node["lumen_state"]})
 }
 pub(super) fn run(ctx: &mut Context) -> Result<()> {
     let (source, remaining, child, before_outputs) = input::prepare(ctx)?;

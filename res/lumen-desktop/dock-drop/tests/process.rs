@@ -53,7 +53,8 @@ fn main() {
     let fixture = Fixture::new();
     let text_uri = Fixture::uri(&fixture.text);
     let result = fixture.drop_files("lumen-drop-fixture", json!([text_uri]));
-    assert!(result.status.success(), "{} {}", String::from_utf8_lossy(&result.stdout), String::from_utf8_lossy(&result.stderr));
+    assert!(result.status.success(), "{} {}", String::from_utf8_lossy(&result.stdout),
+        String::from_utf8_lossy(&result.stderr));
     assert_eq!(serde_json::from_slice::<Value>(&result.stdout).unwrap(), json!({"ok":true,"count":1}));
     for _ in 0..50 { if fixture.log.exists() { break; } thread::sleep(Duration::from_millis(20)); }
     assert_eq!(serde_json::from_slice::<Value>(&fs::read(&fixture.log).unwrap()).unwrap(), json!([fixture.text]));

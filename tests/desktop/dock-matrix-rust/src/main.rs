@@ -103,7 +103,8 @@ fn inside(options: &Options) -> Result<()> {
     fs::write(
         output.join("result.json"),
         serde_json::to_vec_pretty(
-            &json!({"passed":true,"geometry":geometry,"positions":["bottom","left","right"],"sizes":[32,48,72],"edgeRevealChecks":3}),
+            &json!({"passed":true,"geometry":geometry,"positions":["bottom","left","right"],"sizes":[32,48,72],
+                    "edgeRevealChecks":3}),
         )?,
     )?;
     println!("PASS Dock edge placement, size, input and automatic hiding");

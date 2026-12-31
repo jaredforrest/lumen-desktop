@@ -44,7 +44,8 @@ impl Workflow {
         let (pages, text) = self.pdf_content(label, &target, expected_text)?;
         let images = self.rasterize(label, &target)?;
         Ok(
-            json!({"path":target,"sha256":formats::digest(&target)?,"pages":pages,"text":text,"sourceSha256":before,"images":images}),
+            json!({"path":target,"sha256":formats::digest(&target)?,"pages":pages,"text":text,"sourceSha256":before,
+                    "images":images}),
         )
     }
     fn pdf_content(

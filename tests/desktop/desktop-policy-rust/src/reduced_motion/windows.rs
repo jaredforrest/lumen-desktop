@@ -80,6 +80,10 @@ pub(super) fn normalize(ctx: &Context, pid: u32) -> Result<Value> {
         settled(r) && r["dock"]["keyboard"] == false
     })?;
     let node = help(ctx, pid)?.ok_or("Help missing at final state")?;
-    let normalized = json!({"helpGeometry":node["rect"],"helpActive":settled["help"]["active"],"workspace":workspace(ctx)?,"helpVisible":settled["help"]["visible"],"query":settled["help"]["query"],"actions":settled["actions"],"confirmations":settled["session"]["confirmations"],"notifications":settled["notifications"]["rows"],"hudVisible":settled["hud"]["visible"],"dockKeyboard":settled["dock"]["keyboard"]});
+    let normalized = json!({"helpGeometry":node["rect"],"helpActive":settled["help"]["active"],
+            "workspace":workspace(ctx)?,"helpVisible":settled["help"]["visible"],"query":settled["help"]["query"],
+            "actions":settled["actions"],"confirmations":settled["session"]["confirmations"],
+            "notifications":settled["notifications"]["rows"],"hudVisible":settled["hud"]["visible"],
+            "dockKeyboard":settled["dock"]["keyboard"]});
     Ok(normalized)
 }

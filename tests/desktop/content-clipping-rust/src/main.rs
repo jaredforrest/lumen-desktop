@@ -155,7 +155,8 @@ struct Fixture {
 }
 impl Drop for Fixture {
     fn drop(&mut self) {
-        let status=self.processes.iter_mut().map(|p|json!({"argv":p.argv,"returncode":p.child.try_wait().ok().flatten().and_then(|s|s.code())})).collect::<Vec<_>>();
+        let status=self.processes.iter_mut().map(|p|json!({"argv":p.argv,
+                    "returncode":p.child.try_wait().ok().flatten().and_then(|s|s.code())})).collect::<Vec<_>>();
         let _ = save(
             &self.options.output.join("process-status.json"),
             &json!(status),

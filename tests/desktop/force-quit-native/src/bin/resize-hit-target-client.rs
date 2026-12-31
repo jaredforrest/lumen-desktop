@@ -58,11 +58,14 @@ fn main() {
         let state = Rc::new(State { window:window.clone(), path:path.clone(), ticks:Cell::new(0),
             presses:Cell::new(0), releases:Cell::new(0), motions:Cell::new(0), last_request:Cell::new(None) });
         let pressed = state.clone();
-        area.connect_button_press_event(move |_, _| { pressed.presses.set(pressed.presses.get()+1); pressed.publish(); glib::Propagation::Stop });
+        area.connect_button_press_event(move |_, _| { pressed.presses.set(pressed.presses.get()+1); pressed.publish();
+                glib::Propagation::Stop });
         let released = state.clone();
-        area.connect_button_release_event(move |_, _| { released.releases.set(released.releases.get()+1); released.publish(); glib::Propagation::Stop });
+        area.connect_button_release_event(move |_, _| { released.releases.set(released.releases.get()+1);
+                released.publish(); glib::Propagation::Stop });
         let moved = state.clone();
-        area.connect_motion_notify_event(move |_, _| { moved.motions.set(moved.motions.get()+1); moved.publish(); glib::Propagation::Stop });
+        area.connect_motion_notify_event(move |_, _| { moved.motions.set(moved.motions.get()+1); moved.publish();
+                glib::Propagation::Stop });
         window.show_all();
         state.publish();
         glib::timeout_add_local(Duration::from_millis(30), move || { state.publish(); glib::ControlFlow::Continue });

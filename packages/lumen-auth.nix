@@ -1,6 +1,8 @@
-{ pkgs, lib ? pkgs.lib, swayPackage ? pkgs.sway, user ? "user", displayName ? user, assets ? ../res/lumen-desktop, greeterExtraConfig ? "", allowUnsupportedGpu ? false, startupTiming ? false, quickshellPackage ? null }:
+{ pkgs, lib ? pkgs.lib, swayPackage ? pkgs.sway, user ? "user", displayName ? user, assets ? ../res/lumen-desktop,
+    greeterExtraConfig ? "", allowUnsupportedGpu ? false, startupTiming ? false, quickshellPackage ? null }:
 let
-  quickshell = if quickshellPackage == null then import ./quickshell-runtime.nix { inherit pkgs; } else quickshellPackage;
+  quickshell = if quickshellPackage == null then import ./quickshell-runtime.nix {
+      inherit pkgs; } else quickshellPackage;
   lockLauncher = import ./lock-launcher.nix { inherit pkgs; };
   authAssets = builtins.derivation {
     name = "lumen-auth-assets";

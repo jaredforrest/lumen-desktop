@@ -64,7 +64,9 @@ fn serve(kind: &str, output: &Path, command: Option<&str>, input: &str) -> Resul
         return Err("Unexpected fixture provider action".into());
     }
     let data = if kind == "system" && env::var("LUMEN_REVIEW_POPULATED").as_deref() == Ok("1") {
-        json!({"wifi":{"available":true,"phase":"connected","connectivity":"full","name":"Studio Wi-Fi","networks":[{"name":"Studio Wi-Fi","connected":true,"signal":92}]},"bluetoothRadios":{},"power":{"available":true,"present":true,"percentage":82,"state":"discharging","secondsToEmpty":14400}})
+        json!({"wifi":{"available":true,"phase":"connected","connectivity":"full","name":"Studio Wi-Fi",
+                    "networks":[{"name":"Studio Wi-Fi","connected":true,"signal":92}]},"bluetoothRadios":{},
+                "power":{"available":true,"present":true,"percentage":82,"state":"discharging","secondsToEmpty":14400}})
     } else {
         payload(kind)?
     };

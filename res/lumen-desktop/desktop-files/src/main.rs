@@ -10,7 +10,8 @@ fn describe(configured: Option<&str>, home: &Path) -> Result<Value, &'static str
     let disabled = configured.is_some_and(|path| !path.is_empty()) && path == home;
     let exists = !disabled && fs::metadata(&path).is_ok_and(|metadata| metadata.is_dir());
     let writable = exists && {
-        let cpath = std::ffi::CString::new(path.as_os_str().as_encoded_bytes()).map_err(|_| "Invalid desktop directory")?;
+        let cpath = std::ffi::CString::new(path.as_os_str().as_encoded_bytes()).map_err(
+            |_| "Invalid desktop directory")?;
         unsafe { libc::access(cpath.as_ptr(), libc::W_OK) == 0 }
     };
     Ok(json!({"path":path.to_string_lossy(),"disabled":disabled,"exists":exists,"writable":writable}))

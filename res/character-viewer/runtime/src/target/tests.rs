@@ -15,7 +15,8 @@ fn captures_focused_floating_application() {
 #[test]
 fn viewer_workspace_uses_own_workspace_rect() {
     let tree = json!({"type":"root","nodes":[{"type":"workspace","rect":{"x":100,"y":20,"width":700,"height":400},
-            "floating_nodes":[{"type":"con","app_id":"lumen-character-viewer","id":7,"rect":{"x":900,"y":300,"width":352,"height":402}}]}]});
+            "floating_nodes":[{"type":"con","app_id":"lumen-character-viewer","id":7,
+                    "rect":{"x":900,"y":300,"width":352,"height":402}}]}]});
     let (viewer, area) = picker_workspace(&tree, "lumen-character-viewer", None).unwrap();
     assert_eq!(viewer["id"], 7);
     assert_eq!(area.unwrap()["x"], 100);

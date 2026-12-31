@@ -56,7 +56,8 @@ pub fn compare_rasters(before: &[PathBuf], after: &[PathBuf]) -> Result<Vec<Valu
         let left = read(&before[index])?;
         let right = read(&after[index])?;
         if left.width != right.width || left.height != right.height {
-            changes.push(json!({"page":index+1,"kind":"page_dimensions","before":[left.width,left.height],"after":[right.width,right.height]}));
+            changes.push(json!({"page":index+1,"kind":"page_dimensions","before":[left.width,left.height],
+                        "after":[right.width,right.height]}));
             continue;
         }
         ensure(
@@ -80,7 +81,8 @@ pub fn compare_rasters(before: &[PathBuf], after: &[PathBuf]) -> Result<Vec<Valu
             }
         }
         if count > 0 {
-            changes.push(json!({"page":index+1,"kind":"painted_pixels","bounds":[min_x,min_y,max_x,max_y],"changedPixels":count}));
+            changes.push(json!({"page":index+1,"kind":"painted_pixels","bounds":[min_x,min_y,max_x,max_y],
+                        "changedPixels":count}));
         }
     }
     Ok(changes)

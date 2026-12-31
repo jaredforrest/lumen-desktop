@@ -38,7 +38,8 @@ pub(super) fn ocr(value: &str, page: i64, seconds: Option<f64>) -> ToolResult<Va
             .collect();
         let text = text.trim();
         Ok(
-            json!({"text":text,"message":if text.is_empty() { "No text recognized" } else { "Text recognized locally" }}),
+            json!({"text":text,"message":if text.is_empty() { "No text recognized" }
+                    else { "Text recognized locally" }}),
         )
     })();
     let _ = fs::remove_dir_all(work);

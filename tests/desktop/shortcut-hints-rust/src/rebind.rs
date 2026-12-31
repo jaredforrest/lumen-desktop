@@ -91,7 +91,8 @@ pub(super) fn reload(
     fs::write(
         options.output.join("invalid-reload.json"),
         serde_json::to_vec_pretty(
-            &json!({"loaded":invalid,"oldRuntime":default_runtime,"oldBindingRetained":true,"scope":"Old binding deliberately retained in invalid input; no atomic reload rollback claim"}),
+            &json!({"loaded":invalid,"oldRuntime":default_runtime,"oldBindingRetained":true,
+                    "scope":"Old binding deliberately retained in invalid input; no atomic reload rollback claim"}),
         )?,
     )?;
     fs::write(config, valid_rebound_configuration)?;

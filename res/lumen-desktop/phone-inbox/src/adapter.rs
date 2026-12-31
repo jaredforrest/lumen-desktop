@@ -115,7 +115,8 @@ pub(super) async fn local(mut client: UnixStream, app: App) -> Result<(), Error>
                 job.proof.take().unwrap_or_else(|| b"APPROVED\n".to_vec())
             };
             if client.write_all(&reply).await.is_err(){"Interrupted"}
-            else{match timeout(Duration::from_secs(2800),client.read_u8()).await{Ok(Ok(1))=>"Completed",Ok(Ok(0))=>"Failed",_=>"Interrupted"}}
+            else{match timeout(Duration::from_secs(2800),client.read_u8()).await{Ok(Ok(1))=>"Completed",
+                    Ok(Ok(0))=>"Failed",_=>"Interrupted"}}
         }else{let _=client.write_all(b"DENIED\n").await;"Denied"}
     };
     let mut d = app.data.lock().unwrap();

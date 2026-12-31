@@ -136,7 +136,8 @@ pub(super) fn close(
     let after_close = f.tree()?;
     save(
         &f.options.output.join("focused-projection-close.json"),
-        &json!({"before":before_close,"after":after_close,"workspace":current_workspace(f)?,"expectedCurrent":current,"originSibling":origin_sibling,"remote":remote}),
+        &json!({"before":before_close,"after":after_close,"workspace":current_workspace(f)?,"expectedCurrent":current,
+                "originSibling":origin_sibling,"remote":remote}),
     )?;
     require(
         focused(f)? == current && current_workspace(f)?["name"] == "2",

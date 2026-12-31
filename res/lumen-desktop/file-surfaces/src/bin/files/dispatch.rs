@@ -100,7 +100,8 @@ impl Service {
     fn clipboard_action(&self, request: &Value) -> Result<Value, String> {
         match request["action"].as_str().unwrap_or(""){
             "clipboard-read" => self.clipboard(&json!({"action":"read"})),
-            "clipboard-write" => self.clipboard(&json!({"action":"write","paths":request["paths"],"operation":request["operation"]})),
+            "clipboard-write" => self.clipboard(&json!({"action":"write","paths":request["paths"],
+                        "operation":request["operation"]})),
             "clipboard-paste" => {
                 let mut value = self.clipboard(&json!({"action":"read"}))?;
                 value["action"] = json!("job-start");
@@ -111,7 +112,8 @@ impl Service {
             }
             "drop" => {
                 let paths = self.clipboard(&json!({"action":"parse-uris","uris":request["uris"]}))?["paths"].clone();
-                self.jobs(&json!({"action":"job-start","operation":"copy","paths":paths,"destination":request["destination"],"requestId":request["requestId"]}))
+                self.jobs(&json!({"action":"job-start","operation":"copy","paths":paths,
+                            "destination":request["destination"],"requestId":request["requestId"]}))
             }
 _=>Err("Unsupported Files action".into())}
     }

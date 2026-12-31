@@ -29,7 +29,8 @@ Item {
     z:5
     function cancel(reason){
         if(!pending)return;
-        transaction=null;pending=false;active=false;band=null;hitRows=[];capturedBoxes=[];previewed(null);canceled(reason || "invalidate");
+        transaction=null;pending=false;active=false;band=null;hitRows=[];capturedBoxes=[];previewed(null);
+        canceled(reason || "invalidate");
     }
     function boxes(){
         const result=[];
@@ -76,11 +77,16 @@ Item {
         onPressed:event=>{
             const point={x:event.x+root.view.contentX,y:event.y+root.view.contentY},observed=root.boxes();
             const index=root.view.indexAt(point.x,point.y);
-            if((index>=0 && !root.view.itemAtIndex(index)) || observed.some(box=>Selection.contains(box,point))){event.accepted=false;return;}
-            const mode=(event.modifiers & Qt.ControlModifier)?"toggle":(event.modifiers & Qt.ShiftModifier)?"add":"replace";
-            const captured=Selection.begin(root.rows,root.selectedPaths,{current:root.currentIndex,anchor:root.anchorIndex,context:root.contextKey,mode:mode});
+            if((index>=0 && !root.view.itemAtIndex(index)) || observed.some(box=>Selection.contains(box,point))){
+                event.accepted=false;return;}
+            const mode=(event.modifiers & Qt.ControlModifier)?"toggle":(event.modifiers & Qt.ShiftModifier)?"add":
+                "replace";
+            const captured=Selection.begin(root.rows,root.selectedPaths,
+                {current:root.currentIndex,anchor:root.anchorIndex,context:root.contextKey,mode:mode});
             if(!captured){event.accepted=false;return;}
-            root.transaction=captured;root.capturedBoxes=observed;root.start={x:event.x+root.view.contentX,y:event.y+root.view.contentY};root.last=root.start;root.pending=true;root.active=false;root.began();root.forceActiveFocus();
+            root.transaction=captured;root.capturedBoxes=observed;
+            root.start={x:event.x+root.view.contentX,y:event.y+root.view.contentY};root.last=root.start;
+            root.pending=true;root.active=false;root.began();root.forceActiveFocus();
         }
         onPositionChanged:event=>root.update(event.x,event.y)
         onReleased:event=>{
@@ -88,7 +94,8 @@ Item {
             root.update(event.x,event.y);
             if(!root.pending)return;
             const result=Selection.finish(root.transaction,root.rows,root.contextKey,root.active?root.hitRows:[]);
-            root.transaction=null;root.pending=false;root.active=false;root.band=null;root.hitRows=[];root.capturedBoxes=[];root.previewed(null);
+            root.transaction=null;root.pending=false;root.active=false;root.band=null;root.hitRows=[];
+            root.capturedBoxes=[];root.previewed(null);
             if(result)root.committed(result);else root.canceled("stale");
         }
         onCanceled:root.cancel("ungrab")

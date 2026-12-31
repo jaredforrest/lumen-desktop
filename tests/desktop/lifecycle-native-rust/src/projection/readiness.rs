@@ -150,7 +150,9 @@ pub(super) fn record(
     )?;
     save(
         &f.options.output.join("clear-pending-negative.json"),
-        &json!({"target":pending,"witness":witness,"previousSequence":previous,"clicksBefore":count,"clicksAfter":observed,"blockerPid":pid,"targetProcessAlive":nodes(f)?.iter().any(|n|n["id"]==id),"targetStatus":target_status,"tree":f.tree()?}),
+        &json!({"target":pending,"witness":witness,"previousSequence":previous,"clicksBefore":count,
+                "clicksAfter":observed,"blockerPid":pid,"targetProcessAlive":nodes(f)?.iter().any(|n|n["id"]==id),
+                "targetStatus":target_status,"tree":f.tree()?}),
     )?;
     Ok((witness, observed))
 }

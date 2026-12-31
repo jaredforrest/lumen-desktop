@@ -76,7 +76,8 @@ fn color(value:&Value,key:&str,default:&str)->String {
     } else {default.into()}
 }
 fn safe_font(value:Option<&str>,default:&str)->String {
-    value.filter(|value|value.len()<=100 && value.chars().all(|ch|ch.is_alphanumeric() || ch==' ' || ch=='-' || ch=='_'))
+    value.filter(|value|value.len()<=100 && value.chars().all(|ch|ch.is_alphanumeric() || ch==' ' || ch=='-' ||
+                ch=='_'))
         .unwrap_or(default).to_owned()
 }
 fn render(state:&Value,defaults:&Value)->String {
@@ -138,7 +139,8 @@ pub fn register_font() {
                 let parse:unsafe extern "C" fn(*mut c_void,*const u8,c_int)->c_int=std::mem::transmute(parse);
                 let family=safe_font(std::env::var("LUMEN_EMOJI_FONT_FAMILY").ok().as_deref(),"Noto Color Emoji");
                 let rule=CString::new(format!("<fontconfig><match target=\"pattern\"><test name=\"family\" qual=\"any\"><string>emoji</string></test><edit name=\"family\" mode=\"assign_replace\" binding=\"strong\"><string>{family}</string></edit></match><match target=\"pattern\"><test name=\"family\" qual=\"any\"><string>Noto Color Emoji</string></test><edit name=\"family\" mode=\"assign_replace\" binding=\"strong\"><string>{family}</string></edit></match></fontconfig>")).expect("Validated font family");
-                if parse(config,rule.as_ptr().cast(),1)==0 {eprintln!("Character viewer emoji family could not be selected");}
+                if parse(config,rule.as_ptr().cast(),1)==0 {
+                    eprintln!("Character viewer emoji family could not be selected");}
             }
             let get_map=dlsym(std::ptr::null_mut(),c"pango_cairo_font_map_get_default".as_ptr());
             if !get_map.is_null() {

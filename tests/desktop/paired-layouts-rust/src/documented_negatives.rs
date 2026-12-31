@@ -10,7 +10,8 @@ fn save(fixture: &Fixture<'_>, name: &str, value: &Value) -> Result<()> {
 }
 fn pair_state(fixture: &Fixture<'_>, first: i64, second: i64) -> Result<Value> {
     Ok(
-        json!({"first":fixture.required(first)?,"second":fixture.required(second)?,"parent":fixture.required_parent(first)?}),
+        json!({"first":fixture.required(first)?,"second":fixture.required(second)?,
+                "parent":fixture.required_parent(first)?}),
     )
 }
 pub fn ratios(fixture: &Fixture<'_>, first: i64, second: i64) -> Result<()> {
@@ -80,7 +81,8 @@ pub fn no_focus(fixture: &mut Fixture<'_>, source: i64) -> Result<()> {
     save(
         fixture,
         "unrelated-no-focus.json",
-        &json!({"sourceBefore":before,"sourceAfter":after,"newcomer":mapped,"sourceWorkspace":workspace,"newWorkspace":fixture.workspace(newcomer)?}),
+        &json!({"sourceBefore":before,"sourceAfter":after,"newcomer":mapped,"sourceWorkspace":workspace,
+                "newWorkspace":fixture.workspace(newcomer)?}),
     )?;
     preserved(
         fixture, source, &before, &workspace, newcomer, &after, &mapped,

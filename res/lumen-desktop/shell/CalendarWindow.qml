@@ -30,11 +30,14 @@ FloatingWindow {
     readonly property int viewStart:stackedNavigation?navigationY+Math.max(28,Theme.textRole("label")+10)+15:54
     FontMetrics {id:timeTextMetrics;font.family:Theme.font;font.pixelSize:Theme.textRole("metadata")}
     readonly property int timeHourHeight:Math.max(52,Math.ceil(timeTextMetrics.height)*3+14)
-    readonly property var hourLabels:Array.from({length:24},(_,hour)=>Qt.formatTime(new Date(2026,0,1,hour),ClockFormat.timePattern(Qt.locale(),Object.assign({},Theme.menuBarPreferences,{showSeconds:false}))))
+    readonly property var hourLabels:Array.from({length:24},(_,hour)=>Qt.formatTime(new Date(2026,0,1,hour),
+            ClockFormat.timePattern(Qt.locale(),Object.assign({},Theme.menuBarPreferences,{showSeconds:false}))))
     Item {id:hourLabelMeasures;visible:false
-        Repeater {model:root.hourLabels;PanelLabel {required property string modelData;text:modelData;font.pixelSize:Theme.textRole("caption")}}
+        Repeater {model:root.hourLabels;PanelLabel {required property string modelData;text:modelData;
+                font.pixelSize:Theme.textRole("caption")}}
     }
-    readonly property int timeGutterWidth:Math.max(46,Math.ceil(Math.max(...Array.from(hourLabelMeasures.children).map(item=>Number(item.implicitWidth)||0)))+7)
+    readonly property int timeGutterWidth:Math.max(46,
+        Math.ceil(Math.max(...Array.from(hourLabelMeasures.children).map(item=>Number(item.implicitWidth)||0)))+7)
     FontMetrics {id:yearDayMetrics;font.family:Theme.font;font.pixelSize:Theme.textRole("caption")}
     FontMetrics {id:yearTitleMetrics;font.family:Theme.font;font.pixelSize:Theme.textRole("subheading")}
     readonly property int yearDayHeight:Math.ceil(yearDayMetrics.height)+4
@@ -42,11 +45,14 @@ FloatingWindow {
     readonly property color red:Theme.calendarTodayFill
     readonly property date selected:calendar.selected
     readonly property date month:calendar.month
-    readonly property date weekStart:new Date(selected.getFullYear(),selected.getMonth(),selected.getDate()-((selected.getDay()-Qt.locale().firstDayOfWeek%7+7)%7))
+    readonly property date weekStart:new Date(selected.getFullYear(),selected.getMonth(),
+        selected.getDate()-((selected.getDay()-Qt.locale().firstDayOfWeek%7+7)%7))
     readonly property var calendars: {
         let found=[];
-        for(const provider of calendar.providers)for(const item of provider.calendars || [])found.push({key:provider.name+" / "+item.name,name:item.name,provider:provider.name});
-        for(const event of calendar.monthEvents)if(!found.some(c=>c.key===key(event)))found.push({key:key(event),name:event.calendar,provider:event.provider});
+        for(const provider of calendar.providers)for(const item of provider.calendars || [])found.push({
+                key:provider.name+" / "+item.name,name:item.name,provider:provider.name});
+        for(const event of calendar.monthEvents)if(!found.some(c=>c.key===key(event)))found.push({
+                key:key(event),name:event.calendar,provider:event.provider});
         return found;
     }
     function key(event){return event.provider+" / "+event.calendar;}
@@ -55,7 +61,8 @@ FloatingWindow {
     function events(d){const source=d.getMonth()===root.month.getMonth()?calendar:d<root.month?previousMonth:nextMonth;return source.dayEvents(d).filter(e=>!hiddenCalendars.includes(key(e)) && (!search.text || (e.title+" "+e.location+" "+e.notes).toLowerCase().includes(search.text.toLowerCase())));}
     function layout(events,day) {
         const key=calendar.iso(day), minutes=t=>Number(t.slice(0,2))*60+Number(t.slice(3,5));
-        let rows=events.map(e=>({event:e,lo:e.date<key?0:minutes(e.startTime),hi:e.endDate>key?1440:minutes(e.endTime),column:0,columns:1}));
+        let rows=events.map(e=>({event:e,lo:e.date<key?0:minutes(e.startTime),hi:e.endDate>key?1440:minutes(e.endTime),
+                    column:0,columns:1}));
         rows.sort((a,b)=>a.lo-b.lo || b.hi-a.hi);
         let group=[],ends=[],end=-1;
         const finish=()=>{for(const row of group)row.columns=ends.length;group=[];ends=[];end=-1;};
@@ -78,7 +85,8 @@ FloatingWindow {
         const cells = [];
         for (let i = 0; i < monthView.dayCells.count; i++) cells.push(monthView.dayCells.itemAt(i));
         const active = owner.activeFocusItem;
-        if (active !== origin && (cells.includes(origin) || ![calendarViewport, content, owner.contentItem, null].includes(active))) return;
+        if (active !== origin && (cells.includes(origin) || ![calendarViewport, content, owner.contentItem,
+                    null].includes(active))) return;
         const cell = cells.find(item => item && calendar.iso(item.day) === key);
         if (cell) cell.forceActiveFocus();
     }
@@ -91,18 +99,23 @@ FloatingWindow {
     }
 
     onScreenChanged:Qt.callLater(root.fitScreen)
-    Connections {target:root.screen;function onWidthChanged(){Qt.callLater(root.fitScreen);}function onHeightChanged(){Qt.callLater(root.fitScreen);}}
-    function openAt(day,event){open();calendar.selectDate(day);if(event){calendar.detail=event;calendar.editing=false;inspector=true;}}
+    Connections {target:root.screen;function onWidthChanged(){Qt.callLater(root.fitScreen);}
+        function onHeightChanged(){Qt.callLater(root.fitScreen);}}
+    function openAt(day,event){open();calendar.selectDate(day);if(event){calendar.detail=event;calendar.editing=false;
+            inspector=true;}}
     function open(){shell.claimPopup("");if(minimized && Quickshell.env("SWAYSOCK")){Quickshell.execDetached(["swaymsg",'[app_id="org.quickshell" title="^Calendar$"] move workspace current, focus']);minimized=false;}visible=true;if(!calendar.loaded && !calendar.busy)calendar.refresh();Qt.callLater(root.fitScreen);Qt.callLater(()=>{content.forceActiveFocus();if(content.Window.window)content.Window.window.requestActivate();});shell.focusOwnedWindow("Calendar");}
     function eventDetails(event,day){if(day)choose(day);calendar.editing=false;calendar.detail=event;inspector=true;}
-    function create(d,hour){choose(d);calendar.startEdit(null);if(hour!==undefined){calendar.setStartHour(hour);}inspector=true;}
+    function create(d,hour){choose(d);calendar.startEdit(null);if(hour!==undefined){calendar.setStartHour(hour);}
+        inspector=true;}
 
-    Rectangle {id:windowMask;width:root.width;height:root.height;radius:Theme.nativeWindowFrame?0:12;layer.enabled:!Theme.nativeWindowFrame && GraphicsInfo.api !== GraphicsInfo.Software;visible:false}
+    Rectangle {id:windowMask;width:root.width;height:root.height;radius:Theme.nativeWindowFrame?0:12;
+        layer.enabled:!Theme.nativeWindowFrame && GraphicsInfo.api !== GraphicsInfo.Software;visible:false}
     CalendarCard {id:previousMonth;followingToday:false;visible:false;today:root.shell.currentDate;month:new Date(root.month.getFullYear(),root.month.getMonth()-1,1);selected:month;active:root.visible && root.view==="Week" && root.weekStart<root.month;onMonthChanged:if(active)Qt.callLater(refresh)}
     CalendarCard {id:nextMonth;followingToday:false;visible:false;today:root.shell.currentDate;month:new Date(root.month.getFullYear(),root.month.getMonth()+1,1);selected:month;active:root.visible && root.view==="Week" && new Date(root.weekStart.getFullYear(),root.weekStart.getMonth(),root.weekStart.getDate()+6)>=month;onMonthChanged:if(active)Qt.callLater(refresh)}
     Item {
         id:content;anchors.fill:parent;focus:true
-        layer.enabled:!Theme.nativeWindowFrame && GraphicsInfo.api !== GraphicsInfo.Software;layer.effect:MultiEffect {maskEnabled:true;maskSource:windowMask}
+        layer.enabled:!Theme.nativeWindowFrame && GraphicsInfo.api !== GraphicsInfo.Software;
+        layer.effect:MultiEffect {maskEnabled:true;maskSource:windowMask}
         Rectangle {anchors.fill:parent;color:root.canvasColor}
         Keys.onPressed:event=>{
             if(InputOwnership.textOwns(event,content.Window.window)){event.accepted=false;return;}
@@ -122,14 +135,18 @@ FloatingWindow {
             }
             event.accepted = true;
         }
-        Rectangle {width:root.sidebarWidth;height:parent.height;color:Theme.black?"#08080a":Theme.dark?"#2b2b2e":"#f0f0f2"}
-        Rectangle {x:root.sidebarWidth;width:parent.width-x;height:root.toolbarHeight;color:Theme.black?"#000000":Theme.dark?"#29292c":"#f7f7f8"}
-        MouseArea {x:0;y:0;width:parent.width;height:root.toolbarHeight;onPressed:if(content.Window.window)content.Window.window.startSystemMove()}
+        Rectangle {width:root.sidebarWidth;height:parent.height;
+            color:Theme.black?"#08080a":Theme.dark?"#2b2b2e":"#f0f0f2"}
+        Rectangle {x:root.sidebarWidth;width:parent.width-x;height:root.toolbarHeight;
+            color:Theme.black?"#000000":Theme.dark?"#29292c":"#f7f7f8"}
+        MouseArea {x:0;y:0;width:parent.width;height:root.toolbarHeight;
+            onPressed:if(content.Window.window)content.Window.window.startSystemMove()}
         WindowControls {windowName:"Calendar";windowActive:content.Window.window?content.Window.window.active:false;onTriggered:action=>{const w=content.Window.window;if(action===0){root.visible=false;return;}if(!w)return;if(action===1){if(Quickshell.env("SWAYSOCK")){root.minimized=true;Quickshell.execDetached(["swaymsg",'[app_id="org.quickshell" title="^Calendar$"] move scratchpad']);}else w.showMinimized();}else {if(w.visibility===Window.FullScreen)w.showNormal();else w.showFullScreen();}}}
         CalendarTool {x:94;y:12;label:"☷";Accessible.name:"Show or hide calendars";onClicked:root.sidebar=!root.sidebar}
         CalendarTool {x:134;y:12;label:"+";Accessible.name:"New event";Accessible.description:calendar.busy?"Loading calendars":calendar.writableCalendars.length?"Create an event":"Connect an editable Google calendar to create events";enabled:calendar.writableCalendars.length>0 && !calendar.busy;onClicked:root.create(root.selected)}
         Row {
-            id:viewTabs;x:root.compactToolbar?(parent.width-width)/2:root.sidebarWidth+(parent.width-root.sidebarWidth-width)/2;y:root.compactToolbar?52:12;spacing:1
+            id:viewTabs;x:root.compactToolbar?(parent.width-width)/2:root.sidebarWidth+
+                (parent.width-root.sidebarWidth-width)/2;y:root.compactToolbar?52:12;spacing:1
             Repeater {model:["Day","Week","Month","Year"]
                 delegate:CalendarTool {required property string modelData;label:modelData;width:Math.max(60,implicitWidth);background:Rectangle {radius:6;color:root.view===parent.modelData?(Theme.dark?"#555559":"#dedee1"):parent.hovered?Theme.colors.hover:"transparent"}onClicked:root.view=modelData}
             }
@@ -137,7 +154,8 @@ FloatingWindow {
         DesktopTextField {id:search;width:root.width<900?100+(Theme.textRole("label")-12)*5:155;height:Math.max(28,Theme.textRole("label")+14);anchors.right:parent.right;anchors.rightMargin:16;y:12;placeholderText:"Search";font.family:Theme.font;font.pixelSize:Theme.textRole("label");color:Theme.colors.text;placeholderTextColor:Theme.colors.muted;selectByMouse:true;Accessible.name:"Search this month's events";background:Rectangle {radius:6;color:Theme.colors.field;border.color:parent.activeFocus?Theme.colors.accent:Theme.hairline}}
         CalendarSidebar { controller: root; statusHeight: geometryStatus.height }
         ScrollView {
-            id:calendarViewport;objectName:"calendar-content-viewport";x:root.sidebarWidth+20;y:root.toolbarHeight+12;width:Math.max(1,parent.width-x-20);height:Math.max(1,parent.height-y-16-geometryStatus.height);clip:true
+            id:calendarViewport;objectName:"calendar-content-viewport";x:root.sidebarWidth+20;y:root.toolbarHeight+12;
+            width:Math.max(1,parent.width-x-20);height:Math.max(1,parent.height-y-16-geometryStatus.height);clip:true
             contentWidth:main.width;contentHeight:main.height
             ScrollBar.horizontal:DesktopScrollBar {}
             ScrollBar.vertical:DesktopScrollBar {}
@@ -146,8 +164,10 @@ FloatingWindow {
                 const item=content.Window.window.activeFocusItem;if(!item)return;
                 let ancestor=item;while(ancestor && ancestor!==main)ancestor=ancestor.parent;if(!ancestor)return;
                 const at=item.mapToItem(main,0,0),flick=calendarViewport.contentItem;
-                flick.contentX=ScrollGeometry.reveal(flick.contentX,availableWidth,main.width,{start:at.x,length:item.width,margin:0});
-                flick.contentY=ScrollGeometry.reveal(flick.contentY,availableHeight,main.height,{start:at.y,length:item.height,margin:0});
+                flick.contentX=ScrollGeometry.reveal(flick.contentX,availableWidth,main.width,
+                    {start:at.x,length:item.width,margin:0});
+                flick.contentY=ScrollGeometry.reveal(flick.contentY,availableHeight,main.height,
+                    {start:at.y,length:item.height,margin:0});
             }
             Connections {target:content.Window.window;function onActiveFocusItemChanged(){Qt.callLater(calendarViewport.revealFocus);}}
             Connections {target:content.Window.window?content.Window.window.activeFocusItem:null;ignoreUnknownSignals:true

@@ -31,7 +31,8 @@ ShellRoot {
             }
             return value;
         }
-        if (JSON.stringify(canonical(actual)) !== JSON.stringify(canonical(expected))) throw Error(message || (JSON.stringify(actual) + " !== " + JSON.stringify(expected)));
+        if (JSON.stringify(canonical(actual)) !== JSON.stringify(canonical(expected))) throw Error(message ||
+                (JSON.stringify(actual) + " !== " + JSON.stringify(expected)));
     }
     function throws(callback) {
         let rejected = false;
@@ -46,9 +47,11 @@ ShellRoot {
         equal(Battery.description(base),'42% · On battery');
         equal(Battery.estimate(base),'About 1 hr 30 min remaining');
         equal(Battery.estimate(Object.assign({},base,{state:'charging',secondsRemaining:1})),'About 1 min until full');
-        equal(Battery.description(Object.assign({},base,{state:'charging',chargingWatts:12.54})),'42% · Charging at 12.5 W');
+        equal(Battery.description(Object.assign({},base,{state:'charging',chargingWatts:12.54})),
+            '42% · Charging at 12.5 W');
         equal(Battery.description(Object.assign({},base,{chargingWatts:12.54})),'42% · On battery');
-        if (!Battery.description(Object.assign({},base,{percentage:4})).includes('Low battery')) throw Error('Low battery label');
+        if (!Battery.description(Object.assign({},base,{percentage:4})).includes('Low battery')) throw Error(
+            'Low battery label');
         equal(Battery.normalize(Object.assign({},base,{percentage:0})).percentage,0);
         for (const bad of [null,{},false,Object.assign({},base,{available:false}),Object.assign({},base,{present:'true'}),Object.assign({},base,{percentage:true}),Object.assign({},base,{percentage:NaN}),Object.assign({},base,{percentage:101}),Object.assign({},base,{state:'unsupported'}),Object.assign({},base,{secondsRemaining:-1})]) {
             equal(Battery.normalize(bad).percentage,null);
@@ -63,25 +66,35 @@ ShellRoot {
         const item=(key,path,x,y)=>({key,row:{path},x,y,width:108,height:100,stack:false,overflow:false});
         const items=[item('1:1','/one',100,100),item('1:2','/two',300,200),item('1:3','/other',500,300)];
         const snapshot=Drag.begin(items,'1:1',['/one','/two'],'none');equal(snapshot.length,2);
-        const moved=Drag.translate(snapshot,-500,500,800,600);equal(moved[0].x,0);equal(moved[1].x,200);equal(moved[1].y,500);equal(moved[1].y-moved[0].y,100);equal(items[0].x,100);
-        equal(Drag.begin(items,'1:3',['/one','/two'],'none').length,1);equal(Drag.begin(items,'1:1',['/one'],'kind').length,0);
+        const moved=Drag.translate(snapshot,-500,500,800,600);equal(moved[0].x,0);equal(moved[1].x,200);
+        equal(moved[1].y,500);equal(moved[1].y-moved[0].y,100);equal(items[0].x,100);
+        equal(Drag.begin(items,'1:3',['/one','/two'],'none').length,1);
+        equal(Drag.begin(items,'1:1',['/one'],'kind').length,0);
         const stack={key:'stack:kind:Documents',x:200,y:100,width:108,height:100,stack:true};const child=Object.assign({},items[0],{parentStack:stack.key});equal(Drag.begin([stack,child,items[1]],stack.key,[],'kind').length,2);
         const positions=Drag.normalized(moved,800,600);equal(positions['1:1'][0],0);equal(positions['1:2'][1],1);
         equal(Drag.translate(snapshot,NaN,0,800,600).length,0);
     }
     function desktopOrder() {
-        const desktops=[{logicalId:'one',outputId:'A',available:true},{logicalId:'two',outputId:'A',available:true},{logicalId:'other',outputId:'B',available:true},{logicalId:'three',outputId:'A',available:true}];
+        const desktops=[{logicalId:'one',outputId:'A',available:true},{logicalId:'two',outputId:'A',available:true},
+            {logicalId:'other',outputId:'B',available:true},{logicalId:'three',outputId:'A',available:true}];
         const gesture=Order.begin(desktops,'one',4,'session');deep(gesture.order,['one','two','three']);
-        const preview=Order.move(gesture,2);deep(preview.order,['two','three','one']);deep(gesture.order,['one','two','three']);equal(desktops[0].logicalId,'one');
-        equal(Order.request(gesture,4,'session'),null);equal(Order.request(preview,5,'session'),null);equal(Order.request(preview,4,'other-session'),null);
-        const request=Order.request(preview,4,'session');equal(request.action,'desktop-reorder');deep(request.order,['two','three','one']);equal(request.outputId,'A');
-        equal(Order.begin(desktops,'missing',4,'session'),null);equal(Order.begin([{logicalId:'one',outputId:'A',available:false}],'one',4,'session'),null);
-        equal(Order.move(gesture,-1),gesture);equal(Order.move(gesture,99),gesture);equal(Order.request(null,4,'session'),null);
+        const preview=Order.move(gesture,2);deep(preview.order,['two','three','one']);
+        deep(gesture.order,['one','two','three']);equal(desktops[0].logicalId,'one');
+        equal(Order.request(gesture,4,'session'),null);equal(Order.request(preview,5,'session'),null);
+        equal(Order.request(preview,4,'other-session'),null);
+        const request=Order.request(preview,4,'session');equal(request.action,'desktop-reorder');
+        deep(request.order,['two','three','one']);equal(request.outputId,'A');
+        equal(Order.begin(desktops,'missing',4,'session'),null);
+        equal(Order.begin([{logicalId:'one',outputId:'A',available:false}],'one',4,'session'),null);
+        equal(Order.move(gesture,-1),gesture);equal(Order.move(gesture,99),gesture);
+        equal(Order.request(null,4,'session'),null);
     }
     function fileDrop() {
-        deep(Drop.paths(['file:///tmp/one%20two','file:///tmp/%23literal','file:///tmp/one%20two']),['/tmp/one two','/tmp/#literal']);
+        deep(Drop.paths(['file:///tmp/one%20two','file:///tmp/%23literal','file:///tmp/one%20two']),
+            ['/tmp/one two','/tmp/#literal']);
         equal(Drop.uris([{row:{path:'/tmp/a #b'}}]),'file:///tmp/a%20%23b\r\n');
-        for(const url of ['https://example.test/','file://remote/tmp/a','file:///tmp/%00x','file:///tmp/a?query','file:///tmp/%wrong','file:///tmp/%0anewline']) throws(()=>Drop.paths([url]));
+        for(const url of ['https://example.test/','file://remote/tmp/a','file:///tmp/%00x','file:///tmp/a?query',
+                'file:///tmp/%wrong','file:///tmp/%0anewline']) throws(()=>Drop.paths([url]));
         throws(()=>Drop.paths(Array(1001).fill('file:///tmp/a')));throws(()=>Drop.uris([{row:{path:'relative'}}]));
     }
     function scrollGeometry() {
@@ -95,9 +108,12 @@ ShellRoot {
     function statusStrip() {
         deep(Status.normalize(['search','search','bogus']),['search','battery','sound','focus','controls']);
         deep(Status.move(Status.ids,'search',0),['search','battery','sound','focus','controls']);
-        deep(Status.layout(Status.move(Status.ids,'search',0),{sound:true,controls:true},76),{visible:['sound','controls'],overflow:[]});
-        deep(Status.layout(Status.move(Status.ids,'search',0),{search:true,sound:true,controls:true},38),{visible:['controls'],overflow:['search','sound']});
-        deep(Status.move(Status.move(Status.ids,'search',0),'search',3),['battery','sound','focus','search','controls']);
+        deep(Status.layout(Status.move(Status.ids,'search',0),{sound:true,controls:true},76),
+            {visible:['sound','controls'],overflow:[]});
+        deep(Status.layout(Status.move(Status.ids,'search',0),{search:true,sound:true,controls:true},38),
+            {visible:['controls'],overflow:['search','sound']});
+        deep(Status.move(Status.move(Status.ids,'search',0),'search',3),['battery','sound','focus','search',
+                'controls']);
     }
     function menuVisibility() {
         deep(Menu.normalize({fullscreenVisibility:'automatic',locale:'fr_FR'}),{visibility:'desktop',locale:'fr_FR'});
@@ -109,10 +125,12 @@ ShellRoot {
         equal(Menu.automatic({},false),false);equal(Menu.automatic({},true),true);
         throws(()=>Menu.normalize({visibility:'desktop',fullscreenVisibility:'automatic'}));
         for(const invalid of [true,null,'hidden']) throws(()=>Menu.normalize({fullscreenVisibility:invalid}));
-        const original={fullscreenVisibility:'always'};Menu.normalize(original);deep(original,{fullscreenVisibility:'always'});
+        const original={fullscreenVisibility:'always'};Menu.normalize(original);
+        deep(original,{fullscreenVisibility:'always'});
     }
     function filesTab() {
-        const first=Tabs.create('first','/first'),second=Tabs.create('second','/second'),third=Tabs.create('third','/third');
+        const first=Tabs.create('first','/first'),second=Tabs.create('second','/second'),
+            third=Tabs.create('third','/third');
         const history=['/one','/first'],selected=['/first/document.txt'];
         const saved=Tabs.save([first,second,third],'first',{id:'cannot-replace',path:'/first',history,historyIndex:1,selectedPaths:selected,selectedPath:selected[0],query:'document',viewMode:'list'});
         history.push('/mutated');selected.length=0;

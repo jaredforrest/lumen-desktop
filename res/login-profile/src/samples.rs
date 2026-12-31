@@ -80,5 +80,10 @@ pub(super) fn sample(pid: u32, profiler_pid: u32) -> serde_json::Value {
             );
         }
     }
-    json!({"monotonic":clock(), "shell_stat":read(format!("/proc/{pid}/stat")), "shell_schedstat":read(format!("/proc/{pid}/schedstat")), "profiler_stat":read(format!("/proc/{profiler_pid}/stat")), "services":services, "system_services":system_services, "processes":processes, "cpu_pressure":read("/proc/pressure/cpu"), "io_pressure":read("/proc/pressure/io"), "energy_preference":read("/sys/devices/system/cpu/cpu0/cpufreq/energy_performance_preference")})
+    json!({"monotonic":clock(), "shell_stat":read(format!("/proc/{pid}/stat")),
+            "shell_schedstat":read(format!("/proc/{pid}/schedstat")),
+            "profiler_stat":read(format!("/proc/{profiler_pid}/stat")), "services":services,
+            "system_services":system_services, "processes":processes, "cpu_pressure":read("/proc/pressure/cpu"),
+            "io_pressure":read("/proc/pressure/io"), "energy_preference":
+                read("/sys/devices/system/cpu/cpu0/cpufreq/energy_performance_preference")})
 }

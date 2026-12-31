@@ -31,7 +31,8 @@ Timer {
             const real = DesktopEntries.byId("lumen-launch-test");
             if (!real) throw new Error("fixture desktop entry missing");
             equal(AppLaunch.commandFor(real,true), ["env","MULTI=1","app","--new-instance"]);
-            console.log("PASS launch actions, literal arguments, terminal wrapper, fallback and Quickshell desktop parser");
+            console.log(
+                "PASS launch actions, literal arguments, terminal wrapper, fallback and Quickshell desktop parser");
         } catch (error) { console.error("FAIL " + error); }
         Qt.quit();
     }

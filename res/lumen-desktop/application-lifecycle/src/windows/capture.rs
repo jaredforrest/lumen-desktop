@@ -48,7 +48,8 @@ impl Lifecycle {
         let Ok(identity) = crate::source_process_identity(pid) else {
             return unsupported;
         };
-        json!({"kind":"native","epoch":epoch,"conId":id,"foreignId":node["foreign_toplevel_identifier"],"appId":app,"instanceId":mru::instance(&identity)})
+        json!({"kind":"native","epoch":epoch,"conId":id,"foreignId":node["foreign_toplevel_identifier"],"appId":app,
+                "instanceId":mru::instance(&identity)})
     }
     pub fn native_record(&self, node: &Value) -> Option<Value> {
         if node["shell"] != "xdg_shell"
@@ -68,7 +69,8 @@ impl Lifecycle {
             return None;
         }
         Some(
-            json!({"conId":id,"foreignId":node["foreign_toplevel_identifier"],"appId":app,"instanceId":mru::instance(&process.identity)}),
+            json!({"conId":id,"foreignId":node["foreign_toplevel_identifier"],"appId":app,
+                    "instanceId":mru::instance(&process.identity)}),
         )
     }
     /// Exact native ordering is usable only when every external surface has a

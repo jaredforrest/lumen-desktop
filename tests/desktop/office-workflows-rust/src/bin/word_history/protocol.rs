@@ -15,7 +15,8 @@ impl Provider {
         let deadline = Instant::now() + self.timeout;
         record_rpc(
             &self.trace,
-            json!({"serial":self.serial,"command":command,"phase":"request","requestBytes":bytes.len(),"responseBudget":budget,"deadlineSeconds":self.timeout.as_secs()}),
+            json!({"serial":self.serial,"command":command,"phase":"request","requestBytes":bytes.len(),
+                    "responseBudget":budget,"deadlineSeconds":self.timeout.as_secs()}),
         )?;
         let sent = self.send(bytes, deadline, started, &command, budget)?;
         let response = self.receive(deadline, started, &command, budget)?;
@@ -27,7 +28,9 @@ impl Provider {
         )?;
         record_rpc(
             &self.trace,
-            json!({"serial":self.serial,"command":command,"phase":"complete","requestBytes":sent,"responseBytes":response.len(),"elapsedMs":started.elapsed().as_millis(),"deadlineSeconds":self.timeout.as_secs()}),
+            json!({"serial":self.serial,"command":command,"phase":"complete","requestBytes":sent,
+                    "responseBytes":response.len(),"elapsedMs":started.elapsed().as_millis(),
+                    "deadlineSeconds":self.timeout.as_secs()}),
         )?;
         Ok(reply["result"].clone())
     }
@@ -53,7 +56,8 @@ impl Provider {
             if let Err(failure) = wait_fd(fd, libc::POLLOUT, deadline) {
                 record_rpc(
                     &self.trace,
-                    json!({"serial":self.serial,"command":command,"phase":"request-failed","writtenBytes":offset,"requestBytes":frame.len(),"elapsedMs":started.elapsed().as_millis()}),
+                    json!({"serial":self.serial,"command":command,"phase":"request-failed","writtenBytes":offset,
+                            "requestBytes":frame.len(),"elapsedMs":started.elapsed().as_millis()}),
                 )?;
                 return Err(error(format!(
                     "{failure}; {command} request wrote {offset}/{} bytes",
@@ -69,7 +73,9 @@ impl Provider {
         }
         record_rpc(
             &self.trace,
-            json!({"serial":self.serial,"command":command,"phase":"response","requestBytes":frame.len(),"responseBudget":budget,"elapsedMs":started.elapsed().as_millis(),"deadlineSeconds":self.timeout.as_secs()}),
+            json!({"serial":self.serial,"command":command,"phase":"response","requestBytes":frame.len(),
+                    "responseBudget":budget,"elapsedMs":started.elapsed().as_millis(),
+                    "deadlineSeconds":self.timeout.as_secs()}),
         )?;
         Ok(frame.len())
     }
@@ -86,7 +92,8 @@ impl Provider {
             if let Err(failure) = wait_fd(output.as_raw_fd(), libc::POLLIN, deadline) {
                 record_rpc(
                     &self.trace,
-                    json!({"serial":self.serial,"command":command,"phase":"response-failed","receivedBytes":response.len(),"elapsedMs":started.elapsed().as_millis()}),
+                    json!({"serial":self.serial,"command":command,"phase":"response-failed",
+                            "receivedBytes":response.len(),"elapsedMs":started.elapsed().as_millis()}),
                 )?;
                 return Err(error(format!(
                     "{failure}; {command} response received {} bytes",

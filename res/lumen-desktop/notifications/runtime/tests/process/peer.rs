@@ -51,7 +51,8 @@ impl LockPeer {
                                 json!({"success":true})
                             } else {
                                 json!({"lumen_session_lock":{"version":1,"available":true,
-                                    "locked":locked.load(Ordering::Relaxed),"revision":revision.load(Ordering::Relaxed)}})
+                                    "locked":locked.load(Ordering::Relaxed),
+                                        "revision":revision.load(Ordering::Relaxed)}})
                             };
                             frame(&mut stream, kind, &answer);
                             if kind == 2 {

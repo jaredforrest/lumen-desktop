@@ -36,8 +36,10 @@ fn placements(ctx: &Context) -> Result<Value> {
         let w=window(ctx,n)?;
         let mut state=w["lumen_state"].clone();
         state.as_object_mut().ok_or("Native placement state missing")?.remove("group_hidden");
-        ensure(state["minimised"].is_boolean() && state["hidden"].is_boolean(),"Native independent visibility facts absent")?;
-        Ok(json!({"id":w["id"],"pid":w["pid"],"app_id":w["app_id"],"rect":w["rect"],"window_rect":w["window_rect"],"floating":w["floating"],"fullscreen_mode":w["fullscreen_mode"],"state":state}))
+        ensure(state["minimised"].is_boolean() && state["hidden"].is_boolean(),
+            "Native independent visibility facts absent")?;
+        Ok(json!({"id":w["id"],"pid":w["pid"],"app_id":w["app_id"],"rect":w["rect"],"window_rect":w["window_rect"],
+                    "floating":w["floating"],"fullscreen_mode":w["fullscreen_mode"],"state":state}))
     }).collect::<Result<Vec<_>>>()?))
 }
 pub fn run(ctx: &mut Context) -> Result<()> {

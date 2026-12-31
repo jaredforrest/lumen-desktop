@@ -5,7 +5,8 @@
     assertion = cfg.integrations.wifiDesktopPackage == null || !cfg.integrations.wifiVault.enable;
     message = "Choose only one Wi-Fi vault provider.";
   } {
-    assertion = cfg.integrations.wifiDesktopPackage == null || (cfg.integrations.wifiDesktopPackage.lumenWifiEnrollmentVersion or null) == 1;
+    assertion = cfg.integrations.wifiDesktopPackage == null ||
+        (cfg.integrations.wifiDesktopPackage.lumenWifiEnrollmentVersion or null) == 1;
     message = "The selected Bitwarden package must support Lumen Wi-Fi enrollment v1.";
   } {
     assertion = builtins.intersectAttrs readerBindings baseDesktopKeybindings == {};
@@ -14,7 +15,8 @@
   # Session UI only: the consumer retains all authentication policy.
   wayland.windowManager.sway.config.startup = lib.optionals cfg.integrations.authorization.enable [
     { command = "${authorizationAgent}/libexec/polkit-gnome-authentication-agent-1"; }
-  ] ++ lib.optional cfg.shortcuts.editable { command = "${shortcutSettings}/bin/lumen-shortcut-runtime-witness ${shortcutRegistry}"; always = true; };
+  ] ++ lib.optional cfg.shortcuts.editable {
+      command = "${shortcutSettings}/bin/lumen-shortcut-runtime-witness ${shortcutRegistry}"; always = true; };
   # Own the theme declaratively, rather than keeping temporary config links.
   wayland.windowManager.sway.extraConfig = lib.mkAfter (builtins.readFile ../res/lumen-desktop/sway.conf + ''
     # libinput exposes three-finger swipes; two-finger edge gestures are not available in Sway.
@@ -40,7 +42,8 @@
     $DRY_RUN_CMD ${appearance}/bin/lumen-appearance
   '';
   systemd.user.services.lumen-appearance = {
-    Unit = { Description = "Scheduled desktop appearance"; After = [ "graphical-session.target" ]; PartOf = sessionOwners; };
+    Unit = { Description = "Scheduled desktop appearance"; After = [ "graphical-session.target" ];
+        PartOf = sessionOwners; };
     Service = { Type = "oneshot"; ExecStart = "${appearance}/bin/lumen-appearance"; };
   };
   systemd.user.timers.lumen-appearance = {

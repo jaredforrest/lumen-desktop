@@ -47,7 +47,8 @@ fn reply(name: &str, args: &[String]) {
     match (name, args) {
         ("mullvad", [status, flag]) if status == "status" && flag == "--json" => println!(
             "{}",
-            json!({"state":"connected","details":{"location":{"city":"London","country":"United Kingdom","ipv4":"private"}}})
+            json!({"state":"connected","details":{"location":{"city":"London","country":"United Kingdom",
+                        "ipv4":"private"}}})
         ),
         ("mullvad", [account, get]) if account == "account" && get == "get" => println!(
             "Mullvad account  :    1234567890123456\nExpires at :        2026-11-18 19:35:16 +00:00"
@@ -64,7 +65,9 @@ fn reply(name: &str, args: &[String]) {
         ("mullvad", [connect]) if connect == "connect" => println!("connected"),
         ("tailscale", [status, flag]) if status == "status" && flag == "--json" => println!(
             "{}",
-            json!({"BackendState":"Running","Self":{"Online":true},"CurrentTailnet":{"Name":"private.test"},"Peer":{"one":{"Online":true,"ExitNodeOption":true,"ID":"node-1","DNSName":"london.private.test."},"two":{"Online":false}},"ExitNodeStatus":{"ID":"node-1"},"Health":[]})
+            json!({"BackendState":"Running","Self":{"Online":true},"CurrentTailnet":{"Name":"private.test"},
+                    "Peer":{"one":{"Online":true,"ExitNodeOption":true,"ID":"node-1","DNSName":"london.private.test."},
+                        "two":{"Online":false}},"ExitNodeStatus":{"ID":"node-1"},"Health":[]})
         ),
         ("tailscale", [set, node]) if set == "set" && node == "--exit-node=node-1" => {
             println!("set")

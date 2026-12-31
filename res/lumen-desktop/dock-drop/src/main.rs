@@ -59,7 +59,8 @@ fn open_drop(id: &str, uris: Value) -> Result<Value, String> {
     for file in &files {
         let info = gio::File::for_path(file).query_info("standard::content-type", gio::FileQueryInfoFlags::NONE,
             gio::Cancellable::NONE).map_err(|_| "A dropped file is unavailable or unreadable")?;
-        let content = info.content_type().ok_or("This application does not declare support for every dropped file type")?;
+        let content = info.content_type().ok_or("This application does not declare support for every dropped file type")
+            ?;
         if !types.iter().any(|kind| gio::content_type_is_a(&content, kind)) {
             return Err("This application does not declare support for every dropped file type".into());
         }
@@ -94,7 +95,8 @@ mod tests {
     fn rejects_nonlocal_and_malformed() {
         assert!(desktop_id("fixture").unwrap() == "fixture.desktop");
         assert!(desktop_id("../../app").is_err());
-        for uri in ["https://example.com/a", "file://server/path", "file:///tmp/%ZZ", "file:///tmp/%00", "file:///tmp/file#bad"] {
+        for uri in ["https://example.com/a", "file://server/path", "file:///tmp/%ZZ", "file:///tmp/%00",
+            "file:///tmp/file#bad"] {
             assert!(local_file(uri).is_err());
         }
     }

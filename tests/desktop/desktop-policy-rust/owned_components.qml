@@ -10,8 +10,10 @@ ShellRoot {
     QtObject { id: stub
         property var screenSaverPreferences: saver
         property string volume: "Volume: 0.5"
-        property var audioState: ({available: false, muted: false, outputs: [], inputs: [], streams: [], inputAvailable: false, sink: null, source: null})
-        property var notifications: ({dnd: false, available: false, applications: [], policies: {}, history: [], error: ""})
+        property var audioState: ({available: false, muted: false, outputs: [], inputs: [], streams: [],
+                inputAvailable: false, sink: null, source: null})
+        property var notifications: ({dnd: false, available: false, applications: [], policies: {}, history: [],
+                error: ""})
         property var search: ({available: false, scanning: false, indexed: 0})
         property var shortcuts: ({available: false, bindings: [], error: ""})
         property date currentDate: new Date(2026, 9, 20)

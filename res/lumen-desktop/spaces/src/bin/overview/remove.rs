@@ -23,12 +23,15 @@ pub(super) fn remove_desktop(model: &mut Policy, data: &Value, epoch: &str) -> R
     verify(&final_state, source_name)?;
     retire(model, &final_state, &source, &target)?;
     Ok(
-        json!({"ok":true,"moved":occupants.iter().map(|row|row["id"].clone()).collect::<Vec<_>>(),"removed":source["logicalId"]}),
+        json!({"ok":true,"moved":occupants.iter().map(|row|row["id"].clone()).collect::<Vec<_>>(),
+                "removed":source["logicalId"]}),
     )
 }
 fn endpoints(model: &Policy, data: &Value) -> Result<(Value, Value)> {
     if run(&["-t", "get_version"])?["desktop_rehome"] != true {
-        return Err("This compositor cannot safely migrate all saved window placements; restart into the updated compositor".into());
+        return Err(
+            "This compositor cannot safely migrate all saved window placements; restart into the updated compositor"
+                .into());
     }
     let source = model.desktop(
         data["source"].as_str().ok_or("Missing source desktop")?,

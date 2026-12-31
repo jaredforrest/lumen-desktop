@@ -76,11 +76,21 @@ impl Inventory {
     pub fn snapshot(&self) -> Vec<Value> {
         self.actions.iter().map(|(capability, actions)| {
             let results = &self.results[capability];
-            let supported:Vec<_> = results.iter().filter(|(_,value)|value["status"]=="verified_compatible").map(|(key,_)|key.clone()).collect();
-            let remaining:Vec<_> = actions.iter().filter(|name|!results.iter().any(|(recorded,_)|recorded==*name)).cloned().collect();
-            let status = if results.len()==actions.len() && results.iter().all(|(_,value)|value["status"]=="verified_compatible") { "verified_compatible" } else { "unassessed" };
+            let supported:Vec<_> = results.iter().filter(|(_,value)|value["status"]=="verified_compatible").map(|(key,
+                    _)|key.clone()).collect();
+            let remaining:Vec<_> = actions.iter().filter(|name|!results.iter().any(|(recorded,_)|recorded==*name))
+                .cloned().collect();
+            let status = if results.len()==actions.len() && results.iter().all(|(_,
+                    value)|value["status"]=="verified_compatible") { "verified_compatible" } else { "unassessed" };
             let scenario_results:BTreeMap<_,_>=results.iter().cloned().collect();
-            json!({"capability_id":capability,"provider_app_id":"brave-browser","provider_version":self.version,"supported_actions":supported,"unsupported_actions":[],"backend":"actual retained browser, private profile and synthetic loopback provider","permission_set":"Actual origin permissions; no diagnostic permission overrides","offline_policy":"Network namespace has no external route","scenario_results":scenario_results,"remaining_actions":remaining,"reference_evidence":[],"compatibility_differences":["Reference measurements unavailable; application compatibility only"],"status":status})
+            json!({"capability_id":capability,"provider_app_id":"brave-browser","provider_version":self.version,
+                    "supported_actions":supported,"unsupported_actions":[],
+                    "backend":"actual retained browser, private profile and synthetic loopback provider",
+                    "permission_set":"Actual origin permissions; no diagnostic permission overrides",
+                    "offline_policy":"Network namespace has no external route","scenario_results":scenario_results,
+                    "remaining_actions":remaining,"reference_evidence":[],
+                    "compatibility_differences":["Reference measurements unavailable; application compatibility only"],
+                    "status":status})
         }).collect()
     }
 }

@@ -85,9 +85,15 @@ pub(super) fn load(args: &Args) -> Result<Preferences, String> {
         .get("notifications")
         .cloned()
         .unwrap_or(json!({"preview":"always","policies":{}}));
-    let control = all.get("controlCentre").cloned().unwrap_or(json!({"order":["wifi","bluetooth","sharing","media","displays","appearance","focus","brightness","sound"],"hidden":[]}));
-    let menu = all.get("menuBar").cloned().unwrap_or(json!({"order":["battery","sound","focus","search","controls"],"hourCycle":"locale","locale":"","visibility":"desktop","showDate":true,"showWeekday":true,"showSeconds":false}));
-    let mut windows = all.get("windows").cloned().unwrap_or(json!({"tileMargins":true,"tileGap":8,"titlebarDoubleClick":"fill","edgeTiling":true,"optionTiling":true,"topEdgeFill":true,"topEdgeOverview":true}));
+    let control = all.get("controlCentre").cloned().unwrap_or(
+        json!({"order":["wifi","bluetooth","sharing","media","displays","appearance","focus","brightness","sound"],
+                "hidden":[]}));
+    let menu = all.get("menuBar").cloned().unwrap_or(json!({"order":["battery","sound","focus","search","controls"],
+                "hourCycle":"locale","locale":"","visibility":"desktop","showDate":true,"showWeekday":true,
+                "showSeconds":false}));
+    let mut windows = all.get("windows").cloned().unwrap_or(json!({"tileMargins":true,"tileGap":8,
+                "titlebarDoubleClick":"fill","edgeTiling":true,"optionTiling":true,"topEdgeFill":true,
+                "topEdgeOverview":true}));
     if windows.get("groupWindowMode").is_none() {
         windows["groupWindowMode"] = json!("all_together");
     }

@@ -22,8 +22,10 @@ ShellRoot {
             anchors.fill: parent
             anchors.margins: 16
             spacing: 12
-            TextField { id: underlying; objectName: "underlying-input"; width: parent.width; placeholderText: "Underlying application input" }
-            D.DialogButton { objectName: "underlying-button"; text: "Underlying action"; onClicked: ++root.underlyingClicks }
+            TextField { id: underlying; objectName: "underlying-input"; width: parent.width;
+                placeholderText: "Underlying application input" }
+            D.DialogButton { objectName: "underlying-button"; text: "Underlying action";
+                onClicked: ++root.underlyingClicks }
             D.ScreenSaverPane { width: parent.width; service: service; onPreviewRequested: saver.start(true) }
         }
     }
@@ -43,7 +45,9 @@ ShellRoot {
         function inhibit(value: bool): void { root.inhibit = value; }
         function preference(key: string, value: string): void { service.setValue(key, JSON.parse(value)); }
         function focusInput(): void { underlying.forceActiveFocus(); }
-        function state(): string { return JSON.stringify({ready: !service.busy, preferences: service.preferences, permitted: service.permitted, lock: service.lock, showing: saver.showing, reason: saver.reason, text: underlying.text, clicks: root.underlyingClicks, error: service.error}); }
+        function state(): string { return JSON.stringify({ready: !service.busy, preferences: service.preferences,
+                    permitted: service.permitted, lock: service.lock, showing: saver.showing, reason: saver.reason,
+                    text: underlying.text, clicks: root.underlyingClicks, error: service.error}); }
         function geometry(name: string): string {
             const item = find(name, window.contentItem);
             if (!item) return "null";

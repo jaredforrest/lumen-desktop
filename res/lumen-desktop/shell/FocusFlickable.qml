@@ -10,7 +10,8 @@ Flickable {
         while(ancestor && ancestor!==root.contentItem)ancestor=ancestor.parent;
         if(!ancestor || !item)return;
         const at=item.mapToItem(root.contentItem,0,0);
-        root.contentY=ScrollGeometry.reveal(root.contentY,root.height,root.contentHeight,{start:at.y,length:item.height,margin:8});
+        root.contentY=ScrollGeometry.reveal(root.contentY,root.height,root.contentHeight,
+            {start:at.y,length:item.height,margin:8});
     }
     Connections {target:root.Window.window;function onActiveFocusItemChanged(){Qt.callLater(root.revealFocus);}}
     onHeightChanged:Qt.callLater(root.revealFocus)

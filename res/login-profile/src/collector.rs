@@ -151,7 +151,9 @@ fn collect(
         && !ipc.with_file_name("instance.lock").exists()
         && !read(directory.join("profiler.log")).contains("Connected to 127.0.0.1:")
         && Path::new(&format!("/proc/{pid}")).exists();
-    fs::write(directory.join("result.json"), json!({"ready":ready,"trace_complete":read(&trace).trim_end().ends_with("</trace>"),"blocked_before_gui":blocked,"finished_monotonic":clock()}).to_string())?;
+    fs::write(directory.join("result.json"),
+        json!({"ready":ready,"trace_complete":read(&trace).trim_end().ends_with("</trace>"),
+                "blocked_before_gui":blocked,"finished_monotonic":clock()}).to_string())?;
     save_units(systemctl, directory)?;
     if blocked {
         unsafe {

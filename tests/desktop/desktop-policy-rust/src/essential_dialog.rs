@@ -44,7 +44,8 @@ fn label(row: &Value, prefix: &str, size: i64) -> Result<()> {
     let item = row["labels"].as_array().and_then(|labels| labels.iter().find(|item|
         item["text"].as_str().is_some_and(|text| text.starts_with(prefix))))
         .ok_or_else(|| fail(format!("Missing production label {prefix}: {row}")))?;
-    need(item["size"] == size && item["height"].as_f64().unwrap_or(0.0)+1.0 >= item["implicitHeight"].as_f64().unwrap_or(f64::INFINITY),
+    need(item["size"] == size && item["height"].as_f64().unwrap_or(0.0)+
+            1.0 >= item["implicitHeight"].as_f64().unwrap_or(f64::INFINITY),
         format!("Essential dialog text role or wrap failed for {prefix}: {item}"))
 }
 
@@ -121,9 +122,11 @@ cases.push(force(ctx,&mut keyboard,mode)?);
 cases.push(pair(ctx,&mut keyboard,mode)?);
 cases.push(displays(ctx,&mut keyboard,mode)?);
     }
-    need(!mutations.exists(), format!("Essential dialog provider mutation: {}", fs::read_to_string(&mutations).unwrap_or_default()))?;
+    need(!mutations.exists(), format!("Essential dialog provider mutation: {}",
+            fs::read_to_string(&mutations).unwrap_or_default()))?;
     let log=fs::read_to_string(ctx.opt.output.join("essential-dialog-shell.log"))?;
-    need(!["ReferenceError","TypeError","binding loop"].iter().any(|marker|log.contains(marker)), format!("Essential dialog QML diagnostic: {log}"))?;
+    need(!["ReferenceError","TypeError","binding loop"].iter().any(|marker|log.contains(marker)),
+        format!("Essential dialog QML diagnostic: {log}"))?;
     save(&ctx.opt.output.join("result.json"), &json!({"passed":true,"effects":ctx.opt.effects,"cases":cases,
         "scope":"Production native Force, Pair and Display controls under both palettes with physical Return and private read-only providers"}))?;
     println!("PASS essential dialogs: {} native cases",cases.len());

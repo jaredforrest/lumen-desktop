@@ -61,7 +61,8 @@ impl Service {
         self.request(json!({"action":"job-status"}))
     }
     fn run(&self, operation: &str, paths: &[PathBuf], conflict: &str) -> Value {
-        let response=self.request(json!({"action":"job-start","operation":operation,"paths":paths,"destination":self.root.join("target"),"conflict":conflict}));
+        let response=self.request(json!({"action":"job-start","operation":operation,"paths":paths,
+                    "destination":self.root.join("target"),"conflict":conflict}));
         let id = response["job"].as_str().expect("job admitted");
         // Multi-item jobs perform a durable publish/history flush per item.
         // Keep individual Undo bounded separately from the 25-item retention case.

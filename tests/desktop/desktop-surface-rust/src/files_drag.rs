@@ -83,7 +83,8 @@ pub(super) fn offer(
     )?;
     transfer::hover(f, files_x, files_y, peer_x, peer_y, dx, dy)?;
     transfer::release(f, qml, peer_path, cancel, spring, previous)?;
-    let receipt = json!({"case":label,"requested_action":action,"mime":mime,"payload":payload,"peer":peer(f,peer_path)?,"files":state(f,qml)?});
+    let receipt = json!({"case":label,"requested_action":action,"mime":mime,"payload":payload,"peer":peer(f,peer_path)?,
+            "files":state(f,qml)?});
     save(
         &f.options.output.join(format!("incoming-{label}.json")),
         &receipt,

@@ -62,7 +62,10 @@ pub(super) fn instrument(f: &mut Session) -> Result<PathBuf> {
     fs::write(
         f.out.join("instrumentation.json"),
         serde_json::to_vec_pretty(
-            &json!({"quickOriginalSha256":quick_original,"quickModifiedSha256":quick_modified,"markupOriginalSha256":markup_original,"markupModifiedSha256":markup_modified,"scope":"Read-only actual Quick Look menu, markup and Image access; no action implementation changed"}),
+            &json!({"quickOriginalSha256":quick_original,"quickModifiedSha256":quick_modified,
+                    "markupOriginalSha256":markup_original,"markupModifiedSha256":markup_modified,
+                    "scope":
+                        "Read-only actual Quick Look menu, markup and Image access; no action implementation changed"}),
         )?,
     )?;
     Ok(assets)

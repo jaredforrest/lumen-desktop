@@ -36,8 +36,11 @@ in {
     type = types.submodule { options = let
       ids = [ "battery" "sound" "focus" "search" "controls" ];
     in {
-      order = mkOption { type = types.addCheck (types.listOf (types.enum ids)) (items: lib.length items == lib.length ids && lib.length items == lib.length (lib.unique items)); default = ids; };
-      visibility = mkOption { type = types.enum [ "always" "desktop" "fullscreen" "auto_hide" ]; default = "desktop"; description = "Contexts where the menu remains visible; auto_hide reveals at the top edge everywhere."; };
+      order = mkOption { type = types.addCheck (types.listOf (types.enum ids)) (items:
+                  lib.length items == lib.length ids && lib.length items == lib.length (lib.unique items));
+          default = ids; };
+      visibility = mkOption { type = types.enum [ "always" "desktop" "fullscreen" "auto_hide" ]; default = "desktop";
+          description = "Contexts where the menu remains visible; auto_hide reveals at the top edge everywhere."; };
       hourCycle = mkOption { type = types.enum [ "locale" "12" "24" ]; default = "locale"; };
       locale = mkOption { type = types.strMatching "^$|[a-z]{2,3}(_[A-Z]{2})?"; default = ""; };
       showDate = mkOption { type = types.bool; default = true; };

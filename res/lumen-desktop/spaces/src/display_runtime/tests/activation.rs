@@ -42,7 +42,8 @@ fn activation_requires_exact_captured_member_and_serializes_decimal_id() {
             Err("unexpected query".into())
         }
     };
-    let desktop = json!({"logicalId":"logical-a","outputId":"connector:A","output":"A","name":"first","id":1152921504606846976_i64});
+    let desktop = json!({"logicalId":"logical-a","outputId":"connector:A","output":"A","name":"first",
+            "id":1152921504606846976_i64});
     let command = activation(&policy, &desktop, &mut query).unwrap().unwrap();
     let payload = command
         .strip_prefix("lumen_window display-spaces activate ")

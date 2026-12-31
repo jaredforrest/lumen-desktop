@@ -22,12 +22,14 @@ PanelLabel {
     visible: text.length>0
     wrapMode: Text.WordWrap
     elide: Text.ElideNone
-    color: severity==="error" ? Theme.errorText : severity==="success" ? Theme.successText : severity==="warning" ? Theme.warningText : Theme.colors.muted
+    color: severity==="error" ? Theme.errorText : severity==="success" ? Theme.successText : severity==="warning" ?
+        Theme.warningText : Theme.colors.muted
     font.pixelSize:Theme.textSize(12)
     leftPadding:severityLabel.visible?severityLabel.implicitWidth+6:0
     PanelLabel {
         id:severityLabel
-        text:root.severity==="error"?"Error:":root.severity==="success"?"Success:":root.severity==="warning"?"Warning:":""
+        text:root.severity==="error"?"Error:":root.severity==="success"?"Success:":root.severity==="warning"?"Warning:":
+            ""
         visible:text.length>0
         x:0;y:root.topPadding
         font:root.font
@@ -35,6 +37,7 @@ PanelLabel {
         Accessible.ignored:true
     }
     Accessible.role: Accessible.StaticText
-    Accessible.name:(severity==="error"?"Error: ":severity==="success"?"Success: ":severity==="warning"?"Warning: ":"")+text
+    Accessible.name:(severity==="error"?"Error: ":severity==="success"?"Success: ":severity==="warning"?"Warning: ":"")+
+        text
     Accessible.description: severity
 }

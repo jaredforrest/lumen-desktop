@@ -18,10 +18,15 @@ Singleton {
     function refresh(){if(configured && !sharingReader.running)sharingReader.running=true;}
     Process {id:sharingReader;command:["lumen-nearby-sharing","status"]
         stdout:StdioCollector {onStreamFinished:{
-            try {const state=JSON.parse(text);if(typeof state.available!=="boolean" || typeof state.active!=="boolean" || typeof state.canSend!=="boolean" || typeof state.detail!=="string" || state.detail.length>160 || (state.active && !state.available))throw Error("Invalid sharing status");root.state=state;root.observedAt=Date.now();root.now=root.observedAt;}
+            try {const state=JSON.parse(text);
+                if(typeof state.available!=="boolean" || typeof state.active!=="boolean" ||
+                        typeof state.canSend!=="boolean" || typeof state.detail!=="string" || state.detail.length>160 ||
+                        (state.active && !state.available))throw Error("Invalid sharing status");root.state=state;
+                root.observedAt=Date.now();root.now=root.observedAt;}
             catch(e){root.state=({available:false,active:false,canSend:false,detail:""});root.observedAt=0;}
         }}
-        onExited:(code,status)=>{if(code!==0){root.state=({available:false,active:false,canSend:false,detail:""});root.observedAt=0;}}
+        onExited:(code,status)=>{if(code!==0){root.state=({available:false,active:false,canSend:false,detail:""});
+                root.observedAt=0;}}
     }
     Timer {interval:500;running:root.configured;repeat:true;onTriggered:root.now=Date.now()}
 }

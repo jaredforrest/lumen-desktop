@@ -130,7 +130,8 @@ fn report(out: &Path, first: &std::path::Path, second: &std::path::Path, log: &s
     result["scope"] = json!(
         "Actual production Files menu signal dispatch; no physical pointer, transport or delivery claim"
     );
-    result["namespace"] = json!({"status":fs::read_to_string("/proc/self/status")?,"mounts":fs::read_to_string("/proc/self/mountinfo")?});
+    result["namespace"] = json!({"status":fs::read_to_string("/proc/self/status")?,
+            "mounts":fs::read_to_string("/proc/self/mountinfo")?});
     fs::write(out.join("result.json"), serde_json::to_vec_pretty(&result)?)?;
     println!("PASS private Files share menu dispatch");
     Ok(())

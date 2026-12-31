@@ -39,8 +39,10 @@ pub(super) fn verify(
     save(
         &out.join("result.json"),
         &json!({"passed":true,"checks":checks,"effects":opt.effects,
-        "sourceRevision":opt.revision,"fixtureSha256":format!("{:x}", Sha256::digest(include_bytes!("main.rs"))),"fixtureSourcesSha256":provenance::hashes(),"templateSha256":digest(template)?,
-        "productionHeaderRule":header_rule,"packages":{"launcher":opt.launcher,"compositor":opt.sway,"pointer":opt.pointer},
+        "sourceRevision":opt.revision,"fixtureSha256":format!("{:x}", Sha256::digest(include_bytes!("main.rs"))),
+            "fixtureSourcesSha256":provenance::hashes(),"templateSha256":digest(template)?,
+        "productionHeaderRule":header_rule,"packages":{"launcher":opt.launcher,"compositor":opt.sway,
+            "pointer":opt.pointer},
         "scope":"Actual installed owned settings; physical Wayland keyboard/pointer; synthetic preference service; no host writes/provider rows/reference metrics claim"}),
     )?;
     println!("PASS settings search {}", checks.len());

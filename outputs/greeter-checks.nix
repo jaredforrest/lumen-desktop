@@ -27,7 +27,8 @@
         }
       '';
     };
-    fixtureAuth = import ../packages/lumen-auth.nix { pkgs = pkgs // { tuigreet = fakeTuigreet; }; swayPackage = fakeSway; };
+    fixtureAuth = import ../packages/lumen-auth.nix { pkgs = pkgs // { tuigreet = fakeTuigreet; };
+        swayPackage = fakeSway; };
   in builtins.derivation {
     name = "lumen-greeter-wrapper-fixture";
     inherit system;

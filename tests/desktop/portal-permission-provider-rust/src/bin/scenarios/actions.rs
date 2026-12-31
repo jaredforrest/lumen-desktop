@@ -3,7 +3,8 @@ pub(crate) async fn missing(store: &zbus::Proxy<'_>) -> Result<()> {
     let missing: zbus::Result<(HashMap<String, Vec<String>>, OwnedValue)> =
         store.call("Lookup", &("devices", "missing")).await;
     require(
-        matches!(missing, Err(zbus::Error::MethodError(ref name, _, _)) if name.as_str()=="org.freedesktop.portal.Error.NotFound"),
+        matches!(missing, Err(zbus::Error::MethodError(ref name, _,
+                    _)) if name.as_str()=="org.freedesktop.portal.Error.NotFound"),
         "Missing entry lost portal NotFound error",
     )?;
     Ok(())

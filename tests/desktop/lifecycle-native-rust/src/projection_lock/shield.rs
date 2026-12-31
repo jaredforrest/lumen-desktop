@@ -171,7 +171,9 @@ pub(super) fn shield_click(
         .output()?;
     save(
         &f.options.output.join("locked-projection-input.json"),
-        &json!({"before":before,"after":after,"seatsBefore":seats_before,"seatsAfter":seats_after,"clicks":clicks(folder)?,"locked":locked(f)?,"captureStatus":capture.status.code(),"captureStderr":String::from_utf8_lossy(&capture.stderr)}),
+        &json!({"before":before,"after":after,"seatsBefore":seats_before,"seatsAfter":seats_after,
+                "clicks":clicks(folder)?,"locked":locked(f)?,"captureStatus":capture.status.code(),
+                "captureStderr":String::from_utf8_lossy(&capture.stderr)}),
     )?;
     require(
         locked(f)? && clicks(folder)? == 1,

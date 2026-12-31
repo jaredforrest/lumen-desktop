@@ -1,7 +1,9 @@
 //! Actual source/layout changes with Settings open and a controlled held gesture.
 use super::*;
 fn row(id: &str, action: &str, chord: &str, key: &str, modifiers: &[&str]) -> Value {
-    json!({"id":id,"action":action,"chord":chord,"scope":"global","appId":"","mode":"default","owner":"desktop","enabled":true,"physical":{"key":key,"modifiers":modifiers,"trigger":"press","device":"*","locked":false,"inhibited":false}})
+    json!({"id":id,"action":action,"chord":chord,"scope":"global","appId":"","mode":"default","owner":"desktop",
+            "enabled":true,"physical":{"key":key,"modifiers":modifiers,"trigger":"press","device":"*","locked":false,
+                "inhibited":false}})
 }
 pub fn registry(ctx: &Context, rebound: bool) -> Result<()> {
     let switch = if rebound {
@@ -29,7 +31,8 @@ pub fn registry(ctx: &Context, rebound: bool) -> Result<()> {
         &["Control"],
     );
     let rows = vec![switch, plus];
-    let hints=rows.iter().map(|r|json!({"action":r["action"],"scope":"global","appId":"","bindings":[{"id":r["id"],"chord":r["chord"],"physical":r["physical"]}]})).collect::<Vec<_>>();
+    let hints=rows.iter().map(|r|json!({"action":r["action"],"scope":"global","appId":"",
+                "bindings":[{"id":r["id"],"chord":r["chord"],"physical":r["physical"]}]})).collect::<Vec<_>>();
     let file = Path::new(
         ctx.vars
             .get("XDG_CONFIG_HOME")
@@ -95,7 +98,8 @@ pub fn run(
     rebind(ctx, shell, &identities, &config, &action)?;
     save(
         &ctx.opt.output.join("result.json"),
-        &json!({"passed":true,"groups":3,"layoutLabelsAndCollision":true,"settingsPainted":true,"heldGenerationCancelled":true,"newMapCommittedOnce":true}),
+        &json!({"passed":true,"groups":3,"layoutLabelsAndCollision":true,"settingsPainted":true,
+                "heldGenerationCancelled":true,"newMapCommittedOnce":true}),
     )?;
     println!(
         "PASS native keyboard layout, painted Settings collision recalculation and held rebind"

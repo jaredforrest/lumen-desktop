@@ -31,7 +31,8 @@ let
     options.value = lib.mkOption { type = lib.types.attrs; };
     config.value = home.systemd.user.services.lumen-desktop-recovery;
   }) ]; }).config.value;
-  disabled = (consumer.extendModules { modules = [ {services.lumen-desktop.integrations.shellRecovery.enableFallback = false;} ]; }).config;
+  disabled = (consumer.extendModules {
+          modules = [ {services.lumen-desktop.integrations.shellRecovery.enableFallback = false;} ]; }).config;
   disabledHome = disabled.home-manager.users.fixture homeArgs;
   disabledShell = disabledHome.systemd.user.services.lumen-desktop-shell;
   driver = import ./recovery-policy-driver.nix { inherit pkgs; };

@@ -125,10 +125,18 @@ pub(super) fn record(
     } else {
         "unknown"
     };
-    facts.windows.push(json!({"id":format!("w-{id}"),"app_hint":app,"identity_assurance":"advertised_unverified","main_window":null,
-                "parent":relation.as_ref().and_then(|r|r["parent"].as_i64()).map(|id|format!("w-{id}")),"parent_supported":relation.as_ref().is_some_and(|r|r["parent_supported"]==true),"modal":relation.as_ref().map(|r|r["modal"].clone()).unwrap_or(Value::Null),
-                "key":node["focused"]==true,"minimised":if state.is_null(){Value::Null}else{state["minimised"].clone()},"group_hidden":state["group_hidden"],"app_hidden":state["hidden"],"desktop_hidden":state["desktop_hidden"],"occluded":null,
-                "pair":pair,"paired_fullscreen_survivor":pairing["survivor"],"placement":placement,"space":workspace.as_ref().map(|ws|format!("s-{ws}")),"output":output,"bounds":bounds(&node["rect"])? ,"frame_owner":frame,
-                "capabilities":{"document_state":false,"application_menu":false,"app_hide":false,"preferred_zoom":state["preferred_zoom"]==true}}));
+    facts.windows.push(json!({"id":format!("w-{id}"),"app_hint":app,"identity_assurance":"advertised_unverified",
+                "main_window":null,
+                "parent":relation.as_ref().and_then(|r|r["parent"].as_i64()).map(|id|format!("w-{id}")),
+                    "parent_supported":relation.as_ref().is_some_and(|r|r["parent_supported"]==true),
+                    "modal":relation.as_ref().map(|r|r["modal"].clone()).unwrap_or(Value::Null),
+                "key":node["focused"]==true,"minimised":if state.is_null(){Value::Null}
+                else{state["minimised"].clone()},"group_hidden":state["group_hidden"],"app_hidden":state["hidden"],
+                    "desktop_hidden":state["desktop_hidden"],"occluded":null,
+                "pair":pair,"paired_fullscreen_survivor":pairing["survivor"],"placement":placement,
+                    "space":workspace.as_ref().map(|ws|format!("s-{ws}")),"output":output,
+                    "bounds":bounds(&node["rect"])? ,"frame_owner":frame,
+                "capabilities":{"document_state":false,"application_menu":false,"app_hide":false,
+                    "preferred_zoom":state["preferred_zoom"]==true}}));
     Ok(())
 }

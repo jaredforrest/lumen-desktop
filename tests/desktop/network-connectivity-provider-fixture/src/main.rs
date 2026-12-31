@@ -121,7 +121,8 @@ async fn main() -> Result<()> {
             Some("--serve") if output.is_none() && client.is_none() && args.next().is_none() => return serve().await,
             Some("--output") => output = Some(PathBuf::from(args.next().ok_or("--output requires a path")?)),
             Some("--client") => client = Some(PathBuf::from(args.next().ok_or("--client requires a path")?)),
-            _ => return Err("usage: lumen-network-connectivity-provider-fixture --output NEW-DIRECTORY --client BINARY".into()),
+            _ => return Err("usage: lumen-network-connectivity-provider-fixture --output NEW-DIRECTORY --client BINARY"
+                    .into()),
         }
     }
     run(

@@ -131,7 +131,8 @@ impl Atspi {
                     let sensitive = self.state(&reference, 24)?;
                     if showing && (roles.is_empty() || roles.contains(&role.as_str())) {
                         return Ok(Some(
-                            json!({"reference":[reference.0,reference.1],"pid":owner_pid,"name":name,"role":role,"showing":showing,"sensitive":sensitive}),
+                            json!({"reference":[reference.0,reference.1],"pid":owner_pid,"name":name,"role":role,
+                                    "showing":showing,"sensitive":sensitive}),
                         ));
                     }
                 }

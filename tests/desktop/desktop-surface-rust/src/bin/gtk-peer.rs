@@ -42,7 +42,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     }
     gtk::init()?;
     let peer = Rc::new(RefCell::new(Peer {
-        state: json!({"ready":true,"received":[],"rawReceived":"","consumed":[],"consumerError":"","dragActive":false,"receiveAction":0,"finished":0,"action":0,"offerActions":1,"deleteRequests":0,"configGeneration":0}),
+        state: json!({"ready":true,"received":[],"rawReceived":"","consumed":[],"consumerError":"","dragActive":false,
+                "receiveAction":0,"finished":0,"action":0,"offerActions":1,"deleteRequests":0,"configGeneration":0}),
         config: json!({}),
         output,
         failed: false,

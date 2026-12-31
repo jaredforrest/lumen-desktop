@@ -44,7 +44,9 @@ pub(super) fn matches_sample(
             if (0..3).any(|i| (sample[i] - expected[i]).abs() > 8) {
                 write_json(
                     &f.opt.output.join("last-paint-mismatch.json"),
-                    &json!({"reason":"source variant not presented","capture":path.file_name().unwrap().to_string_lossy(),"item":item,"observed":sample,"expected":expected}),
+                    &json!({"reason":"source variant not presented",
+                            "capture":path.file_name().unwrap().to_string_lossy(),"item":item,"observed":sample,
+                            "expected":expected}),
                 )?;
                 return Ok(false);
             }
@@ -64,7 +66,8 @@ pub(super) fn validate(
     if count < 4 {
         write_json(
             &f.opt.output.join("last-paint-mismatch.json"),
-            &json!({"reason":"sample not painted with current role","capture":path.file_name().unwrap().to_string_lossy(),"item":item,"paintedPixels":count}),
+            &json!({"reason":"sample not painted with current role",
+                    "capture":path.file_name().unwrap().to_string_lossy(),"item":item,"paintedPixels":count}),
         )?;
         return Ok(false);
     }

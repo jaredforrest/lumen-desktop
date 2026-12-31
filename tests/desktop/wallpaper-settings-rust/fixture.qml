@@ -41,13 +41,16 @@ ShellRoot {
     IpcHandler {
         target: "filesAudit"
         function refresh(): void { service.refresh(); }
-        function selectSecond(): void { pane.selected = service.outputs.find(row => row.name === "HEADLESS-2").identity; }
-        function state(): string { return JSON.stringify({ready: !service.busy, rows: service.outputs, error: service.error}); }
+        function selectSecond(): void { pane.selected = service.outputs.find(row => row.name === "HEADLESS-2")
+                .identity; }
+        function state(): string { return JSON.stringify({ready: !service.busy, rows: service.outputs,
+                    error: service.error}); }
         function geometry(name: string): string {
             const item = find(name, window.contentItem) || find(name, window.overlay);
             if (!item) return "null";
             const content = item.mapToItem(pane, 0, 0);
-            if (!name.startsWith("wallpaper-image-")) scroll.contentY = Math.max(0, Math.min(scroll.contentHeight - scroll.height, content.y - 150));
+            if (!name.startsWith("wallpaper-image-")) scroll.contentY = Math.max(0,
+                Math.min(scroll.contentHeight - scroll.height, content.y - 150));
             const at = item.mapToItem(window.contentItem, 0, 0);
             return JSON.stringify({x: at.x, y: at.y, width: item.width, height: item.height});
         }

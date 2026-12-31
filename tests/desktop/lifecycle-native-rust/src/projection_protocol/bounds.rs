@@ -85,7 +85,8 @@ pub(super) fn overflow(
     let after = f.tree()?;
     save(
         &f.options.output.join("family-overflow.json"),
-        &json!({"before":raised,"after":after,"overflow":overflow,"root":view(f,id)?,"current":current_workspace(f)?,"focus":focused(f)?}),
+        &json!({"before":raised,"after":after,"overflow":overflow,"root":view(f,id)?,"current":current_workspace(f)?,
+                "focus":focused(f)?}),
     )?;
     Ok(overflow)
 }

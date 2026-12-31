@@ -13,7 +13,10 @@ impl Fixture {
         let appearance = options.output.join("appearance.json");
         save(
             &appearance,
-            &json!({"font":"Interlude Variable","palette":{"background":"#f2f2f4","surface":"#ffffff","field":"#e5e5e8","text":"#202023","muted":"#626267","border":"#c8c8ce","hover":"#dedee3","accent":"#007aff","selectedText":"#000000"},"preferences":{"mode":"light","reduceMotion":true,"reduceTransparency":true}}),
+            &json!({"font":"Interlude Variable","palette":{"background":"#f2f2f4","surface":"#ffffff","field":"#e5e5e8",
+                        "text":"#202023","muted":"#626267","border":"#c8c8ce","hover":"#dedee3","accent":"#007aff",
+                        "selectedText":"#000000"},"preferences":{"mode":"light","reduceMotion":true,
+                        "reduceTransparency":true}}),
         )?;
         values.insert(
             "LUMEN_APPEARANCE_STATE".into(),

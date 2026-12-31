@@ -150,7 +150,8 @@ fn create_item(
     let item_password = guard.add(random()?)?;
     item["name"] = json!("Disposable fixture item");
     item["type"] = json!(1);
-    item["login"] = json!({"username":"disposable-user","password":item_password,"totp":null,"uris":[{"uri":"https://example.invalid","match":null}]});
+    item["login"] = json!({"username":"disposable-user","password":item_password,"totp":null,
+            "uris":[{"uri":"https://example.invalid","match":null}]});
     let encoded = guard.add(STANDARD.encode(item.to_string()))?;
     let created: Value = serde_json::from_str(&cli(
         o,

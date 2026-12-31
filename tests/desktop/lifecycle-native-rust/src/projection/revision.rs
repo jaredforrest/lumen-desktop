@@ -123,7 +123,8 @@ pub(super) fn check_structure(
         .ok_or("Origin after fullscreen")?;
     save(
         &f.options.output.join("fullscreen-transition.json"),
-        &json!({"before":before_fullscreen,"fullscreen":fullscreen,"after":f.tree()?,"initialStructure":initial,"restoredStructure":structural(&restored)}),
+        &json!({"before":before_fullscreen,"fullscreen":fullscreen,"after":f.tree()?,"initialStructure":initial,
+                "restoredStructure":structural(&restored)}),
     )?;
     require(
         structural(&restored) == *initial,

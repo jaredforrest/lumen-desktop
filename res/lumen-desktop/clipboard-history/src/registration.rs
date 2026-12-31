@@ -88,7 +88,8 @@ impl History {
     pub fn status(&self) -> Result<Value> {
         let enabled = self.enabled();
         Ok(
-            json!({"enabled":enabled,"collecting":enabled && self.collecting(),"warning":WARNING,"entries":[],"retentionSeconds":self.retention,"maxItems":self.limit,"ephemeral":true}),
+            json!({"enabled":enabled,"collecting":enabled && self.collecting(),"warning":WARNING,"entries":[],
+                    "retentionSeconds":self.retention,"maxItems":self.limit,"ephemeral":true}),
         )
     }
 }

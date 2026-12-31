@@ -1,9 +1,13 @@
 use super::*;
 fn defaults() -> Vec<Value> {
     vec![
-        json!({"identifier":"1:1:Fixture_Keyboard","name":"Fixture Keyboard","type":"keyboard","repeat_rate":25,"repeat_delay":600}),
-        json!({"identifier":"2:2:Fixture_Mouse","name":"Fixture Mouse","type":"pointer","scroll_factor":1.0,"libinput":{"accel_speed":0.0,"natural_scroll":"disabled","left_handed":"disabled"}}),
-        json!({"identifier":"3:3:Fixture_Trackpad","name":"Fixture Trackpad","type":"touchpad","scroll_factor":1.0,"libinput":{"accel_speed":0.2,"natural_scroll":"enabled","left_handed":"disabled","tap":"disabled","dwt":"enabled"}}),
+        json!({"identifier":"1:1:Fixture_Keyboard","name":"Fixture Keyboard","type":"keyboard","repeat_rate":25,
+                "repeat_delay":600}),
+        json!({"identifier":"2:2:Fixture_Mouse","name":"Fixture Mouse","type":"pointer","scroll_factor":1.0,
+                "libinput":{"accel_speed":0.0,"natural_scroll":"disabled","left_handed":"disabled"}}),
+        json!({"identifier":"3:3:Fixture_Trackpad","name":"Fixture Trackpad","type":"touchpad","scroll_factor":1.0,
+                "libinput":{"accel_speed":0.2,"natural_scroll":"enabled","left_handed":"disabled","tap":"disabled",
+                    "dwt":"enabled"}}),
     ]
 }
 

@@ -44,14 +44,16 @@ pub fn writer(path: &Path) -> Result<Value> {
                 .collect::<Vec<_>>()
         })
         .collect::<Vec<_>>();
-    let changes = document.descendants().filter(|part| part.is_element() && ["ins", "del"].contains(&local(*part))).map(|change| {
+    let changes = document.descendants().filter(|part| part.is_element() && ["ins", "del"].contains(&local(*part))).map(
+        |change| {
         json!({"kind":local(change),"author":change.attribute((W,"author")).unwrap_or(""),"text":texts(change,W)})
     }).collect::<Vec<_>>();
     let stories = stories(&mut archive)?;
     let comments = comments(&mut archive)?;
     let links = links(&mut archive)?;
     Ok(
-        json!({"paragraphs":paragraphs,"tables":tables,"sections":sections,"stories":stories,"comments":comments,"changes":changes,"links":links,"media":media(&mut archive,"word/media/")?}),
+        json!({"paragraphs":paragraphs,"tables":tables,"sections":sections,"stories":stories,"comments":comments,
+                "changes":changes,"links":links,"media":media(&mut archive,"word/media/")?}),
     )
 }
 
@@ -73,7 +75,9 @@ fn stories(archive: &mut ZipArchive<File>) -> Result<Vec<Value>> {
         {
             let xml = read_xml(archive, &name)?;
             let doc = Document::parse(&xml)?;
-            stories.push(json!({"kind":if name.starts_with("word/header"){"header"}else{"footer"},"paragraphs":doc.descendants().filter(|part|is(*part,W,"p")).map(|p|texts(p,W)).collect::<Vec<_>>()}));
+            stories.push(json!({"kind":if name.starts_with("word/header"){"header"}
+                        else{"footer"},"paragraphs":doc.descendants().filter(|part|is(*part,W,"p")).map(|p|texts(p,
+                        W)).collect::<Vec<_>>()}));
         }
     }
     stories.sort_by_key(|item| {

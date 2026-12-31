@@ -31,7 +31,8 @@ fn refuse(ctx: &mut Context, o: &Offer, first_command: Value) -> Result<()> {
     wait("second busy drop refused", || {
         Ok((state(ctx, &o.peer, "offerPeer")?["finished"] == 2).then_some(()))
     })?;
-    let observed = json!({"peer":state(ctx,&o.peer,"offerPeer")?,"ui":state(ctx,&o.dock,"dockOffer")?,"gate":load(&o.gate_record)?,"launches":records(&o.opened)?});
+    let observed = json!({"peer":state(ctx,&o.peer,"offerPeer")?,"ui":state(ctx,&o.dock,"dockOffer")?,
+            "gate":load(&o.gate_record)?,"launches":records(&o.opened)?});
     save(&ctx.opt.output.join("busy-observed.json"), &observed)?;
     need(
         observed["peer"]["action"] == 0

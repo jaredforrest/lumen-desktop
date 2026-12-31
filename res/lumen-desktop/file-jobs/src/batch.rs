@@ -24,7 +24,8 @@ impl Jobs {
             ),
             Err(error) => {
                 errors.push(error.clone());
-                self.update(id, json!({"state":if error.starts_with("Cancelled;") {"cancelled"} else {"failed"},"errors":errors}));
+                self.update(id, json!({"state":if error.starts_with("Cancelled;") {"cancelled"}
+                            else {"failed"},"errors":errors}));
             }
         }
         let mut inner = self.inner.lock().unwrap();
@@ -57,7 +58,9 @@ impl Jobs {
             ) {
                 copy_undo::Outcome::Complete(path) => {
                     self.inner.lock().unwrap().undo.pop();
-                    self.update(id,json!({"completed":1,"recoveryPath":path,"undoMessage":"Copy undone. The copied item is in Trash; use Put Back to restore it."}));
+                    self.update(id,json!({"completed":1,"recoveryPath":path,
+                                "undoMessage":
+                                "Copy undone. The copied item is in Trash; use Put Back to restore it."}));
                 }
                 copy_undo::Outcome::Refused(error) => {
                     self.update(id, json!({"undoMessage":error}));
@@ -100,7 +103,8 @@ impl Jobs {
                         .and_then(|job| job["completed"].as_u64())
                         .unwrap_or(0)
                         + 1;
-                    self.update(id, json!({"completed":completed,"selected":target.map(|p| p.to_string_lossy().to_string()).unwrap_or_default()}));
+                    self.update(id, json!({"completed":completed,
+                                "selected":target.map(|p| p.to_string_lossy().to_string()).unwrap_or_default()}));
                 }
                 Err(error) if error.starts_with("Cancelled;") => return Err(error),
                 Err(error) => errors.push(format!(

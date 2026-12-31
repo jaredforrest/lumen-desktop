@@ -13,8 +13,14 @@ impl Policy {
             .iter()
             .map(|(id, key)| (key.clone(), *id))
             .collect::<HashMap<_, _>>();
-        self.order(None).iter().map(|key|{let item=&self.state["desktops"][key];let id=live.get(key).copied();let ws=id.and_then(|id|self.workspaces.iter().find(|ws|ws["id"]==id));
-            json!({"logicalId":key,"name":item["name"],"label":item["label"].as_str().map(str::to_owned).unwrap_or_else(||format!("Desktop {}",item["name"].as_str().unwrap_or(""))),"output":item["output"],"outputId":item["output_id"],"available":self.outputs.values().any(|name|item["output"]==*name),"persistent":item["persistent"]==true,"id":id,"focused":ws.is_some_and(|ws|ws["focused"]==true),"visible":ws.is_some_and(|ws|ws["visible"]==true)})
+        self.order(None).iter().map(|key|{let item=&self.state["desktops"][key];let id=live.get(key).copied();
+                let ws=id.and_then(|id|self.workspaces.iter().find(|ws|ws["id"]==id));
+            json!({"logicalId":key,"name":item["name"],
+                    "label":item["label"].as_str().map(str::to_owned).unwrap_or_else(||format!("Desktop {}",
+                        item["name"].as_str().unwrap_or(""))),"output":item["output"],"outputId":item["output_id"],
+                    "available":self.outputs.values().any(|name|item["output"]==*name),
+                    "persistent":item["persistent"]==true,"id":id,"focused":ws.is_some_and(|ws|ws["focused"]==true),
+                    "visible":ws.is_some_and(|ws|ws["visible"]==true)})
         }).collect()
     }
     pub fn desktop(&self, key: &str, connected: bool) -> Result<Value> {
@@ -49,7 +55,8 @@ impl Policy {
             .max()
             .unwrap_or(-1)
             + 1;
-        self.state["desktops"][&key] = json!({"name":format!("lumen:{key}"),"label":format!("Desktop {count}"),"persistent":true,"output":connector,"output_id":output_id,"ordinal":ordinal,"recent":0});
+        self.state["desktops"][&key] = json!({"name":format!("lumen:{key}"),"label":format!("Desktop {count}"),
+                "persistent":true,"output":connector,"output_id":output_id,"ordinal":ordinal,"recent":0});
         self.save()?;
         self.desktop(&key, true)
     }

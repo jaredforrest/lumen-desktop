@@ -8,12 +8,17 @@ Item {
     required property var clipboard
     readonly property alias field: search
     id:searchArea;width:parent.width;height:Math.max(66,search.implicitHeight+28)
-    SystemGlyph {x:22;anchors.verticalCenter:parent.verticalCenter;name:"search";width:24;height:24;ink:Theme.colors.muted}
+    SystemGlyph {x:22;anchors.verticalCenter:parent.verticalCenter;name:"search";width:24;height:24;
+        ink:Theme.colors.muted}
     TextInput {
         id:search;objectName:"launcher-query";x:60;anchors.verticalCenter:parent.verticalCenter;width:parent.width-84
-        font.family:Theme.font;font.pixelSize:Theme.textSize(24);color:Theme.colors.text;selectionColor:Theme.colors.accent;clip:true
-        onTextChanged:{launcher.selectedIndex=0;if(launcher.visible){if(launcher.provider==="Clipboard")clipboard.search(text);else if(launcher.providerEnabled("Files"))launcher.service.search(text);}}
-        PanelLabel {visible:search.text.length===0;text:"Search";font.pixelSize:Theme.textSize(24);color:Theme.colors.muted}
+        font.family:Theme.font;font.pixelSize:Theme.textSize(24);color:Theme.colors.text;
+        selectionColor:Theme.colors.accent;clip:true
+        onTextChanged:{launcher.selectedIndex=0;
+            if(launcher.visible){if(launcher.provider==="Clipboard")clipboard.search(text);
+                else if(launcher.providerEnabled("Files"))launcher.service.search(text);}}
+        PanelLabel {visible:search.text.length===0;text:"Search";font.pixelSize:Theme.textSize(24);
+            color:Theme.colors.muted}
         Keys.onPressed: event => {
             if (InputOwnership.textOwns(event, launcher.Window.window) || !(event.modifiers & Qt.ControlModifier)) {
                 event.accepted = false;
@@ -37,11 +42,18 @@ Item {
             default: event.accepted = false;
             }
         }
-        Keys.onDownPressed:event=>{if(InputOwnership.textOwns(event,launcher.Window.window)){event.accepted=false;return;}if(event.modifiers & Qt.AltModifier)launcher.recallHistory(-1);else launcher.moveSelection(launcher.gridMode?5:1);event.accepted=true;}
-        Keys.onUpPressed:event=>{if(InputOwnership.textOwns(event,launcher.Window.window)){event.accepted=false;return;}if(event.modifiers & Qt.AltModifier)launcher.recallHistory(1);else launcher.moveSelection(launcher.gridMode?-5:-1);event.accepted=true;}
-        Keys.onReturnPressed:event=>{if(InputOwnership.textOwns(event,launcher.Window.window))event.accepted=false;else launcher.launch(launcher.selectedIndex,!!(event.modifiers & Qt.ControlModifier));}
-        Keys.onEnterPressed:event=>{if(InputOwnership.textOwns(event,launcher.Window.window))event.accepted=false;else launcher.launch(launcher.selectedIndex,!!(event.modifiers & Qt.ControlModifier));}
-        Keys.onEscapePressed:event=>{if(InputOwnership.textOwns(event,launcher.Window.window))event.accepted=false;else launcher.closeRequested();}
+        Keys.onDownPressed:event=>{if(InputOwnership.textOwns(event,launcher.Window.window)){event.accepted=false;
+                return;}if(event.modifiers & Qt.AltModifier)launcher.recallHistory(-1);
+            else launcher.moveSelection(launcher.gridMode?5:1);event.accepted=true;}
+        Keys.onUpPressed:event=>{if(InputOwnership.textOwns(event,launcher.Window.window)){event.accepted=false;return;}
+            if(event.modifiers & Qt.AltModifier)launcher.recallHistory(1);
+            else launcher.moveSelection(launcher.gridMode?-5:-1);event.accepted=true;}
+        Keys.onReturnPressed:event=>{if(InputOwnership.textOwns(event,launcher.Window.window))event.accepted=false;
+            else launcher.launch(launcher.selectedIndex,!!(event.modifiers & Qt.ControlModifier));}
+        Keys.onEnterPressed:event=>{if(InputOwnership.textOwns(event,launcher.Window.window))event.accepted=false;
+            else launcher.launch(launcher.selectedIndex,!!(event.modifiers & Qt.ControlModifier));}
+        Keys.onEscapePressed:event=>{if(InputOwnership.textOwns(event,launcher.Window.window))event.accepted=false;
+            else launcher.closeRequested();}
         Accessible.name:"Search applications, files, actions and clipboard history"
     }
 }

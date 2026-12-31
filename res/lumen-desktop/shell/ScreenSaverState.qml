@@ -31,7 +31,12 @@ Item {
     Process {id:worker;stdinEnabled:true
         command:["lumen-screen-saver"]
         onStarted:write(JSON.stringify(root.request)+"\n")
-        stdout:StdioCollector {onStreamFinished:{try{const data=JSON.parse(text);if(data.preferences)root.preferences=data.preferences;root.lock=data.lock || ({known:false,locked:true});root.error=data.error || "";}catch(error){root.lock=({known:false,locked:true});root.error="Unable to read screen saver preferences.";}}}
-        onExited:(code,status)=>{if(code!==0){root.lock=({known:false,locked:true});root.error="Screen saver provider did not respond.";}Qt.callLater(root.drain);}
+        stdout:StdioCollector {onStreamFinished:{try{const data=JSON.parse(text);
+                    if(data.preferences)root.preferences=data.preferences;
+                    root.lock=data.lock || ({known:false,locked:true});
+                    root.error=data.error || "";}catch(error){root.lock=({known:false,locked:true});
+                    root.error="Unable to read screen saver preferences.";}}}
+        onExited:(code,status)=>{if(code!==0){root.lock=({known:false,locked:true});
+                root.error="Screen saver provider did not respond.";}Qt.callLater(root.drain);}
     }
 }

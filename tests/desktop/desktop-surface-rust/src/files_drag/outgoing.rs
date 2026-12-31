@@ -18,7 +18,8 @@ pub(super) fn select(
     let before = state(f, qml)?;
     save(
         &f.options.output.join(format!("{mode}-before.json")),
-        &json!({"files":before,"peer":peer(f,peer_qml)?,"tree":serde_json::from_str::<Value>(&f.sway(&["-t","get_tree"])?)?}),
+        &json!({"files":before,"peer":peer(f,peer_qml)?,
+                "tree":serde_json::from_str::<Value>(&f.sway(&["-t","get_tree"])?)?}),
     )?;
     f.screenshot(&format!("{mode}-before.png"), false)?;
     Ok(before)

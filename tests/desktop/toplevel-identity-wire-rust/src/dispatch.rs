@@ -47,7 +47,8 @@ impl Dispatch<foreign::ZwlrForeignToplevelManagerV1, ()> for State {
             state.request_initial(qh);
         }
     }
-    wayland_client::event_created_child!(State, foreign::ZwlrForeignToplevelManagerV1, [0 => (handle::ZwlrForeignToplevelHandleV1, ())]);
+    wayland_client::event_created_child!(State, foreign::ZwlrForeignToplevelManagerV1,
+        [0 => (handle::ZwlrForeignToplevelHandleV1, ())]);
 }
 impl Dispatch<handle::ZwlrForeignToplevelHandleV1, ()> for State {
     fn event(

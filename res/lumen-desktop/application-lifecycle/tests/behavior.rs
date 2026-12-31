@@ -32,7 +32,8 @@ fn live_process_survives_window_close_and_session_requires_exit(){
     lifecycle.refresh("epoch",std::slice::from_ref(&node));
     let protocol=FakeQuit{calls:Mutex::new(Vec::new())};
     let mut session=SessionEnd::new(0);
-    assert_eq!(session.begin("logout",std::slice::from_ref(&node),&mut lifecycle,&protocol).unwrap()["phase"],"waiting");
+    assert_eq!(session.begin("logout",std::slice::from_ref(&node),&mut lifecycle,&protocol).unwrap()["phase"],
+        "waiting");
     assert_eq!(*protocol.calls.lock().unwrap(),vec![format!("prepare:{app}"),format!("dispatch:{app}")]);
     let token=session.token.clone();
     assert!(session.authorize(&token,std::slice::from_ref(&node),&mut lifecycle,&protocol).is_err());

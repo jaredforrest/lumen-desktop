@@ -90,7 +90,8 @@ pub(super) fn independent(f: &mut Fixture, id: u64, utility_id: u64) -> Result<(
     request(f, &operation(&view(f, id)?, false)?, None)?;
     save(
         &f.options.output.join("independent-parent-clear.json"),
-        &json!({"owner":view(f,id)?,"utility":view(f,utility_id)?,"current":current_workspace(f)?,"focus":focused(f)?,"tree":f.tree()?}),
+        &json!({"owner":view(f,id)?,"utility":view(f,utility_id)?,"current":current_workspace(f)?,"focus":focused(f)?,
+                "tree":f.tree()?}),
     )?;
     require(
         view(f, utility_id)?["lumen_all_desktops"]["enabled"] == true

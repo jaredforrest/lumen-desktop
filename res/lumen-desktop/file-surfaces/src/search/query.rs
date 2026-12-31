@@ -44,7 +44,8 @@ impl Index {
                     .unwrap_or("application/octet-stream")
             };
             let parent = Path::new(&path).parent().unwrap_or(Path::new("/"));
-            results.push(json!({"kind":"file","id":path,"path":path,"token":token,"title":name,"subtitle":parent,"folder":folder!=0,"size":size,"mtime":mtime,"mime":mime}));
+            results.push(json!({"kind":"file","id":path,"path":path,"token":token,"title":name,"subtitle":parent,
+                        "folder":folder!=0,"size":size,"mtime":mtime,"mime":mime}));
         }
         let more = results.len() > 80;
         results.truncate(80);

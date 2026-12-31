@@ -13,10 +13,21 @@ Item {
     property string error:""
     property string warning:""
     property var deployment:({state:"idle"})
-    readonly property string deploymentMessage:deployment.state==="building"?"Saved. Updating the system in the background…":deployment.state==="authorizing"?"Saved. Waiting for permission to finish the system update…":deployment.state==="pending"?"Saved. System update queued.":deployment.state==="reboot-required"?"Saved. The system update is ready for your next restart.":deployment.state==="syncing"?(deployment.rebootRequired?"Saved for your next restart. Syncing to GitHub…":"Saved and applied. Syncing to GitHub…"):deployment.state==="sync-pending"?(deployment.rebootRequired?"Saved for your next restart. GitHub sync will retry.":"Saved and applied. GitHub sync will retry."):deployment.state==="failed"?"Saved locally. The system update couldn’t finish.":""
+    readonly property string deploymentMessage:deployment.state==="building"?
+        "Saved. Updating the system in the background…":deployment.state==="authorizing"?
+        "Saved. Waiting for permission to finish the system update…":deployment.state==="pending"?
+        "Saved. System update queued.":deployment.state==="reboot-required"?
+        "Saved. The system update is ready for your next restart.":deployment.state==="syncing"?
+        (deployment.rebootRequired?"Saved for your next restart. Syncing to GitHub…":
+            "Saved and applied. Syncing to GitHub…"):deployment.state==="sync-pending"?
+        (deployment.rebootRequired?"Saved for your next restart. GitHub sync will retry.":
+            "Saved and applied. GitHub sync will retry."):deployment.state==="failed"?
+        "Saved locally. The system update couldn’t finish.":""
     function refreshDeployment(){if(!deploymentReader.running)deploymentReader.running=true;}
     function retryDeployment(){if(!deploymentRetry.running)deploymentRetry.running=true;}
-    Process {id:deploymentReader;command:["lumen-nix-settings","deployment-status"];stdout:StdioCollector {onStreamFinished:{try{const result=JSON.parse(text);if(typeof result.state==="string")root.deployment=result;}catch(e){}}}}
+    Process {id:deploymentReader;command:["lumen-nix-settings","deployment-status"];
+        stdout:StdioCollector {onStreamFinished:{try{const result=JSON.parse(text);
+                if(typeof result.state==="string")root.deployment=result;}catch(e){}}}}
     Process {id:deploymentRetry;command:["lumen-nix-settings","retry-deployment"];onExited:root.refreshDeployment()}
     Timer {interval:2000;running:root.active;repeat:true;triggeredOnStart:true;onTriggered:root.refreshDeployment()}
     property var menuBarPreferences:Theme.menuBarPreferences
@@ -68,12 +79,14 @@ Item {
                 const data=JSON.parse(text);worker.received=true;
                 if(data.error){root.error=data.error;return;}
                 const snapshots={
-                    menuBarPreferences:MenuVisibilityPolicy.normalize(data.menuBarPreferences || Theme.menuBarPreferences),
+                    menuBarPreferences:MenuVisibilityPolicy.normalize(data.menuBarPreferences ||
+                            Theme.menuBarPreferences),
                     preferences:data.preferences,
                     searchPreferences:data.searchPreferences || ({disabledProviders:[]}),
                     notificationsPreferences:data.notificationsPreferences || ({preview:"when_unlocked"}),
                     windowsPreferences:data.windowsPreferences || Theme.windowsPreferences,
-                    desktopPreferences:data.desktopPreferences || ({showFiles:false,fileSort:"name",fileDescending:false}),
+                    desktopPreferences:data.desktopPreferences || ({showFiles:false,fileSort:"name",
+                            fileDescending:false}),
                     appearance:data.appearance,
                     system:data.system
                 };
@@ -82,7 +95,9 @@ Item {
                 root.available=true;root.error="";root.warning=data.warning || "";
             }catch(e){root.error="Unable to read desktop preferences";}
         }}
-        onExited:(code,status)=>{if(code!==0 && !root.error)root.error=worker.command[1]==="--settings"?"Could not read preferences":"Could not save preferences";if(!received)root.error="Settings service did not respond";Qt.callLater(root.drain);}
+        onExited:(code,status)=>{if(code!==0 && !root.error)root.error=worker.command[1]==="--settings"?
+                "Could not read preferences":"Could not save preferences";
+            if(!received)root.error="Settings service did not respond";Qt.callLater(root.drain);}
     }
     Timer {interval:10000;running:root.active;repeat:true;onTriggered:root.refresh()}
 }

@@ -77,7 +77,10 @@ pub(super) fn project(
         None
     };
     Ok(
-        json!({"available":true,"membershipSupported":flag(&version["native_window_group_membership"]),"presentationSupported":presentation,"windowMode":mode,"enabled":groups["enabled"],"locked":flag(&groups["locked"]) || flag(&lock["locked"]),"epoch":epoch,"revision":groups["revision"],"focusedOutput":focused,"outputs":result}),
+        json!({"available":true,"membershipSupported":flag(&version["native_window_group_membership"]),
+                "presentationSupported":presentation,"windowMode":mode,"enabled":groups["enabled"],
+                "locked":flag(&groups["locked"]) || flag(&lock["locked"]),"epoch":epoch,"revision":groups["revision"],
+                "focusedOutput":focused,"outputs":result}),
     )
 }
 
@@ -112,7 +115,11 @@ fn visible_groups(outputs: &Value, workspaces: &Value, groups: &Value) -> Result
                 group["id"].as_u64().unwrap(),
             )
         });
-        result.push(json!({"name":name,"workspace":workspace,"suspended":items.iter().any(|group| flag(&group["suspended"])),"groups":items.iter().map(|group| json!({"id":group["id"],"selected":group["selected"],"recent":group["recent"],"count":group["members"].as_array().unwrap().len()})).collect::<Vec<_>>()}));
+        result.push(json!({"name":name,"workspace":workspace,
+                    "suspended":items.iter().any(|group| flag(&group["suspended"])),
+                    "groups":items.iter().map(|group| json!({"id":group["id"],"selected":group["selected"],
+                    "recent":group["recent"],"count":group["members"].as_array().unwrap().len()}))
+                    .collect::<Vec<_>>()}));
     }
     Ok(result)
 }

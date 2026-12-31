@@ -143,7 +143,8 @@ impl Native {
             json!("Fixture browser workflow"),
             "synthetic page before keyboard overwrite",
         )?;
-        self.checks.push("Keyboard-only new target save uses captured chooser and exact complete provider/file identity".into());
+        self.checks.push("Keyboard-only new target save uses captured chooser and exact complete provider/file identity"
+                .into());
         self.overwrite()
     }
 }

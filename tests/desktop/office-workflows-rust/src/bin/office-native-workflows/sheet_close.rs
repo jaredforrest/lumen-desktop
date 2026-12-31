@@ -30,7 +30,9 @@ impl Native {
             "spreadsheetCloseOutcome",
             json!({"choice":outcome,"savedSha256":sha(&self.source)?,"tree":self.tree()?}),
         );
-        self.checks.push(format!("Physical spreadsheet {outcome} has independently validated saved-file and captured-document outcome"));
+        self.checks.push(
+            format!(
+                "Physical spreadsheet {outcome} has independently validated saved-file and captured-document outcome"));
         Ok(())
     }
     pub(super) fn sheet_retained(&mut self, expected: &str, marker: &str) -> Result<()> {
@@ -53,7 +55,9 @@ impl Native {
             Ok(self.app_ui()?["dialog"].is_null().then_some(()))
         })?;
         self.sheet_retained(&expected, marker)?;
-        self.checks.push("Physical Escape preserves complete unsaved spreadsheet content and saved source after native close".into());
+        self.checks.push(
+            "Physical Escape preserves complete unsaved spreadsheet content and saved source after native close"
+                .into());
         Ok(())
     }
     fn sheet_find(&mut self, expected: &str, marker: &str) -> Result<()> {

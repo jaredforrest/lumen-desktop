@@ -32,7 +32,8 @@ fn fill(browser: &mut PipeTransport, session: &str, css: &str, value: &str) -> R
         ),
     )?;
     for character in value.chars() {
-        browser.request("Input.dispatchKeyEvent", json!({"type":"char","text":character.to_string(),"unmodifiedText":character.to_string()}), Some(session), Duration::from_secs(5))?;
+        browser.request("Input.dispatchKeyEvent", json!({"type":"char","text":character.to_string(),
+                    "unmodifiedText":character.to_string()}), Some(session), Duration::from_secs(5))?;
     }
     for typ in ["keyDown", "keyUp"] {
         browser.request(

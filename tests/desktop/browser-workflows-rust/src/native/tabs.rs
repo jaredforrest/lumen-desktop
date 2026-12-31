@@ -81,7 +81,8 @@ impl Native {
             Duration::from_secs(15),
             || Ok((self.evaluate("document.hasFocus()")? == true).then_some(())),
         )?;
-        self.checks.push("Native new, close and reopen affect captured tab identities and preserve original tab/input".into());
+        self.checks.push("Native new, close and reopen affect captured tab identities and preserve original tab/input"
+                .into());
         Ok(())
     }
     pub(super) fn page_zoom(&mut self) -> Result<()> {
@@ -121,7 +122,8 @@ impl Native {
             Duration::from_secs(15),
             || Ok((self.evaluate("document.hasFocus()")? == true).then_some(())),
         )?;
-        self.checks.push("Native browser fullscreen enters/exits actual compositor state and restores page input".into());
+        self.checks.push("Native browser fullscreen enters/exits actual compositor state and restores page input"
+                .into());
         Ok(())
     }
 }

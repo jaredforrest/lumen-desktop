@@ -14,7 +14,8 @@ pub(super) fn cancel(
     after_blank(ctx)?;
     checks.push("A non-draggable item released on blank shelf retires its press and neighbour tooltips recover");
     popup(ctx)?;
-    checks.push("A competing popup cancels held Dock dragging and exclusive keyboard ownership without a release action");
+    checks.push(
+        "A competing popup cancels held Dock dragging and exclusive keyboard ownership without a release action");
     Ok(())
 }
 pub(super) fn held_edit(

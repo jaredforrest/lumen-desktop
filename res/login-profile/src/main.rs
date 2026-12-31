@@ -71,7 +71,8 @@ fn resources_capture(
     writeln!(
         metadata,
         "{}",
-        json!({"boot_id":boot_id,"system":fs::read_link("/run/current-system").ok(),"sway_pid":pid,"started_monotonic":clock(),"mode":"resources-only"})
+        json!({"boot_id":boot_id,"system":fs::read_link("/run/current-system").ok(),"sway_pid":pid,
+                "started_monotonic":clock(),"mode":"resources-only"})
     )?;
     let start = Instant::now();
     let mut ready = false;

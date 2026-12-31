@@ -38,7 +38,8 @@ pub fn run(ctx: &mut Context) -> Result<()> {
     let after_rebuild = check_rebuild(ctx, &fixture, &quickshell, &service_pid)?;
     save(
         &out.join("result.json"),
-        &json!({"first":first,"second":second,"cancelled":cancelled,"epoch_cancelled":epoch_cancelled,"removed_cancelled":removed_cancelled,"after_rebuild":after_rebuild}),
+        &json!({"first":first,"second":second,"cancelled":cancelled,"epoch_cancelled":epoch_cancelled,
+                "removed_cancelled":removed_cancelled,"after_rebuild":after_rebuild}),
     )?;
     println!(
         "PASS real Super release, app grouping, repeat and cancellation without preview activation"

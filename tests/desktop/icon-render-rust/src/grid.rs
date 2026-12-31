@@ -43,7 +43,8 @@ fn presented(
     if (0..3).any(|i| (corner[i] - background[i]).abs() > 3) {
         write_json(
             &f.opt.output.join("last-paint-mismatch.json"),
-            &json!({"reason":"profile background not presented","capture":path.file_name().unwrap().to_string_lossy(),"observed":corner,"expected":background}),
+            &json!({"reason":"profile background not presented","capture":path.file_name().unwrap().to_string_lossy(),
+                    "observed":corner,"expected":background}),
         )?;
         return Ok(false);
     }

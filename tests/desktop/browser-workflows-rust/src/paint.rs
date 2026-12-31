@@ -159,7 +159,9 @@ pub fn match_paint(reference: &Image, screen: &Image, origin: (f64, f64)) -> Val
         }
         let (mf, sf) =
             mismatch_fractions(reference, screen, left as usize, top as usize, &signature);
-        let mut value = json!({"painted":false,"signaturePixels":signature.len(),"maximumRasterOffset":1,"colorTolerance":3,"mismatchFraction":mf,"signatureMismatchFraction":sf,"rasterOffset":[dx,dy],"origin":[left,top],"size":[reference.width,reference.height]});
+        let mut value = json!({"painted":false,"signaturePixels":signature.len(),"maximumRasterOffset":1,
+                "colorTolerance":3,"mismatchFraction":mf,"signatureMismatchFraction":sf,"rasterOffset":[dx,dy],
+                "origin":[left,top],"size":[reference.width,reference.height]});
         if best
             .as_ref()
             .is_none_or(|(_, old_mf, old_sf): &(Value, f64, f64)| (sf, mf) < (*old_sf, *old_mf))

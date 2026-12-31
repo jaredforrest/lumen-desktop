@@ -5,8 +5,12 @@ Canvas {
     property string name
     property color ink:Theme.colors.text
     property url imageSource:""
-    readonly property url vectorSource:imageSource.toString()?imageSource:name==="wifi" && GraphicsInfo.api!==GraphicsInfo.Software?Qt.resolvedUrl("icons/wifi.svg"):""
-    Image {id:vectorIcon;anchors.fill:parent;visible:source.toString()!=="" && status===Image.Ready;source:root.vectorSource;sourceSize:Qt.size(root.width*3,root.height*3);fillMode:Image.PreserveAspectFit;smooth:true;mipmap:true;onStatusChanged:root.requestPaint();layer.enabled:true;layer.effect:MultiEffect {colorization:1;colorizationColor:root.ink}}
+    readonly property url vectorSource:imageSource.toString()?imageSource:name==="wifi" &&
+        GraphicsInfo.api!==GraphicsInfo.Software?Qt.resolvedUrl("icons/wifi.svg"):""
+    Image {id:vectorIcon;anchors.fill:parent;visible:source.toString()!=="" && status===Image.Ready;
+        source:root.vectorSource;sourceSize:Qt.size(root.width*3,root.height*3);fillMode:Image.PreserveAspectFit;
+        smooth:true;mipmap:true;onStatusChanged:root.requestPaint();layer.enabled:true;
+        layer.effect:MultiEffect {colorization:1;colorizationColor:root.ink}}
     onImageSourceChanged:requestPaint()
     width:22;height:22
     onWidthChanged:requestPaint()
@@ -18,12 +22,14 @@ Canvas {
         if(vectorSource.toString() && vectorIcon.status===Image.Ready)return;
         c.scale(width/24,height/24);
         c.strokeStyle=ink;c.fillStyle=ink;c.lineWidth=1.7;c.lineCap="round";c.lineJoin="round";
-        function line(points){c.beginPath();c.moveTo(points[0][0],points[0][1]);for(let i=1;i<points.length;i++)c.lineTo(points[i][0],points[i][1]);c.stroke();}
+        function line(points){c.beginPath();c.moveTo(points[0][0],points[0][1]);
+            for(let i=1;i<points.length;i++)c.lineTo(points[i][0],points[i][1]);c.stroke();}
         function arc(x,y,r,a,b){c.beginPath();c.arc(x,y,r,a,b);c.stroke();}
         if(name==="lumen") {
             for(const x of [7,17])for(const y of [7,17]){c.beginPath();c.arc(x,y,3,0,Math.PI*2);c.fill();}
         } else if(name==="controls") {
-            for(const y of [7,17]){line([[5,y-3],[19,y-3]]);arc(19,y,3,-Math.PI/2,Math.PI/2);line([[19,y+3],[5,y+3]]);arc(5,y,3,Math.PI/2,Math.PI*1.5);c.beginPath();c.arc(y===7?8:16,y,2,0,Math.PI*2);c.fill();}
+            for(const y of [7,17]){line([[5,y-3],[19,y-3]]);arc(19,y,3,-Math.PI/2,Math.PI/2);line([[19,y+3],[5,y+3]]);
+                arc(5,y,3,Math.PI/2,Math.PI*1.5);c.beginPath();c.arc(y===7?8:16,y,2,0,Math.PI*2);c.fill();}
         } else if(name==="wifi") {
             for(const r of [3.5,7,10.5])arc(12,16.5,r,Math.PI*1.25,Math.PI*1.75);
             c.beginPath();c.arc(12,18,1.1,0,Math.PI*2);c.fill();
@@ -42,9 +48,11 @@ Canvas {
         } else if(name==="screen") {
             c.strokeRect(3,4,18,13);line([[8,21],[16,21]]);line([[12,17],[12,21]]);
         } else if(name==="capture") {
-            line([[3,8],[3,3],[8,3]]);line([[16,3],[21,3],[21,8]]);line([[21,16],[21,21],[16,21]]);line([[8,21],[3,21],[3,16]]);c.strokeRect(7,7,10,10);
+            line([[3,8],[3,3],[8,3]]);line([[16,3],[21,3],[21,8]]);line([[21,16],[21,21],[16,21]]);
+            line([[8,21],[3,21],[3,16]]);c.strokeRect(7,7,10,10);
         } else if(name==="speaker" || name==="speaker-low" || name==="muted") {
-            line([[3,9],[7,9],[12,5],[12,19],[7,15],[3,15],[3,9]]);if(name==="speaker") {arc(12,12,5,-.8,.8);arc(12,12,9,-.8,.8);}
+            line([[3,9],[7,9],[12,5],[12,19],[7,15],[3,15],[3,9]]);if(name==="speaker") {arc(12,12,5,-.8,.8);
+                arc(12,12,9,-.8,.8);}
             else if(name==="muted") {line([[16,9],[22,15]]);line([[22,9],[16,15]]);}
         } else if(name==="play" || name==="next" || name==="previous") {
             if(name==="previous"){c.translate(24,0);c.scale(-1,1);}
@@ -52,7 +60,8 @@ Canvas {
             if(name!=="play")c.fillRect(18,5,2,14);
         } else if(name==="sun") {
             arc(12,12,4,0,Math.PI*2);
-            for(let i=0;i<8;i++){const a=i*Math.PI/4;line([[12+7*Math.cos(a),12+7*Math.sin(a)],[12+10*Math.cos(a),12+10*Math.sin(a)]]);}
+            for(let i=0;i<8;i++){const a=i*Math.PI/4;
+                line([[12+7*Math.cos(a),12+7*Math.sin(a)],[12+10*Math.cos(a),12+10*Math.sin(a)]]);}
         } else if(name==="search") {
             arc(10,10,6,0,Math.PI*2);line([[15,15],[21,21]]);
         } else if(name==="home") {
@@ -62,7 +71,8 @@ Canvas {
         } else if(name==="download") {
             line([[12,3],[12,16],[7,11]]);line([[12,16],[17,11]]);line([[4,16],[4,21],[20,21],[20,16]]);
         } else if(name==="document") {
-            line([[5,2],[14,2],[19,7],[19,22],[5,22],[5,2]]);line([[14,2],[14,7],[19,7]]);line([[8,12],[16,12]]);line([[8,16],[16,16]]);
+            line([[5,2],[14,2],[19,7],[19,22],[5,22],[5,2]]);line([[14,2],[14,7],[19,7]]);line([[8,12],[16,12]]);
+            line([[8,16],[16,16]]);
         } else if(name==="clock") {
             arc(12,12,9,0,Math.PI*2);line([[12,6],[12,12],[16,14]]);
         } else if(name==="grid") {
@@ -83,20 +93,23 @@ Canvas {
             line([[12,2],[12,15],[8,11]]);line([[12,15],[16,11]]);line([[4,14],[4,21],[20,21],[20,14]]);
         } else if(name==="undo" || name==="redo") {
             if(name==="redo"){c.translate(24,0);c.scale(-1,1);}
-            line([[8,4],[3,9],[8,14]]);c.beginPath();c.moveTo(3,9);c.lineTo(14,9);c.bezierCurveTo(23,9,23,21,13,21);c.stroke();
+            line([[8,4],[3,9],[8,14]]);c.beginPath();c.moveTo(3,9);c.lineTo(14,9);c.bezierCurveTo(23,9,23,21,13,21);
+            c.stroke();
         } else if(name==="lock") {
             c.strokeRect(5,10,14,11);c.beginPath();c.arc(12,10,5,Math.PI,Math.PI*2);c.stroke();line([[12,14],[12,17]]);
         } else if(name==="info") {
             arc(12,12,9,0,Math.PI*2);line([[12,11],[12,17]]);c.beginPath();c.arc(12,7,1,0,Math.PI*2);c.fill();
         } else if(name==="gear") {
             arc(12,12,7,0,Math.PI*2);arc(12,12,3,0,Math.PI*2);
-            for(let i=0;i<8;i++){const a=i*Math.PI/4;line([[12+7*Math.cos(a),12+7*Math.sin(a)],[12+10*Math.cos(a),12+10*Math.sin(a)]]);}
+            for(let i=0;i<8;i++){const a=i*Math.PI/4;
+                line([[12+7*Math.cos(a),12+7*Math.sin(a)],[12+10*Math.cos(a),12+10*Math.sin(a)]]);}
         } else if(name==="person") {
             arc(12,7,4,0,Math.PI*2);c.beginPath();c.moveTo(4,22);c.bezierCurveTo(4,11,20,11,20,22);c.stroke();
         } else if(name==="network") {
             arc(12,12,9,0,Math.PI*2);c.beginPath();c.ellipse(8,3,8,18);c.stroke();line([[3,12],[21,12]]);
         } else if(name==="bell") {
-            c.beginPath();c.moveTo(5,17);c.lineTo(7,14);c.lineTo(7,8);c.bezierCurveTo(7,1,17,1,17,8);c.lineTo(17,14);c.lineTo(19,17);c.closePath();c.stroke();arc(12,19,2,0,Math.PI);
+            c.beginPath();c.moveTo(5,17);c.lineTo(7,14);c.lineTo(7,8);c.bezierCurveTo(7,1,17,1,17,8);c.lineTo(17,14);
+            c.lineTo(19,17);c.closePath();c.stroke();arc(12,19,2,0,Math.PI);
         } else if(name==="music") {
             line([[10,18],[10,5],[20,3],[20,16]]);arc(7,18,3,0,Math.PI*2);arc(17,16,3,0,Math.PI*2);
         } else {

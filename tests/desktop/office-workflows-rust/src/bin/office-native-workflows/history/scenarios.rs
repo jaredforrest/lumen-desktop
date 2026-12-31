@@ -13,7 +13,9 @@ impl Native {
         self.history_select(&versions[0])?;
         self.history_recovery_preview()?;
         self.history_close()?;
-        self.checks.push("The actual version browser exposes complete pre-restore recovery content with visible decision controls".into());
+        self.checks.push(
+            "The actual version browser exposes complete pre-restore recovery content with visible decision controls"
+                .into());
         self.history_process_reopen(&original, &source_hash, &saved, &versions[0])?;
         self.set_fact("historyScope", json!("Actual owned controls and independent native process reopen; no external application, cloud or visual reference parity claim"));
         Ok(())
@@ -33,7 +35,9 @@ impl Native {
         )?;
         self.history_same(&original, &source_hash)?;
         self.history_close()?;
-        self.checks.push("Actual Info history route and physical Capture preserve complete working projection and original source".into());
+        self.checks.push(
+            "Actual Info history route and physical Capture preserve complete working projection and original source"
+                .into());
         Ok(saved)
     }
     fn unsaved_edit(&mut self) -> Result<Value> {
@@ -65,7 +69,9 @@ impl Native {
             Ok((self.history_state()?["confirm"] == false).then_some(()))
         })?;
         self.history_same(&edited, &source_hash)?;
-        self.checks.push("Physical stable-row selection previews content and Cancel preserves complete unsaved working document".into());
+        self.checks.push(
+            "Physical stable-row selection previews content and Cancel preserves complete unsaved working document"
+                .into());
         Ok(())
     }
     fn stale_restore(&mut self, source_hash: &str) -> Result<()> {

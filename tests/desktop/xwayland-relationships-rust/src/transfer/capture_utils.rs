@@ -50,7 +50,9 @@ fn raw_source(tree: &Value, node: &Value) -> Result<Value> {
     let (workspace, output) =
         origin(tree, &node["id"], None, None).ok_or("Missing native origin")?;
     Ok(
-        json!({"id":node["id"],"pid":node["pid"],"foreign":node["foreign_toplevel_identifier"],"workspace":workspace["id"],"output":output["id"],"rect":[node["rect"]["x"],node["rect"]["y"],node["rect"]["width"],node["rect"]["height"]]}),
+        json!({"id":node["id"],"pid":node["pid"],"foreign":node["foreign_toplevel_identifier"],
+                "workspace":workspace["id"],"output":output["id"],"rect":[node["rect"]["x"],node["rect"]["y"],
+                    node["rect"]["width"],node["rect"]["height"]]}),
     )
 }
 fn target(f: &Fixture, tree: &Value, name: &str) -> Result<Value> {
@@ -64,7 +66,8 @@ fn target(f: &Fixture, tree: &Value, name: &str) -> Result<Value> {
         .find(|row| row["name"] == name);
     Ok(policy::destination(
         tree,
-        &json!({"logicalId":format!("x11-transfer-{name}"),"name":name,"id":live.map(|row|row["id"].clone()),"output":live.map(|row|row["output"].clone()).unwrap_or(json!("HEADLESS-1"))}),
+        &json!({"logicalId":format!("x11-transfer-{name}"),"name":name,"id":live.map(|row|row["id"].clone()),
+                "output":live.map(|row|row["output"].clone()).unwrap_or(json!("HEADLESS-1"))}),
     )?)
 }
 pub(super) struct Captured {
@@ -109,7 +112,8 @@ pub(super) fn refuse(
     let after = f.tree()?;
     save(
         label,
-        &json!({"command":command,"capturedSnapshot":captured.snapshot,"requiresFreshSnapshot":fresh,"expectedReason":expected_reason,"status":status.code(),"reply":reply,"before":before,"after":after}),
+        &json!({"command":command,"capturedSnapshot":captured.snapshot,"requiresFreshSnapshot":fresh,
+                "expectedReason":expected_reason,"status":status.code(),"reply":reply,"before":before,"after":after}),
     )?;
     require(
         !status.success()
@@ -139,7 +143,8 @@ pub(super) fn current(f: &Fixture) -> Result<String> {
         .ok_or_else(|| fail("Focused workspace missing"))
 }
 pub(super) fn identity(node: &Value) -> Value {
-    json!({"id":node["id"],"pid":node["pid"],"foreign":node["foreign_toplevel_identifier"],"xid":node["window"],"parent":node["lumen_relationships"]["parent"]})
+    json!({"id":node["id"],"pid":node["pid"],"foreign":node["foreign_toplevel_identifier"],"xid":node["window"],
+            "parent":node["lumen_relationships"]["parent"]})
 }
 pub(super) fn floating(node: &Value) -> Result<bool> {
     match node["floating"].as_str() {

@@ -2,7 +2,8 @@ use super::*;
 
 impl Driver {
     pub(super) fn freeze(&mut self, control: &Proxy<'_>) -> Result<Value> {
-        control.call::<_, _, ()>("Add", &(json!({"name":"epsilon","identity":"Player epsilon","holdIdentity":true,"properties":{}}).to_string(),))?;
+        control.call::<_, _, ()>("Add", &(json!({"name":"epsilon","identity":"Player epsilon","holdIdentity":true,
+                    "properties":{}}).to_string(),))?;
         self.wait_for("closed chooser cold Identity fallback", || {
             let state = self.state()?;
             Ok(state["players"].as_array().is_some_and(|rows| {

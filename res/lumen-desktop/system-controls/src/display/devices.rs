@@ -52,7 +52,8 @@ pub(super) fn backlight_device(root: &Path, name: &str) -> Option<Value> {
         .parse::<u32>()
         .ok()?;
     Some(
-        json!({"bus":format!("backlight:{name}"),"name":format!("Built-in display ({name})"),"level":current.min(maximum) as f64/maximum as f64,"maximum":maximum}),
+        json!({"bus":format!("backlight:{name}"),"name":format!("Built-in display ({name})"),
+                "level":current.min(maximum) as f64/maximum as f64,"maximum":maximum}),
     )
 }
 pub(super) fn backlight_displays() -> Vec<Value> {

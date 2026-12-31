@@ -173,6 +173,7 @@ pub(super) fn verify_replacements(t: &mut Test, out: &std::path::Path) -> Result
         }
     }
     t.check("Files and Quick Look image pixels retain original red after delayed load of replaced blue path");
-    t.check("Files and Quick Look actual media decoder retains original two-second resource after six-second replacement");
+    t.check(
+        "Files and Quick Look actual media decoder retains original two-second resource after six-second replacement");
     Ok(())
 }

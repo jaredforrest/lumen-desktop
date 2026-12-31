@@ -132,7 +132,10 @@ impl Workflow {
         } else {
             "absent"
         };
-        self.capability("APP-OFFICE-03","ODP export",if result.returncode==0&&actual!="odp"{"provider_defect"}else if result.returncode!=0{"unsupported"}else{"fixture_verified"},json!({"providerReturncode":result.returncode,"expectedFormat":"odp","actualFormat":actual,"outputSha256":if odp.exists(){Some(formats::digest(&odp)?)}else{None}}));
+        self.capability("APP-OFFICE-03","ODP export",if result.returncode==0&&actual!="odp"{
+                "provider_defect"}else if result.returncode!=0{"unsupported"}else{"fixture_verified"},
+            json!({"providerReturncode":result.returncode,"expectedFormat":"odp","actualFormat":actual,
+                    "outputSha256":if odp.exists(){Some(formats::digest(&odp)?)}else{None}}));
         Ok(())
     }
 }

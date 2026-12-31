@@ -119,7 +119,8 @@ pub(super) fn prepare(
     let appearance = options.output.join("appearance.json");
     save(
         &appearance,
-        &json!({"font":palette["font"],"palette":palette["dark"],"preferences":{},"desktopPreferences":{"showFiles":true,"fileSort":"name","fileDescending":false}}),
+        &json!({"font":palette["font"],"palette":palette["dark"],"preferences":{},
+                "desktopPreferences":{"showFiles":true,"fileSort":"name","fileDescending":false}}),
     )?;
     values.insert(
         "LUMEN_APPEARANCE_STATE".into(),

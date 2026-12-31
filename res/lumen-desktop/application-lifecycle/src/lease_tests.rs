@@ -79,7 +79,8 @@ fn actual_fork_inheritance_does_not_extend_or_release_the_creating_owners_lease(
         assert_ne!(unsafe { libc::fcntl(store.lock_fd(), libc::F_GETFD) } & libc::FD_CLOEXEC, 0);
         let mut holder = fork_holder(&mut store, child_drops);
         assert!(holder.running().unwrap());
-        assert!(ObservationStore::new(&root.0, epoch, boot).is_err(), "an actual live owner must remain exclusive, including after child lease drop");
+        assert!(ObservationStore::new(&root.0, epoch, boot).is_err(),
+            "an actual live owner must remain exclusive, including after child lease drop");
         drop(store);
         let replacement = ObservationStore::new(&root.0, epoch, boot)
             .expect("owner drop must release even while a pre-exec child retains its descriptor");
@@ -95,7 +96,8 @@ fn actual_fork_inheritance_does_not_extend_or_release_the_creating_owners_lease(
 fn fork_cleanup_does_not_signal_after_reaping_or_echild() {
     let root = Directory(std::env::temp_dir().join(format!("lumen-lease-reaped-{}", std::process::id())));
     fs::DirBuilder::new().mode(0o700).create(&root.0).unwrap();
-    let mut store = ObservationStore::new(&root.0, "0123456789abcdef01234567", "01234567-89ab-cdef-0123-456789abcdef").unwrap();
+    let mut store = ObservationStore::new(&root.0, "0123456789abcdef01234567",
+        "01234567-89ab-cdef-0123-456789abcdef").unwrap();
     for external_reap in [false, true] {
         let mut holder = fork_holder(&mut store, false);
         holder.control.write_all(&[1]).unwrap();

@@ -5,7 +5,8 @@ Column {
     id: root
     required property var service
     property bool compact: false
-    readonly property bool needsTailscaleLogin: service.tailscale.state === "NeedsLogin" || service.tailscale.state === "NoState"
+    readonly property bool needsTailscaleLogin: service.tailscale.state === "NeedsLogin" ||
+        service.tailscale.state === "NoState"
     signal backRequested()
     signal settingsRequested()
     width: compact ? 300 : parent.width

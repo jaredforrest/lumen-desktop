@@ -93,7 +93,8 @@ fn kind(name: &str, directory: bool) -> String {
 
 fn breadcrumbs(folder: &Path) -> Vec<Value> {
     folder.ancestors().collect::<Vec<_>>().into_iter().rev().map(|path| {
-        json!({"name":path.file_name().map(|name| name.to_string_lossy().to_string()).unwrap_or("/".into()),"path":path})
+        json!({"name":path.file_name().map(|name| name.to_string_lossy().to_string()).unwrap_or("/".into()),
+                "path":path})
     }).collect()
 }
 

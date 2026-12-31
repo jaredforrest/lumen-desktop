@@ -26,7 +26,8 @@ use coordinates::state;
 use options::Options;
 use paint::paint;
 fn theme(path: &Path, palette: &Value, mode: &str, reduced: bool) -> Result<()> {
-    let value = json!({"font":palette["font"],"palette":palette[mode],"preferences":{"mode":mode,"reduceMotion":true,"reduceTransparency":reduced,"dockMagnification":false,"dockSize":48,"dockAutoHide":false}});
+    let value = json!({"font":palette["font"],"palette":palette[mode],"preferences":{"mode":mode,"reduceMotion":true,
+                "reduceTransparency":reduced,"dockMagnification":false,"dockSize":48,"dockAutoHide":false}});
     let pending = path.with_extension("pending");
     fs::write(&pending, serde_json::to_vec(&value)?)?;
     fs::rename(pending, path)?;
@@ -108,7 +109,8 @@ fn run(opt: Options) -> Result<()> {
             sha_file(&assets.join("shell").join(name))?,
         );
     }
-    let result = json!({"passed":true,"effects":opt.effects,"checks":results,"sourceHashes":hashes,"liveSocketUnchanged":env::var("SWAYSOCK").ok()==original_socket});
+    let result = json!({"passed":true,"effects":opt.effects,"checks":results,"sourceHashes":hashes,
+            "liveSocketUnchanged":env::var("SWAYSOCK").ok()==original_socket});
     fs::write(
         f.out.join("result.json"),
         serde_json::to_string_pretty(&result)?,

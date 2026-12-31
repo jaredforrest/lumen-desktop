@@ -63,7 +63,9 @@ pub(super) fn save_desired(source: &Path, values: &Value, revision: &str) -> Set
             .mode(0o600)
             .open(&temporary)
             .map_err(|error| error.to_string())?;
-        serde_json::to_writer(&mut file,&json!({"revision":revision,"sourcePath":source,"source":fs::read_to_string(source).map_err(|error|error.to_string())?,"settings":values})).map_err(|error|error.to_string())?;
+        serde_json::to_writer(&mut file,&json!({"revision":revision,"sourcePath":source,
+                    "source":fs::read_to_string(source).map_err(|error|error.to_string())?,"settings":values})).map_err(
+            |error|error.to_string())?;
         file.sync_all().map_err(|error| error.to_string())?;
         fs::rename(&temporary, &path).map_err(|error| error.to_string())?;
         File::open(parent)

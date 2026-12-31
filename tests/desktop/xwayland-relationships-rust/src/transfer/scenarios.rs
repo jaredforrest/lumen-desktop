@@ -59,7 +59,8 @@ pub(super) fn map_child(f: &mut Fixture, root: &Value, original: &str) -> Result
 pub(super) fn family(f: &mut Fixture, root: &Value, original: &str) -> Result<()> {
     move_family(f, "transfer-family", true, "floating-family")?;
     move_family(f, original, true, "floating-family-return")?;
-    f.checks.push("Actual same-PID nonmodal X11 family moves atomically with exact identity and child offset/size preservation");
+    f.checks.push(
+        "Actual same-PID nonmodal X11 family moves atomically with exact identity and child offset/size preservation");
     ipc!(f, "[con_id={}] floating disable", i(root, "id")?)?;
     f.node_wait(
         "tiled root",
@@ -129,7 +130,8 @@ pub(super) fn reject_foreign(f: &mut Fixture, root: &Value) -> Result<()> {
         true,
         Some("unsupported or excessive window family"),
     )?;
-    f.checks.push("Actual unsupported cross-PID transient edge refuses status and forged fresh native transfer without mutation");
+    f.checks.push(
+        "Actual unsupported cross-PID transient edge refuses status and forged fresh native transfer without mutation");
     Ok(())
 }
 

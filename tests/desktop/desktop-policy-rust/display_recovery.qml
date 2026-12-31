@@ -13,7 +13,8 @@ ShellRoot {
     property var currentDate: new Date()
     property string aliasError: ""
     property string applicationCommandError: ""
-    property var referenceDock: [{key: "synthetic", entry: {id: "synthetic", name: "Synthetic", icon: "utilities-terminal"}, canvas: 68, image: ""}]
+    property var referenceDock: [{key: "synthetic", entry: {id: "synthetic", name: "Synthetic",
+                icon: "utilities-terminal"}, canvas: 68, image: ""}]
     signal requestDockFocus(string name)
     signal dismissPopups(string owner)
     function claimPopup(owner) { popupOwner = owner; dismissPopups(owner); }

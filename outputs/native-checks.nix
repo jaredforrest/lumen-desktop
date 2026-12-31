@@ -24,9 +24,11 @@
   shortcut-registry = import ../tests/project/shortcuts.nix { inherit nixpkgs system; };
   shortcut-hints = let
     defaults = import ../tests/project/shortcuts.nix { inherit nixpkgs system; bundle = true; editable = true; };
-    rebound = import ../tests/project/shortcuts.nix { inherit nixpkgs system; bundle = true; editable = true; settingsValues.shortcuts.rebindings."window.fullscreen.toggle" = "Mod4+Control+x"; };
+    rebound = import ../tests/project/shortcuts.nix { inherit nixpkgs system; bundle = true; editable = true;
+        settingsValues.shortcuts.rebindings."window.fullscreen.toggle" = "Mod4+Control+x"; };
     removed = import ../tests/project/shortcuts.nix { inherit nixpkgs system; extraBindings."Mod4+Control+f" = null; };
-    replaced = import ../tests/project/shortcuts.nix { inherit nixpkgs system; extraBindings."Mod4+Control+f" = "exec printf consumer"; };
+    replaced = import ../tests/project/shortcuts.nix { inherit nixpkgs system;
+        extraBindings."Mod4+Control+f" = "exec printf consumer"; };
   in builtins.derivation {
     name = "lumen-shortcut-hint-fixture";
     inherit system;
@@ -39,7 +41,9 @@
     inherit system;
     builder = "${pkgs.nushell}/bin/nu";
     args = [ "${../tests/project/offscreen_qml.nu}" "${import ../packages/model-source.nix { inherit pkgs; root = self; }}" ];
-    PATH = pkgs.lib.makeBinPath [ pkgs.rustc pkgs.stdenv.cc pkgs.quickshell pkgs.coreutils privateBus pkgs.dbus (pkgs.callPackage ../packages/appearance-rust.nix {}) (pkgs.callPackage ../packages/shortcuts.nix {}) (pkgs.callPackage ../packages/desktop-layout.nix {}) ];
+    PATH = pkgs.lib.makeBinPath [ pkgs.rustc pkgs.stdenv.cc pkgs.quickshell pkgs.coreutils privateBus pkgs.dbus (
+            pkgs.callPackage ../packages/appearance-rust.nix {}) (pkgs.callPackage ../packages/shortcuts.nix {}) (
+            pkgs.callPackage ../packages/desktop-layout.nix {}) ];
     LUMEN_TEST_TRUE = "${pkgs.coreutils}/bin/true";
     LUMEN_TEST_FONTCONFIG = (import ../packages/font-configuration.nix { inherit pkgs; }) {
       fontDirectories = [ "${pkgs.dejavu_fonts}/share/fonts" ];

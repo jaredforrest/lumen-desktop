@@ -2,7 +2,8 @@ use super::*;
 #[test]
 fn patched_event_is_accepted_by_native_ical_parser() {
     let original = "BEGIN:VEVENT\nUID:fixture\nDTSTART:20261008T080000Z\nDTEND:20261008T090000Z\nX-EVOLUTION-CALDAV-ETAG:version-one\nBEGIN:VALARM\nACTION:DISPLAY\nTRIGGER:-PT15M\nEND:VALARM\nEND:VEVENT\n";
-    let fields = json!({"title":"Updated","notes":"Note","location":"Room","allDay":false,"start":"2026-10-08T11:00","end":"2026-10-08T12:00"});
+    let fields = json!({"title":"Updated","notes":"Note","location":"Room","allDay":false,"start":"2026-10-08T11:00",
+            "end":"2026-10-08T12:00"});
     let edited =
         crate::google_edit::patch_event(original, &fields, chrono_tz::Europe::London, None)
             .unwrap();

@@ -11,7 +11,8 @@ pub(super) fn probe_inside(sentinel: &Path, pty: bool) -> Result<()> {
     {
         return Err(malformed("Nested user namespace unavailable"));
     }
-    fs::write("/artifacts/result.json", json!({"passed":true,"uid":unsafe{libc::getuid()},"pid":process::id(),"network":fs::read_to_string("/proc/net/dev")?,"privatePty":pty}).to_string())?;
+    fs::write("/artifacts/result.json", json!({"passed":true,"uid":unsafe{libc::getuid()},"pid":process::id(),
+                "network":fs::read_to_string("/proc/net/dev")?,"privatePty":pty}).to_string())?;
     Ok(())
 }
 

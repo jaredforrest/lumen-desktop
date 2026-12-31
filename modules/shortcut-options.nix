@@ -9,7 +9,8 @@
   };
   applicationBindings = lib.mkOption {
     default = [];
-    description = "Selected application adapter shortcuts used for overlap validation; does not rewrite application input.";
+    description =
+        "Selected application adapter shortcuts used for overlap validation; does not rewrite application input.";
     type = lib.types.listOf (lib.types.submodule {
       options = {
         id = lib.mkOption { type = lib.types.str; };
@@ -23,7 +24,8 @@
   };
   reservedBindings = lib.mkOption {
     default = [];
-    description = "Consumer reservations, including security shortcuts. Any overlapping active binding fails validation.";
+    description =
+        "Consumer reservations, including security shortcuts. Any overlapping active binding fails validation.";
     type = lib.types.listOf (lib.types.submodule {
       options = {
         id = lib.mkOption { type = lib.types.str; };

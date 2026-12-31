@@ -35,7 +35,8 @@ fn display_name() -> String {
 
 fn instance() -> &'static str {"lumen"}
 
-pub fn path() -> Result<PathBuf,String> {Ok(runtime_dir()?.join(format!("{}-character-viewer-{}.sock",instance(),display_name())))}
+pub fn path() -> Result<PathBuf,String> {
+    Ok(runtime_dir()?.join(format!("{}-character-viewer-{}.sock",instance(),display_name())))}
 
 pub fn request(command:&str) -> Result<String,String> {
     let mut client=UnixStream::connect(path()?).map_err(|error|error.to_string())?;
@@ -56,7 +57,8 @@ pub fn start() -> Result<Server,String> {
     if unsafe { flock(lock.as_raw_fd(),LOCK_EX|LOCK_NB) }!=0 {return Err("Viewer daemon already running".into());}
     let path=path()?;
     if let Ok(meta)=fs::symlink_metadata(&path) {
-        if !meta.file_type().is_socket() || meta.uid()!=unsafe {getuid()} {return Err("Unsafe viewer socket path".into());}
+        if !meta.file_type().is_socket() || meta.uid()!=unsafe {getuid()}
+        {return Err("Unsafe viewer socket path".into());}
         fs::remove_file(&path).map_err(|error|error.to_string())?;
     }
     let listener=UnixListener::bind(&path).map_err(|error|error.to_string())?;

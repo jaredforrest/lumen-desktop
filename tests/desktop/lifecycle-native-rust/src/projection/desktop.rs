@@ -77,7 +77,8 @@ pub(super) fn restore(f: &mut Fixture, id: u64, origin_before_desktop: &Value) -
                 &f.options
                     .output
                     .join("projected-show-desktop-restored.json"),
-                &json!({"before":origin_before_desktop,"after":origin_after,"tree":f.tree()?,"workspace":current_workspace(f)?}),
+                &json!({"before":origin_before_desktop,"after":origin_after,"tree":f.tree()?,
+                        "workspace":current_workspace(f)?}),
             )?;
             Ok(
                 structural(origin_before_desktop) == structural(&origin_after)

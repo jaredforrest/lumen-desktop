@@ -21,7 +21,8 @@ fn main() {
     }
     let wrapper = &args[0];
     let prefix = args[1].to_str().unwrap();
-    let forwarded = vec![OsString::new(), OsString::from("two words"), OsString::from("'\";$(literal)"), OsString::from_vec(vec![0xff, b'x'])];
+    let forwarded = vec![OsString::new(), OsString::from("two words"), OsString::from("'\";$(literal)"),
+        OsString::from_vec(vec![0xff, b'x'])];
     let existing_prefix = format!("/inherited bin:{prefix}:/other");
     for inherited in [Some("/inherited bin:/other"), Some(existing_prefix.as_str()), Some(""), None] {
         let mut command = Command::new(wrapper);
@@ -39,7 +40,8 @@ fn main() {
             (false, None) => Some(prefix.into()),
             (false, Some(path)) => Some(format!("{prefix}:{path}").into()),
         };
-        let expected = format!("pid={pid}\nargs={forwarded:?}\npath={:?}\nvalue={:?}\n", search_path(expected_path), Some(OsString::from("preserved")));
+        let expected = format!("pid={pid}\nargs={forwarded:?}\npath={:?}\nvalue={:?}\n", search_path(expected_path),
+            Some(OsString::from("preserved")));
         assert_eq!(String::from_utf8(output.stdout).unwrap(), expected);
         assert!(output.stderr.is_empty(), "{:?}", output.stderr);
     }

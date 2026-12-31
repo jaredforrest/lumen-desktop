@@ -97,7 +97,9 @@ impl Native {
         self.key(&["-k", "Escape"])?;
         self.chooser_absent(&second["id"])?;
         self.new_retained(&expected, marker)?;
-        self.checks.push("New document invalid-location chooser error and physical cancellation preserve complete unsaved content".into());
+        self.checks.push(
+            "New document invalid-location chooser error and physical cancellation preserve complete unsaved content"
+                .into());
         Ok(())
     }
     fn publish_new(&mut self) -> Result<PathBuf> {

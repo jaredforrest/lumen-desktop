@@ -21,14 +21,18 @@ PanelWindow {
                 color:index===0?"#325b82":index===1?"#635586":"#32665f";opacity:.65;antialiasing:true
             }
         }
-        Column {anchors.horizontalCenter:parent.horizontalCenter;anchors.bottom:parent.bottom;anchors.bottomMargin:48;spacing:8;width:Math.min(440,parent.width-48)
-            PanelLabel {width:parent.width;horizontalAlignment:Text.AlignHCenter;wrapMode:Text.Wrap;text:"Screen Saver";color:"#d8d8de";font.pixelSize:Theme.textSize(18)}
-            PanelLabel {width:parent.width;horizontalAlignment:Text.AlignHCenter;wrapMode:Text.Wrap;text:"Move the pointer or press a key to return. This is not a security lock.";color:"#b3b3ba"}
+        Column {anchors.horizontalCenter:parent.horizontalCenter;anchors.bottom:parent.bottom;anchors.bottomMargin:48;
+            spacing:8;width:Math.min(440,parent.width-48)
+            PanelLabel {width:parent.width;horizontalAlignment:Text.AlignHCenter;wrapMode:Text.Wrap;text:"Screen Saver";
+                color:"#d8d8de";font.pixelSize:Theme.textSize(18)}
+            PanelLabel {width:parent.width;horizontalAlignment:Text.AlignHCenter;wrapMode:Text.Wrap;
+                text:"Move the pointer or press a key to return. This is not a security lock.";color:"#b3b3ba"}
         }
         MouseArea {anchors.fill:parent;hoverEnabled:true;acceptedButtons:Qt.AllButtons
             property real previousX:-1;property real previousY:-1
             onVisibleChanged:{previousX=-1;previousY=-1;}
-            onPositionChanged:event=>{if(previousX>=0 && (Math.abs(event.x-previousX)+Math.abs(event.y-previousY)>0)){root.controller.dismiss();}previousX=event.x;previousY=event.y;}
+            onPositionChanged:event=>{if(previousX>=0 && (Math.abs(event.x-previousX)+Math.abs(event.y-previousY)>0)){
+                    root.controller.dismiss();}previousX=event.x;previousY=event.y;}
             onPressed:event=>{event.accepted=true;}
             onReleased:event=>{event.accepted=true;root.controller.dismiss();}
             onWheel:event=>{event.accepted=true;root.controller.dismiss();}

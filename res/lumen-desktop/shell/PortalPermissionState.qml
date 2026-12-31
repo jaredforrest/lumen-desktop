@@ -23,7 +23,11 @@ Item {
         property bool received:false
         stdinEnabled:true
         onStarted:{received=false;write(request+"\n");}
-        stdout:StdioCollector {onStreamFinished:{try{const data=JSON.parse(text);root.facts=data;root.error=data.error || "";root.message=data.message || "";worker.received=true;}catch(error){root.error="The permission provider response could not be read.";root.facts={available:false,rows:[],coverage:[]};}}}
-        onExited:(code,status)=>{if(code!==0 || !received){root.error="The permission provider did not respond.";root.facts={available:false,rows:[],coverage:[]};}}
+        stdout:StdioCollector {onStreamFinished:{try{const data=JSON.parse(text);root.facts=data;
+                    root.error=data.error || "";root.message=data.message || "";
+                    worker.received=true;}catch(error){root.error="The permission provider response could not be read.";
+                    root.facts={available:false,rows:[],coverage:[]};}}}
+        onExited:(code,status)=>{if(code!==0 || !received){root.error="The permission provider did not respond.";
+                root.facts={available:false,rows:[],coverage:[]};}}
     }
 }

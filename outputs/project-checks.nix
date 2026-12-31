@@ -15,7 +15,8 @@
     name = "lumen-asset-overrides";
     inherit system;
     builder = "${pkgs.nushell}/bin/nu";
-    args = [ "${../tests/project/asset_overrides.nu}" "${icons}" "${mark}" "${wallpaper}" "${assets}" "${login.assets}" ];
+    args =
+        [ "${../tests/project/asset_overrides.nu}" "${icons}" "${mark}" "${wallpaper}" "${assets}" "${login.assets}" ];
     PATH = pkgs.lib.makeBinPath [ pkgs.diffutils pkgs.coreutils ];
   };
   compiled-shell-cache = import ../packages/compiled-shell-cache.nix {
@@ -25,7 +26,8 @@
     quickshell = import ../packages/quickshell-runtime.nix { inherit pkgs; cache = true; };
   };
   font-configuration = import ../tests/project/font-configuration.nix { inherit pkgs; };
-  consumer-boundary = assert import ../tests/project/boundary.nix { inherit nixpkgs system; }; pkgs.writeText "lumen-consumer-boundary" "passed";
+  consumer-boundary = assert import ../tests/project/boundary.nix { inherit nixpkgs system; };
+  pkgs.writeText "lumen-consumer-boundary" "passed";
   codex-session = pkgs.runCommand "lumen-codex-session-check" {
     nativeBuildInputs = [ pkgs.rustc pkgs.stdenv.cc ];
   } ''

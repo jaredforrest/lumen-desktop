@@ -55,7 +55,8 @@ pub fn start_null_sink(
         if !listed.contains("\tfixture\t") || child.try_wait()?.is_some() {
             return Err("Expected private fixture sink absent".into());
         }
-        let record = json!({"executable":executable,"sha256":digest(&executable)?,"argv":command,"sinks":listed,"scope":"Private null sink with no sound devices; no audio functionality acceptance"});
+        let record = json!({"executable":executable,"sha256":digest(&executable)?,"argv":command,"sinks":listed,
+                "scope":"Private null sink with no sound devices; no audio functionality acceptance"});
         fs::write(
             output.join("audio-provider.json"),
             serde_json::to_vec_pretty(&record)?,

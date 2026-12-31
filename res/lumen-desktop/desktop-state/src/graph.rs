@@ -45,7 +45,8 @@ pub fn contexts(windows: &[Value], main_by_app: Option<&Value>) -> Result<Value>
             .as_str()
             .map(str::to_owned)
             .unwrap_or_else(|| window["id"].to_string());
-        result.insert(key,json!({"application_hint":app,"context_window":context,"parent":parent,"main_window":null,"main_source":"unavailable"}));
+        result.insert(key,json!({"application_hint":app,"context_window":context,"parent":parent,"main_window":null,
+                    "main_source":"unavailable"}));
     }
 
     declare_mains(&mut result, &by_id, main_by_app)?;
@@ -112,7 +113,9 @@ pub fn tree_context(tree: &Value) -> Result<Value> {
                 .as_str()
                 .filter(|s| !s.is_empty())
                 .or_else(|| node["window_properties"]["class"].as_str());
-            windows.push(json!({"id":node["id"],"app_hint":app,"parent":relation.as_ref().map(|r|r["parent"].clone()).unwrap_or(Value::Null),"modal":relation.as_ref().map(|r|r["modal"].clone()).unwrap_or(Value::Null)}));
+            windows.push(json!({"id":node["id"],"app_hint":app,
+                        "parent":relation.as_ref().map(|r|r["parent"].clone()).unwrap_or(Value::Null),
+                        "modal":relation.as_ref().map(|r|r["modal"].clone()).unwrap_or(Value::Null)}));
         }
         for key in ["nodes", "floating_nodes"] {
             if let Some(children) = node[key].as_array() {

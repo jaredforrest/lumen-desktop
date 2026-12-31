@@ -29,7 +29,9 @@ pub(super) fn collect(f: &mut Session, pointer: usize, qml: &Path) -> Result<Vec
                 paint::paint(f, &image, kind, output, *scale, &display, box_, &before)
             })?;
             exercise(f, pointer, qml, kind, title, identity, &current, &before)?;
-            let record = json!({"kind":kind,"index":index,"scale":scale,"output":display,"window":current,"physical":painted["physical"],"logical":logical,"paint":painted,"state":state(&f,&qml)?,"capture":s(&image)});
+            let record = json!({"kind":kind,"index":index,"scale":scale,"output":display,"window":current,
+                    "physical":painted["physical"],"logical":logical,"paint":painted,"state":state(&f,&qml)?,
+                    "capture":s(&image)});
             fs::write(
                 f.out.join("last-state.json"),
                 serde_json::to_string_pretty(&record)?,

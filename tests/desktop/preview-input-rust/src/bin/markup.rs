@@ -100,7 +100,8 @@ fn test(t: &mut Test) -> Result<()> {
         orientation::verify_file(t, extension, &source, &before, &export)?;
     }
     t.f.capture(&t.f.out.join("final.png"), &["-o", "HEADLESS-1"])?;
-    let result = json!({"passed":true,"checks":t.checks,"launcher":s(&t.o.launcher),"effects":t.o.effects,"originalSha256":sha_bytes(&t.original),"copySha256":sha_file(&target)?});
+    let result = json!({"passed":true,"checks":t.checks,"launcher":s(&t.o.launcher),"effects":t.o.effects,
+            "originalSha256":sha_bytes(&t.original),"copySha256":sha_file(&target)?});
     fs::write(
         t.f.out.join("result.json"),
         serde_json::to_vec_pretty(&result)?,

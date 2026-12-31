@@ -58,7 +58,8 @@ fn main() -> io::Result<()> {
             "cancel" => {
                 let target = field(&line, "target");
                 if !connection.is_empty() { connection = connection.replace("\"authenticating\"", "\"disconnected\""); }
-                emit(&format!("{{\"id\":{target},\"action\":\"connect\",\"cancelled\":true,\"error\":\"Cancelled\"}}"))?;
+                emit(&format!("{{\"id\":{target},\"action\":\"connect\",\"cancelled\":true,\"error\":\"Cancelled\"}}"))
+                    ?;
                 emit(&snapshot("state", rows(&connection)))?;
                 emit(&format!("{{\"id\":{request},\"action\":\"cancel\"}}"))?;
             }

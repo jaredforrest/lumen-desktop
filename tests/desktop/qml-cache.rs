@@ -47,7 +47,8 @@ fn prepare(root: &Path) -> Result<()> {
         let source = root.join(name);
         fs::write(source.join("shell.qml"), "import QtQuick\nimport Quickshell\nShellRoot { Marker { id: marker } Component.onCompleted: console.log(\"CACHE_VALUE=\"+marker.value); Timer { interval: 25; running: true; onTriggered: Qt.quit() } }\n")?;
         fs::write(source.join("Marker.qml"), "import QtQml\nimport \"Values.js\" as Values\nQtObject { property int value: Values.value * FixtureState.multiplier }\n")?;
-        fs::write(source.join("FixtureState.qml"), "pragma Singleton\nimport QtQml\nQtObject { readonly property int multiplier: 1 }\n")?;
+        fs::write(source.join("FixtureState.qml"),
+            "pragma Singleton\nimport QtQml\nQtObject { readonly property int multiplier: 1 }\n")?;
         fs::write(source.join("Values.js"), format!(".pragma library\nvar value={value};\n"))?;
     }
     Ok(())
@@ -58,7 +59,8 @@ fn check_reuse(qs: &str, root: &Path) -> Result<()> {
     let cold = snapshot(&root.join("cache"))?;
     if cold.len() < 4 { return Err(format!("Expected distinct cached QML and JS URLs, found {}", cold.len()).into()); }
     run(qs, root, &root.join("a"), 42)?;
-    if snapshot(&root.join("cache"))? != cold { return Err("Unchanged source was compiled again instead of reusing its cache".into()); }
+    if snapshot(&root.join("cache"))? != cold {
+        return Err("Unchanged source was compiled again instead of reusing its cache".into()); }
     Ok(())
 }
 

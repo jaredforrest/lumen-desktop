@@ -43,7 +43,8 @@ pub(super) fn click(f: &mut Fixture, one: &std::path::Path, qml: &std::path::Pat
     f.cursor(1360, 180)?;
     gesture(f, &[("m 10 10", 150), ("p", 150), ("r", 300)])?;
     f.screenshot("clicked.png", true)?;
-    let click = json!({"state":state(f,qml)?,"seats":serde_json::from_str::<Value>(&f.sway(&["-t","get_seats","-r"])?)?,"inputs":serde_json::from_str::<Value>(&f.sway(&["-t","get_inputs","-r"])?)?,"pointer_exit":null});
+    let click = json!({"state":state(f,qml)?,"seats":serde_json::from_str::<Value>(&f.sway(&["-t","get_seats","-r"])?)?,
+            "inputs":serde_json::from_str::<Value>(&f.sway(&["-t","get_inputs","-r"])?)?,"pointer_exit":null});
     save(&f.options.output.join("click-state.json"), &click)?;
     wait_true("Desktop selection", || {
         Ok(state(f, qml)?["selected"] == json!([one.display().to_string()]))

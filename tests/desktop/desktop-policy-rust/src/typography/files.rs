@@ -73,6 +73,7 @@ pub(super) fn check(ctx: &Context, palette: &Value, mode: &str) -> Result<Value>
     location(ctx, mode)?;
     ctx.picture(&format!("typography-{mode}-files.png"))?;
     Ok(
-        json!({"mode":mode,"consumer":"Files","state":state(ctx,"Files")?,"physicalInput":["search","filter","location","cancel"]}),
+        json!({"mode":mode,"consumer":"Files","state":state(ctx,"Files")?,"physicalInput":["search","filter","location",
+                    "cancel"]}),
     )
 }

@@ -145,7 +145,8 @@ fn resolve(args: &Args) -> Result<Value, String> {
     };
     let palettes: Value = serde_json::from_str(PALETTE).map_err(|e| e.to_string())?;
     let colors = resolve_palette(&palettes, mode, &prefs)?;
-    let data = json!({"mode":mode,"source":source,"location":city,"timezone":zone.name(),"utcOffsetSeconds":now.offset().fix().local_minus_utc(),
+    let data = json!({"mode":mode,"source":source,"location":city,"timezone":zone.name(),
+            "utcOffsetSeconds":now.offset().fix().local_minus_utc(),
         "font":palettes["font"],"palette":colors,"preferences":prefs,"searchPreferences":search,
         "notificationsPreferences":notifications,"controlCentrePreferences":control,
         "menuBarPreferences":menu,"windowsPreferences":windows,"desktopPreferences":desktop,

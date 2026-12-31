@@ -17,7 +17,9 @@ pub(super) fn remember(
     original_ws: &mut BTreeMap<i64, String>,
 ) -> Result<()> {
     for (index, cid) in ids.iter().copied().enumerate() {
-        fixture.yes(&format!("[con_id={cid}] floating enable, resize set 360 px 300 px, move absolute position {} px {} px", 100 + index * 180, 130 + index * 35))?;
+        fixture.yes(
+            &format!("[con_id={cid}] floating enable, resize set 360 px 300 px, move absolute position {} px {} px",
+                100 + index * 180, 130 + index * 35))?;
         original.insert(cid, fixture.box_rect(cid)?);
         original_ws.insert(cid, fixture.workspace(cid)?);
     }
@@ -121,9 +123,11 @@ pub(super) fn minimize(
     bb: i64,
     parent_id: i64,
 ) -> Result<()> {
-    let before_minimize = json!({"member":fixture.required(aa)?,"partner":fixture.required(bb)?,"parent":fixture.required_parent(aa)?});
+    let before_minimize = json!({"member":fixture.required(aa)?,"partner":fixture.required(bb)?,
+            "parent":fixture.required_parent(aa)?});
     let unavailable = fixture.unavailable(&format!("[con_id={aa}] lumen_window minimize"))?;
-    let after_minimize = json!({"member":fixture.required(aa)?,"partner":fixture.required(bb)?,"parent":fixture.required_parent(aa)?});
+    let after_minimize = json!({"member":fixture.required(aa)?,"partner":fixture.required(bb)?,
+            "parent":fixture.required_parent(aa)?});
     fs::write(
         x.join("paired-minimize-rejection.json"),
         serde_json::to_vec_pretty(

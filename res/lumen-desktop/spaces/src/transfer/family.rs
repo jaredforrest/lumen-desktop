@@ -12,7 +12,8 @@ pub fn source_family(tree: &Value, wanted: &Value) -> Result<(Value, Vec<Value>)
     let output = output.ok_or("Window has no output")?;
     validate_root(tree, node, workspace, wanted)?;
     let rectangle = ["x", "y", "width", "height"].map(|key| node["rect"][key].clone());
-    let captured = json!({"id":node["id"],"pid":node["pid"],"foreign":node["foreign_toplevel_identifier"],"workspace":workspace["id"],"output":output["id"],"rect":rectangle});
+    let captured = json!({"id":node["id"],"pid":node["pid"],"foreign":node["foreign_toplevel_identifier"],
+            "workspace":workspace["id"],"output":output["id"],"rect":rectangle});
     validate_source(&captured)?;
     let mut family = vec![(node, 0usize)];
     let mut next = 0;
@@ -80,7 +81,9 @@ fn validate_root(tree: &Value, node: &Value, workspace: &Value, wanted: &Value) 
         || modal(relation)
         || restricted(node, state)
     {
-        return Err("This window retains its current desktop while owned, group-hidden, hidden, filled, paired or full screen".into());
+        return Err(
+            "This window retains its current desktop while owned, group-hidden, hidden, filled, paired or full screen"
+                .into());
     }
     Ok(())
 }
@@ -127,9 +130,12 @@ fn validate_child(
         || modal(relation)
         || restricted(child, state)
     {
-        return Err("This window family retains its desktop while a member is modal, tiled, hidden, saved or paired".into());
+        return Err("This window family retains its desktop while a member is modal, tiled, hidden, saved or paired"
+                .into());
     }
-    let child_capture = json!({"id":child["id"],"pid":child["pid"],"foreign":child["foreign_toplevel_identifier"],"workspace":workspace["id"],"output":output["id"],"rect":[child["rect"]["x"],child["rect"]["y"],child["rect"]["width"],child["rect"]["height"]]});
+    let child_capture = json!({"id":child["id"],"pid":child["pid"],"foreign":child["foreign_toplevel_identifier"],
+            "workspace":workspace["id"],"output":output["id"],"rect":[child["rect"]["x"],child["rect"]["y"],
+                child["rect"]["width"],child["rect"]["height"]]});
     validate_source(&child_capture)?;
     Ok(())
 }

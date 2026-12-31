@@ -44,7 +44,8 @@ ShellRoot {
                 assignEnabled: findText(overview.contentItem, "Assign Application").enabled,
                 orderEnabled: findText(overview.contentItem, "Recent desktop order").enabled,
                 outputEnabled: findName(overview.contentItem, "Destination display").enabled,
-                desktopEnabled: !!findText(overview.contentItem, "Desktop 1") && findText(overview.contentItem, "Desktop 1").enabled
+                desktopEnabled: !!findText(overview.contentItem, "Desktop 1") && findText(overview.contentItem,
+                    "Desktop 1").enabled
             });
         }
         function move(): bool {

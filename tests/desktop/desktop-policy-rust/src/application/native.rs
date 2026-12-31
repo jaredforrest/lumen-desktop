@@ -69,7 +69,9 @@ fn report(ctx: &mut Context, checks: &[&str]) -> Result<()> {
     display::logs(ctx)?;
     save(
         &ctx.opt.output.join("result.json"),
-        &json!({"fixtureSourceHashes":fixture_hashes(ctx)?,"passed":true,"nativeProjection":true,"checks":checks,"effects":ctx.opt.effects,"liveSocketUnchanged":env::var("SWAYSOCK").ok()==ctx.original_socket,"fixtureSourceSha256":hash(&ctx.repo.join("tests/desktop/desktop-policy-rust/src/application.rs"))?}),
+        &json!({"fixtureSourceHashes":fixture_hashes(ctx)?,"passed":true,"nativeProjection":true,"checks":checks,
+                "effects":ctx.opt.effects,"liveSocketUnchanged":env::var("SWAYSOCK").ok()==ctx.original_socket,
+                "fixtureSourceSha256":hash(&ctx.repo.join("tests/desktop/desktop-policy-rust/src/application.rs"))?}),
     )?;
     Ok(())
 }

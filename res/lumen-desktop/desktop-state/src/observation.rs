@@ -95,7 +95,8 @@ fn active_outputs(outputs: &[Value]) -> Result<Vec<Value>> {
             return Err("Invalid output scale".into());
         }
         if output["active"] == true {
-            live_outputs.push(json!({"id":name,"bounds":bounds(&output["rect"])? ,"scale":if output["scale"].is_null(){json!(1)}else{output["scale"].clone()},"focused":output["focused"]==true}));
+            live_outputs.push(json!({"id":name,"bounds":bounds(&output["rect"])? ,"scale":if output["scale"].is_null(){
+                        json!(1)}else{output["scale"].clone()},"focused":output["focused"]==true}));
         }
     }
     Ok(live_outputs)
@@ -173,9 +174,15 @@ pub fn snapshot(tree: &Value, outputs: &[Value], epoch: &str) -> Result<Value> {
         return Err("Ambiguous key-window snapshot".into());
     }
     Ok(
-        json!({"schema_version":1,"backend":"sway","session_epoch":epoch,"observation":"sequential IPC samples; not an atomic revisioned broker snapshot","windows":facts.windows,"spaces":facts.spaces,"outputs":live_outputs,
-        "focus":{"key_window":keys.first(),"seat":"backend_default"},"capabilities":{"read_only":true,"placement_extension":facts.extension,"paired_placement_extension":facts.pairs,"application_registry":false,"atomic_snapshot":false,"per_seat_focus":false,"app_main_window":false},
-        "unavailable":["Application lifetime and main-window identity require an application adapter","Hidden, occluded and unknown minimised state must not be inferred from scratchpad membership","Transport primitives do not constitute a running command broker"]}),
+        json!({"schema_version":1,"backend":"sway","session_epoch":epoch,
+                "observation":"sequential IPC samples; not an atomic revisioned broker snapshot",
+                "windows":facts.windows,"spaces":facts.spaces,"outputs":live_outputs,
+        "focus":{"key_window":keys.first(),"seat":"backend_default"},"capabilities":{"read_only":true,
+            "placement_extension":facts.extension,"paired_placement_extension":facts.pairs,"application_registry":false,
+            "atomic_snapshot":false,"per_seat_focus":false,"app_main_window":false},
+        "unavailable":["Application lifetime and main-window identity require an application adapter",
+            "Hidden, occluded and unknown minimised state must not be inferred from scratchpad membership",
+            "Transport primitives do not constitute a running command broker"]}),
     )
 }
 

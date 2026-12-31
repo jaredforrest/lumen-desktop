@@ -23,7 +23,8 @@ ShellRoot {
         seen.push(item);
         let rows=[];
         if (typeof item.text === "string" && item.font && item.visible)
-            rows.push({text:item.text,size:item.font.pixelSize,width:item.width,height:item.height,implicitHeight:item.implicitHeight});
+            rows.push({text:item.text,size:item.font.pixelSize,width:item.width,height:item.height,
+                    implicitHeight:item.implicitHeight});
         for (const child of item.children || []) rows=rows.concat(labels(child,seen));
         if (item.contentItem) rows=rows.concat(labels(item.contentItem,seen));
         return rows;

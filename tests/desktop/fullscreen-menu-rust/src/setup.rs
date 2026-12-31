@@ -88,7 +88,8 @@ pub(super) fn appearance(
     let appearance = options.output.join("appearance.json");
     save(
         &appearance,
-        &json!({"font":palette["font"],"palette":palette["dark"],"preferences":{},"menuBarPreferences":{"fullscreenVisibility":"automatic"}}),
+        &json!({"font":palette["font"],"palette":palette["dark"],"preferences":{},
+                "menuBarPreferences":{"fullscreenVisibility":"automatic"}}),
     )?;
     values.insert(
         "LUMEN_APPEARANCE_STATE".into(),

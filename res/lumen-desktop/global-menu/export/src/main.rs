@@ -23,7 +23,9 @@ fn property(value:&Value)->Option<OwnedValue> {
         Value::Number(value)=>value.as_i64().and_then(|number|i32::try_from(number).ok()).map(OwnedValue::from),
         Value::String(value)=>OwnedValue::try_from(DbusValue::new(value.clone())).ok(),
         Value::Array(rows)=>{
-            let shortcuts=rows.iter().map(|row|row.as_array().map(|row|row.iter().map(|item|item.as_str().map(str::to_owned)).collect::<Option<Vec<_>>>())).collect::<Option<Option<Vec<_>>>>().flatten()?;
+            let shortcuts=rows.iter().map(|row|row.as_array().map(
+                    |row|row.iter().map(|item|item.as_str().map(str::to_owned)).collect::<Option<Vec<_>>>()))
+                .collect::<Option<Option<Vec<_>>>>().flatten()?;
             OwnedValue::try_from(DbusValue::new(shortcuts)).ok()
         }
         _=>None,
@@ -32,7 +34,8 @@ fn property(value:&Value)->Option<OwnedValue> {
 fn layout(node:&Value,depth:usize,budget:&mut usize)->Option<Layout> {
     if depth>64 || *budget==0{return None;}*budget-=1;
     let id=i32::try_from(node["id"].as_i64()?).ok()?;
-    let properties=node["props"].as_object().map(|props|props.iter().filter_map(|(key,value)|property(value).map(|value|(key.clone(),value))).collect()).unwrap_or_default();
+    let properties=node["props"].as_object().map(|props|props.iter().filter_map(|(key,
+                value)|property(value).map(|value|(key.clone(),value))).collect()).unwrap_or_default();
     let mut children=Vec::new();
     for child in node["children"].as_array().into_iter().flatten() {
         let child=layout(child,depth+1,budget)?;
@@ -44,7 +47,8 @@ fn layout(node:&Value,depth:usize,budget:&mut usize)->Option<Layout> {
 impl Export {
     fn get_layout(&self,_parent:i32,_depth:i32,_properties:Vec<String>)->zbus::fdo::Result<(u32,Layout)> {
         let state=self.state.lock().map_err(|_|zbus::fdo::Error::Failed("Menu unavailable".into()))?;
-        let layout=layout(&state.tree,0,&mut 10000).ok_or_else(||zbus::fdo::Error::Failed("Invalid menu layout".into()))?;
+        let layout=layout(&state.tree,0,&mut 10000).ok_or_else(||zbus::fdo::Error::Failed("Invalid menu layout".into()))
+            ?;
         Ok((state.revision,layout))
     }
     fn about_to_show(&self,_ident:i32)->bool{false}
@@ -55,7 +59,8 @@ impl Export {
 async fn register(conn:&Connection,xid:u32,path:&str) {
     let Ok(proxy)=zbus::Proxy::new(conn,REG,REG_PATH,REG).await else{return;};
     let Ok(object_path)=OwnedObjectPath::try_from(path) else{return;};
-    if proxy.call::<_,_,()>("RegisterWindow",&(xid,object_path)).await.is_ok(){emit(json!({"registered":true,"xid":xid}));}
+    if proxy.call::<_,_,()>("RegisterWindow",&(xid,object_path)).await.is_ok(){
+        emit(json!({"registered":true,"xid":xid}));}
 }
 async fn unregister(conn:&Connection,xid:u32) {
     if let Ok(proxy)=zbus::Proxy::new(conn,REG,REG_PATH,REG).await {
@@ -79,7 +84,8 @@ async fn apply(conn:&Connection,exports:&mut HashMap<u32,(String,Arc<Mutex<State
         let (path,state)=exports.get(&xid).ok_or("Missing menu export")?;
         let revision={let mut state=state.lock().map_err(|_|"Menu unavailable")?;
             state.tree=tree;state.revision=state.revision.wrapping_add(1);state.revision};
-        conn.emit_signal(None::<&str>,path.as_str(),MENU,"LayoutUpdated",&(revision,0_i32)).await.map_err(|e|e.to_string())?;
+        conn.emit_signal(None::<&str>,path.as_str(),MENU,"LayoutUpdated",
+            &(revision,0_i32)).await.map_err(|e|e.to_string())?;
     }
     let removed=exports.keys().copied().filter(|xid|!seen.contains(xid)).collect::<Vec<_>>();
     for xid in removed {
@@ -92,7 +98,8 @@ async fn apply(conn:&Connection,exports:&mut HashMap<u32,(String,Arc<Mutex<State
 }
 async fn run()->Result<(),String> {
     let conn=Connection::session().await.map_err(|e|e.to_string())?;
-    let bus=zbus::Proxy::new(&conn,"org.freedesktop.DBus","/org/freedesktop/DBus","org.freedesktop.DBus").await.map_err(|e|e.to_string())?;
+    let bus=zbus::Proxy::new(&conn,"org.freedesktop.DBus","/org/freedesktop/DBus",
+        "org.freedesktop.DBus").await.map_err(|e|e.to_string())?;
     let mut owners=bus.receive_signal("NameOwnerChanged").await.map_err(|e|e.to_string())?;
     let mut exports=HashMap::new();
     let mut lines=BufReader::new(tokio::io::stdin()).lines();
@@ -120,7 +127,9 @@ async fn main() {if let Err(error)=run().await{eprintln!("{error}");std::process
 #[cfg(test)] mod tests {
     use super::*;
     #[test] fn tree_has_dbusmenu_layout_signature_and_shortcuts() {
-        let node=json!({"id":0,"props":{},"children":[{"id":7,"props":{"label":"Save","enabled":true,"shortcut":[["Control","S"]]},"children":[]}]});
+        let node=json!({"id":0,"props":{},
+                "children":[{"id":7,"props":{"label":"Save","enabled":true,"shortcut":[["Control","S"]]},
+                    "children":[]}]});
         let root_layout=layout(&node,0,&mut 100).unwrap();
         assert_eq!(root_layout.0,0);assert_eq!(root_layout.2.len(),1);
         assert_eq!(DbusValue::new(root_layout).value_signature().to_string(),"(ia{sv}av)");

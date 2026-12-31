@@ -11,7 +11,8 @@ const SOCKET_SUFFIX: &str = "runtime/quickshell/by-id/zzzzzzzzzzzzzzzzzzzzzzzzzz
 
 fn socket_budget(root: &Path) -> io::Result<()> {
     if !root.is_absolute() || root.join(SOCKET_SUFFIX).as_os_str().as_bytes().len() > 106 {
-        return Err(io::Error::new(io::ErrorKind::InvalidInput, "Private QML runtime exceeds the encoded Qt socket budget"));
+        return Err(io::Error::new(io::ErrorKind::InvalidInput,
+                "Private QML runtime exceeds the encoded Qt socket budget"));
     }
     Ok(())
 }

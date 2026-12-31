@@ -99,7 +99,8 @@ impl Control {
         timeout: Duration,
     ) -> Result<Value> {
         self.serial += 1;
-        self.send(&json!({"jsonrpc":"2.0","id":self.serial,"method":method,"params":params.unwrap_or_else(||json!({}))}))?;
+        self.send(&json!({"jsonrpc":"2.0","id":self.serial,"method":method,
+                    "params":params.unwrap_or_else(||json!({}))}))?;
         let deadline = Instant::now() + timeout;
         let mut received = 0usize;
         loop {

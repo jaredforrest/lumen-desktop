@@ -26,7 +26,14 @@ pub(super) fn run(opt: Opt) -> Result<()> {
         );
     }
     let glyph_hash = sha(&fs::read(f.shell.join("SystemGlyph.qml"))?);
-    let result = json!({"passed":true,"assets":f.opt.assets,"launcher":f.opt.launcher,"compositor":f.opt.sway,"scales":[1,1.25,1.5,2],"appearances":["light-auto","light-default","light-dark","dark-auto","dark-default","dark-dark"],"cases":records,"catalogueCount":catalogue.len(),"symbolCount":symbols.len(),"symbolNames":symbols,"symbolSourceSha256":glyph_hash,"symbolSamples":records.iter().map(|v|v["symbols"].as_array().map_or(0,Vec::len)).sum::<usize>(),"iconSamples":records.iter().map(|v|v["icons"].as_array().map_or(0,Vec::len)).sum::<usize>(),"providerIsolation":provider_records,"fixtureSha256":sha(include_bytes!("main.rs")),"catalogueSha256":hashes});
+    let result = json!({"passed":true,"assets":f.opt.assets,"launcher":f.opt.launcher,"compositor":f.opt.sway,
+            "scales":[1,1.25,1.5,2],"appearances":["light-auto","light-default","light-dark","dark-auto","dark-default",
+                "dark-dark"],"cases":records,"catalogueCount":catalogue.len(),"symbolCount":symbols.len(),
+            "symbolNames":symbols,"symbolSourceSha256":glyph_hash,
+            "symbolSamples":records.iter().map(|v|v["symbols"].as_array().map_or(0,Vec::len)).sum::<usize>(),
+            "iconSamples":records.iter().map(|v|v["icons"].as_array().map_or(0,Vec::len)).sum::<usize>(),
+            "providerIsolation":provider_records,"fixtureSha256":sha(include_bytes!("main.rs")),
+            "catalogueSha256":hashes});
     let path = f.opt.output.join("result.json");
     write_json(&path, &result)?;
     println!("{}", path.display());
@@ -73,7 +80,9 @@ fn profile(
         grid_painted(&f, &grid, &items, &box_, &client, scale, style, dark)
     })?;
     let (capture, glyphs) = glyphs(&f, &name, &symbols, &box_, &client, scale, &style, dark)?;
-    records.push(json!({"scale":scale,"dark":dark,"style":style,"icons":icons,"symbols":glyphs,"window":box_,"captures":[grid.file_name().unwrap().to_string_lossy(),capture.file_name().unwrap().to_string_lossy()]}));
+    records.push(json!({"scale":scale,"dark":dark,"style":style,"icons":icons,"symbols":glyphs,"window":box_,
+                "captures":[grid.file_name().unwrap().to_string_lossy(),
+                capture.file_name().unwrap().to_string_lossy()]}));
     f.grid("showGrid", &["false"])?;
     Ok(())
 }

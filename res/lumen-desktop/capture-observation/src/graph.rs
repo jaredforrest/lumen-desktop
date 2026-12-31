@@ -111,7 +111,9 @@ fn observe(indexed: &Index, rows: &mut Rows, source: u32, target: u32) -> Result
             .and_then(|props| props.get("application.name"))
             .filter(|name| name.as_str().is_some_and(|name| !name.is_empty()))
             .or_else(|| props.get("application.name"));
-        rows.insert(key.clone(), json!({"nodeId":target.to_string(),"kind":kind,"reportedApplication":label(reported,"Unidentified client"),"sources":[],"attribution":"Reported PipeWire client metadata; not authenticated application identity"}));
+        rows.insert(key.clone(), json!({"nodeId":target.to_string(),"kind":kind,
+                    "reportedApplication":label(reported,"Unidentified client"),"sources":[],
+                    "attribution":"Reported PipeWire client metadata; not authenticated application identity"}));
     }
     let sources = rows
         .get_mut(&key)

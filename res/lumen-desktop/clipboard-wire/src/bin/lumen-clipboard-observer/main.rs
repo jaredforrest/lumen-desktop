@@ -95,7 +95,8 @@ impl Dispatch<Device, ()> for Observer {
             _ => (),
         }
     }
-    wayland_client::event_created_child!(Observer, Device, [device::EVT_DATA_OFFER_OPCODE => (Offer, Mutex::new(Formats::default()))]);
+    wayland_client::event_created_child!(Observer, Device,
+        [device::EVT_DATA_OFFER_OPCODE => (Offer, Mutex::new(Formats::default()))]);
 }
 impl Dispatch<Offer, Mutex<Formats>> for Observer {
     fn event(

@@ -76,7 +76,9 @@ fn ordinary(fixture: &mut Fixture<'_>) -> Result<(i64, Value, String, Value)> {
     let ordinary = id(&fixture
         .app("pair-scratch-positive")?
         .ok_or("Scratchpad positive client missing")?)?;
-    fixture.yes(&format!("[con_id={ordinary}] floating enable, resize set 360 px 300 px, move absolute position 460 px 200 px"))?;
+    fixture.yes(
+        &format!("[con_id={ordinary}] floating enable, resize set 360 px 300 px, move absolute position 460 px 200 px"))
+        ?;
     fixture.yes(&format!("[con_id={ordinary}] focus"))?;
     let before = fixture.required(ordinary)?;
     let workspace = fixture.workspace(ordinary)?;

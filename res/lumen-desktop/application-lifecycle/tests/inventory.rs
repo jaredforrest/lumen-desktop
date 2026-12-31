@@ -23,7 +23,9 @@ fn owners() -> Owners {
     )
 }
 fn node(id: i64, pid: u32, app: &str) -> Value {
-    json!({"id":id,"pid":pid,"app_id":app,"shell":"xdg_shell","window":null,"foreign_toplevel_identifier":format!("surface-{id}"),"focused":id==1,"lumen_relationships":{"version":1,"parent_supported":true,"parent":null,"modal":null}})
+    json!({"id":id,"pid":pid,"app_id":app,"shell":"xdg_shell","window":null,
+            "foreign_toplevel_identifier":format!("surface-{id}"),"focused":id==1,"lumen_relationships":{
+                "version":1,"parent_supported":true,"parent":null,"modal":null}})
 }
 fn native(owners: &Owners) -> Vec<Value> {
     vec![
@@ -37,7 +39,10 @@ fn snapshot(lifecycle: &Lifecycle) -> Value {
         .expect("complete immutable native observation")
 }
 fn legacy(id: i64, pid: u32) -> Value {
-    json!({"id":id,"pid":pid,"app_id":null,"shell":"xwayland","window":1000+id,"foreign_toplevel_identifier":format!("legacy-{id}"),"focused":false,"window_properties":{"class":"Legacy","instance":"legacy","window_role":"dialog","transient_for":null},"lumen_relationships":{"version":1,"parent_supported":false,"parent":null,"modal":null}})
+    json!({"id":id,"pid":pid,"app_id":null,"shell":"xwayland","window":1000+id,
+            "foreign_toplevel_identifier":format!("legacy-{id}"),"focused":false,
+            "window_properties":{"class":"Legacy","instance":"legacy","window_role":"dialog","transient_for":null},
+            "lumen_relationships":{"version":1,"parent_supported":false,"parent":null,"modal":null}})
 }
 #[test]
 fn one_snapshot_includes_unsupported_and_owned_managed_views() {

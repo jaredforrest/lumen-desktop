@@ -76,7 +76,9 @@ impl Native {
             .ok_or("Process start missing")?
             .to_owned();
         let executable = fs::read_link(format!("/proc/{}/exe", self.pid))?;
-        self.set_fact("native",json!({"conId":self.window["id"],"pid":self.pid,"processStart":process_start,"executable":executable,"profileWrapperPid":self.processes.last().ok_or("Provider process")?.0.id()}));
+        self.set_fact("native",json!({"conId":self.window["id"],"pid":self.pid,"processStart":process_start,
+                    "executable":executable,"profileWrapperPid":self.processes.last().ok_or("Provider process")?
+                    .0.id()}));
         Ok(source)
     }
     fn focus_app(&mut self) -> Result<()> {

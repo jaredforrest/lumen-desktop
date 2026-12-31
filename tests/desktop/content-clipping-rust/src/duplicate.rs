@@ -68,7 +68,8 @@ impl Fixture {
         fs::write(
             self.options.output.join("ambiguous-fit-decision.json"),
             serde_json::to_vec_pretty(
-                &json!({"state":ambiguous_state,"before":before_ambiguous,"after":after_ambiguous,"original":identity,"duplicate":duplicate_id}),
+                &json!({"state":ambiguous_state,"before":before_ambiguous,"after":after_ambiguous,"original":identity,
+                        "duplicate":duplicate_id}),
             )?,
         )?;
         require(

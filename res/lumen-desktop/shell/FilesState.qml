@@ -17,8 +17,10 @@ Item {
     property int committedListingId:0
     property bool committedListingComplete:false
     readonly property bool listingComplete:listingCurrent && committedListingComplete
-    readonly property bool listingCurrent:ready && !busy && committedListingId>0 && committedListingId===currentId && rowsPath===path
-    function prepareTab(value){path=value;rows=[];rowsPath="";breadcrumbs=[];parentPath="";columns=[];columnRequests={};}
+    readonly property bool listingCurrent:ready && !busy && committedListingId>0 && committedListingId===currentId &&
+        rowsPath===path
+    function prepareTab(value){path=value;rows=[];rowsPath="";breadcrumbs=[];parentPath="";columns=[];
+        columnRequests={};}
     property var breadcrumbs:[]
     property bool busy:false
     property bool pendingRefresh:false
@@ -47,10 +49,14 @@ Item {
     property var columnRequests:({})
     property bool restoringPresentation:false
     function restoreView(value){restoringPresentation=true;viewMode=value;restoringPresentation=false;}
-    function savePreferences(){if(preferencesLoaded && persistViewPreferences && !restoringPresentation)send("save-preferences",{preferences:{view:viewMode,sort:sort,descending:descending,hidden:hidden,foldersFirst:foldersFirst,groupBy:groupBy,favorites:favorites,sidebarWidth:sidebarWidth,previewWidth:previewWidth,columnWidths:columnWidths,collapsedSidebarGroups:collapsedSidebarGroups}});}
+    function savePreferences(){if(preferencesLoaded && persistViewPreferences && !restoringPresentation)send(
+            "save-preferences",{preferences:{view:viewMode,sort:sort,descending:descending,hidden:hidden,
+                foldersFirst:foldersFirst,groupBy:groupBy,favorites:favorites,sidebarWidth:sidebarWidth,
+                previewWidth:previewWidth,columnWidths:columnWidths,collapsedSidebarGroups:collapsedSidebarGroups}});}
     function loadColumns(){
         columnRequests={};columns=[];if(viewMode!=="columns" || path==="trash:")return;
-        const ancestors=breadcrumbs.slice(-3);columns=ancestors.map(c=>({path:c.path,name:c.name,rows:[],loaded:false}));
+        const ancestors=breadcrumbs.slice(-3);
+        columns=ancestors.map(c=>({path:c.path,name:c.name,rows:[],loaded:false}));
         let requests={};ancestors.forEach((c,i)=>{requests[send("column-list",{path:c.path,query:c.path===path?query:"",hidden:hidden,sort:sort,descending:descending,foldersFirst:foldersFirst,groupBy:groupBy})]=i;});columnRequests=requests;
     }
     onViewModeChanged:{savePreferences();loadColumns();}
@@ -95,7 +101,8 @@ Item {
     property var applicationRequestFacts:[]
     function send(action,data) {
         const id=++sequence;
-        if(["job-start","clipboard-paste","drop"].includes(action))data=Object.assign({requestId:requestSession+"-"+id},data || {});
+        if(["job-start","clipboard-paste","drop"].includes(action))data=Object.assign({requestId:requestSession+"-"+id},
+            data || {});
         const line=JSON.stringify(Object.assign({id:id,action:action},data || {}))+"\n";
         if(ready)transport.write(line);else {queued=queued.concat([line]);if(!transport.running)transport.running=true;}
         return id;
@@ -106,21 +113,30 @@ Item {
         requestedHistory=index===undefined?-1:index;
         const target=requestedHistory>=0?history[requestedHistory]:null;
         if(target && target.presentation)query=target.presentation.query || "";
-        currentId=send("list",Object.assign({path:requestedPath,query:query,hidden:hidden,sort:sort,descending:descending,foldersFirst:foldersFirst,groupBy:groupBy},expectedFacts?{expectedFacts:expectedFacts.slice()}:{}));
+        currentId=send("list",Object.assign({path:requestedPath,query:query,hidden:hidden,sort:sort,
+                    descending:descending,foldersFirst:foldersFirst,groupBy:groupBy},
+                expectedFacts?{expectedFacts:expectedFacts.slice()}:{}));
     }
     function refresh(){if(busy){pendingRefresh=true;return;}navigate(path,historyIndex,true);}
-    function back(delta){const i=historyIndex+delta;if(i>=0 && i<history.length){navigate(HistoryModel.path(history[i]),i);}}
+    function back(delta){const i=historyIndex+delta;
+        if(i>=0 && i<history.length){navigate(HistoryModel.path(history[i]),i);}}
     function cancelApplications(){applicationRequestId=0;applicationRequestPath="";applicationRequestFacts=[];}
     function act(action,data) {
         error="";
-        if(["copy","move","trash","restore"].includes(action)){startJob(action,data.paths || [data.path],data.destination);return;}
+        if(["copy","move","trash","restore"].includes(action)){startJob(action,data.paths || [data.path],
+                data.destination);return;}
         if(action==="applications"){const row=rows.find(item=>item.path===data.path);if(!row || !row.actionFacts){error="Refresh the selected file before choosing an application";return;}applicationRequestPath=data.path;applicationRequestFacts=row.actionFacts.slice();applicationRequestId=send(action,Object.assign({},data,{facts:row.actionFacts}));return;}
         if(["retire-actions","open-with","set-default","eject","open"].includes(action)){send(action,data);return;}
         busy=true;currentId=send(action,data);
     }
-    function startJob(operation,paths,destination,conflict){error="";operationWarning="";send("job-start",{operation:operation,paths:paths || [],destination:destination || path,conflict:conflict || "skip"});}
-    function requestPreview(value,page) {const row=rows.find(item=>item.path===value);const token=page!==undefined && preview.sourcePath===value?preview.sourceToken:null;ownedPreview.request(value,page,row?row.identity:null,token);}
-    function stage(paths,action){stagedPaths=paths;stagedPath=paths[0] || "";stagedAction=action;error="";send("clipboard-write",{paths:paths,operation:action});}
+    function startJob(operation,paths,destination,conflict){error="";operationWarning="";
+        send("job-start",{operation:operation,paths:paths || [],destination:destination || path,
+                conflict:conflict || "skip"});}
+    function requestPreview(value,page) {const row=rows.find(item=>item.path===value);
+        const token=page!==undefined && preview.sourcePath===value?preview.sourceToken:null;
+        ownedPreview.request(value,page,row?row.identity:null,token);}
+    function stage(paths,action){stagedPaths=paths;stagedPath=paths[0] || "";stagedAction=action;error="";
+        send("clipboard-write",{paths:paths,operation:action});}
     function paste(conflict){error="";send("clipboard-paste",{destination:path,conflict:conflict || "skip"});}
     function drop(urls,destination){error="";send("drop",{uris:urls.join("\n"),destination:destination || path});}
     function cancelJob(){if(currentJob)send("job-cancel",{job:currentJob.id});}
@@ -131,7 +147,8 @@ Item {
         return job.errors.join("\n");
     }
     function acceptJobs(data) {
-        const previousStates=jobStates;let states=Object.assign({},previousStates),changed=false,terminal=null,startup=null;
+        const previousStates=jobStates;let states=Object.assign({},previousStates),changed=false,terminal=null,
+            startup=null;
         for(const job of data.jobs || []){
             if(states[job.id]!==job.state && !["running","cancelling"].includes(job.state)){
                 if(previousStates[job.id] || job.started>=createdAt){
@@ -160,9 +177,11 @@ Item {
         undoKind = ["copy", "move"].includes(data.undoKind) ? data.undoKind : "";
         undoLabel = typeof data.undoLabel === "string" ? data.undoLabel : "Undo Last Move";
     }
-    onActiveChanged:if(active){if(persistViewPreferences && !preferencesLoaded)send("preferences");send("job-status");send("volumes");}
+    onActiveChanged:if(active){if(persistViewPreferences && !preferencesLoaded)send("preferences");send("job-status");
+        send("volumes");}
     Timer {id:watchRefresh;interval:200;onTriggered:root.refresh()}
-    Timer {interval:600;running:root.ready && (root.active || root.working);repeat:true;onTriggered:root.send("job-status")}
+    Timer {interval:600;running:root.ready && (root.active || root.working);repeat:true;
+        onTriggered:root.send("job-status")}
     Timer {interval:10000;running:root.ready && root.active;repeat:true;onTriggered:root.send("volumes")}
     Process {
         id:transport;stdinEnabled:true
@@ -174,6 +193,7 @@ Item {
                 Replies.accept(root, data, watchRefresh);
             }catch(e){root.committedListingId=0;root.busy=false;root.error="Unable to read Files results: "+e;}
         }}
-        onExited:(code,status)=>{root.cancelApplications();root.committedListingId=0;root.ready=false;root.queued=[];root.busy=false;root.error="Files disconnected. Refresh to reconnect.";}
+        onExited:(code,status)=>{root.cancelApplications();root.committedListingId=0;root.ready=false;root.queued=[];
+            root.busy=false;root.error="Files disconnected. Refresh to reconnect.";}
     }
 }

@@ -38,7 +38,8 @@ pub fn run(fixture: &mut Fixture) -> Result<()> {
     save(
         &fixture.options.output.join("result.json"),
         &json!({"passed":true,"frames":rows,
-        "changedPixels":changed,"scope":"Private Rust notification daemon, live QML transport and painted timed focus expiry"}),
+        "changedPixels":changed,
+            "scope":"Private Rust notification daemon, live QML transport and painted timed focus expiry"}),
     )?;
     Ok(())
 }

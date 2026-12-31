@@ -1,14 +1,17 @@
-{ nixpkgs, c, optedIn, sharingConfigured, destinationConfigured, readerDisabled, readerEnabled, readerCollision, readerHome, defaultHome, optedInHome }:
+{ nixpkgs, c, optedIn, sharingConfigured, destinationConfigured, readerDisabled, readerEnabled, readerCollision,
+    readerHome, defaultHome, optedInHome }:
 assert !c.services.lumen-desktop.integrations.readerCommands.enable;
 assert !((readerHome readerDisabled).wayland.windowManager.sway.config.keybindings.content ? "Mod4+Control+F8");
-assert nixpkgs.lib.hasSuffix " where-am-i" (readerHome readerEnabled).wayland.windowManager.sway.config.keybindings.content."Mod4+Control+F8";
+assert nixpkgs.lib.hasSuffix " where-am-i" (readerHome readerEnabled).wayland.windowManager.sway.config.keybindings
+    .content."Mod4+Control+F8";
 assert builtins.all (entry: entry.assertion) (readerHome readerEnabled).assertions;
 assert map (entry: entry.message) (builtins.filter (entry: !entry.assertion) (readerHome readerCollision).assertions)
   == [ "Reader command bindings must not replace desktop shortcuts." ];
 assert c.services.lumen-desktop.integrations.nearbySharing.providerPackage == null;
 assert c.services.lumen-desktop.integrations.nearbySharing.label == "Nearby Sharing";
 assert sharingConfigured.services.lumen-desktop.integrations.nearbySharing.label == "Fixture Sharing";
-assert nixpkgs.lib.getName sharingConfigured.services.lumen-desktop.integrations.nearbySharing.providerPackage == "hello";
+assert nixpkgs.lib.getName sharingConfigured.services.lumen-desktop.integrations.nearbySharing
+    .providerPackage == "hello";
 assert sharingConfigured.services.gvfs.enable == c.services.gvfs.enable;
 assert sharingConfigured.services.greetd.enable == c.services.greetd.enable;
 assert sharingConfigured.services.blueman.enable == c.services.blueman.enable;

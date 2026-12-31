@@ -74,7 +74,9 @@ impl Driver {
                 80u8, 75, 5, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
             ],
         )?;
-        write(&studio.join("Studio presentation with a deliberately long descriptive name for the upcoming release review.txt"),"Synthetic long-name sample.\n")?;
+        write(&studio.join(
+                "Studio presentation with a deliberately long descriptive name for the upcoming release review.txt"),
+            "Synthetic long-name sample.\n")?;
         Ok(())
     }
     fn studio_documents(&self, studio: &Path) -> Result<()> {

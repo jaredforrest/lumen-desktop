@@ -147,7 +147,8 @@ pub fn run(ctx: &mut Context) -> Result<()> {
     save(
         &ctx.opt.output.join("result.json"),
         &json!({"passed":true,"checks":checks,"sweeps":sweeps,"writes":writes(ctx)?,
-        "final":state(ctx)?,"settingsScope":"Synthetic private settings transport with production Dock, SettingsState and model",
+        "final":state(ctx)?,"settingsScope":
+            "Synthetic private settings transport with production Dock, SettingsState and model",
         "liveSocketUnchanged":env::var("SWAYSOCK").ok()==ctx.original_socket}),
     )?;
     println!("PASS physical Dock motion and persisted reorder");

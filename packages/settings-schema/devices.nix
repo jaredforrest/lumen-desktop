@@ -24,7 +24,8 @@ in {
         values = mkOption { type = types.submodule { options = fields; }; default = {}; };
         baseline = mkOption { type = types.submodule { options = fields; }; default = {}; };
       };
-    })) (profiles: lib.all (key: key == builtins.hashString "sha256" (builtins.toJSON profiles.${key}.identity)) (builtins.attrNames profiles));
+    })) (profiles: lib.all (key: key == builtins.hashString "sha256" (builtins.toJSON profiles.${key}.identity)) (
+        builtins.attrNames profiles));
     default = {};
   };
   displays = mkOption {

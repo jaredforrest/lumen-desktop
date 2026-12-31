@@ -67,7 +67,9 @@ impl FrozenSource {
             .iter()
             .all(|(path, hash)| digest(Path::new(path)).is_ok_and(|actual| actual == *hash));
         let relative = self.script.strip_prefix(&self.source)?;
-        let record = json!({"sourceRevision":self.revision,"sourceScript":relative,"sourceSha256":self.source_hash,"dependencies":self.dependencies,"sourceUnchanged":unchanged,"dependenciesUnchanged":tools_unchanged,"exitCode":exit_code});
+        let record = json!({"sourceRevision":self.revision,"sourceScript":relative,"sourceSha256":self.source_hash,
+                "dependencies":self.dependencies,"sourceUnchanged":unchanged,"dependenciesUnchanged":tools_unchanged,
+                "exitCode":exit_code});
         fs::write(
             output.join("native-source-boundary.json"),
             format!("{}\n", serde_json::to_string_pretty(&record)?),
@@ -113,7 +115,8 @@ mod tests {
         fs::create_dir(&output).unwrap();
         let script = repo.join("fixture.rs");
         fs::write(&script, "fn main() {}\n").unwrap();
-        for args in [vec!["init"],vec!["add","."],vec!["-c","user.name=Fixture","-c","user.email=fixture@example.invalid","commit","-m","Fixture"]] {
+        for args in [vec!["init"],vec!["add","."],vec!["-c","user.name=Fixture","-c",
+                "user.email=fixture@example.invalid","commit","-m","Fixture"]] {
             let result=Command::new("git").args(args).current_dir(&repo).output().unwrap();
             assert!(result.status.success(),"{}",String::from_utf8_lossy(&result.stderr));
         }
@@ -132,7 +135,8 @@ mod tests {
         let before=frozen.source_hash.clone();
         fs::write(&script,"fn main() { changed(); }\n").unwrap();
         assert!(frozen.finish(&output,7).is_err());
-        let record:serde_json::Value=serde_json::from_slice(&fs::read(output.join("native-source-boundary.json")).unwrap()).unwrap();
+        let record:serde_json::Value=serde_json::from_slice(&fs::read(output.join("native-source-boundary.json"))
+                .unwrap()).unwrap();
         assert_eq!(record["sourceSha256"],before);
         assert_eq!(record["sourceUnchanged"],false);
         assert_eq!(record["exitCode"],7);

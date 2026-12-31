@@ -147,7 +147,10 @@ fn placement(
         || x + outer_width > area.x + area.width
         || y + outer_height > area.y + area.height;
     let resized = width != client.width || height != client.height;
-    let result = json!({"changed":resized||outside,"supported":true,"clientWidth":width,"clientHeight":height,"paddingWidth":pad_width,"paddingHeight":pad_height,"outerWidth":outer_width,"outerHeight":outer_height,"budgetWidth":available_width,"budgetHeight":available_height,"minimumLimitsMargin":outer_width>available_width||outer_height>available_height,"recentred":outside});
+    let result = json!({"changed":resized||outside,"supported":true,"clientWidth":width,"clientHeight":height,
+            "paddingWidth":pad_width,"paddingHeight":pad_height,"outerWidth":outer_width,"outerHeight":outer_height,
+            "budgetWidth":available_width,"budgetHeight":available_height,
+            "minimumLimitsMargin":outer_width>available_width||outer_height>available_height,"recentred":outside});
     if !resized && !outside {
         return Ok((result, None));
     }

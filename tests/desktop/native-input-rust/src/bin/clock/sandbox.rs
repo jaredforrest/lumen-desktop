@@ -139,7 +139,8 @@ pub(super) fn graphics(o: &Opt, out: &std::path::Path) -> Result<()> {
         fs::write(
             out.join("software-device.json"),
             serde_json::to_vec_pretty(
-                &json!({"device":"udmabuf","major":libc::major(dev.rdev()),"minor":libc::minor(dev.rdev()),"hardwarePathsAbsent":true,"renderer":"gles2","forceSoftware":true}),
+                &json!({"device":"udmabuf","major":libc::major(dev.rdev()),"minor":libc::minor(dev.rdev()),
+                        "hardwarePathsAbsent":true,"renderer":"gles2","forceSoftware":true}),
             )?,
         )?
     }

@@ -34,7 +34,8 @@ pub(super) fn open_page(transport: &mut PipeTransport, html: &str) -> Result<Str
             transport,
             Some(&session),
             "Runtime.evaluate",
-            json!({"expression":"document.title==='Font policy fixture'&&document.readyState==='complete'","returnByValue":true}),
+            json!({"expression":"document.title==='Font policy fixture'&&document.readyState==='complete'",
+                    "returnByValue":true}),
         )?;
         if ready["result"]["value"] == true {
             break;

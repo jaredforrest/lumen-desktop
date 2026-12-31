@@ -104,7 +104,8 @@ pub fn run(options: Options) -> Result<()> {
         shell = new_shell;
         crash::verify_typing(&mut f, cycle, &mut expected)?;
         crash::verify_clients(&mut f, &clients, &before, &expected)?;
-        receipts.push(json!({"held":held,"killedShellPid":old_pid,"restartedShellPid":f.processes[shell].0.id(),"recoverySeconds":elapsed}));
+        receipts.push(json!({"held":held,"killedShellPid":old_pid,"restartedShellPid":f.processes[shell].0.id(),
+                    "recoverySeconds":elapsed}));
     }
     f.call(
         "grim",
@@ -118,7 +119,8 @@ pub fn run(options: Options) -> Result<()> {
         &f.options.output.join("result.json"),
         &json!({"passed":true,"cycles":receipts,
         "checks":["actual SIGKILL while menu and Dock hold capture","dirty GTK documents survive both crashes",
-        "client process and compositor container identities retained","native keyboard works during outage and after recovered capture",
+        "client process and compositor container identities retained",
+            "native keyboard works during outage and after recovered capture",
         "menu usable within five seconds after explicit restart"],
         "scope":"Private compositor and explicit supervisor restart; no actual systemd user manager"}),
     )?;
@@ -157,7 +159,8 @@ fn dirty_documents(
     }
     let before = clients.iter().map(|(name,index)| -> Result<Value> {
         let pid = f.processes[*index].0.id();
-        Ok(json!({"name":name,"identity":identity(pid)?,"container":window(f,name)?["id"],"document":document(f,name)?}))
+        Ok(json!({"name":name,"identity":identity(pid)?,"container":window(f,name)?["id"],
+                    "document":document(f,name)?}))
     }).collect::<Result<Vec<_>>>()?;
     Ok(before)
 }

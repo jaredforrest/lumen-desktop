@@ -135,7 +135,10 @@ mod tests {
     use super::*;
     use serde_json::json;
     fn node() -> Value {
-        json!({"lumen_all_desktops":{"version":1,"enabled":true,"supported":true,"projected":true,"reason":null,"revision":"0","origin_workspace":{"id":"1","name":"one"},"effective_workspace":{"id":"2","name":"two"},"origin_output":{"id":"3","name":"display"},"effective_output":{"id":"3","name":"display"}}})
+        json!({"lumen_all_desktops":{"version":1,"enabled":true,"supported":true,"projected":true,"reason":null,
+                    "revision":"0","origin_workspace":{"id":"1","name":"one"},"effective_workspace":{
+                    "id":"2","name":"two"},"origin_output":{"id":"3","name":"display"},
+                    "effective_output":{"id":"3","name":"display"}}})
     }
     #[test]
     fn scoped_and_structural() {

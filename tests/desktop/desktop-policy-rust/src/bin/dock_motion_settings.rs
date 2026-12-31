@@ -19,7 +19,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         [flag, key, value] if flag == "--set" => {
             let parsed: Value = serde_json::from_str(value)?;
             data[key] = parsed.clone();
-            writeln!(OpenOptions::new().create(true).append(true).open(&writes)?, "{}", json!({"key":key,"value":parsed}))?;
+            writeln!(OpenOptions::new().create(true).append(true).open(&writes)?, "{}",
+                json!({"key":key,"value":parsed}))?;
             fs::write(&store, serde_json::to_vec(&data)?)?;
         }
         _ => return Err("Unexpected private settings request".into()),

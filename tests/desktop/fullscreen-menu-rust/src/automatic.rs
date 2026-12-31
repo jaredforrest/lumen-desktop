@@ -78,7 +78,8 @@ pub(super) fn return_input(f: &mut Fixture, checks: &mut Vec<&'static str>) -> R
         counts_plus(&before, &f.observed()?, "clicks"),
         "Client click not returned",
     )?;
-    checks.push("Automatic top-edge reveal, menu click, Escape and leave preserve fullscreen and restore exact app input");
+    checks.push(
+        "Automatic top-edge reveal, menu click, Escape and leave preserve fullscreen and restore exact app input");
     Ok(())
 }
 

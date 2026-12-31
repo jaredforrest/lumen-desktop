@@ -41,10 +41,12 @@ FloatingWindow {
         {name:"VPN",icon:"network",color:"#007aff",terms:"mullvad tailscale private network exit node"},
         {name:"General",icon:"gear",color:"#8e8e93",terms:"about system version operating"},
         {name:"Privacy & Security",icon:"gear",color:"#8e8e93",terms:"passwords bitwarden encryption secure boot"},
-        {name:"Appearance",icon:"contrast",color:"#56565b",terms:"light dark black pitch black auto theme accent colour sunset icons"},
+        {name:"Appearance",icon:"contrast",color:"#56565b",
+            terms:"light dark black pitch black auto theme accent colour sunset icons"},
         {name:"Screen Saver",icon:"screen",color:"#56565b",terms:"idle decoration preview animation"},
         {name:"Wallpaper",icon:"screen",color:"#56565b",terms:"image picture background displays"},
-        {name:"Input Devices",icon:"controls",color:"#56565b",terms:"keyboard mouse trackpad pointer tap scroll repeat"},
+        {name:"Input Devices",icon:"controls",color:"#56565b",
+            terms:"keyboard mouse trackpad pointer tap scroll repeat"},
         {name:"Accessibility",icon:"person",color:"#007aff",terms:"reduce motion animations"},
         {name:"Desktop & Dock",icon:"screen",color:"#007aff",terms:"magnification icons"},
         {name:"Displays",icon:"sun",color:"#007aff",terms:"brightness screen monitor resolution"},
@@ -61,7 +63,8 @@ FloatingWindow {
 
     Timer {id:fitTimer;interval:100;onTriggered:root.fitScreen()}
     onScreenChanged:Qt.callLater(root.fitScreen)
-    Connections {target:root.screen;function onWidthChanged(){fitTimer.restart();}function onHeightChanged(){fitTimer.restart();}}
+    Connections {target:root.screen;function onWidthChanged(){fitTimer.restart();}
+        function onHeightChanged(){fitTimer.restart();}}
     function findControl(name,item) {
         if(item.objectName===name)return item;
         for(const child of item.children || []){const found=findControl(name,child);if(found)return found;}
@@ -75,7 +78,8 @@ FloatingWindow {
         revealedControl=item;
         if(!item)return;
         const at=item.mapToItem(scroller.contentItem,0,0);
-        scroller.contentY=ScrollGeometry.reveal(scroller.contentY,scroller.height,scroller.contentHeight,{start:at.y,length:item.height,margin:12});
+        scroller.contentY=ScrollGeometry.reveal(scroller.contentY,scroller.height,scroller.contentHeight,
+            {start:at.y,length:item.height,margin:12});
         if(item.enabled)item.forceActiveFocus(Qt.OtherFocusReason);
     }
     function navigate(name,control) {
@@ -97,7 +101,8 @@ FloatingWindow {
     function openPage(name) {
         if(name)navigate(name);
         if(minimized && Quickshell.env("SWAYSOCK")){
-            Quickshell.execDetached(["swaymsg",'[app_id="org.quickshell" title="^System Settings$"] move workspace current, focus']);
+            Quickshell.execDetached(["swaymsg",
+                    '[app_id="org.quickshell" title="^System Settings$"] move workspace current, focus']);
             minimized=false;
         }
         const wasVisible=visible;
@@ -119,7 +124,8 @@ FloatingWindow {
             while(ancestor && ancestor!==viewport.contentItem)ancestor=ancestor.parent;
             if(!ancestor)continue;
             const at=item.mapToItem(viewport.contentItem,0,0);
-            viewport.contentY=ScrollGeometry.reveal(viewport.contentY,viewport.height,viewport.contentHeight,{start:at.y,length:item.height,margin:8});
+            viewport.contentY=ScrollGeometry.reveal(viewport.contentY,viewport.height,viewport.contentHeight,
+                {start:at.y,length:item.height,margin:8});
         }
     }
     Connections {target:content.Window.window;function onActiveFocusItemChanged(){Qt.callLater(root.revealFocus);}}
@@ -127,7 +133,8 @@ FloatingWindow {
     onWidthChanged:Qt.callLater(root.revealFocus)
     onHeightChanged:Qt.callLater(root.revealFocus)
     onPageChanged:{scroller.contentY=0;revealedControl=null;}
-    Connections {target:body;function onChildrenChanged(){const generation=root.navigationGeneration;Qt.callLater(()=>root.revealControl(generation));}}
+    Connections {target:body;function onChildrenChanged(){const generation=root.navigationGeneration;
+            Qt.callLater(()=>root.revealControl(generation));}}
     Rectangle {id:windowMask;width:root.width;height:root.height;radius:Theme.nativeWindowFrame?0:12;layer.enabled:!Theme.nativeWindowFrame && GraphicsInfo.api !== GraphicsInfo.Software;visible:false}
     Item {
         layer.enabled:!Theme.nativeWindowFrame && GraphicsInfo.api !== GraphicsInfo.Software

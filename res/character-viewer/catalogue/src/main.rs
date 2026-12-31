@@ -36,7 +36,8 @@ fn main() {
     } else if action == "--save-state" {
         let Some(path)=args.next() else { std::process::exit(2) };
         let mut raw=String::new();
-        io::stdin().take(1024*1024+1).read_to_string(&mut raw).unwrap_or_else(|error| {eprintln!("{error}");std::process::exit(1)});
+        io::stdin().take(1024*1024+1).read_to_string(&mut raw).unwrap_or_else(|error| {eprintln!("{error}");
+                std::process::exit(1)});
         if raw.len()>1024*1024 { eprintln!("Character viewer state is too large");std::process::exit(1); }
         match serde_json::from_str::<Value>(&raw) {
             Ok(value)=>save_state(Path::new(&path),&value).map(|_|json!({"ok":true})),

@@ -5,28 +5,41 @@ ShellRoot {
  D.SettingsState {id:settings;active:false}
  D.ClipboardState {id:clipboard;executable:"LUMEN_TRUE"}
  D.ControlTile {id:focus;toggle:true;active:true;label:"Focus";subtitle:"Do Not Disturb";unavailable:false}
- QtObject {id:notifications;property bool dnd:false;property bool available:true;property var expandedCards:({});function command(data){} function invoke(row,key){} function toggleExpanded(id){}}
+ QtObject {id:notifications;property bool dnd:false;property bool available:true;property var expandedCards:({});
+     function command(data){} function invoke(row,key){} function toggleExpanded(id){}}
  QtObject {id:audioState;property bool muted:false;property bool available:false}
  QtObject {id:exported;property var state:({menu:null})}
- QtObject {id:stub;property var notifications:notifications;property var audioState:audioState;property var exportedMenu:exported;property var entries:[];property var search:search;property date currentDate:new Date();function appLabel(e){return e.name;}function appIcon(e){return "";}function preferredOutput(){return "fixture";}}
+ QtObject {id:stub;property var notifications:notifications;property var audioState:audioState;
+     property var exportedMenu:exported;property var entries:[];property var search:search;
+     property date currentDate:new Date();function appLabel(e){return e.name;}function appIcon(e){return "";}
+     function preferredOutput(){return "fixture";}}
  Item {width:1000;height:900;D.AppLauncher {id:launcher;visible:false;shell:stub}}
- Item {width:344;D.NotificationCard {id:card;width:344;service:notifications;notification:({id:1,app:"Calendar",summary:"First",body:"",timestamp:Date.now()-600000,actions:[],desktop:"",icon:"",image:""})}}
+ Item {width:344;D.NotificationCard {id:card;width:344;service:notifications;
+         notification:({id:1,app:"Calendar",summary:"First",body:"",timestamp:Date.now()-600000,actions:[],desktop:"",
+             icon:"",image:""})}}
  D.SearchState {id:search;helper:"LUMEN_SEARCH_PEER"}
  D.BrightnessControl {id:brightness;visible:false}
  Item {width:300;D.AudioDeviceControl {id:audio;visible:false;node:null}}
- QtObject {id:first;property int id:10;property string name:"First";property QtObject audio:QtObject {property real volume:0.4;property bool muted:false}}
- QtObject {id:second;property int id:20;property string name:"Second";property QtObject audio:QtObject {property real volume:0.7;property bool muted:false}}
+ QtObject {id:first;property int id:10;property string name:"First";
+     property QtObject audio:QtObject {property real volume:0.4;property bool muted:false}}
+ QtObject {id:second;property int id:20;property string name:"Second";
+     property QtObject audio:QtObject {property real volume:0.7;property bool muted:false}}
  function check(value,message){if(!value)throw new Error(message);}
- function findIcon(node){if(node.objectName==="notification-application-icon")return node;for(const child of node.children || []){const value=findIcon(child);if(value)return value;}return null;}
+ function findIcon(node){if(node.objectName==="notification-application-icon")return node;
+     for(const child of node.children || []){const value=findIcon(child);if(value)return value;}return null;}
  Component.onCompleted: {
   const calendarIcon=findIcon(card);
   check(calendarIcon && calendarIcon.variantName==="calendar","Notification lost its complete calendar icon");
-  const dateLabel=Array.from(calendarIcon.children).find(child=>child.text===Qt.formatDate(calendarIcon.calendarDate,"d") && child.visible);
+  const dateLabel=Array.from(calendarIcon.children).find(child=>child.text===Qt.formatDate(calendarIcon.calendarDate,
+          "d") && child.visible);
   check(!!dateLabel,"Notification shows only the calendar background, without its date");
   search.active=true;search.search("first");search.searchId=10;
   search.requestPreview("/fixture/first");search.previewId=11;
-  search.requestPreview("/fixture/first");check(search.previewId===11,"Identical selection refresh retired pending preview");
-  search.requestPreview("");search.previewPath="/fixture/first";search.previewId=-1;search.preview={type:"generic",text:"unavailable"};search.requestPreview("/fixture/first");check(Object.keys(search.preview).length===0,"Terminal preview error blocked explicit refresh");search.previewId=11;
+  search.requestPreview("/fixture/first");
+  check(search.previewId===11,"Identical selection refresh retired pending preview");
+  search.requestPreview("");search.previewPath="/fixture/first";search.previewId=-1;
+  search.preview={type:"generic",text:"unavailable"};search.requestPreview("/fixture/first");
+  check(Object.keys(search.preview).length===0,"Terminal preview error blocked explicit refresh");search.previewId=11;
   search.search("second");
   search.receive({id:10,results:[{path:"wrong"}]});
   search.receive({id:11,type:"text",text:"wrong"});
@@ -40,19 +53,24 @@ ShellRoot {
   search.receive({id:13,type:"text",text:"closed"});search.receive({id:14,results:[{path:"closed"}]});
   check(search.files.length===0 && Object.keys(search.preview).length===0,"Closed overlay accepted data");
   search.active=true;search.search("   ");check(!search.searching,"Empty query remained busy");
-  brightness.displays=[{bus:"one",name:"First display",level:0.2,maximum:100},{bus:"two",name:"Second display",level:0.8,maximum:100}];
+  brightness.displays=[{bus:"one",name:"First display",level:0.2,maximum:100},
+      {bus:"two",name:"Second display",level:0.8,maximum:100}];
   brightness.selectedBus="one";brightness.pending=0.3;brightness.selectedBus="two";
   check(brightness.pending===-1 && brightness.level===0.8,"Pending write migrated to another display");
   audio.node=first;audio.pendingVolume=0.3;audio.pendingMute=true;audio.error="old device";audio.node=second;
-  check(audio.pendingVolume===-1 && audio.pendingMute===null && audio.error==="","Pending sound state migrated devices");
+  check(audio.pendingVolume===-1 && audio.pendingMute===null && audio.error==="",
+      "Pending sound state migrated devices");
   stub.entries=[{id:"alpha",name:"Alpha"},{id:"beta",name:"Beta"}];
   launcher.setProvider("Applications");launcher.selectedIndex=1;
   const selectedIdentity=launcher.selectedKey;
   stub.entries=[{id:"earlier",name:"Aardvark"},{id:"alpha",name:"Alpha"},{id:"beta",name:"Beta"}];
-  check(launcher.current.id==="beta" && launcher.selectedKey===selectedIdentity,"Search refresh moved selection to another identity");
+  check(launcher.current.id==="beta" && launcher.selectedKey===selectedIdentity,
+      "Search refresh moved selection to another identity");
   D.Theme.searchPreferences=({disabledProviders:["applications","files","actions","clipboard"]});
-  check(launcher.providerChoices.length===1 && launcher.providerChoices[0]==="All","Disabled providers remained navigable");
-  launcher.setProvider("Applications");check(launcher.provider==="All","Disabled provider accepted keyboard navigation");
+  check(launcher.providerChoices.length===1 && launcher.providerChoices[0]==="All",
+      "Disabled providers remained navigable");
+  launcher.setProvider("Applications");
+  check(launcher.provider==="All","Disabled provider accepted keyboard navigation");
   check(launcher.results.length===0,"Disabled providers exposed stale results");
   D.Theme.searchPreferences=({disabledProviders:[]});launcher.setProvider("Applications");
   check(launcher.results.length===3,"Re-enabled provider did not return results");
@@ -69,7 +87,8 @@ ShellRoot {
   D.Theme.searchPreferences=({disabledProviders:[],queryHistory:false});
   check(recent.queries.length===0,"Disabled history retained visible query text");
   const oldTime=card.timeLabel;
-  card.notification=({id:1,app:"Fixture",summary:"Replacement",body:"",timestamp:Date.now(),actions:[],desktop:"",icon:"",image:""});
+  card.notification=({id:1,app:"Fixture",summary:"Replacement",body:"",timestamp:Date.now(),actions:[],desktop:"",
+          icon:"",image:""});
   check(card.timeLabel==="now" && oldTime!==card.timeLabel,"Notification replacement retained stale age");
   clipboard.active=true;clipboard.enabled=true;clipboard.revision=3;
   clipboard.receive(JSON.stringify({enabled:true,entries:[{id:"old",text:"old"}]}),"list",2);
@@ -78,7 +97,8 @@ ShellRoot {
   check(clipboard.entries[0].id==="current","Current clipboard query was discarded");
   clipboard.receive(JSON.stringify({enabled:true,entries:"invalid"}),"list",3);
   check(clipboard.entries.length===0 && !!clipboard.error,"Malformed clipboard rows were retained");
-  clipboard.active=false;clipboard.receive(JSON.stringify({enabled:true,entries:[{id:"closed",text:"hidden"}]}),"list",4);
+  clipboard.active=false;clipboard.receive(JSON.stringify({enabled:true,entries:[{id:"closed",text:"hidden"}]}),"list",
+      4);
   check(clipboard.entries.length===0,"Dismissed clipboard overlay repopulated sensitive text");
   clipboard.receive(JSON.stringify({enabled:false}),"disable",4);
   check(!clipboard.enabled && clipboard.entries.length===0,"Disable retained clipboard history");

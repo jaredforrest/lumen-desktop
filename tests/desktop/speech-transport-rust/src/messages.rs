@@ -102,7 +102,9 @@ fn data(
     } else if collecting.contains_key(descriptor) {
         if value == "." {
             let body = collecting.remove(descriptor).unwrap_or_default().join("\n");
-            pending.insert(descriptor.to_owned(), json!({"client":clients.get(descriptor).cloned().unwrap_or_default(),"text":body,"plainText":plain_text(&body),"offset":frame.get(0).map_or(0, |value| value.start()),"events":[]}));
+            pending.insert(descriptor.to_owned(), json!({"client":clients.get(descriptor).cloned().unwrap_or_default(),
+                        "text":body,"plainText":plain_text(&body),"offset":frame.get(0).map_or(0,
+                        |value| value.start()),"events":[]}));
         } else if let Some(lines) = collecting.get_mut(descriptor) {
             lines.push(unstuff(value));
         }

@@ -63,7 +63,8 @@ fn namespace(opt: &Opt) -> Result<()> {
     }
     save(
         &out.join("namespace-proof.json"),
-        &json!({"namespaces":ns,"status":fs::read_to_string("/proc/self/status")?,"mounts":fs::read_to_string("/proc/self/mountinfo")?}),
+        &json!({"namespaces":ns,"status":fs::read_to_string("/proc/self/status")?,
+                "mounts":fs::read_to_string("/proc/self/mountinfo")?}),
     )?;
     Ok(())
 }
@@ -185,7 +186,8 @@ fn assets(env: &Environment, out: &Path) -> Result<PathBuf> {
         let modified = original.replacen(old, new, 1);
         fs::set_permissions(&path, fs::Permissions::from_mode(0o600))?;
         fs::write(&path, &modified)?;
-        changes.push(json!({"path":relative,"originalSha256":shabytes(original.as_bytes()),"modifiedSha256":shabytes(modified.as_bytes()),"old":old,"new":new}));
+        changes.push(json!({"path":relative,"originalSha256":shabytes(original.as_bytes()),
+                    "modifiedSha256":shabytes(modified.as_bytes()),"old":old,"new":new}));
     }
     save(&out.join("provider-isolation.json"), &json!(changes))?;
     Ok(assets)

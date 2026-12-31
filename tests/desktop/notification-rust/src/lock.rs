@@ -102,7 +102,12 @@ pub fn run(fixture: &mut Fixture) -> Result<()> {
     restart::check(fixture, &helper, old_frame)?;
     save(
         &fixture.options.output.join("result.json"),
-        &json!({"passed":true,"checks":["real native session-lock acquire and unlock","production lock view and fallback client","abandoned lock remains protected","subject body images and action transport redaction","protected original retained history","UI accessible label and painted redacted card","always constrained by host lock policy","never hides while unlocked","transport owner restart clears stale UI","native disconnect fails closed and fresh reconnect restores authority"]}),
+        &json!({"passed":true,"checks":["real native session-lock acquire and unlock",
+                    "production lock view and fallback client","abandoned lock remains protected",
+                    "subject body images and action transport redaction","protected original retained history",
+                    "UI accessible label and painted redacted card","always constrained by host lock policy",
+                    "never hides while unlocked","transport owner restart clears stale UI",
+                    "native disconnect fails closed and fresh reconnect restores authority"]}),
     )?;
     Ok(())
 }

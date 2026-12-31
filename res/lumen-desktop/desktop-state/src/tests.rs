@@ -1,7 +1,10 @@
 use super::*;
 fn fixture() -> (Value, Vec<Value>) {
     let rect = json!({"x":0,"y":0,"width":800,"height":600});
-    let tree = json!({"type":"root","nodes":[{"type":"output","name":"TEST-1","nodes":[{"type":"workspace","id":3,"name":"__i3_scratch","floating_nodes":[{"id":7,"type":"con","app_id":"org.example.Editor","name":"PRIVATE DOCUMENT","focused":true,"rect":rect,"border":"csd","nodes":[],"floating_nodes":[]}]}]}]});
+    let tree = json!({"type":"root","nodes":[{"type":"output","name":"TEST-1",
+                "nodes":[{"type":"workspace","id":3,"name":"__i3_scratch",
+                "floating_nodes":[{"id":7,"type":"con","app_id":"org.example.Editor","name":"PRIVATE DOCUMENT",
+                "focused":true,"rect":rect,"border":"csd","nodes":[],"floating_nodes":[]}]}]}]});
     let outputs =
         vec![json!({"name":"TEST-1","active":true,"focused":true,"rect":rect,"scale":1.5})];
     (tree, outputs)
@@ -16,7 +19,8 @@ fn snapshot_redacts_titles_and_keeps_unknown_state() {
     assert_eq!(window["app_hidden"], Value::Null);
     assert_eq!(window["frame_owner"], "client");
     assert!(!report.to_string().contains("PRIVATE DOCUMENT"));
-    tree["nodes"][0]["nodes"][0]["floating_nodes"][0]["lumen_state"] = json!({"minimised":false,"filled":true,"zoomed":true,"preferred_zoom":true,"desktop_hidden":true});
+    tree["nodes"][0]["nodes"][0]["floating_nodes"][0]["lumen_state"] = json!({"minimised":false,"filled":true,
+            "zoomed":true,"preferred_zoom":true,"desktop_hidden":true});
     let report = snapshot(&tree, &outputs, "fixture").unwrap();
     assert_eq!(report["windows"][0]["placement"], "zoomed");
     assert_eq!(report["windows"][0]["desktop_hidden"], true);
@@ -38,8 +42,10 @@ fn duplicate_focus_workspace_and_invalid_pair_are_rejected() {
     tree["nodes"][0]["nodes"][0]["floating_nodes"][1]["id"] = json!(8);
     assert!(snapshot(&tree, &outputs, "fixture").is_err());
     tree["nodes"][0]["nodes"][0]["floating_nodes"][1]["focused"] = json!(false);
-    tree["nodes"][0]["nodes"][0]["floating_nodes"][0]["lumen_pair"] = json!({"version":1,"eligible":true,"survivor":false,"id":9,"partner":8,"side":"left","ratio":0.5});
-    tree["nodes"][0]["nodes"][0]["floating_nodes"][1]["lumen_pair"] = json!({"version":1,"eligible":true,"survivor":false,"id":9,"partner":7,"side":"right","ratio":0.5});
+    tree["nodes"][0]["nodes"][0]["floating_nodes"][0]["lumen_pair"] = json!({"version":1,"eligible":true,
+            "survivor":false,"id":9,"partner":8,"side":"left","ratio":0.5});
+    tree["nodes"][0]["nodes"][0]["floating_nodes"][1]["lumen_pair"] = json!({"version":1,"eligible":true,
+            "survivor":false,"id":9,"partner":7,"side":"right","ratio":0.5});
     assert_eq!(
         snapshot(&tree, &outputs, "fixture").unwrap()["windows"][0]["placement"],
         "paired"

@@ -117,7 +117,8 @@ impl Inventory {
             Ok(())
         };
         let facts = processes(lifecycle, pids, &mut append)?;
-        let supported = windows(lifecycle, views, &facts, &mut append)?; // Source and captures come from this same immutable publication. A
+        let supported = windows(lifecycle, views, &facts, &mut append)?;
+        // Source and captures come from this same immutable publication. A
         // process changing between samples makes native observation unavailable.
         let source = &lifecycle.current_source_focus;
         verify_source(source, views, &facts)?;
@@ -135,7 +136,8 @@ impl Inventory {
         drop(append);
         let digest = format!("{:x}", hasher.finalize());
         let revision = self.publish_revision(&digest)?;
-        let witness = json!({"version":1,"observer":observer,"epoch":epoch,"digest":digest,"count":views.len(),"revision":revision});
+        let witness = json!({"version":1,"observer":observer,"epoch":epoch,"digest":digest,"count":views.len(),
+                "revision":revision});
         Ok(
             json!({"version":1,"epoch":epoch,"inventoryWitness":witness,"captures":captures,"source":source}),
         )

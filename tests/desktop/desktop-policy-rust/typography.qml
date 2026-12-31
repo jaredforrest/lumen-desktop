@@ -48,7 +48,8 @@ ShellRoot {
         return item === stop;
     }
     function field(window, hint) {
-        return walk(window.contentItem, []).find(item => item.placeholderText === hint && shown(item, window.contentItem));
+        return walk(window.contentItem, []).find(item => item.placeholderText === hint && shown(item,
+                window.contentItem));
     }
 
     function focusDetails(focus, day) {
@@ -60,7 +61,8 @@ ShellRoot {
         } : null;
     }
     function dayVisible(point, day, viewport) {
-        return point ? point.x >= -1 && point.y >= -1 && point.x + day.width <= viewport.width + 1 && point.y + day.height <= viewport.height + 1 : null;
+        return point ? point.x >= -1 && point.y >= -1 && point.x + day.width <= viewport.width + 1 && point.y +
+            day.height <= viewport.height + 1 : null;
     }
  function state(name) {
         const window = name === "Files" ? files : calendar;
@@ -71,7 +73,8 @@ ShellRoot {
         const day = focus && focus.day !== undefined ? focus : null;
         const viewport = walk(window.contentItem, []).find(item => item.objectName === "calendar-content-viewport");
         const point = day && viewport ? day.mapToItem(viewport, 0, 0) : null;
-        const primary = walk(window.contentItem, []).find(item => item.text === (name === "Files" ? "An ordinary document.txt" : "Calendars") && item.fontInfo);
+        const primary = walk(window.contentItem, []).find(item => item.text === (name === "Files" ?
+                    "An ordinary document.txt" : "Calendars") && item.fontInfo);
         return {
             title: window.title, width: window.width, height: window.height,
             active: !!nativeWindow && nativeWindow.active, textScale: D.Theme.textScale,
@@ -104,7 +107,8 @@ ShellRoot {
                 const window = name === "Files" ? files : calendar;
                 window.fitScreen();
                 window.contentItem.Window.window.requestActivate();
-                const content = window.contentItem.children.find(item => item.visible && item.width === window.width && item.height === window.height);
+                const content = window.contentItem.children.find(item => item.visible && item.width === window.width &&
+                        item.height === window.height);
                 if (content) content.forceActiveFocus();
             });
         }
@@ -113,11 +117,13 @@ ShellRoot {
             const window = name === "Files" ? files : calendar;
             const content = name === "Files"
                 ? walk(window.contentItem, []).find(item => item.objectName === "files-keyboard-content")
-                : window.contentItem.children.find(item => item.visible && item.width === window.width && item.height === window.height);
+                : window.contentItem.children.find(item => item.visible && item.width === window.width &&
+                        item.height === window.height);
             if (content) content.forceActiveFocus();
         }
         function focusLastDay(): void {
-            const days = walk(calendar.contentItem, []).filter(item => item.day !== undefined && item.inMonth !== undefined);
+            const days = walk(calendar.contentItem, []).filter(item => item.day !== undefined &&
+                    item.inMonth !== undefined);
             days[days.length - 1].forceActiveFocus();
         }
         function resetCalendar(): void { calendar.view = "Month"; calendar.choose(new Date(2026, 9, 31)); }
@@ -143,7 +149,8 @@ ShellRoot {
                 target = field(calendar, "Search");
                 target.forceActiveFocus();
             }
-            Qt.callLater(() => audit.cancellationResult = (target.activeFocus || (kind === "window" && !calendar.visible && target.focus)) ? "passed" : "failed");
+            Qt.callLater(() => audit.cancellationResult = (target.activeFocus ||
+                        (kind === "window" && !calendar.visible && target.focus)) ? "passed" : "failed");
         }
     }
 }

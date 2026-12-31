@@ -25,10 +25,12 @@ impl PrivateRuntime {
         use std::os::unix::ffi::OsStrExt;
         if log.contains("Failed to start IPC") { return Err(io::Error::other("Quickshell IPC failed")); }
         let saved = log.lines().find(|line| line.contains("Saving logs to"))
-            .and_then(|line| line.split('"').nth(1)).ok_or_else(|| io::Error::other("Missing actual runtime log path"))?;
+            .and_then(|line| line.split('"').nth(1)).ok_or_else(|| io::Error::other("Missing actual runtime log path"))
+                ?;
         let socket = Path::new(saved).with_file_name("ipc.sock");
         let bytes = socket.as_os_str().as_bytes().len();
-        if !socket.starts_with(&self.path) || bytes > 106 { return Err(io::Error::other("Actual IPC path exceeds owned runtime byte budget")); }
+        if !socket.starts_with(&self.path) || bytes > 106 {
+            return Err(io::Error::other("Actual IPC path exceeds owned runtime byte budget")); }
         Ok(bytes)
     }
     // Qt 6.11 Linux reserves two sun_path bytes, even for filesystem sockets.

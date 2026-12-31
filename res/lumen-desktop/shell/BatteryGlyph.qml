@@ -12,6 +12,8 @@ Item {
     Canvas {id:bolt;anchors.fill:parent;visible:root.charging
         onVisibleChanged:requestPaint()
         Connections {target:root;function onInkChanged(){bolt.requestPaint();}}
-        onPaint:{const c=getContext("2d");c.reset();c.beginPath();c.moveTo(12,1);c.lineTo(8,7);c.lineTo(11,7);c.lineTo(10,13);c.lineTo(16,5);c.lineTo(12,5);c.closePath();c.lineWidth=2;c.strokeStyle=Theme.colors.background;c.stroke();c.fillStyle=root.ink;c.fill();}
+        onPaint:{const c=getContext("2d");c.reset();c.beginPath();c.moveTo(12,1);c.lineTo(8,7);c.lineTo(11,7);
+            c.lineTo(10,13);c.lineTo(16,5);c.lineTo(12,5);c.closePath();c.lineWidth=2;
+            c.strokeStyle=Theme.colors.background;c.stroke();c.fillStyle=root.ink;c.fill();}
     }
 }

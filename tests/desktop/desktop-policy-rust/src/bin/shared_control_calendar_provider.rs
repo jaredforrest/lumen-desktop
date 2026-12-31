@@ -25,7 +25,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         json!({
             "events":[],"days":[],"total":0,"configured":true,
             "providers":[{"id":"google","name":"Private provider","generation":"private-generation",
-                "configured":true,"calendars":[{"id":"private","name":"Private writable calendar","accessRole":"owner"}]}]
+                "configured":true,"calendars":[{"id":"private","name":"Private writable calendar",
+                        "accessRole":"owner"}]}]
         })
     );
     Ok(())

@@ -80,6 +80,7 @@ pub(super) fn cutout(value: &str) -> ToolResult<Value> {
     permissions.set_mode(0o600);
     fs::set_permissions(&target, permissions).map_err(|error| error.to_string())?;
     Ok(
-        json!({"subject":target,"uri":file_uri(&target)?,"message":"Subject extracted locally · inspect the edges before saving"}),
+        json!({"subject":target,"uri":file_uri(&target)?,
+                "message":"Subject extracted locally · inspect the edges before saving"}),
     )
 }

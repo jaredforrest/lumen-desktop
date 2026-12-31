@@ -39,7 +39,10 @@ impl Driver {
         }
         save_json(
             &self.run.join("window-visuals.json"),
-            &json!({"purpose":"Repeatable issue evidence; corner quality remains a visual check","hoverVerified":self.opt.verify_window_hover,"hardwareRendererRequested":self.opt.hardware_renderer,"samples":samples,"scale":env::var("LUMEN_RELEASE_SCALE").unwrap_or("1".into()),"applicationProfile":"disposable; no credentials"}),
+            &json!({"purpose":"Repeatable issue evidence; corner quality remains a visual check",
+                    "hoverVerified":self.opt.verify_window_hover,"hardwareRendererRequested":self.opt.hardware_renderer,
+                    "samples":samples,"scale":env::var("LUMEN_RELEASE_SCALE").unwrap_or("1".into()),
+                    "applicationProfile":"disposable; no credentials"}),
         )
     }
     pub(super) fn focus_visual(&self, observed: &Value) -> Result<Value> {
@@ -92,7 +95,9 @@ impl Driver {
                     self.run.join(&filename).to_str().ok_or("Capture path")?,
                 ],
             )?;
-            samples.push(json!({"pointerRow":index,"pointer":{"x":x+1.,"y":y},"highlightFollowsPointer":state["selected"].as_u64()==Some(index as u64),"state":state,"image":filename}));
+            samples.push(json!({"pointerRow":index,"pointer":{"x":x+1.,"y":y},
+                        "highlightFollowsPointer":state["selected"].as_u64()==Some(index as u64),"state":state,
+                        "image":filename}));
         }
         Ok(samples)
     }

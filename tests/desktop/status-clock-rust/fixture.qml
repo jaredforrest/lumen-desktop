@@ -35,10 +35,13 @@ ShellRoot {
     }
     IpcHandler {
         target: "filesAudit"
-        function state(): string { return JSON.stringify({ready: true, order: fixture.saved, visible: strip.layout.visible, overflow: strip.layout.overflow, activations: fixture.activations, width: window.width}); }
+        function state(): string { return JSON.stringify({ready: true, order: fixture.saved,
+                    visible: strip.layout.visible, overflow: strip.layout.overflow, activations: fixture.activations,
+                    width: window.width}); }
         function narrow(): void { strip.budget = 76; }
         function unavailable(): void { strip.available = {sound: true, search: true, controls: true}; }
-        function restore(): void { strip.budget = 222; strip.available = {battery: true, sound: true, focus: true, search: true, controls: true}; }
+        function restore(): void { strip.budget = 222;
+            strip.available = {battery: true, sound: true, focus: true, search: true, controls: true}; }
         function geometry(name: string): string {
             const item = fixture.find(name, window.contentItem);
             if (!item) return "null";

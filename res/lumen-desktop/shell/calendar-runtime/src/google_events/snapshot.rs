@@ -157,7 +157,8 @@ impl Source<'_> {
             "startTime":start.format("%H:%M").to_string(),
             "endTime":end.format("%H:%M").to_string(),"start":start.timestamp() as f64,
             "editStart":if all_day {start.date_naive().to_string()}else{start.format("%Y-%m-%dT%H:%M").to_string()},
-            "editEnd":if all_day {(end-Duration::days(1)).date_naive().to_string()}else{end.format("%Y-%m-%dT%H:%M").to_string()}
+            "editEnd":if all_day {(end-Duration::days(1)).date_naive().to_string()}
+            else{end.format("%Y-%m-%dT%H:%M").to_string()}
         });
         #[cfg(feature = "color")]
         let row = {

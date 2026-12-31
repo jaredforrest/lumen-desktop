@@ -59,7 +59,8 @@ pub(super) fn verify(
     )?;
     save(
         &ctx.opt.output.join("card-retired-source.json"),
-        &json!({"beforeRelease":replacement_before_release,"afterRelease":frame(ctx,&ctx.captured[1]["id"])?,"ui":replacement_ui}),
+        &json!({"beforeRelease":replacement_before_release,"afterRelease":frame(ctx,&ctx.captured[1]["id"])?,
+                "ui":replacement_ui}),
     )?;
     command(ctx, old, false, "closed-replaced-source")?;
     Ok(())

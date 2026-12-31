@@ -1,4 +1,8 @@
-{ pkgs, settingsPackage, user ? "user", displayName ? user, homeDirectory ? "/home/${user}", timeZone ? "UTC", swayPackage ? pkgs.sway, rofiPackage ? pkgs.rofi, assets ? ../res/lumen-desktop, emojiFamily ? "Noto Color Emoji", clipboardRetentionSeconds ? 3600, clipboardMaxItems ? 100, networkProviderPackage ? null, readerCommandsEnabled ? false, nearbySharingProvider ? null, nearbySharingLabel ? "Nearby Sharing", desktopVaultPackage ? null, shareProviders ? [] }:
+{ pkgs, settingsPackage, user ? "user", displayName ? user, homeDirectory ? "/home/${user}", timeZone ? "UTC",
+    swayPackage ? pkgs.sway, rofiPackage ? pkgs.rofi, assets ? ../res/lumen-desktop, emojiFamily ? "Noto Color Emoji",
+    clipboardRetentionSeconds ? 3600, clipboardMaxItems ? 100, networkProviderPackage ? null,
+    readerCommandsEnabled ? false, nearbySharingProvider ? null, nearbySharingLabel ? "Nearby Sharing",
+    desktopVaultPackage ? null, shareProviders ? [] }:
 let
   lib = pkgs.lib;
   remoteClient = import ./remote-client.nix { inherit pkgs; };

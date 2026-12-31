@@ -29,7 +29,9 @@ impl Native {
             "presentationCloseOutcome",
             json!({"choice":outcome,"savedSha256":sha(&self.source)?,"tree":self.tree()?}),
         );
-        self.checks.push(format!("Physical presentation {outcome} has independently validated saved-file and native-document outcome"));
+        self.checks.push(
+            format!(
+                "Physical presentation {outcome} has independently validated saved-file and native-document outcome"));
         Ok(())
     }
     fn presentation_escape(&mut self, expected: &str, marker: &str) -> Result<()> {
@@ -48,7 +50,9 @@ impl Native {
                 && sha(&self.source)? == expected,
             "Presentation Escape lost document",
         )?;
-        self.checks.push("Physical Escape cancels presentation native close and preserves complete unsaved text and saved file".into());
+        self.checks.push(
+            "Physical Escape cancels presentation native close and preserves complete unsaved text and saved file"
+                .into());
         self.kill_window()?;
         wait("repeated native presentation close prompts again", || {
             Ok((self.app_ui()?["dialog"] == "quit").then_some(()))

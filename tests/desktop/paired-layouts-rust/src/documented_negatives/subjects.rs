@@ -107,7 +107,8 @@ pub(super) fn verify(
     save(
         fixture,
         "actual-owner-reparent.json",
-        &json!({"oldOwner":old_owner,"newOwner":new_owner,"dialog":dialog,"before":original,"reparented":reparented,"afterOldAndNewMoves":relationship_subjects(fixture,old_owner,new_owner,dialog)?}),
+        &json!({"oldOwner":old_owner,"newOwner":new_owner,"dialog":dialog,"before":original,"reparented":reparented,
+                "afterOldAndNewMoves":relationship_subjects(fixture,old_owner,new_owner,dialog)?}),
     )?;
     fixture.yes(&format!("lumen_pair leave {anchor}"))?;
     Ok(())

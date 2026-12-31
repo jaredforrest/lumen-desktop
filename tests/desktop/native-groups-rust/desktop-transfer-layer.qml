@@ -24,7 +24,8 @@ ShellRoot {
  }
  IpcHandler {
   target:"transferLayer"
-  function status():string{return JSON.stringify({active:keys.activeFocus && keys.Window.active,visible:panel.visible,pressed:pressed,lastText:lastText});}
+  function status():string{return JSON.stringify({active:keys.activeFocus && keys.Window.active,visible:panel.visible,
+              pressed:pressed,lastText:lastText});}
   function closeLayer():void{panel.visible=false;}
  }
 }

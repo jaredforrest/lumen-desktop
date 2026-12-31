@@ -57,7 +57,8 @@ fn run() -> Result<()> {
     queue.roundtrip(&mut state)?;
     println!(
         "{}",
-        json!({"ready":true,"pid":std::process::id(),"outputs":state.outputs.iter().map(|(_,_,name)|name.clone()).collect::<Vec<_>>()})
+        json!({"ready":true,"pid":std::process::id(),
+                "outputs":state.outputs.iter().map(|(_,_,name)|name.clone()).collect::<Vec<_>>()})
     );
     std::io::stdout().flush()?;
     events::serve(&connection, &mut queue, &mut state, &qh)

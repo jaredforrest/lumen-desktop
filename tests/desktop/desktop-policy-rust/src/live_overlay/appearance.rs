@@ -28,7 +28,8 @@ fn geometry_unchanged(
     if current_geometry != expected {
         save(
             &ctx.opt.output.join("geometry-failure.json"),
-            &json!({"family":family,"step":step,"mode":mode,"reduced":reduced,"initial":geometry,"expected":expected,"current":current_geometry,"state":row}),
+            &json!({"family":family,"step":step,"mode":mode,"reduced":reduced,"initial":geometry,"expected":expected,
+                    "current":current_geometry,"state":row}),
         )?;
         return Err(fail("Appearance update moved overlay text"));
     }
@@ -150,7 +151,8 @@ pub(super) fn check(
         selection(ctx, family, &row, identity)?;
         colors(ctx, palette, &row, mode, reduced)?;
         let (capture, pixels) = picture(ctx, family, step, mode, reduced, palette)?;
-        checks.push(json!({"family":family,"mode":mode,"reduced":reduced,"state":row,"capture":capture,"pixels":pixels,"nativeId":identity}));
+        checks.push(json!({"family":family,"mode":mode,"reduced":reduced,"state":row,"capture":capture,"pixels":pixels,
+                    "nativeId":identity}));
     }
     Ok(())
 }

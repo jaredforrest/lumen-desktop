@@ -56,7 +56,8 @@ impl Fixture {
         })?;
         self.env.insert("WAYLAND_DISPLAY".into(), display);
         ensure(
-            serde_json::from_str::<Value>(&self.call("swaymsg", &["-r", "-t", "get_version"])?)?["native_preferred_zoom"]
+            serde_json::from_str::<Value>(&self.call("swaymsg", &["-r", "-t", "get_version"])?)?
+                ["native_preferred_zoom"]
                 == true,
             "Compositor lacks native preferred Zoom",
         )?;

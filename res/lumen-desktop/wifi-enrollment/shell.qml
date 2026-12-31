@@ -15,7 +15,8 @@ ShellRoot {
             if (!["bind","reserve","revoke"].includes(item.action) ||
                 !uuid.test(item.account) || !uuid.test(item.item) ||
                 (item.action !== "reserve" && !uuid.test(item.profile)) ||
-                ![item.ssid,item.email,item.origin].every(s=>typeof s==="string" && s.trim() && s.length<=160 && !/[\x00-\x1f\x7f\u2028-\u202e\u2066-\u2069]/.test(s)))
+                ![item.ssid,item.email,item.origin].every(s=>typeof s==="string" && s.trim() && s.length<=160 &&
+                        !/[\x00-\x1f\x7f\u2028-\u202e\u2066-\u2069]/.test(s)))
                 throw Error()
             root.offer = item
         } catch (e) { Qt.callLater(() => Qt.exit(1)) }
@@ -63,7 +64,8 @@ ShellRoot {
                             required property var modelData
                             width: parent.width; spacing:2
                             Label { text:modelData[0]; font.bold:true; font.pixelSize:12 }
-                            Label { width:parent.width; text:modelData[1]; textFormat:Text.PlainText; wrapMode:Text.Wrap; elide:Text.ElideNone }
+                            Label { width:parent.width; text:modelData[1]; textFormat:Text.PlainText;
+                                wrapMode:Text.Wrap; elide:Text.ElideNone }
                         }
                     }
                 }

@@ -67,22 +67,34 @@ Item {
     Row {
         id: controls; anchors.bottom: parent.bottom; anchors.horizontalCenter: parent.horizontalCenter
         height: 30; spacing: 6
-        DialogButton { visible: root.pages>1; width: 28; text: "‹"; Accessible.name: "Previous PDF page"; enabled: root.page>1 && !root.loading; onClicked: root.pageRequested(root.page-1) }
-        PanelLabel { visible: root.pages>1; height: 28; verticalAlignment: Text.AlignVCenter; text: root.page+" / "+root.pages; Accessible.name: "Page "+root.page+" of "+root.pages }
-        DialogButton { visible: root.pages>1; width: 28; text: "›"; Accessible.name: "Next PDF page"; enabled: root.page<root.pages && !root.loading; onClicked: root.pageRequested(root.page+1) }
-        DialogButton { visible: root.result.type==="image"; width: 28; text: "−"; Accessible.name: "Zoom out"; enabled: root.zoom>1; onClicked: root.zoom=Math.max(1,root.zoom-.5) }
-        DialogButton { visible: root.result.type==="image"; width: 50; text: Math.round(root.zoom*100)+"%"; Accessible.name: "Fit preview"; onClicked: root.zoom=1 }
-        DialogButton { visible: root.result.type==="image"; width: 28; text: "+"; Accessible.name: "Zoom in"; enabled: root.zoom<3; onClicked: root.zoom=Math.min(3,root.zoom+.5) }
-        DialogButton { visible: root.media; width: 65; text: player.playing?"Pause":"Play"; enabled: !player.errorString; onClicked: root.togglePlayback() }
+        DialogButton { visible: root.pages>1; width: 28; text: "‹"; Accessible.name: "Previous PDF page";
+            enabled: root.page>1 && !root.loading; onClicked: root.pageRequested(root.page-1) }
+        PanelLabel { visible: root.pages>1; height: 28; verticalAlignment: Text.AlignVCenter;
+            text: root.page+" / "+root.pages; Accessible.name: "Page "+root.page+" of "+root.pages }
+        DialogButton { visible: root.pages>1; width: 28; text: "›"; Accessible.name: "Next PDF page";
+            enabled: root.page<root.pages && !root.loading; onClicked: root.pageRequested(root.page+1) }
+        DialogButton { visible: root.result.type==="image"; width: 28; text: "−"; Accessible.name: "Zoom out";
+            enabled: root.zoom>1; onClicked: root.zoom=Math.max(1,root.zoom-.5) }
+        DialogButton { visible: root.result.type==="image"; width: 50; text: Math.round(root.zoom*100)+"%";
+            Accessible.name: "Fit preview"; onClicked: root.zoom=1 }
+        DialogButton { visible: root.result.type==="image"; width: 28; text: "+"; Accessible.name: "Zoom in";
+            enabled: root.zoom<3; onClicked: root.zoom=Math.min(3,root.zoom+.5) }
+        DialogButton { visible: root.media; width: 65; text: player.playing?"Pause":"Play";
+            enabled: !player.errorString; onClicked: root.togglePlayback() }
         Slider {
             visible: root.media; width: Math.max(70,Math.min(200,root.width-200)); height: 28
             from: 0; to: Math.max(1,player.duration); value: player.position; enabled: player.seekable
             Accessible.name: "Playback position"; onMoved: player.position=value
-            background: Rectangle { x:parent.leftPadding; y:(parent.height-height)/2; width:parent.availableWidth; height:4; radius:2; color:Theme.hairline
-                Rectangle {width:parent.width*parent.parent.visualPosition;height:parent.height;radius:2;color:Theme.colors.accent}
+            background: Rectangle { x:parent.leftPadding; y:(parent.height-height)/2; width:parent.availableWidth;
+                height:4; radius:2; color:Theme.hairline
+                Rectangle {width:parent.width*parent.parent.visualPosition;height:parent.height;radius:2;
+                    color:Theme.colors.accent}
             }
-            handle: Rectangle {x:parent.leftPadding+parent.visualPosition*(parent.availableWidth-width);y:(parent.height-height)/2;width:12;height:12;radius:6;color:Theme.colors.surface;border.color:parent.activeFocus?Theme.colors.accent:Theme.outline}
+            handle: Rectangle {x:parent.leftPadding+parent.visualPosition*(parent.availableWidth-width);
+                y:(parent.height-height)/2;width:12;height:12;radius:6;color:Theme.colors.surface;
+                border.color:parent.activeFocus?Theme.colors.accent:Theme.outline}
         }
-        PanelLabel { visible: root.media; height: 28; verticalAlignment: Text.AlignVCenter; font.pixelSize: 11; text: root.timeLabel(player.position)+" / "+root.timeLabel(player.duration) }
+        PanelLabel { visible: root.media; height: 28; verticalAlignment: Text.AlignVCenter; font.pixelSize: 11;
+            text: root.timeLabel(player.position)+" / "+root.timeLabel(player.duration) }
     }
 }

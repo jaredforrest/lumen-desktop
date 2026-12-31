@@ -33,7 +33,8 @@ fn run() -> Result<(), String> {
     if command.is_empty() {
         return Err("Missing explicit application command".into());
     }
-    let command = command.iter().map(|value| CString::new(value.as_bytes()).map_err(|_| "NUL in application command".to_owned()))
+    let command = command.iter().map(|value| CString::new(value.as_bytes()).map_err(
+            |_| "NUL in application command".to_owned()))
         .collect::<Result<Vec<_>, _>>()?;
     let mut copied = Vec::new();
     for source in [incoming, outgoing] {

@@ -16,6 +16,7 @@
     default = true;
     description = "Require a confirmed Lumen compositor lock before systemd sleep.";
   };
-  enableFallback = lib.mkOption { type = lib.types.bool; default = true; description = "Open an independent recovery terminal when the shell exhausts its restart limit."; };
+  enableFallback = lib.mkOption { type = lib.types.bool; default = true;
+      description = "Open an independent recovery terminal when the shell exhausts its restart limit."; };
   fallbackPackage = lib.mkOption { type = lib.types.nullOr lib.types.package; default = null; description = "Optional consumer package exposing bin/lumen-session-recovery. The default terminal only explains recovery and never restarts the session automatically."; };
 }

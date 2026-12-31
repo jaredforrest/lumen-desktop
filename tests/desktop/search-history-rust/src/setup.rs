@@ -38,7 +38,8 @@ pub(super) fn setup(
     let history_hashes = history(&source, &assets_source, &mut vars, &mut transforms)?;
     save_json(
         &out.join("manifest.json"),
-        &json!({"historySourceHashes":history_hashes,"launcher":options.launcher,"appLauncher":options.app_launcher,"transforms":transforms,"historyBackendUnmodified":true,"noClipboardOffers":true}),
+        &json!({"historySourceHashes":history_hashes,"launcher":options.launcher,"appLauncher":options.app_launcher,
+                "transforms":transforms,"historyBackendUnmodified":true,"noClipboardOffers":true}),
     )?;
     Ok((vars, source, entry, appearance, search_policy))
 }
@@ -121,7 +122,8 @@ fn assets(out: &Path, vars: &Environment) -> Result<(PathBuf, PathBuf, PathBuf)>
 }
 fn defaults(home: &Path, assets: &Path, vars: &mut Environment) -> Result<(PathBuf, Value)> {
     let defaults = json!({"textScale":1,"mode":"light","accent":"blue","iconAppearance":"auto","switchToAppSpace":true,
-        "dockMagnification":true,"reduceMotion":true,"reduceTransparency":false,"scrollbars":"auto","increaseContrast":false,
+        "dockMagnification":true,"reduceMotion":true,"reduceTransparency":false,"scrollbars":"auto",
+            "increaseContrast":false,
         "sidebarIconSize":"medium","dockPins":null,"dockRecentApps":false,"dockIndicators":true,"dockFolders":[],
         "dockPosition":"bottom","dockAutoHide":false,"dockSize":48,"dockFiles":[]});
     let search_policy =
@@ -141,7 +143,8 @@ fn defaults(home: &Path, assets: &Path, vars: &mut Environment) -> Result<(PathB
     fs::create_dir_all(appearance.parent().ok_or("Appearance parent")?)?;
     save_json(
         &appearance,
-        &json!({"font":palettes["font"],"palette":palettes["light"],"preferences":defaults,"searchPreferences":search_policy}),
+        &json!({"font":palettes["font"],"palette":palettes["light"],"preferences":defaults,
+                "searchPreferences":search_policy}),
     )?;
     Ok((appearance, search_policy))
 }

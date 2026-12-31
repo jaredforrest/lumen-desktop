@@ -23,7 +23,8 @@ pub(super) fn views(
         refresh::reload(fixture, &before)?;
         refresh::failed_path(fixture, first)?;
         refresh::sort(fixture, checks, mode)?;
-        checks.push(format!("{mode} selection, view and scrolled viewport survive Back, refresh and failed navigation"));
+        checks.push(
+            format!("{mode} selection, view and scrolled viewport survive Back, refresh and failed navigation"));
     }
     Ok(())
 }

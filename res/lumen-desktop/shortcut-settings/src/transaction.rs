@@ -138,7 +138,9 @@ fn rollback(s: &Snapshot, next: Value, previous: Value) -> Result<Value> {
         return Err("The effective map did not confirm this edit, and settings rollback failed. Inspect configuration before retrying.".into());
     }
     if settings(&["read"])?["shortcuts"] != previous || snapshot()?.generation != s.generation {
-        return Err("Rollback could not confirm the previous settings and effective map. Inspect configuration before retrying.".into());
+        return Err(
+            "Rollback could not confirm the previous settings and effective map. Inspect configuration before retrying."
+                .into());
     }
     Err("The consumer did not publish the requested effective shortcut. Previous settings restored; the effective map remains unconfirmed. No successful apply is claimed.".into())
 }

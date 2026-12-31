@@ -37,12 +37,14 @@ ShellRoot {
         }
         function status(): string {
             const loader = mock.find(dock.contentItem);
-            const image = loader && loader.item ? Array.from(loader.item.children).find(child => child.fillMode !== undefined && child.source !== undefined) : null;
+            const image = loader && loader.item ? Array.from(loader.item.children).find(child =>
+                    child.fillMode !== undefined && child.source !== undefined) : null;
             return JSON.stringify({
                 found: !!loader, active: loader ? loader.active : false, item: !!(loader && loader.item),
                 loaded: loader ? loader.testLoaded : -1, imageReady: image ? image.status === Image.Ready : false,
                 source: image ? image.source.toString() : "", width: loader && loader.item ? loader.item.width : 0,
-                height: loader && loader.item ? loader.item.height : 0, dockWidth: dock.width, shelf: dock.shelfThickness
+                height: loader && loader.item ? loader.item.height : 0, dockWidth: dock.width,
+                    shelf: dock.shelfThickness
             });
         }
     }

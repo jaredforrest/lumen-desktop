@@ -24,7 +24,8 @@ impl Driver {
             )?;
             thread::sleep(Duration::from_millis(250));
             self.capture("notification-no-blur.png")?;
-            self.run_command("swaymsg",&["layer_effects \"lumen-menu-popup\" \"blur enable; blur_ignore_transparent enable\""])?;
+            self.run_command("swaymsg",
+                &["layer_effects \"lumen-menu-popup\" \"blur enable; blur_ignore_transparent enable\""])?;
             thread::sleep(Duration::from_millis(250));
         }
         Ok(())
@@ -60,7 +61,8 @@ impl Driver {
                 pointer.to_str().ok_or("Pointer path")?,
                 &["pointer", "click", "left"],
             )?;
-            self.wait_for("Notification stack expanded",||Ok(self.ipc_json("layout",&[])?[0]["calendar"]["notificationGroups"][0]["expanded"]==true))?;
+            self.wait_for("Notification stack expanded",
+                ||Ok(self.ipc_json("layout",&[])?[0]["calendar"]["notificationGroups"][0]["expanded"]==true))?;
             thread::sleep(Duration::from_millis(250));
             self.capture("notifications-expanded.png")?;
             self.collapse(&pointer)?;

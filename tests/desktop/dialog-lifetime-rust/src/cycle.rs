@@ -101,7 +101,8 @@ pub(super) fn shutdown(
         format!(
             "{}\n",
             serde_json::to_string_pretty(
-                &json!({"returncode":status.code(),"ipcSocketRemains":socket_remains,"waylandSocketRemains":wayland_remains})
+                &json!({"returncode":status.code(),"ipcSocketRemains":socket_remains,
+                        "waylandSocketRemains":wayland_remains})
             )?
         ),
     )?;

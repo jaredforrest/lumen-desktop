@@ -23,7 +23,9 @@ impl Native {
         if (scale - as_f64(&info, "dpr")?).abs() >= 0.000001 {
             save(
                 &self.out.join(format!("{stem}-paint.json")),
-                &json!({"painted":false,"reason":"Native configure and application viewport have not committed together","content":info,"native":native}),
+                &json!({"painted":false,
+                        "reason":"Native configure and application viewport have not committed together","content":info,
+                        "native":native}),
             )?;
             return Ok(false);
         }

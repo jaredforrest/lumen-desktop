@@ -102,7 +102,8 @@ pub(super) fn outer(mut o: Opt) -> Result<()> {
     let hashes = super::provenance::hashes(&o.source)?;
     save(
         &output.join("source-provenance.json"),
-        &json!({"revision":revision,"exitCode":status.code(),"sources":hashes,"launcher":o.launcher,"compositor":o.sway,"fontDirectory":o.font,"softwareDriver":o.mesa,"effects":o.effects}),
+        &json!({"revision":revision,"exitCode":status.code(),"sources":hashes,"launcher":o.launcher,"compositor":o.sway,
+                "fontDirectory":o.font,"softwareDriver":o.mesa,"effects":o.effects}),
     )?;
     ensure(
         status.success(),

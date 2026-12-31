@@ -94,7 +94,9 @@ impl Native {
         let out = &options.output;
         let mut facts = provenance(&options)?;
         let mut values = settings(&options)?;
-        facts["boundary"] = json!({"uid":uid,"gid":unsafe{libc::getgid()},"pid":std::process::id(),"hostname":hostname,"home":env::var("HOME")?,"hardwarePathsAbsent":true,"softwareAllocatorExposed":options.effects,"renderer":values["WLR_RENDERER"]});
+        facts["boundary"] = json!({"uid":uid,"gid":unsafe{libc::getgid()},"pid":std::process::id(),"hostname":hostname,
+                "home":env::var("HOME")?,"hardwarePathsAbsent":true,"softwareAllocatorExposed":options.effects,
+                "renderer":values["WLR_RENDERER"]});
         let name = options.name();
         let port = 34217u16;
         values.insert(

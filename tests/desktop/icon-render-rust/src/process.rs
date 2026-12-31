@@ -77,7 +77,8 @@ impl Fixture {
         let tmp = self.opt.output.join("appearance.tmp");
         write_json(
             &tmp,
-            &json!({"font":palette["font"],"palette":palette[mode],"preferences":{"mode":mode,"iconAppearance":style,"dockMagnification":true,"reduceMotion":false}}),
+            &json!({"font":palette["font"],"palette":palette[mode],"preferences":{"mode":mode,"iconAppearance":style,
+                        "dockMagnification":true,"reduceMotion":false}}),
         )?;
         fs::rename(tmp, target)?;
         Ok(())

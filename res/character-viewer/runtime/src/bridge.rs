@@ -90,7 +90,8 @@ impl Bridge {
         unsafe {(bridge.set_replacement)(replacement);(bridge.init)(changed);}
         Ok(bridge)
     }
-    pub fn on_change(&self,callback:impl Fn()+'static) {ON_CHANGE.with(|slot|*slot.borrow_mut()=Some(Box::new(callback)));}
+    pub fn on_change(&self,callback:impl Fn()+'static) {
+        ON_CHANGE.with(|slot|*slot.borrow_mut()=Some(Box::new(callback)));}
     pub fn active(&self)->bool {unsafe{(self.active)()!=0}}
     pub fn available(&self)->bool {unsafe{(self.available)()!=0}}
     pub fn positioned(&self)->bool {unsafe{(self.positioned)()!=0}}

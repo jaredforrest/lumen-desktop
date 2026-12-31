@@ -27,7 +27,10 @@ ShellRoot {
             try {
                 if (step > 0) {
                     const row = find(pane);
-                    if (!row || row.Accessible.role !== Accessible.StaticText || !row.Accessible.name.includes(cases[step - 1][1]) || !row.Accessible.name.includes("Not an authentication result")) throw Error("Unreadable or incorrect status");
+                    if (!row || row.Accessible.role !== Accessible.StaticText ||
+                            !row.Accessible.name.includes(cases[step - 1][1]) ||
+                            !row.Accessible.name.includes("Not an authentication result")) throw Error(
+                        "Unreadable or incorrect status");
                     if (row.width !== 360 || row.height <= 0) throw Error("Invalid status layout");
                 }
                 if (step === cases.length) { console.log("PASS biometric discovery states"); Qt.quit(); return; }

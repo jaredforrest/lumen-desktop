@@ -94,7 +94,9 @@ impl Binding {
             && (self.device == "*" || other.device == "*" || self.device == other.device)
     }
     fn identity(&self) -> Value {
-        json!({"kind":self.kind,"keys":self.keys,"mode":self.mode,"device":self.device,"modifiers":self.mods,"group":self.group,"release":self.release,"locked":self.locked,"inhibited":self.inhibited,"noRepeat":self.no_repeat})
+        json!({"kind":self.kind,"keys":self.keys,"mode":self.mode,"device":self.device,"modifiers":self.mods,
+                "group":self.group,"release":self.release,"locked":self.locked,"inhibited":self.inhibited,
+                "noRepeat":self.no_repeat})
     }
 }
 #[derive(Default)]

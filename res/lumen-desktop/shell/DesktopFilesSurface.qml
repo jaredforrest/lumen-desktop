@@ -21,9 +21,11 @@ PanelWindow {
     mask:Region {id:inputMask}
     Instantiator {
         model:files.inputRectangles
-        delegate:Region {required property var modelData;x:modelData.x;y:modelData.y;width:modelData.width;height:modelData.height}
+        delegate:Region {required property var modelData;x:modelData.x;y:modelData.y;width:modelData.width;
+            height:modelData.height}
         onObjectAdded:(index,object)=>inputMask.regions.push(object)
-        onObjectRemoved:(index,object)=>{const position=inputMask.regions.indexOf(object);if(position>=0)inputMask.regions.splice(position,1);}
+        onObjectRemoved:(index,object)=>{const position=inputMask.regions.indexOf(object);
+            if(position>=0)inputMask.regions.splice(position,1);}
     }
     onVisibleChanged:if(!visible){allowKeyboard=false;release.stop();}else allowKeyboard=true
     Timer {id:release;interval:60;onTriggered:if(root.visible)root.allowKeyboard=true}

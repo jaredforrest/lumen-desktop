@@ -15,7 +15,8 @@ impl Driver {
         self.review_application_capture("emoji", "LUMEN_REVIEW_EMOJI_BIN")?;
         save_json(
             &self.run.join("release-capture.json"),
-            &json!({"purpose":"Release presentation screenshots of prepared desktop in an isolated session", "priorWorkflowChecks":checks,"accountData":"Synthetic; no personal accounts or devices available"}),
+            &json!({"purpose":"Release presentation screenshots of prepared desktop in an isolated session",
+                    "priorWorkflowChecks":checks,"accountData":"Synthetic; no personal accounts or devices available"}),
         )?;
         Ok(())
     }

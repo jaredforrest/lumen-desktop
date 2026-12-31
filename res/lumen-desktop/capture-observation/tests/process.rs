@@ -12,7 +12,8 @@ fn node(id: Value, kind: &str) -> Value {
     json!({"id":id,"type":"PipeWire:Interface:Node","info":{"props":{"media.class":kind}}})
 }
 fn link(id: u32, source: u32, target: u32, state: &str) -> Value {
-    json!({"id":id,"type":"PipeWire:Interface:Link","info":{"output-node-id":source,"input-node-id":target,"state":state}})
+    json!({"id":id,"type":"PipeWire:Interface:Link","info":{"output-node-id":source,"input-node-id":target,
+                "state":state}})
 }
 fn graph() -> Vec<Value> {
     let mut sink = node(json!(2), "Stream/Input/Audio");
@@ -62,7 +63,8 @@ fn main() {
     let mut paused = graph(); paused[3]["info"]["state"] = json!("paused");
     assert_eq!(describe(&json!(paused), true).unwrap()["rows"], json!([]));
     assert_eq!(describe(&json!(graph()[..3]), true).unwrap()["rows"], json!([]));
-    let video = describe(&json!([node(json!(1), "Video/Source"), node(json!(2), "Stream/Input/Video"), link(3,1,2,"active")]), true).unwrap();
+    let video = describe(&json!([node(json!(1), "Video/Source"), node(json!(2), "Stream/Input/Video"),
+                link(3,1,2,"active")]), true).unwrap();
     assert_eq!(video["rows"][0]["kind"], "video-input");
     assert!(!video["rows"].to_string().contains("camera"));
     let mut duplicated_link = graph(); duplicated_link.push(link(5,1,2,"active"));

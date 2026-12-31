@@ -1,9 +1,11 @@
 use super::*;
 pub(super) fn appearance(session: &Session, dark: bool) -> Result<()> {
     let palette = if dark {
-        json!({"background":"#28282b","surface":"#343437","field":"#1e1e21","text":"#f5f5f7","muted":"#aeaeb5","border":"#55555b","hover":"#45454b","accent":"#0a84ff","selectedText":"#ffffff"})
+        json!({"background":"#28282b","surface":"#343437","field":"#1e1e21","text":"#f5f5f7","muted":"#aeaeb5",
+                "border":"#55555b","hover":"#45454b","accent":"#0a84ff","selectedText":"#ffffff"})
     } else {
-        json!({"background":"#f2f2f4","surface":"#ffffff","field":"#e5e5e8","text":"#202023","muted":"#6b6b70","border":"#c8c8ce","hover":"#dedee3","accent":"#007aff","selectedText":"#ffffff"})
+        json!({"background":"#f2f2f4","surface":"#ffffff","field":"#e5e5e8","text":"#202023","muted":"#6b6b70",
+                "border":"#c8c8ce","hover":"#dedee3","accent":"#007aff","selectedText":"#ffffff"})
     };
     fs::write(
         session.output.join("appearance.json"),

@@ -22,7 +22,8 @@ fn clients() -> Clients {
     )
 }
 fn nodes(clients: &Clients, focused: usize) -> Vec<Value> {
-    clients.0.iter().enumerate().map(|(i,p)|json!({"id":10+i,"pid":p.id(),"shell":"xdg_shell","window":null,"app_id":format!("app{i}"),"focused":i==focused})).collect()
+    clients.0.iter().enumerate().map(|(i,p)|json!({"id":10+i,"pid":p.id(),"shell":"xdg_shell","window":null,
+                "app_id":format!("app{i}"),"focused":i==focused})).collect()
 }
 struct Directory(std::path::PathBuf);
 impl Directory {
@@ -60,7 +61,8 @@ fn diagnostic(stage: &str, clients: &mut Clients, lifecycle: &Lifecycle) -> Valu
         });
         json!({"pid": pid, "status": status, "current": identity, "observed": observed})
     }).collect::<Vec<_>>();
-    json!({"stage": stage, "children": children, "records": lifecycle.records(), "windows": format!("{:?}", lifecycle.windows), "order": lifecycle.activation_history.order()})
+    json!({"stage": stage, "children": children, "records": lifecycle.records(),
+            "windows": format!("{:?}", lifecycle.windows), "order": lifecycle.activation_history.order()})
 }
 
 #[test]

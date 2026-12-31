@@ -1,7 +1,8 @@
 use super::*;
 impl Fixture {
     pub(super) fn theme(&mut self, mode: &str) -> Result<()> {
-        let value = json!({"font":self.palette["font"],"palette":self.palette[mode],"preferences":{"mode":mode,"reduceMotion":true,"reduceTransparency":false,"dockAutoHide":false}});
+        let value = json!({"font":self.palette["font"],"palette":self.palette[mode],
+                "preferences":{"mode":mode,"reduceMotion":true,"reduceTransparency":false,"dockAutoHide":false}});
         let pending = self.appearance.with_extension("pending");
         save(&pending, &value)?;
         fs::rename(pending, &self.appearance)?;

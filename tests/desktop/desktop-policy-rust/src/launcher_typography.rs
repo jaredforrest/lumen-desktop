@@ -116,7 +116,8 @@ fn launch(ctx: &mut Context) -> Result<Value> {
     save(
         &ctx.root.0.join("appearance.json"),
         &json!({"font":palette["font"],"palette":palette["light"],
-        "preferences":{"textScale":1.5,"reduceMotion":true,"reduceTransparency":true},"searchPreferences":{"disabledProviders":["clipboard"]}}),
+        "preferences":{"textScale":1.5,"reduceMotion":true,"reduceTransparency":true},
+            "searchPreferences":{"disabledProviders":["clipboard"]}}),
     )?;
     ctx.checked("output HEADLESS-1 resolution 1200x900")?;
     let qml = path(&ctx.qml);

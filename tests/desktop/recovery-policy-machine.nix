@@ -2,7 +2,8 @@
 let
   unit = original: counter: {
     unitConfig = builtins.removeAttrs original.Unit [ "Description" "After" "Wants" "Requires" ];
-    serviceConfig = original.Service // { ExecStart = "${driver}/bin/lumen-recovery-policy crash /home/fixture/${counter}"; };
+    serviceConfig = original.Service // {
+        ExecStart = "${driver}/bin/lumen-recovery-policy crash /home/fixture/${counter}"; };
   };
   vm = nixpkgs.lib.nixosSystem {
     inherit system;
@@ -41,7 +42,8 @@ let
       };
       systemd.services.recovery-policy-acceptance = {
         wantedBy = [ "multi-user.target" ]; after = [ "user@1000.service" ]; wants = [ "user@1000.service" ];
-        serviceConfig = { Type = "oneshot"; ExecStart = "${driver}/bin/lumen-recovery-policy driver"; StandardOutput = "tty"; StandardError = "tty"; TTYPath = "/dev/ttyS0"; };
+        serviceConfig = { Type = "oneshot"; ExecStart = "${driver}/bin/lumen-recovery-policy driver";
+            StandardOutput = "tty"; StandardError = "tty"; TTYPath = "/dev/ttyS0"; };
       };
       systemd.services."serial-getty@ttyS0".enable = false;
     }) ];

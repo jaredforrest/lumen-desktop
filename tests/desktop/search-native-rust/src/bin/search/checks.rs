@@ -8,7 +8,10 @@ pub(super) fn run_checks(t: &mut Test) -> Result<()> {
     quota::dismiss(t)?;
     quota::reopen(t)?;
     ensure(t.checks.len() == 19, "Search check count changed")?;
-    let result = json!({"passed":true,"checks":t.checks,"launcher":s(&t.o.launcher),"sway":s(&t.o.sway),"effects":t.o.effects,"hostClipboardUntouched":true,"externalOpenBoundary":"Validated selected identity at dispatch; external handler may reopen the path later."});
+    let result = json!({"passed":true,"checks":t.checks,"launcher":s(&t.o.launcher),"sway":s(&t.o.sway),
+            "effects":t.o.effects,"hostClipboardUntouched":true,
+            "externalOpenBoundary":
+                "Validated selected identity at dispatch; external handler may reopen the path later."});
     fs::write(
         t.f.out.join("result.json"),
         serde_json::to_vec_pretty(&result)?,

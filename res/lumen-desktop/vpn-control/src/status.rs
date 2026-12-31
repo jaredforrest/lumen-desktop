@@ -1,7 +1,8 @@
 use super::*;
 fn mullvad_status() -> Value {
     let installed = which("mullvad").is_some();
-    let mut status = json!({"installed":installed,"state":"unavailable","account":false,"expires":"","location":"","relay":""});
+    let mut status = json!({"installed":installed,"state":"unavailable","account":false,"expires":"","location":"",
+            "relay":""});
     if !installed {
         return status;
     }

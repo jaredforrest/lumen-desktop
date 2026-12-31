@@ -27,14 +27,20 @@ pub(super) fn attach(
     input.connect_enter_notify_event(move |widget, event| {
             let serial = event_sequence.get().checked_add(1).expect("pointer sequence");
             event_sequence.set(serial);
-            fs::write(event_root.join(format!("pointer-{index}.json")), json!({"index":index,"sequence":serial,"kind":"enter","time":event.time(),"position":event.position(),"width":widget.allocated_width(),"height":widget.allocated_height()}).to_string()).expect("owned pointer enter");
+            fs::write(event_root.join(format!("pointer-{index}.json")),
+                json!({"index":index,"sequence":serial,"kind":"enter","time":event.time(),"position":event.position(),
+                        "width":widget.allocated_width(),"height":widget.allocated_height()}).to_string()).expect(
+                "owned pointer enter");
             gtk::glib::Propagation::Proceed
         });
     let event_root = root.clone();
     input.connect_motion_notify_event(move |widget, event| {
             let serial = sequence.get().checked_add(1).expect("pointer sequence");
             sequence.set(serial);
-            fs::write(event_root.join(format!("pointer-{index}.json")), json!({"index":index,"sequence":serial,"kind":"motion","time":event.time(),"position":event.position(),"width":widget.allocated_width(),"height":widget.allocated_height()}).to_string()).expect("owned pointer motion");
+            fs::write(event_root.join(format!("pointer-{index}.json")),
+                json!({"index":index,"sequence":serial,"kind":"motion","time":event.time(),"position":event.position(),
+                        "width":widget.allocated_width(),"height":widget.allocated_height()}).to_string()).expect(
+                "owned pointer motion");
             gtk::glib::Propagation::Proceed
         });
     let root = state.root.clone();
@@ -45,7 +51,8 @@ pub(super) fn attach(
                 .open(root.join("clicks.jsonl"))
                 .expect("owned pointer journal");
             assert!(journal.metadata().expect("journal metadata").len() < 65536);
-            writeln!(journal, "{}", json!({"index":index,"type":format!("{:?}",event.event_type()),"time":event.time(),"button":event.button(),"position":event.position()})).expect("owned pointer evidence");
+            writeln!(journal, "{}", json!({"index":index,"type":format!("{:?}",event.event_type()),"time":event.time(),
+                        "button":event.button(),"position":event.position()})).expect("owned pointer evidence");
             gtk::glib::Propagation::Stop
         });
 }

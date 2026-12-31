@@ -27,7 +27,8 @@ ShellRoot {
                     if (status === Image.Error) {console.error("ICON_RENDER_FAIL " + source); Qt.quit();}
                     if (status === Image.Ready) Qt.callLater(() => {
                         if (!surface.grabToImage(result => {
-                            if (!result.saveToFile(root.jobs[root.index].target)) {console.error("ICON_RENDER_FAIL save");Qt.quit();return;}
+                            if (!result.saveToFile(root.jobs[root.index].target)) {
+                                console.error("ICON_RENDER_FAIL save");Qt.quit();return;}
                             Qt.callLater(root.next);
                         }, Qt.size(192,192))) {console.error("ICON_RENDER_FAIL grab");Qt.quit();}
                     });

@@ -14,7 +14,16 @@ pub(super) fn text_clipboard(f: &mut Harness) -> Result<()> {
     let repeated_remote = repeat(f, remote_to_local, local_to_remote, reverse_local)?;
     save(
         &f.out.join("text-clipboard-acceptance.json"),
-        &json!({"protocol":f.o.protocol,"scenario":f.o.scenario,"remoteToLocal":remote_to_local,"localToRemote":local_to_remote,"remoteText":REMOTE_TEXT,"localText":LOCAL_TEXT,"localReceipt":received_local,"remoteReceipt":received_remote,"laterRemoteCopyAfterChangedLocalSelection":repeated_remote,"remoteTargetIdentityRetained":true,"sourceBytesExactRemoteToLocal":received_local["text"]==REMOTE_TEXT,"sourceBytesExactLocalToRemote":received_remote["text"]==LOCAL_TEXT,"allowedLineEndingConversion":if f.o.protocol=="rdp" {"local-to-remote LF to CRLF only"} else {"none"},"independentDisplays":true,"corpus":["Latin diacritics","Greek","CJK","RTL scripts","supplementary-plane emoji","combining marks","multiline","tabs","blank lines","trailing newline"],"notClaimed":["HTML","files","Windows"]}),
+        &json!({"protocol":f.o.protocol,"scenario":f.o.scenario,"remoteToLocal":remote_to_local,
+                "localToRemote":local_to_remote,"remoteText":REMOTE_TEXT,"localText":LOCAL_TEXT,
+                "localReceipt":received_local,"remoteReceipt":received_remote,
+                "laterRemoteCopyAfterChangedLocalSelection":repeated_remote,"remoteTargetIdentityRetained":true,
+                "sourceBytesExactRemoteToLocal":received_local["text"]==REMOTE_TEXT,
+                "sourceBytesExactLocalToRemote":received_remote["text"]==LOCAL_TEXT,
+                "allowedLineEndingConversion":if f.o.protocol=="rdp" {"local-to-remote LF to CRLF only"}
+                else {"none"},"independentDisplays":true,"corpus":["Latin diacritics","Greek","CJK","RTL scripts",
+                    "supplementary-plane emoji","combining marks","multiline","tabs","blank lines","trailing newline"],
+                "notClaimed":["HTML","files","Windows"]}),
     )?;
     ensure(
         remote_to_local && local_to_remote,

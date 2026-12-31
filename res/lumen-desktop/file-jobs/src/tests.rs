@@ -29,7 +29,8 @@ fn run(
     destination: &Path,
     conflict: &str,
 ) -> Value {
-    let request = json!({"operation":operation,"paths":paths.iter().map(|p| p.to_string_lossy().to_string()).collect::<Vec<_>>(),
+    let request = json!({"operation":operation,
+            "paths":paths.iter().map(|p| p.to_string_lossy().to_string()).collect::<Vec<_>>(),
         "destination":destination,"conflict":conflict});
     let id = jobs.start(request).unwrap()["job"]
         .as_str()

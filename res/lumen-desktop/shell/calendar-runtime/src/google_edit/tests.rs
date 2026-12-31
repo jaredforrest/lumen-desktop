@@ -1,7 +1,8 @@
 use super::*;
 use serde_json::json;
 fn fixture() -> Value {
-    json!({"title":"Updated","notes":"Note","location":"Room","allDay":false,"start":"2026-10-08T11:00","end":"2026-10-08T12:00"})
+    json!({"title":"Updated","notes":"Note","location":"Room","allDay":false,"start":"2026-10-08T11:00",
+            "end":"2026-10-08T12:00"})
 }
 #[test]
 fn preserves_revision_alarm_and_unknown_properties() {

@@ -141,7 +141,8 @@ fn observe(child: &mut Child, app: &str, bridge: &Bridge, policies: &Value) -> P
     }
     println!(
         "{}",
-        json!({"app":app,"exit":status.code().unwrap_or(1),"configFieldsChangedOnNormalClose":changes,"stateSaved":true})
+        json!({"app":app,"exit":status.code().unwrap_or(1),"configFieldsChangedOnNormalClose":changes,
+                "stateSaved":true})
     );
     Ok(())
 }

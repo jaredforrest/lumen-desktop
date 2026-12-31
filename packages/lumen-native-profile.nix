@@ -1,4 +1,5 @@
-{ pkgs, nixSettings, stateDefaults ? import ../config/profile-state-fields.nix, cacheDefaults ? import ../config/profile-cache-fields.nix }:
+{ pkgs, nixSettings, stateDefaults ? import ../config/profile-state-fields.nix,
+    cacheDefaults ? import ../config/profile-cache-fields.nix }:
 let
   stateFields = pkgs.writeText "profile-state-fields.json" (builtins.toJSON stateDefaults);
   cacheFields = pkgs.writeText "profile-cache-fields.json" (builtins.toJSON cacheDefaults);

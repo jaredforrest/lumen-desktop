@@ -51,7 +51,9 @@ impl State {
         Self {
             registrations: HashMap::new(),
             epoch: 0,
-            snapshot: json!({"token":"","title":"","supported":false,"menu":null,"revision":null,"windowId":0,"outputName":"","contextAppName":null,"contextWindowId":null,"mainWindowId":null,"appName":"Desktop"}),
+            snapshot: json!({"token":"","title":"","supported":false,"menu":null,"revision":null,"windowId":0,
+                    "outputName":"","contextAppName":null,"contextWindowId":null,"mainWindowId":null,
+                    "appName":"Desktop"}),
             held_token: String::new(),
             output_name: String::new(),
             last_emit: String::new(),
@@ -140,7 +142,8 @@ async fn run() -> Result<()> {
     loop {
         tokio::select! {
             event=receiver.recv()=>match event {
-                Some(Event::Refresh)=>{runtime.refresh.store(false,Ordering::SeqCst);if let Err(error)=runtime.refresh(&conn).await{eprintln!("{error}");}},
+                Some(Event::Refresh)=>{runtime.refresh.store(false,Ordering::SeqCst);
+                    if let Err(error)=runtime.refresh(&conn).await{eprintln!("{error}");}},
                 Some(Event::Input(value))=>runtime.input(&conn,value).await,
                 Some(Event::Stop)|None=>break,
             },

@@ -28,7 +28,8 @@ fn brave_preserves_other_state_across_profiles(){
     for profile in ["Default","Profile 1"]{
         let path=fixture.root.join("BraveSoftware/Brave-Browser").join(profile).join("Preferences");
         fs::create_dir_all(path.parent().unwrap()).unwrap();
-        fs::write(path,json!({"browser":{"custom_chrome_frame":true,"other":7},"session":{"fixture":"retain"}}).to_string()).unwrap();
+        fs::write(path,json!({"browser":{"custom_chrome_frame":true,"other":7},
+                    "session":{"fixture":"retain"}}).to_string()).unwrap();
     }
     fixture.run("brave",&[]);
     for profile in ["Default","Profile 1"]{
@@ -38,7 +39,8 @@ fn brave_preserves_other_state_across_profiles(){
         assert_eq!(value["extensions"]["theme"]["system_theme"],1);
         assert_eq!(value["brave"]["wallet"]["show_wallet_icon_on_toolbar"],false);
     }
-    assert_eq!(fixture.read("BraveSoftware/Brave-Browser/Local State")["brave"]["tabs"]["compact_horizontal_tabs"],true);
+    assert_eq!(fixture.read("BraveSoftware/Brave-Browser/Local State")["brave"]["tabs"]["compact_horizontal_tabs"],
+        true);
 }
 
 #[test]
@@ -47,7 +49,8 @@ fn gimp_preserves_editing_settings_and_repeat_is_idempotent(){
     let path=fixture.root.join("GIMP/3.2/gimprc");fs::create_dir_all(path.parent().unwrap()).unwrap();
     fs::write(&path,"# retained comment\n(theme-color-scheme dark)\n(undo-levels 24)\n").unwrap();
     fixture.run("gimp",&[]);
-    assert_eq!(fs::read_to_string(&path).unwrap(),"# retained comment\n(theme-color-scheme system)\n(undo-levels 24)\n");
+    assert_eq!(fs::read_to_string(&path).unwrap(),
+        "# retained comment\n(theme-color-scheme system)\n(undo-levels 24)\n");
     let before=fs::read(&path).unwrap();fixture.run("gimp",&[]);assert_eq!(fs::read(&path).unwrap(),before);
 }
 

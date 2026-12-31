@@ -170,7 +170,8 @@ impl Cooperative {
         }
         self.dispatch(lifecycle, &prepared)?;
         Ok(
-            json!({"requested":true,"protocol":"org.gtk.Actions","status":"requested-not-confirmed-exited","appId":app}),
+            json!({"requested":true,"protocol":"org.gtk.Actions","status":"requested-not-confirmed-exited",
+                    "appId":app}),
         )
     }
 }

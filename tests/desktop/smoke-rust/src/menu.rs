@@ -32,7 +32,9 @@ impl Driver {
             "Binding loop detected",
             "Unable to assign",
         ])?;
-        let result = json!({"passed":true,"checks":["1080/720/480 no menu-status collision","hidden menus and status actions in overflow","real keyboard selection, activation and dismissal"],"layouts":layouts});
+        let result = json!({"passed":true,"checks":["1080/720/480 no menu-status collision",
+                    "hidden menus and status actions in overflow","real keyboard selection, activation and dismissal"],
+                "layouts":layouts});
         save_json(&self.run.join("result.json"), &result)?;
         println!("{}", self.run.join("result.json").display());
         Ok(())

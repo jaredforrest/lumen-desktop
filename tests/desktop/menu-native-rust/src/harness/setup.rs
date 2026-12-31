@@ -105,7 +105,9 @@ fn prepare(fixture: &mut Fixture, assets: &Path) -> Result<()> {
     fs::create_dir_all(appearance.parent().ok_or("Appearance parent missing")?)?;
     save(
         &appearance,
-        &json!({"font":palette["font"],"palette":palette["dark"],"preferences":if fixture.options.scenario == "keyboard" { json!({"textScale":1.5,"reduceMotion":true}) } else { json!({}) }}),
+        &json!({"font":palette["font"],"palette":palette["dark"],
+                "preferences":if fixture.options.scenario == "keyboard" { json!({"textScale":1.5,"reduceMotion":true}) }
+                else { json!({}) }}),
     )?;
     Ok(())
 }

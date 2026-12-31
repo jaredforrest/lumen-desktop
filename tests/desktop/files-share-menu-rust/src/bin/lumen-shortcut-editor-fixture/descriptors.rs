@@ -121,7 +121,8 @@ pub(super) fn permissions(
             response["exitSuccess"] == false && response["editable"] == false,
             "Unsafe transaction metadata accepted",
         )?;
-        evidence.push(json!({"case":if directory {"unsafe transaction directory"} else {"unsafe transaction lock"},"response":response}));
+        evidence.push(json!({"case":if directory {"unsafe transaction directory"}
+                    else {"unsafe transaction lock"},"response":response}));
         fs::set_permissions(
             path,
             fs::Permissions::from_mode(if directory { 0o700 } else { 0o600 }),
@@ -146,7 +147,8 @@ pub(super) fn links(
             response["exitSuccess"] == false && response["editable"] == false,
             "Linked transaction path accepted",
         )?;
-        evidence.push(json!({"case":if directory {"linked transaction directory"} else {"linked transaction lock"},"response":response}));
+        evidence.push(json!({"case":if directory {"linked transaction directory"}
+                    else {"linked transaction lock"},"response":response}));
         fs::remove_file(path)?;
         fs::rename(original, path)?;
     }

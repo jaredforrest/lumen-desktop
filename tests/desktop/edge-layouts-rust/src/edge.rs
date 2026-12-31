@@ -86,7 +86,9 @@ pub(super) fn bystander(fixture: &mut Fixture<'_>) -> Result<(i64, Value)> {
     )?;
     let bystander = wait("bystander window", || fixture.app("edge-bystander"))?;
     let other_id = id(&bystander)?;
-    fixture.ipc(&format!("[con_id={other_id}] floating enable, resize set 240 px 180 px, move absolute position 800 px 400 px"))?;
+    fixture.ipc(
+        &format!("[con_id={other_id}] floating enable, resize set 240 px 180 px, move absolute position 800 px 400 px"))
+        ?;
     thread::sleep(Duration::from_millis(200));
     let other_box = fixture.bystander_rect(other_id)?;
     Ok((other_id, other_box))

@@ -185,6 +185,7 @@ pub(super) fn long_preview(ctx: &mut Context, k: &mut Keyboard, mode: &str) -> R
     activate(ctx, k, &end)?;
     let wheel = wheel(ctx, k)?;
     Ok(
-        json!({"mode":mode,"case":"long-preview-keyboard-and-wheel","initial":initial,"arrow":arrow,"page":page,"end":end,"wheel":wheel,"finalInkPixels":pixels}),
+        json!({"mode":mode,"case":"long-preview-keyboard-and-wheel","initial":initial,"arrow":arrow,"page":page,
+                "end":end,"wheel":wheel,"finalInkPixels":pixels}),
     )
 }

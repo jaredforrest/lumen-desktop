@@ -95,7 +95,8 @@ pub(super) fn report(
     fs::write(
         x.join("result.json"),
         serde_json::to_vec_pretty(
-            &json!({"passed":true,"rapid_press_observation_seconds":elapsed,"ratio_after_rapid_repress":after_repress,"ratio_after_second_drag":after_second_drag,"reset_ratio":fixture.ratio(aa)?,"checks":checks}),
+            &json!({"passed":true,"rapid_press_observation_seconds":elapsed,"ratio_after_rapid_repress":after_repress,
+                    "ratio_after_second_drag":after_second_drag,"reset_ratio":fixture.ratio(aa)?,"checks":checks}),
         )?,
     )?;
     println!("PASS physical divider movement slop and genuine double-click reset");

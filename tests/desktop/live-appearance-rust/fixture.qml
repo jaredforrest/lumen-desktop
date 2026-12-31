@@ -34,7 +34,8 @@ ShellRoot {
                 tools.visible = true;
                 break;
             case "info":
-                info.show({name:"Fixture.txt",path:"/fixture/Fixture.txt",size:"42 bytes",type:"Text",permissions:"Read and write"});
+                info.show({name:"Fixture.txt",path:"/fixture/Fixture.txt",size:"42 bytes",type:"Text",
+                        permissions:"Read and write"});
                 break;
             case "quick":
                 preview.path = "Fixture.txt";

@@ -56,7 +56,8 @@ impl Fixture {
             ),
         )?;
         let colors: Value = serde_json::from_slice(&output.stdout)?;
-        let payload = json!({"font":self.palettes["font"],"palette":colors,"preferences":{"mode":mode,"reduceMotion":true}});
+        let payload = json!({"font":self.palettes["font"],"palette":colors,
+                "preferences":{"mode":mode,"reduceMotion":true}});
         let temp = self.output.join("appearance.tmp");
         fs::write(&temp, serde_json::to_vec(&payload)?)?;
         fs::rename(temp, self.output.join("appearance.json"))?;

@@ -77,7 +77,8 @@ pub(super) fn client(f: &mut Fixture, checks: &mut Vec<&'static str>) -> Result<
         counts_plus(&before, &f.observed()?, "clicks"),
         "Desktop client click lost",
     )?;
-    checks.push("Desktop autohide removes reserved space; output-local pointer and keyboard menus return exact client input");
+    checks.push(
+        "Desktop autohide removes reserved space; output-local pointer and keyboard menus return exact client input");
     Ok(())
 }
 

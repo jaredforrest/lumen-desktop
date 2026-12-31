@@ -92,7 +92,8 @@ pub fn run(ctx: &mut Context, native: bool) -> Result<()> {
                 native,
             )?;
             cases.push(json!({"mode":mode,"opaque":opaque,"kind":kind,"utility":is_utility,
-                "pid":pid,"conId":target["id"],"states":snapshots,"focusBefore":before,"focusAfter":after,"painted":paint}));
+                "pid":pid,"conId":target["id"],"states":snapshots,"focusBefore":before,"focusAfter":after,
+                    "painted":paint}));
         }
     }
     report(ctx, &folder, native, cases)

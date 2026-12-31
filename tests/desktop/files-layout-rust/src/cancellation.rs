@@ -57,7 +57,9 @@ pub(super) fn unlock(
     fixture.wait("session unlocked", |v| v["permitted"] == true)?;
     fixture.focus_window(files_window)?;
     fixture.wait("Files active after unlock", |v| v["filesActive"] == true)?;
-    fixture.record(checks,format!("{mode}: actual native session lock invalidates held selection and restores usable state after unlock"))?;
+    fixture.record(checks,
+        format!("{mode}: actual native session lock invalidates held selection and restores usable state after unlock"))
+        ?;
     Ok(())
 }
 

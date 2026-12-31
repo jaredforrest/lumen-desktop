@@ -115,6 +115,7 @@ pub fn replace_once(
     )?;
     fs::set_permissions(path, fs::Permissions::from_mode(0o600))?;
     fs::write(path, &after)?;
-    seams.push(json!({"path":path,"reason":reason,"beforeSha256":digest(before.as_bytes()),"afterSha256":digest(after.as_bytes()),"old":old,"new":new}));
+    seams.push(json!({"path":path,"reason":reason,"beforeSha256":digest(before.as_bytes()),
+                "afterSha256":digest(after.as_bytes()),"old":old,"new":new}));
     Ok(())
 }

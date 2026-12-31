@@ -130,7 +130,8 @@ impl Native {
             "providerPrintedPdf",
             json!({"path":target,"sha256":sha(&target)?,"text":contents,"metadata":metadata}),
         );
-        self.checks.push("Provider Print to PDF Save publishes independently parsed content without source mutation".into());
+        self.checks.push("Provider Print to PDF Save publishes independently parsed content without source mutation"
+                .into());
         Ok(())
     }
 }

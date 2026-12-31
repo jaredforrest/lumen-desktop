@@ -111,7 +111,10 @@ impl Options {
         })
     }
     pub fn dependency_manifest(&self) -> Value {
-        json!({"browser":self.browser,"launcher":self.launcher,"sway":self.sway,"pointer_tool":self.pointer_tool,"keyboard_tool":self.keyboard_tool,"font_directory":self.font_directory,"at_spi_prefix":self.at_spi_prefix,"software_driver":self.software_driver,"gtk_theme_directory":self.gtk_theme_directory})
+        json!({"browser":self.browser,"launcher":self.launcher,"sway":self.sway,"pointer_tool":self.pointer_tool,
+                "keyboard_tool":self.keyboard_tool,"font_directory":self.font_directory,
+                "at_spi_prefix":self.at_spi_prefix,"software_driver":self.software_driver,
+                "gtk_theme_directory":self.gtk_theme_directory})
     }
     pub fn child_args(&self) -> Vec<String> {
         let mut args = vec!["--inside".into()];

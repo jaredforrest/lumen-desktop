@@ -11,7 +11,11 @@ impl Claim<'_> {
                 Ok(Outcome::Complete(path))
             }
             Err(error) if !self.claimed => {
-                if report(&self.original,&format!("Copy Undo stopped before claiming an item: {error}. The copied destination was kept.")).is_err() {return Err(format!("{error}. Copy Undo recovery details remain at {}.",anchored_path(&self.stage).map(|path|path.join("RECOVERY.txt").display().to_string()).unwrap_or_else(|_|"an unverified recovery location".into())));}
+                if report(&self.original,
+                    &format!("Copy Undo stopped before claiming an item: {error}. The copied destination was kept."))
+                    .is_err() {return Err(format!("{error}. Copy Undo recovery details remain at {}.",
+                            anchored_path(&self.stage).map(|path|path.join("RECOVERY.txt").display().to_string())
+                            .unwrap_or_else(|_|"an unverified recovery location".into())));}
                 self.cleanup(true);
                 Err(error)
             }
@@ -50,7 +54,14 @@ impl Claim<'_> {
                     });
                 }
             };
-            if report(&returned,&format!("Copy Undo stopped: {error}. The staged item was returned without overwriting anything.")).is_err() {return Ok(Outcome::Refused(format!("{error}. The staged item was returned to {}; recovery details remain at {}.",returned.display(),anchored_path(&self.stage).map(|path|path.join("RECOVERY.txt").display().to_string()).unwrap_or_else(|_|"an unverified recovery location".into()))));}
+            if report(&returned,
+                &format!("Copy Undo stopped: {error}. The staged item was returned without overwriting anything."))
+                .is_err() {
+                return Ok(Outcome::Refused(
+                        format!("{error}. The staged item was returned to {}; recovery details remain at {}.",
+                        returned.display(),
+                        anchored_path(&self.stage).map(|path|path.join("RECOVERY.txt").display().to_string())
+                        .unwrap_or_else(|_|"an unverified recovery location".into()))));}
             self.cleanup(true);
             return Ok(Outcome::Refused(format!(
                 "Copy Undo stopped: {error}. The staged item was returned without replacing anything at {}.",

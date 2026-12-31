@@ -46,7 +46,8 @@ impl Fixture {
                 "dockSize":48,"dockFiles":[]},
             "search":{"queryHistory":true,"disabledProviders":[]},
             "notifications":{"preview":"always","policies":{}},
-            "controlCentre":{"order":["wifi","bluetooth","sharing","media","displays","appearance","focus","brightness","sound"],"hidden":[]},
+            "controlCentre":{"order":["wifi","bluetooth","sharing","media","displays","appearance","focus","brightness",
+                    "sound"],"hidden":[]},
             "menuBar":{"order":["battery","sound","focus","search","controls"],"visibility":"desktop"},
             "windows":{"tileMargins":true,"tileGap":8,"titlebarDoubleClick":"fill"},
             "desktop":{"showFiles":false,"fileSort":"name","fileDescending":false}

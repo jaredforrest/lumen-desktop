@@ -124,7 +124,8 @@ fn report() -> Value {
         Value::String(scheme),
     );
     let ok = checks.iter().all(|entry| entry["ok"] == true);
-    json!({"ok":ok,"checks":checks,"pending":["Physical reboot, sleep/wake and peripheral checks","Off-machine personal-file backup: no destination configured"]})
+    json!({"ok":ok,"checks":checks,"pending":["Physical reboot, sleep/wake and peripheral checks",
+                "Off-machine personal-file backup: no destination configured"]})
 }
 
 fn main() {

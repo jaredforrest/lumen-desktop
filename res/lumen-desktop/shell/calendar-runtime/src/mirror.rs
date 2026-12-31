@@ -149,5 +149,6 @@ fn report(
                     .is_some_and(|end| end >= chosen.as_str())
         })
         .count();
-    json!({"events":selected_rows,"total":total,"monthEvents":rows,"days":marks.into_iter().collect::<Vec<_>>(),"warning":warnings.join("; ")})
+    json!({"events":selected_rows,"total":total,"monthEvents":rows,"days":marks.into_iter().collect::<Vec<_>>(),
+            "warning":warnings.join("; ")})
 }

@@ -86,7 +86,8 @@ pub(super) fn verified_window_pid(node: &Value) -> Result<u64> {
                 .parse::<u64>()
                 .ok();
             if !child.status.success() || trusted != Some(pid) {
-                return Err("The X server could not verify the selected application's process; nothing was terminated".into());
+                return Err("The X server could not verify the selected application's process; nothing was terminated"
+                        .into());
             }
             Ok(pid)
         }

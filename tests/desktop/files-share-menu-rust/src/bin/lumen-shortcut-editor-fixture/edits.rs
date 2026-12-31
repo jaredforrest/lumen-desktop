@@ -8,7 +8,8 @@ pub(super) fn invalid(editor: &Editor, evidence: &mut Vec<Value>) -> Result<()> 
         ),
         (
             "protected pair",
-            json!({"action":"disable","id":"default.1","generation":invoke(editor.helper,&json!({"action":"status"}),editor.values)?["generation"]}),
+            json!({"action":"disable","id":"default.1","generation":invoke(editor.helper,&json!({"action":"status"}),
+                        editor.values)?["generation"]}),
         ),
         (
             "alias collision",
@@ -78,7 +79,8 @@ pub(super) fn physical(editor: &Editor, evidence: &mut Vec<Value>) -> Result<()>
         }),
         "Preflight refusal retained an owned candidate file",
     )?;
-    evidence.push(json!({"case":"actual native physical overlap refuses before mutation and cleans candidate","response":physical}));
+    evidence.push(json!({"case":"actual native physical overlap refuses before mutation and cleans candidate",
+                "response":physical}));
     Ok(())
 }
 

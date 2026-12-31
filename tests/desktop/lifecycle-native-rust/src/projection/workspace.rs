@@ -36,7 +36,8 @@ pub(super) fn guard_rejected(f: &Fixture, packet: &[u8], label: &str) -> Result<
     let reply: Value = serde_json::from_slice(&output.stdout)?;
     save(
         &f.options.output.join(format!("{label}.json")),
-        &json!({"before":before,"after":after,"reply":reply,"exit":output.status.code(),"stderr":String::from_utf8_lossy(&output.stderr)}),
+        &json!({"before":before,"after":after,"reply":reply,"exit":output.status.code(),
+                "stderr":String::from_utf8_lossy(&output.stderr)}),
     )?;
     require(
         output.status.code() == Some(2)

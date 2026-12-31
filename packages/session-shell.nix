@@ -11,9 +11,11 @@ import ./shell-launcher.nix {
     inherit pkgs rofiPackage remoteClient quickshell backgroundRemoval auth services tools commands sharing;
   };
   environment = {
-    LUMEN_SEARCH_ROOTS = builtins.toJSON (map (name: "${homeDirectory}/${name}") [ "Desktop" "Documents" "Downloads" "Pictures" "Music" "Videos" "data" ]);
+    LUMEN_SEARCH_ROOTS = builtins.toJSON (map (name: "${homeDirectory}/${name}") [
+            "Desktop" "Documents" "Downloads" "Pictures" "Music" "Videos" "data" ]);
     LUMEN_NEARBY_SHARING_LABEL = nearbySharingLabel;
-    LUMEN_NEARBY_SHARING_PROVIDER = if nearbySharingProvider == null then "" else "${nearbySharingProvider}/bin/lumen-nearby-provider";
+    LUMEN_NEARBY_SHARING_PROVIDER =
+        if nearbySharingProvider == null then "" else "${nearbySharingProvider}/bin/lumen-nearby-provider";
     LUMEN_NOTIFICATION_HELPER = "${tools.notificationRuntime}/bin/lumen-notifications";
     LUMEN_DESKTOP_ASSETS = "${assets}";
     LUMEN_REFERENCE_ICON_CACHE = if builtins.isAttrs assets then assets.referenceIconCache or "[]" else "[]";

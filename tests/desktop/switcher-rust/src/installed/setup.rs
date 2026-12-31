@@ -54,7 +54,8 @@ pub(super) fn route(ctx: &Context, out: &Path) -> Result<(PathBuf, PathBuf)> {
     save(
         &out.join("routing-manifest.json"),
         &json!({"action":action_path,"originalRouter":ipc_path,"systemctl":systemctl,
-        "privateLocator":locator,"originalSha256":hash(original_ipc.as_bytes()),"modifiedSha256":hash(modified_ipc.as_bytes()),"actionDispatchPreserved":true}),
+        "privateLocator":locator,"originalSha256":hash(original_ipc.as_bytes()),
+            "modifiedSha256":hash(modified_ipc.as_bytes()),"actionDispatchPreserved":true}),
     )?;
     Ok((pidfile, action))
 }

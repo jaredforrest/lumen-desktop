@@ -13,7 +13,8 @@ fn focused(ctx: &Context) -> Result<Option<Value>> {
 fn assign(ctx: &Context, node: &Value, kind: &str, target: Option<Value>) -> Result<Value> {
     let before = focused(ctx)?;
     let state = ctx.status()?;
-    let result=ctx.request("assign",json!({"id":node["id"],"pid":node["pid"],"kind":kind,"target":target,"sessionEpoch":state["sessionEpoch"]}))?;
+    let result=ctx.request("assign",json!({"id":node["id"],"pid":node["pid"],"kind":kind,"target":target,
+                "sessionEpoch":state["sessionEpoch"]}))?;
     need(
         result.get("error").is_none(),
         format!("Assignment failed: {result}"),

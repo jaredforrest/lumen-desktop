@@ -27,7 +27,8 @@ pub(crate) fn location(ctx: &Context, id: &Value) -> Result<Value> {
         };
         if node["id"] == *id {
             return Some(
-                json!({"workspace":workspace["id"],"name":workspace["name"],"output":output["id"],"outputName":output["name"]}),
+                json!({"workspace":workspace["id"],"name":workspace["name"],"output":output["id"],
+                        "outputName":output["name"]}),
             );
         }
         for key in ["nodes", "floating_nodes"] {
@@ -51,7 +52,9 @@ pub(crate) fn frame(ctx: &Context, id: &Value) -> Result<Value> {
         .find(|n| n["id"] == *id)
         .ok_or("Captured native node absent")?;
     Ok(
-        json!({"id":n["id"],"pid":n["pid"],"foreign":n["foreign_toplevel_identifier"],"rect":n["rect"],"window_rect":n["window_rect"],"state":n["lumen_state"],"floating":n["floating"],"fullscreen":n["fullscreen_mode"],"location":location(ctx,id)?}),
+        json!({"id":n["id"],"pid":n["pid"],"foreign":n["foreign_toplevel_identifier"],"rect":n["rect"],
+                "window_rect":n["window_rect"],"state":n["lumen_state"],"floating":n["floating"],
+                "fullscreen":n["fullscreen_mode"],"location":location(ctx,id)?}),
     )
 }
 pub(crate) fn stable(ctx: &Context) -> Result<Value> {
@@ -77,7 +80,8 @@ pub(crate) fn command(ctx: &Context, wire: &[u8], accepted: bool, label: &str) -
     let after = stable(ctx)?;
     save(
         &ctx.opt.output.join(format!("transfer-{label}.json")),
-        &json!({"before":before,"reply":reply,"after":after,"exit":output.status.code(),"stderr":String::from_utf8_lossy(&output.stderr),"wireHex":hex}),
+        &json!({"before":before,"reply":reply,"after":after,"exit":output.status.code(),
+                "stderr":String::from_utf8_lossy(&output.stderr),"wireHex":hex}),
     )?;
     ensure(
         reply
@@ -116,7 +120,8 @@ pub(crate) fn capture(
         .ok_or("Native workspaces absent")?
         .iter()
         .find(|w| w["name"] == name);
-    let desktop = json!({"logicalId":"fixture-logical-slot","name":name,"id":live.map(|w|w["id"].clone()),"output":live.map(|w|w["output"].clone()).unwrap_or(json!("HEADLESS-1"))});
+    let desktop = json!({"logicalId":"fixture-logical-slot","name":name,"id":live.map(|w|w["id"].clone()),
+            "output":live.map(|w|w["output"].clone()).unwrap_or(json!("HEADLESS-1"))});
     let destination = transfer::destination(&tree, &desktop)?;
     let wire = transfer::packet(&snapshot, &source, &destination)?;
     Ok((snapshot, source, destination, wire))

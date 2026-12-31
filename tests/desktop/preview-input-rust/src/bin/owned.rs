@@ -86,7 +86,8 @@ fn run(t: &mut Test) -> Result<()> {
             let new = held::replace(t, kind, &target, &old)?;
             let after = held::release(t, surface, kind)?;
             let pixels = held::sample(t, surface, kind, &out, &after)?;
-            t.results.push(json!({"surface":surface,"kind":kind,"oldIdentity":[old.dev(),old.ino()],"newIdentity":[new.dev(),new.ino()],"before":before,"after":after,"pixels":pixels}));
+            t.results.push(json!({"surface":surface,"kind":kind,"oldIdentity":[old.dev(),old.ino()],
+                        "newIdentity":[new.dev(),new.ino()],"before":before,"after":after,"pixels":pixels}));
             if let Some(pid) = paused {
                 unsafe { libc::kill(pid as i32, libc::SIGCONT) };
                 t.paused.remove(&pid);
@@ -133,14 +134,16 @@ fn gallery_checks(t: &mut Test) -> Result<()> {
             let resource = gallery::load(t, surface, path, color, &mut previous)?;
             let loaded = gallery::decode(t, surface, color, rgb, &mut previous, &resource)?;
             let bytes = gallery::working_set(&resource)?;
-            proof.push(json!({"surface":surface,"path":s(path),"source":s(&resource),"pixel":rgb,"workingBytes":bytes,"state":loaded}))
+            proof.push(json!({"surface":surface,"path":s(path),"source":s(&resource),"pixel":rgb,"workingBytes":bytes,
+                        "state":loaded}))
         }
     }
     fs::write(
         out.join("gallery-leases.json"),
         serde_json::to_vec_pretty(&proof)?,
     )?;
-    t.check("Files and Quick Look decode more than128 MiB of successive gallery inputs with one bounded current resource");
+    t.check(
+        "Files and Quick Look decode more than128 MiB of successive gallery inputs with one bounded current resource");
     let (pinned, held, old) = leases::pin_image(t, &large)?;
     let image_retirement = leases::retire_image(t, &large, &pinned, &old, &held)?;
     let (playing, old_media) = leases::play(t)?;

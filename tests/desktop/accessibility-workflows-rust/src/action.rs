@@ -105,7 +105,8 @@ impl Harness {
         )?)?;
         save(
             &self.opt.output.join("result.json"),
-            &json!({"passed":true,"name":name,"description":description,"proof":proof,"checks":["canonical actual Action name and description","actual production button action once"]}),
+            &json!({"passed":true,"name":name,"description":description,"proof":proof,
+                    "checks":["canonical actual Action name and description","actual production button action once"]}),
         )?;
         Ok(())
     }

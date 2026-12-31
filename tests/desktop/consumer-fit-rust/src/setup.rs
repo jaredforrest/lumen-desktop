@@ -17,8 +17,11 @@ pub(super) fn run(options: Options) -> Result<()> {
     let source_revision = revision(&vars)?;
     let fixture_hash = sha256(include_bytes!("main.rs"));
     let provider_hash = sha256(&fs::read(env::current_exe()?)?);
-    let result = json!({"passed":true,"cases":records,"source":source_revision,"launcher":options.launcher,"compositor":options.sway,
-        "effects":options.effects,"nativeFrame":if options.native_frame{"on"}else{"off"},"fixtureSha256":fixture_hash,"fixtureSourcesSha256":provenance::hashes(),"providerSha256":provider_hash,
+    let result = json!({"passed":true,"cases":records,"source":source_revision,"launcher":options.launcher,
+            "compositor":options.sway,
+        "effects":options.effects,"nativeFrame":if options.native_frame{"on"}
+        else{"off"},"fixtureSha256":fixture_hash,"fixtureSourcesSha256":provenance::hashes(),
+            "providerSha256":provider_hash,
         "assetsSha256":asset_hashes(&assets)?});
     save_json(&out.join("result.json"), &result)?;
     println!("PASS consumer fit");
@@ -81,7 +84,8 @@ fn appearance(vars: &mut Environment, out: &Path) -> Result<PathBuf> {
     let appearance = out.join("appearance.json");
     save_json(
         &appearance,
-        &json!({"font":palettes["font"],"palette":palettes["dark"],"preferences":{"reduceMotion":true,"reduceTransparency":true}}),
+        &json!({"font":palettes["font"],"palette":palettes["dark"],"preferences":{"reduceMotion":true,
+                    "reduceTransparency":true}}),
     )?;
     vars.insert(
         "LUMEN_APPEARANCE_STATE".into(),

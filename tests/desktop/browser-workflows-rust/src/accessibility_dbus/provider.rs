@@ -98,7 +98,8 @@ impl Provider for BusProvider {
             );
         }
         Ok(
-            json!({"reference":[reference.0,reference.1],"pid":pid,"name":name,"description":description,"role":role,"states":states}),
+            json!({"reference":[reference.0,reference.1],"pid":pid,"name":name,"description":description,"role":role,
+                    "states":states}),
         )
     }
     fn children(

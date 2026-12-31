@@ -153,7 +153,13 @@ fn report(f: &mut Fixture) -> Result<()> {
     let exe = Path::new("/source/tests/desktop/preferred-zoom-rust/src/main.rs");
     save(
         &f.opt.output.join("result.json"),
-        &json!({"passed":true,"source":f.opt.revision,"isolation":{"nonRoot":true,"privateNetwork":true,"privateTerminal":true,"hardwareAbsent":true,"oldRootDetached":true},"helper":helper,"checks":f.records,"launcher":f.opt.launcher,"compositor":f.opt.sway,"effects":f.opt.effects,"fixtureSha256":digest(exe)?,"limitations":["Same-user preferred-size registration is a presentation contract, not a security boundary","Physical titlebar gestures cover each preference once; no third-party preferred-size inference"]}),
+        &json!({"passed":true,"source":f.opt.revision,"isolation":{"nonRoot":true,"privateNetwork":true,
+                    "privateTerminal":true,"hardwareAbsent":true,"oldRootDetached":true},"helper":helper,
+                "checks":f.records,"launcher":f.opt.launcher,"compositor":f.opt.sway,"effects":f.opt.effects,
+                "fixtureSha256":digest(exe)?,
+                "limitations":
+                    ["Same-user preferred-size registration is a presentation contract, not a security boundary",
+                    "Physical titlebar gestures cover each preference once; no third-party preferred-size inference"]}),
     )?;
     Ok(())
 }

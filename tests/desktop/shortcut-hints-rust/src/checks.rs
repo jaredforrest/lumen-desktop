@@ -72,7 +72,8 @@ fn report(options: &Options, envs: &Environment, checks: &[&str], id: u64, pid: 
         format!(
             "{}\n",
             serde_json::to_string_pretty(
-                &json!({"passed":true,"checks":checks,"target":[id,pid],"source":source_revision,"fixture":options.fixtures})
+                &json!({"passed":true,"checks":checks,"target":[id,pid],"source":source_revision,
+                        "fixture":options.fixtures})
             )?
         ),
     )?;

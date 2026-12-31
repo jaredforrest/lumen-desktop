@@ -60,7 +60,9 @@ impl Control {
                     .as_u64()
                     .is_some_and(|id| selected_ids.contains(&id))
         }) {
-            return Err("This process also owns unselected windows; select the whole application or close those windows first".into());
+            return Err(
+                "This process also owns unselected windows; select the whole application or close those windows first"
+                    .into());
         }
         let mut sorted = pids.into_iter().collect::<Vec<_>>();
         sorted.sort_unstable();
@@ -77,13 +79,18 @@ impl Control {
             for item in fs::read_dir(&self.directory).map_err(|error|error.to_string())? {
                 let item=item.map_err(|error|error.to_string())?;
                 let name=item.file_name();let name=name.to_string_lossy();
-                if valid_token(&name) && item.metadata().is_ok_and(|info|info.mtime()< (std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap_or_default().as_secs() as i64)-LIFETIME as i64){let _=fs::remove_file(item.path());}
+                if valid_token(&name) && item.metadata().is_ok_and(
+                    |info|info.mtime()< (std::time::SystemTime::now().duration_since(
+                            std::time::UNIX_EPOCH).unwrap_or_default().as_secs() as i64)-LIFETIME as i64){
+                    let _=fs::remove_file(item.path());}
             }
             let name=token()?;let path=self.receipt(&name)?;
-            let mut file=OpenOptions::new().write(true).create_new(true).mode(0o600).custom_flags(libc::O_NOFOLLOW).open(path).map_err(|error|error.to_string())?;
+            let mut file=OpenOptions::new().write(true).create_new(true).mode(0o600).custom_flags(
+                libc::O_NOFOLLOW).open(path).map_err(|error|error.to_string())?;
             serde_json::to_writer(&mut file,&receipt).map_err(|error|error.to_string())?;
             file.flush().map_err(|error|error.to_string())?;
-            Ok(json!({"token":name,"processCount":receipt["processes"].as_array().unwrap().len(),"windowCount":receipt["windows"].as_array().unwrap().len(),"expiresIn":LIFETIME as u64}))
+            Ok(json!({"token":name,"processCount":receipt["processes"].as_array().unwrap().len(),
+                        "windowCount":receipt["windows"].as_array().unwrap().len(),"expiresIn":LIFETIME as u64}))
         })
     }
     pub(super) fn confirm(&self, value: &str) -> Result<Value> {

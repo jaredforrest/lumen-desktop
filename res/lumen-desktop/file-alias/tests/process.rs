@@ -39,7 +39,8 @@ fn main() {
     assert!(opened.status.success());
     assert_eq!(payload, json!({"opened":true}));
     let args: Vec<String> = serde_json::from_slice(&fs::read(&log).unwrap()).unwrap();
-    assert_eq!(args, ["open".to_owned(), format!("file://{}/literal%20%23%20%C3%BC%20%24%28not-executed%29.txt", root.display())]);
+    assert_eq!(args, ["open".to_owned(), format!("file://{}/literal%20%23%20%C3%BC%20%24%28not-executed%29.txt",
+                root.display())]);
     assert_eq!(fs::read_to_string(&path).unwrap(), "untouched");
 
     fs::remove_file(&log).unwrap();

@@ -34,9 +34,12 @@
   phone-approval = pkgs.callPackage ../packages/phone-approval.nix { };
   compositor = import ../packages/sway-window-controls.nix { pkgs = compositorPkgs; effects = true; };
   compositor-basic = import ../packages/sway-window-controls.nix { pkgs = compositorPkgs; effects = false; };
-  test-all-desktops-legacy-compositor = import ../packages/sway-window-controls.nix { pkgs = compositorPkgs; allDesktopProjection = false; };
-  test-all-desktops-legacy-effects = import ../packages/sway-window-controls.nix { pkgs = compositorPkgs; effects = true; allDesktopProjection = false; };
-  test-native-focus-legacy-compositor = import ../packages/sway-window-controls.nix { pkgs = compositorPkgs; nativeFocusGuard = false; };
+  test-all-desktops-legacy-compositor = import ../packages/sway-window-controls.nix { pkgs = compositorPkgs;
+      allDesktopProjection = false; };
+  test-all-desktops-legacy-effects = import ../packages/sway-window-controls.nix { pkgs = compositorPkgs;
+      effects = true; allDesktopProjection = false; };
+  test-native-focus-legacy-compositor = import ../packages/sway-window-controls.nix { pkgs = compositorPkgs;
+      nativeFocusGuard = false; };
   test-display-spaces-legacy-compositor = import ../packages/sway-window-controls.nix { pkgs = compositorPkgs; displaySpaces = false; };
   utilities = import ../packages/utilities.nix { inherit pkgs; };
   file-jobs-rust = import ../packages/file-jobs-rust.nix { inherit pkgs; };

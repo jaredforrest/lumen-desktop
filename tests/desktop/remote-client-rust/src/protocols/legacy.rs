@@ -17,15 +17,19 @@ pub(super) fn legacy_clipboard(f: &mut Harness) -> Result<()> {
     save(
         &f.out.join("legacy-clipboard-acceptance.json"),
         &json!({
-        "protocol":"VNC", "actualServer":"x11vnc with X11 TARGETS property type repair; legacy RFB capabilities unchanged", "transport":"unencrypted RFB inside disposable loopback namespace only",
+        "protocol":"VNC", "actualServer":
+            "x11vnc with X11 TARGETS property type repair; legacy RFB capabilities unchanged",
+            "transport":"unencrypted RFB inside disposable loopback namespace only",
         "independentDisplays":true, "representableLatin1Source":LEGACY, "representableReceipt":before_reject,
         "actualServerReceivedLatin1Hex":"6c656761637920636166e920a30a636f6d70617469626c6509746578740a",
         "actualServerReceivedLatin1Bytes":wire_received,
         "unrepresentableSource":LOCAL_TEXT, "rejection":warning, "unchangedReceipt":unchanged,
         "originatingViewer":viewer, "ownedModalDialog":dialog,
-        "connectionInputReceipt":input_receipt, "changedCompatibleClipboardReceipt":changed_receipt, "remoteTargetIdentityRetained":true,
+        "connectionInputReceipt":input_receipt, "changedCompatibleClipboardReceipt":changed_receipt,
+            "remoteTargetIdentityRetained":true,
         "warningBeforeActualServerLoss":disconnect_dialog, "warningRemovedOnDisconnect":true,
-        "disconnectTrigger":if f.o.scenario == "legacy-clipboard-close" {"explicit captured window close"} else {"actual server loss"},
+        "disconnectTrigger":if f.o.scenario == "legacy-clipboard-close" {"explicit captured window close"}
+        else {"actual server loss"},
         "warningAcknowledgedBeforeExplicitClose":f.o.scenario == "legacy-clipboard-close",
         "generationInvalidationCount":f.log("remmina.log").matches("VNC clipboard generation invalidated:").count(),
         "afterDisconnectTarget":after_disconnect,

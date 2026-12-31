@@ -36,7 +36,9 @@ fn exercise(root: &std::path::Path) -> std::io::Result<()> {
     let output = offscreen_shell::run(Command::new("quickshell")
             .args(["-p", root.to_str().unwrap()])
             .env("LUMEN_FILE_SERVICE", "0")
-            .env("LUMEN_FILE_ICON_OVERRIDES", format!(r#"{{".fixture":"file:{}/icons/folder.svg",".broken":"file:{}/missing-icon.svg"}}"#,shell.display(),root.display()))
+            .env("LUMEN_FILE_ICON_OVERRIDES",
+                format!(r#"{{".fixture":"file:{}/icons/folder.svg",".broken":"file:{}/missing-icon.svg"}}"#,
+                    shell.display(),root.display()))
             .env("LUMEN_LAUNCH_SCOPES", "0")
             .env("XDG_STATE_HOME", root.join("state"))
             .env("DBUS_SYSTEM_BUS_ADDRESS", format!("unix:path={}/no-system", root.display()))

@@ -12,8 +12,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     println!("{}", json!({
         "windows":[{"id":101,"pid":11,"title":"First document","app":"First application",
             "group":"fixture","application":"fixture","workspace":"1","workspaceLabel":"Desktop 1"}],
-        "workspaces":[{"logicalId":"desktop-one","name":"1","label":"Desktop 1","outputId":"display-one","output":"HEADLESS-1","available":true,"focused":true}],
-        "outputs":[{"logicalId":"display-one","name":"HEADLESS-1","label":"Display 1"}],"revision":1,"sessionEpoch":"private",
+        "workspaces":[{"logicalId":"desktop-one","name":"1","label":"Desktop 1","outputId":"display-one",
+                "output":"HEADLESS-1","available":true,"focused":true}],
+        "outputs":[{"logicalId":"display-one","name":"HEADLESS-1","label":"Display 1"}],"revision":1,
+            "sessionEpoch":"private",
         "autoReorder":true,"assignments":{}
     }));
     Ok(())

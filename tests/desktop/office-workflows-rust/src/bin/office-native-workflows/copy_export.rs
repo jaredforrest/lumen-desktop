@@ -77,7 +77,8 @@ impl Native {
             "copyExportOutcome",
             json!({"before":before,"after":after,"output":parsed,"outputSha256":sha(&target)?}),
         );
-        self.checks.push("Physical native document-copy export preserves complete active content, path and dirty state".into());
+        self.checks.push("Physical native document-copy export preserves complete active content, path and dirty state"
+                .into());
         self.copy_open_export("docx")?;
         let node = self.chooser()?;
         let mismatch = self.out("mismatched-copy.odt");

@@ -80,7 +80,8 @@ fn snapshot(connection: &Connection) -> Result<Value> {
 fn preference(ctx: &Context, palette: &Value, reduced: bool) -> Result<()> {
     save(
         &ctx.root.0.join("appearance.json"),
-        &json!({"font":palette["font"],"palette":palette["light"],"preferences":{"reduceMotion":reduced,"reduceTransparency":true,"dockAutoHide":true,"dockMagnification":true,"dockSize":48}}),
+        &json!({"font":palette["font"],"palette":palette["light"],"preferences":{"reduceMotion":reduced,
+                    "reduceTransparency":true,"dockAutoHide":true,"dockMagnification":true,"dockSize":48}}),
     )
 }
 fn clean_log(ctx: &Context, file: &str) -> Result<()> {
@@ -135,7 +136,8 @@ fn scenario(
     navigate(ctx, keyboard, pid)?;
     let banner_trace = alerts(ctx, label, connection, reduced)?;
     let normalized = windows::normalize(ctx, pid)?;
-    let record = json!({"reduced":reduced,"normalized":normalized,"dockTrace":dock_trace,"bannerTrace":banner_trace,"checks":15});
+    let record = json!({"reduced":reduced,"normalized":normalized,"dockTrace":dock_trace,"bannerTrace":banner_trace,
+            "checks":15});
     let restart = shell::restart(ctx, shell, label, reduced, &qml)?;
     shell::input(ctx, keyboard, restart)?;
     shell::logs(ctx, label)?;
@@ -164,7 +166,12 @@ pub fn run(ctx: &mut Context) -> Result<()> {
     )?;
     save(
         &ctx.opt.output.join("result.json"),
-        &json!({"passed":true,"cases":records,"capabilities":{"normalReducedFinalStateParity":true,"physicalDockNavigationCancelActivate":true,"capturedNativeMinimizeRestore":true,"physicalWorkspaceSwitch":true,"physicalDefaultSessionCancel":true,"realNotificationProviderAndPhysicalDismiss":true,"hudPresented":true,"restartInput":true,"menuBarFade":false,"screenSaverMotion":false,"allNavigationScenarios":false},"scope":"Isolated engineering lifecycle differential; no reference timings or live desktop changes"}),
+        &json!({"passed":true,"cases":records,"capabilities":{"normalReducedFinalStateParity":true,
+                    "physicalDockNavigationCancelActivate":true,"capturedNativeMinimizeRestore":true,
+                    "physicalWorkspaceSwitch":true,"physicalDefaultSessionCancel":true,
+                    "realNotificationProviderAndPhysicalDismiss":true,"hudPresented":true,"restartInput":true,
+                    "menuBarFade":false,"screenSaverMotion":false,"allNavigationScenarios":false},
+                "scope":"Isolated engineering lifecycle differential; no reference timings or live desktop changes"}),
     )?;
     println!("PASS reduced motion lifecycle");
     Ok(())

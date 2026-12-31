@@ -57,7 +57,8 @@ impl Native {
         self.key(&["-k", "Escape"])?;
         self.chooser_absent(&failed["id"])?;
         self.picker_same(&expected, &original_hash)?;
-        self.checks.push("Unavailable native SaveAs destination remains a chooser error and Cancel preserves content".into());
+        self.checks.push("Unavailable native SaveAs destination remains a chooser error and Cancel preserves content"
+                .into());
         Ok(())
     }
     pub(super) fn ordinary_cancel(&mut self, original_hash: &str) -> Result<()> {

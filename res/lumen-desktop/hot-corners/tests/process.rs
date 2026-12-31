@@ -30,7 +30,8 @@ impl Fixture {
         let nonce = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos();
         let root = env::temp_dir().join(format!("lumen-hot-corners-{}-{nonce}", process::id()));
         fs::create_dir(&root).unwrap();
-        for name in ["swaymsg", "lumen-desktop-action"] { symlink(env::current_exe().unwrap(), root.join(name)).unwrap(); }
+        for name in ["swaymsg", "lumen-desktop-action"] { symlink(env::current_exe().unwrap(),
+                root.join(name)).unwrap(); }
         let path = format!("{}:{}", root.display(), env::var("PATH").unwrap());
         Self { root, path }
     }

@@ -123,11 +123,13 @@ fn main() {
     loop {
         let result = snapshot(&mut observer, &args, preflight);
         failed = result.is_err();
-        let value=result.unwrap_or_else(|error:String|json!({"version":1,"available":false,"generation":"","error":error,"seats":[],"diagnostics":[]}));
+        let value=result.unwrap_or_else(|error:String|json!({"version":1,"available":false,"generation":"",
+                    "error":error,"seats":[],"diagnostics":[]}));
         let bytes = serde_json::to_vec(&value).unwrap();
         let bytes = if bytes.len() > MAX {
             failed = true;
-            serde_json::to_vec(&json!({"version":1,"available":false,"generation":"","error":"Keyboard result exceeds limits","seats":[],"diagnostics":[]})).unwrap()
+            serde_json::to_vec(&json!({"version":1,"available":false,"generation":"",
+                        "error":"Keyboard result exceeds limits","seats":[],"diagnostics":[]})).unwrap()
         } else {
             bytes
         };

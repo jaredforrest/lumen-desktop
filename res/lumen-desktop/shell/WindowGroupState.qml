@@ -10,8 +10,10 @@ QtObject {
     property var modeRequest:null
     function retryPresentation(){if(modeWorker.running)return;lastModeAttempt="";modeApply.restart();}
     function reconcileMode(){
-        if(modeWorker.running || state.available!==true || state.presentationSupported!==true || state.locked!==false)return;
-        if(!["all_together","one_at_a_time"].includes(desiredMode) || !["all_together","one_at_a_time"].includes(state.windowMode))return;
+        if(modeWorker.running || state.available!==true || state.presentationSupported!==true ||
+                state.locked!==false)return;
+        if(!["all_together","one_at_a_time"].includes(desiredMode) || !["all_together",
+                "one_at_a_time"].includes(state.windowMode))return;
         if(state.windowMode===desiredMode){presentationError="";lastModeAttempt="";return;}
         const captured={epoch:state.epoch,revision:state.revision,windowMode:desiredMode};
         const signature=JSON.stringify(captured);
@@ -24,7 +26,8 @@ QtObject {
     property Process observer:Process {
         running:true
         command:["lumen-group-control","watch"]
-        stdout:SplitParser {onRead:data=>{try{const value=JSON.parse(data);root.state=value;expiry.restart();}catch(error){root.unavailable();}}}
+        stdout:SplitParser {onRead:data=>{try{const value=JSON.parse(data);root.state=value;
+                    expiry.restart();}catch(error){root.unavailable();}}}
         onExited:{root.unavailable();retry.restart();}
     }
     property Timer expiry:Timer {interval:2200;onTriggered:root.unavailable()}
@@ -41,9 +44,12 @@ QtObject {
         stdout:StdioCollector {onStreamFinished:{
             if(modeWorker.timedOut)return;
             modeWorker.received=true;
-            try{const result=JSON.parse(text);root.presentationError=result.ok===true?"":result.error || "Unable to apply group presentation";}
+            try{const result=JSON.parse(text);
+                root.presentationError=result.ok===true?"":result.error || "Unable to apply group presentation";}
             catch(error){root.presentationError="Invalid group presentation confirmation";}
         }}
-        onExited:{modeDeadline.stop();modeKill.stop();if(!received && !timedOut)root.presentationError="Group presentation service did not confirm the change";modeApply.restart();}
+        onExited:{modeDeadline.stop();modeKill.stop();
+            if(!received && !timedOut)root.presentationError="Group presentation service did not confirm the change";
+            modeApply.restart();}
     }
 }

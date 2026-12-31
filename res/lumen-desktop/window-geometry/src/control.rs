@@ -106,7 +106,9 @@ fn report(
                 *previous = Some(fingerprint);
                 println!(
                     "{}",
-                    json!({"changed":true,"container":captured,"pid":owner,"app":args.app,"title":args.title,"workspace":workspace["id"],"area":{"x":area.x,"y":area.y,"width":area.width,"height":area.height}})
+                    json!({"changed":true,"container":captured,"pid":owner,"app":args.app,"title":args.title,
+                            "workspace":workspace["id"],"area":{"x":area.x,"y":area.y,"width":area.width,
+                                "height":area.height}})
                 );
             }
         }

@@ -31,8 +31,10 @@ ShellRoot {
                 }
                 if (test.phase === 2) {
                     if (service.busy) return;
-                    if (service.preferences.enabled !== false || service.preferences.idleSeconds !== 90 || service.preferences.motion !== false)
-                        throw Error("Explicit settings lost behind status poll: " + JSON.stringify(service.preferences));
+                    if (service.preferences.enabled !== false || service.preferences.idleSeconds !== 90 ||
+                            service.preferences.motion !== false)
+                        throw Error("Explicit settings lost behind status poll: " +
+                                JSON.stringify(service.preferences));
                     console.log("QUEUE_PASS"); Qt.quit();
                 }
             } catch (error) {

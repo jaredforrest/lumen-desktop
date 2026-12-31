@@ -130,7 +130,8 @@ impl Harness {
                 .spoken(tool, protocol, "Sentinel Beta", checkpoint)?
                 .then_some(()))
         })?;
-        checks.push("typed owned reader commands produce actual current-object/read-all speech and cancel transport".into());
+        checks.push("typed owned reader commands produce actual current-object/read-all speech and cancel transport"
+                .into());
         Ok(())
     }
 }

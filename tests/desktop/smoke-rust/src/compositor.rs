@@ -82,7 +82,10 @@ impl Driver {
         fs::create_dir_all(appearance.parent().ok_or("Appearance parent missing")?)?;
         save_json(
             &appearance,
-            &json!({"font":palettes["font"],"palette":palettes[&self.opt.theme],"preferences":{"mode":self.opt.theme,"reduceMotion":true},"menuBarPreferences":if env::var_os("LUMEN_RELEASE_CAPTURE").is_some(){read_json(&self.run.join("review-settings.json"))?["menuBar"].clone()}else{Value::Null}}),
+            &json!({"font":palettes["font"],"palette":palettes[&self.opt.theme],
+                    "preferences":{"mode":self.opt.theme,"reduceMotion":true},
+                    "menuBarPreferences":if env::var_os("LUMEN_RELEASE_CAPTURE").is_some(){
+                        read_json(&self.run.join("review-settings.json"))?["menuBar"].clone()}else{Value::Null}}),
         )?;
         self.vars.insert(
             "LUMEN_APPEARANCE_STATE".into(),

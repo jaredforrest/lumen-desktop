@@ -77,7 +77,8 @@ fn inspect_row(
 ) -> Result<Option<Value>, String> {
     let facts = Facts::read(&inspection_path).map_err(|error| error.to_string())?;
     let metadata = inspect(
-        &json!({"action":"inspect","path":inspection_path,"mode":info.mode(),"device":info.dev(),"inode":info.ino(),"nlink":info.nlink()}),
+        &json!({"action":"inspect","path":inspection_path,"mode":info.mode(),"device":info.dev(),"inode":info.ino(),
+                "nlink":info.nlink()}),
     )?;
     let state = &metadata["linkState"];
     let directory = state["directory"] == true;

@@ -37,7 +37,9 @@ fn unsupported(mut f: Fixture) -> Result<()> {
     )?;
     save(
         &f.options.output.join("result.json"),
-        &json!({"passed":true,"checks":["missing capability hides exact native captures","explicit correlated unsupported result without dispatch","native focus preserved"],"state":result}),
+        &json!({"passed":true,"checks":["missing capability hides exact native captures",
+                    "explicit correlated unsupported result without dispatch","native focus preserved"],
+                "state":result}),
     )
 }
 pub fn run(options: Options) -> Result<()> {

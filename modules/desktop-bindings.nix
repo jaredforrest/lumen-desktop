@@ -31,5 +31,6 @@
     "XF86AudioPlay" = "exec ${mediaKey}/bin/lumen-media-key play-pause";
     "XF86AudioNext" = "exec ${mediaKey}/bin/lumen-media-key next";
     "XF86AudioPrev" = "exec ${mediaKey}/bin/lumen-media-key previous";
-  } // builtins.listToAttrs (map (n: { name = "Mod4+Mod1+F${toString n}"; value = "exec ${menuCommand}/bin/lumen-menu-command slot ${toString n}"; }) (lib.range 1 12));
+  } // builtins.listToAttrs (map (n: { name = "Mod4+Mod1+F${toString n}";
+          value = "exec ${menuCommand}/bin/lumen-menu-command slot ${toString n}"; }) (lib.range 1 12));
 }

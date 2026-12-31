@@ -1,5 +1,6 @@
 //! Route a single IPC action to the current desktop shell service PID.
-use std::{env,fs,io::Read,os::unix::fs::MetadataExt,process::{Command,Stdio},sync::mpsc,thread,time::{Duration,Instant}};
+use std::{env,fs,io::Read,os::unix::fs::MetadataExt,process::{Command,Stdio},sync::mpsc,thread,
+    time::{Duration,Instant}};
 type Result<T>=std::result::Result<T,String>;
 
 struct Args {systemctl:String,quickshell:String,action:Vec<String>}
@@ -59,7 +60,8 @@ fn parse_pid(value:&str)->Result<u32>{
     Ok(pid)
 }
 fn route(args:Args)->Result<i32>{
-    let (_,value)=command(&args.systemctl,&["--user","show","lumen-desktop-shell.service","--property=MainPID","--value"],5,true)?;
+    let (_,value)=command(&args.systemctl,&["--user","show","lumen-desktop-shell.service","--property=MainPID",
+            "--value"],5,true)?;
     let pid=parse_pid(&value)?;
     let info=fs::metadata(format!("/proc/{pid}")).map_err(|e|e.to_string())?;
     if info.uid()!=unsafe{libc::getuid()}{return Err("Desktop shell service has an unexpected owner".into());}

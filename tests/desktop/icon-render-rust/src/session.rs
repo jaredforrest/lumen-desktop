@@ -19,7 +19,8 @@ fn enter(opt: &Opt, runtime: &Path) -> Result<()> {
     )?;
     write_json(
         &opt.output.join("bootstrap.json"),
-        &json!({"privateHome":true,"privateXdg":true,"ambientSessionRemoved":true,"activationDirectories":false,"systemBus":"inert","scope":"Disposable nested session only"}),
+        &json!({"privateHome":true,"privateXdg":true,"ambientSessionRemoved":true,"activationDirectories":false,
+                "systemBus":"inert","scope":"Disposable nested session only"}),
     )?;
     let mut child = Command::new("dbus-run-session");
     child

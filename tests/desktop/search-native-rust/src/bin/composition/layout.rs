@@ -90,7 +90,8 @@ impl Input<'_> {
                     .is_some_and(|value| value & 0x0c000000 == 0),
             format!("AltGr translated text exposed Ctrl/Alt command modifiers: {altgr}"),
         )?;
-        self.checks.push(json!({"case":"actual German Mod5 AltGr text and zero Ctrl+Alt action","state":state(self.f,self.pid)?}));
+        self.checks.push(json!({"case":"actual German Mod5 AltGr text and zero Ctrl+Alt action",
+                    "state":state(self.f,self.pid)?}));
         Ok(())
     }
     pub(super) fn shortcut(&mut self) -> Result<()> {

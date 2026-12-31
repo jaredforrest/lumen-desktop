@@ -13,8 +13,10 @@ fn main() -> io::Result<()> {
     } else if name == "lumen-system-controls" {
         println!("{{}}");
     } else if name == "lumen-appearance" {
-        let mut log = OpenOptions::new().create(true).append(true).open(env::var_os("FIXTURE_LOG").expect("write log"))?;
-        writeln!(log, "{} {}", args.get(2).map(String::as_str).unwrap_or_default(), args.get(3).map(String::as_str).unwrap_or_default())?;
+        let mut log = OpenOptions::new().create(true).append(true).open(env::var_os("FIXTURE_LOG").expect("write log"))
+            ?;
+        writeln!(log, "{} {}", args.get(2).map(String::as_str).unwrap_or_default(),
+            args.get(3).map(String::as_str).unwrap_or_default())?;
         println!("{{}}");
     } else {
         std::process::exit(2);

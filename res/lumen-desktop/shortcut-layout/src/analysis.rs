@@ -78,7 +78,8 @@ impl<'a> Analysis<'a> {
                 .insert("Multi-key native bindings require separate sequence analysis".into());
         }
         if records.iter().any(|r| r.device != "*") {
-            diagnostics.insert("Device-specific bindings are observed; current seat keymap cannot certify every device keymap".into());
+            diagnostics.insert(
+                "Device-specific bindings are observed; current seat keymap cannot certify every device keymap".into());
         }
     }
     pub(super) fn native_rows(&self, remaining_output: &mut usize) -> Result<Vec<Value>, String> {
@@ -99,7 +100,10 @@ impl<'a> Analysis<'a> {
                 })
                 .take(16)
                 .collect::<Vec<_>>();
-            let row = json!({"index":index,"activeMode":r.mode==self.mode,"identity":r.identity(),"label":"Custom shortcut / command identity unverified","keycaps":self.model.labels(&activations[index]),"conflicts":others,"reachable":!activations[index].is_empty()});
+            let row = json!({"index":index,"activeMode":r.mode==self.mode,"identity":r.identity(),
+                    "label":"Custom shortcut / command identity unverified",
+                    "keycaps":self.model.labels(&activations[index]),"conflicts":others,
+                    "reachable":!activations[index].is_empty()});
             charge(&row, remaining_output)?;
             native_rows.push(row);
         }

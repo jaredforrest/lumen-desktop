@@ -4,7 +4,8 @@ import Quickshell.Io
 import Quickshell.Wayland
 import "assets/shell" as D
 ShellRoot {id:stub
- property var referenceDock:[{key:"documents",canvas:68,entry:{id:"synthetic-documents",name:"Documents",icon:"application-x-executable"}}]
+ property var referenceDock:[{key:"documents",canvas:68,entry:{id:"synthetic-documents",name:"Documents",
+             icon:"application-x-executable"}}]
  property string popupOwner:""
  property bool dockPreferencesBusy:false
  property string aliasError:""
@@ -15,7 +16,8 @@ ShellRoot {id:stub
  signal requestDockFocus(string name)
  signal dismissPopups(string owner)
  function claimPopup(owner){popupOwner=owner;dismissPopups(owner);}
- function windowsFor(entry){return allWindows.filter(w=>["Document One","Document Two"].includes(w.title)).sort((a,b)=>a.title.localeCompare(b.title));}
+ function windowsFor(entry){return allWindows.filter(w=>["Document One","Document Two"].includes(w.title)).sort((a,
+             b)=>a.title.localeCompare(b.title));}
  function dockWindows(item){return windowsFor(item.entry);}
  function dockLabel(item){return item.entry.name;}
  function runningFor(entry){return windowsFor(entry).length>0;}
@@ -29,7 +31,10 @@ ShellRoot {id:stub
  function reorderDockPin(a,b){}
  D.Dock {id:dock;screen:Quickshell.screens[0];shell:stub}
  IpcHandler {target:"windowContracts"
- function status():string{return JSON.stringify({open:dock.contextEntry!==null,index:dock.contextIndex,selected:dock.contextSelection?dock.contextSelection.row.label:"",windows:stub.windowsFor(stub.referenceDock[0].entry).map(w=>({title:w.title,minimized:w.minimized})),focuses:stub.focuses});}
+ function status():string{return JSON.stringify({open:dock.contextEntry!==null,index:dock.contextIndex,
+             selected:dock.contextSelection?dock.contextSelection.row.label:"",
+             windows:stub.windowsFor(stub.referenceDock[0].entry).map(w=>({title:w.title,minimized:w.minimized})),
+             focuses:stub.focuses});}
  function open():void{dock.openContext(stub.referenceDock[0],0);}
  }
 }

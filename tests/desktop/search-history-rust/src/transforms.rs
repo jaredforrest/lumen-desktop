@@ -16,7 +16,8 @@ fn transform(path: &Path, old: &str, new: &str, reason: &str) -> Result<Value> {
     )?;
     fs::write(path, &modified)?;
     Ok(
-        json!({"path":path,"reason":reason,"originalSha256":sha256(original.as_bytes()),"modifiedSha256":sha256(modified.as_bytes()),"originalMatchCount":1,"roundtrip":true}),
+        json!({"path":path,"reason":reason,"originalSha256":sha256(original.as_bytes()),
+                "modifiedSha256":sha256(modified.as_bytes()),"originalMatchCount":1,"roundtrip":true}),
     )
 }
 fn package_share() -> Result<PathBuf> {
@@ -40,7 +41,9 @@ pub(super) fn shell(source: &Path) -> Result<Vec<Value>> {
         "Shell audit not reversible",
     )?;
     fs::write(&shell_path, &modified)?;
-    transforms.push(json!({"path":shell_path,"reason":"Append read-only launcher/history/settings introspection","originalSha256":sha256(original.as_bytes()),"modifiedSha256":sha256(modified.as_bytes()),"roundtrip":true}));
+    transforms.push(json!({"path":shell_path,"reason":"Append read-only launcher/history/settings introspection",
+                "originalSha256":sha256(original.as_bytes()),"modifiedSha256":sha256(modified.as_bytes()),
+                "roundtrip":true}));
     Ok(transforms)
 }
 pub(super) fn router_source(options: &Options) -> Result<(String, String, String, String)> {
@@ -152,6 +155,7 @@ pub(super) fn history(
         "{},\"transport\"",
         serde_json::to_string(&env::current_exe()?.display().to_string())?
     );
-    transforms.push(transform(&source.join("SearchHistoryState.qml"),"\"lumen-search-history\"",&replacement,"Exact history transport gate delays only an original captured record; Rust backend unmodified")?);
+    transforms.push(transform(&source.join("SearchHistoryState.qml"),"\"lumen-search-history\"",&replacement,
+            "Exact history transport gate delays only an original captured record; Rust backend unmodified")?);
     Ok(history_hashes)
 }

@@ -32,7 +32,8 @@ impl Case<'_> {
         check_pointer_action(name, &after)?;
         check_keyboard_action(f, &qml, &output_rect, name)?;
         return Ok(
-            json!({"surface":name,"mode":mode,"nativeId":identifier,"frames":frames,"after":after,"afterKeyboard":state(&f,&qml,&output_rect)?}),
+            json!({"surface":name,"mode":mode,"nativeId":identifier,"frames":frames,"after":after,
+                    "afterKeyboard":state(&f,&qml,&output_rect)?}),
         );
     }
     fn open(&self, name: &str, mode: &str) -> Result<Value> {

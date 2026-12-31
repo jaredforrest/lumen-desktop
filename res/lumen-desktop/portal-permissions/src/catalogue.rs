@@ -123,8 +123,10 @@ impl Target {
         } else {
             "Applies to future portal requests. Existing device access may continue."
         };
-        json!({"id":id,"appId":if named {app.as_str()} else {""},"appName":if named {app.as_str()} else {"Unidentified portal app"},"capability":capability,
-                        "resource":if saved {format!("Session {}", &digest(resource)[..16])} else {resource.clone()},"decision":label,
+        json!({"id":id,"appId":if named {app.as_str()} else {""},"appName":if named {app.as_str()}
+                else {"Unidentified portal app"},"capability":capability,
+                        "resource":if saved {format!("Session {}", &digest(resource)[..16])}
+                        else {resource.clone()},"decision":label,
                         "revision":revision(owner,id,values),"actions":actions,"detail":detail})
     }
 }

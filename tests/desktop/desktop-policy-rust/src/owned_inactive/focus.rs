@@ -61,7 +61,8 @@ pub(super) fn inspect(
     if is_utility {
         need(
             snapshots[3]["context"]
-                == json!({"keyMain":false,"keyUtility":true,"mainFiles":true,"application":"lumen-files","role":"utility"}),
+                == json!({"keyMain":false,"keyUtility":true,"mainFiles":true,"application":"lumen-files",
+                        "role":"utility"}),
             format!("Utility key context mismatch: {}", snapshots[3]),
         )?;
     }

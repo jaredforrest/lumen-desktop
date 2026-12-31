@@ -62,7 +62,8 @@ pub(super) fn observations(
                     .into_iter()
                     .flatten()
                 {
-                    observations.push(json!({"kind": "native_action", "evidence": reference, "result": {"action": check, "status": "fixture_verified"}}));
+                    observations.push(json!({"kind": "native_action", "evidence": reference,
+                                "result": {"action": check, "status": "fixture_verified"}}));
                 }
             }
         }

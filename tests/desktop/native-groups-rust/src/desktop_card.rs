@@ -67,7 +67,8 @@ pub(super) fn click_activate(ctx: &mut Context, id: &Value) -> Result<()> {
     let after = ctx.ui()?;
     save(
         &ctx.opt.output.join("card-click-activation.json"),
-        &json!({"uiBefore":before,"uiAfter":after,"sourceBefore":original,"sourceAfter":frame(ctx,id)?,"nativeAfter":ctx.native("get_tree")?}),
+        &json!({"uiBefore":before,"uiAfter":after,"sourceBefore":original,"sourceAfter":frame(ctx,id)?,
+                "nativeAfter":ctx.native("get_tree")?}),
     )?;
     ensure(
         after["drag"]["commits"] == before["drag"]["commits"],

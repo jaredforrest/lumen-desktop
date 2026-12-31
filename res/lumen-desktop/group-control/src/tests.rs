@@ -2,7 +2,8 @@ use super::commands::{membership_command, mode_command, select_command};
 use super::watch::drag_state;
 #[test]
 fn presentation_requires_supported_fresh_unlocked_typed_capture() {
-    let snapshot = serde_json::json!({"available":true,"presentationSupported":true,"locked":false,"enabled":false,"epoch":"owned-session","revision":7});
+    let snapshot = serde_json::json!({"available":true,"presentationSupported":true,"locked":false,"enabled":false,
+            "epoch":"owned-session","revision":7});
     let request =
         serde_json::json!({"epoch":"owned-session","revision":7,"windowMode":"one_at_a_time"});
     assert_eq!(
@@ -45,10 +46,13 @@ fn presentation_requires_supported_fresh_unlocked_typed_capture() {
 use super::*;
 #[test]
 fn selected_group_requires_exact_capture() {
-    let tree = json!({"window_groups":{"version":1,"enabled":true,"locked":false,"separate_displays":true,"revision":4,"groups":[{"id":7,"workspace":3,"selected":true,"suspended":false,"recent":9,"members":[{"id":11,"pid":22,"group_hidden":false}]}]}});
+    let tree = json!({"window_groups":{"version":1,"enabled":true,"locked":false,"separate_displays":true,"revision":4,
+                "groups":[{"id":7,"workspace":3,"selected":true,"suspended":false,"recent":9,
+                "members":[{"id":11,"pid":22,"group_hidden":false}]}]}});
     let outputs = json!([{"name":"HDMI-A-1","active":true,"focused":true}]);
     let workspaces = json!([{"id":3,"output":"HDMI-A-1","visible":true}]);
-    let version = json!({"native_window_group_selector":true,"native_window_group_membership":true,"lumen_session_lock":{"version":1,"available":true,"locked":false}});
+    let version = json!({"native_window_group_selector":true,"native_window_group_membership":true,
+            "lumen_session_lock":{"version":1,"available":true,"locked":false}});
     let state = project(&tree, &outputs, &workspaces, &version, "epoch").unwrap();
     let request = json!({"epoch":"epoch","revision":4,"workspace":3,"output":"HDMI-A-1","id":7});
     assert_eq!(
@@ -90,11 +94,15 @@ fn selected_group_requires_exact_capture() {
 
 #[test]
 fn visible_output_recent_order_and_lock_facts() {
-    let group = |group_id, workspace, recent, selected| json!({"id":group_id,"workspace":workspace,"recent":recent,"selected":selected,"suspended":false,"members":[]});
-    let tree = json!({"window_groups":{"version":1,"revision":8,"enabled":true,"locked":false,"separate_displays":true,"groups":[group(1,10,1,true),group(2,10,9,false),group(3,20,30,true)]}});
+    let group = |group_id, workspace, recent, selected| json!({"id":group_id,"workspace":workspace,"recent":recent,
+            "selected":selected,"suspended":false,"members":[]});
+    let tree = json!({"window_groups":{"version":1,"revision":8,"enabled":true,"locked":false,"separate_displays":true,
+                "groups":[group(1,10,1,true),group(2,10,9,false),group(3,20,30,true)]}});
     let outputs = json!([{"name":"A","active":true,"focused":true},{"name":"B","active":true}]);
-    let workspaces = json!([{"id":10,"output":"A","visible":true},{"id":11,"output":"A","visible":false},{"id":20,"output":"B","visible":true}]);
-    let mut version = json!({"native_window_group_selector":true,"native_window_group_membership":true,"lumen_session_lock":{"version":1,"available":true,"locked":false}});
+    let workspaces = json!([{"id":10,"output":"A","visible":true},{"id":11,"output":"A","visible":false},
+            {"id":20,"output":"B","visible":true}]);
+    let mut version = json!({"native_window_group_selector":true,"native_window_group_membership":true,
+            "lumen_session_lock":{"version":1,"available":true,"locked":false}});
     let projected = project(&tree, &outputs, &workspaces, &version, "epoch").unwrap();
     assert_eq!(projected["outputs"][0]["groups"][0]["id"], 2);
     assert_eq!(projected["outputs"][1]["groups"][0]["id"], 3);

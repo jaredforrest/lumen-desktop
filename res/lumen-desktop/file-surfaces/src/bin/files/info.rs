@@ -118,7 +118,8 @@ impl Service {
             json!({"info":{"name":path.file_name().unwrap_or_default().to_string_lossy().to_string(),
             "location":path.parent().unwrap_or(path),"kind":kind,"size":format!("{} bytes",info.len()),
             "modified":date,"permissions":filemode(info.mode()),"owner":identity(info.uid(),false),
-            "group":identity(info.gid(),true),"target":target,"linkStatus":state["linkStatus"],"linkDetail":state["linkDetail"]}}),
+            "group":identity(info.gid(),true),"target":target,"linkStatus":state["linkStatus"],
+                "linkDetail":state["linkDetail"]}}),
         )
     }
 }

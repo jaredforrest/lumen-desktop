@@ -20,5 +20,6 @@ let
 in if unknown != [] then throw "Unknown or protected shortcut rebinding identities: ${lib.concatStringsSep ", " unknown}"
 else {
   inherit rows requested;
-  bindings = base // retired // builtins.listToAttrs (map (row: {name = row.chord; value = row.command;}) (builtins.filter (row: row.enabled) rows));
+  bindings = base // retired // builtins.listToAttrs (map (row: {name = row.chord;
+              value = row.command;}) (builtins.filter (row: row.enabled) rows));
 }

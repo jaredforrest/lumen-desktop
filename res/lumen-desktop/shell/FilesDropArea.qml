@@ -47,11 +47,13 @@ DropArea {
         if (!offer.hasUrls || (offer.supportedActions & Qt.CopyAction)===0) return [];
         const urls = offer.urls.map(url => url.toString());
         // Full URI parsing remains authoritative in the file service.
-        return urls.length && urls.every(url => url.startsWith("file:///") || url.startsWith("file://localhost/")) ? urls : [];
+        return urls.length && urls.every(url => url.startsWith("file:///") || url.startsWith("file://localhost/")) ?
+            urls : [];
     }
     function supportsCopy(offer) { return copyUrls(offer).length>0; }
     onEntered: drag => { drag.accepted = supportsCopy(drag); if (drag.accepted) locate(drag.x, drag.y); else clear(); }
-    onPositionChanged: drag => { drag.accepted = supportsCopy(drag); if (drag.accepted) locate(drag.x, drag.y); else clear(); }
+    onPositionChanged: drag => { drag.accepted = supportsCopy(drag); if (drag.accepted) locate(drag.x, drag.y);
+        else clear(); }
     onExited: clear()
     onDropped: drop => {
         const urls = copyUrls(drop);

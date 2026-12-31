@@ -119,10 +119,14 @@ fn main() {
 mod tests {
     use super::*;
     fn fixture(mode: Value) -> Value {
-        json!({"nodes":[{"type":"output","name":"one","nodes":[{"type":"workspace","name":"active","fullscreen_mode":1,"nodes":[{"type":"con","fullscreen_mode":mode}]},{"type":"workspace","name":"hidden","nodes":[{"type":"con","fullscreen_mode":1}]}]},{"type":"output","name":"two","nodes":[{"type":"workspace","name":"other","fullscreen_mode":1,"nodes":[]}]}]})
+        json!({"nodes":[{"type":"output","name":"one","nodes":[{"type":"workspace","name":"active","fullscreen_mode":1,
+                    "nodes":[{"type":"con","fullscreen_mode":mode}]},{"type":"workspace","name":"hidden",
+                    "nodes":[{"type":"con","fullscreen_mode":1}]}]},{"type":"output","name":"two",
+                    "nodes":[{"type":"workspace","name":"other","fullscreen_mode":1,"nodes":[]}]}]})
     }
     fn outputs() -> Value {
-        json!([{"name":"one","current_workspace":"active","active":true},{"name":"two","current_workspace":"other","active":true}])
+        json!([{"name":"one","current_workspace":"active","active":true},{"name":"two","current_workspace":"other",
+                    "active":true}])
     }
     #[test]
     fn only_active_workspace_is_fullscreen() {

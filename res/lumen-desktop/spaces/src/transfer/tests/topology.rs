@@ -67,7 +67,8 @@ fn harmless_floating_raise_is_distinct_from_focus_or_structural_change() {
 }
 #[test]
 fn native_frame_projection_golden_accepts_zero_and_overwrites_reserved_field() {
-    let raw = json!({"id":1,"type":"con","pid":19,"rect":{"x":3,"y":4,"width":0,"height":0},"lumen_transfer_frame":"untrusted"});
+    let raw = json!({"id":1,"type":"con","pid":19,"rect":{"x":3,"y":4,"width":0,"height":0},
+            "lumen_transfer_frame":"untrusted"});
     let digest = format!("{:x}", Sha256::digest(topology(&raw).unwrap()));
     assert_eq!(
         digest,

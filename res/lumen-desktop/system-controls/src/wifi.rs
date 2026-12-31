@@ -73,7 +73,8 @@ fn networks(text: &str) -> Vec<Value> {
     rows.into_iter().filter_map(|f| {
         if !seen.insert((f[1].clone(), f[4].clone())) { return None; }
         Some(json!({"id":f[2],"name":f[1],"connected":f[0]=="*","signal":f[3].parse::<u32>().unwrap_or(0).min(100),
-            "security":f[4],"secured":!f[4].is_empty() && f[4]!="--","enterprise":f[4].contains("802.1X") || f[4].contains("EAP")}))
+            "security":f[4],"secured":!f[4].is_empty() && f[4]!="--","enterprise":f[4].contains("802.1X") ||
+                f[4].contains("EAP")}))
     }).collect()
 }
 pub fn status() -> Result<Value> {
@@ -109,8 +110,10 @@ pub fn status() -> Result<Value> {
         }
     };
     Ok(
-        json!({"available":true,"controlAvailable":true,"backend":"network-manager","enabled":enabled,"interface":interface,
-        "state":if phase=="connected"{"COMPLETED"}else{"DISCONNECTED"},"phase":phase,"name":name,"networks":networks,"connectivity":"unknown","vault":super::wifi_vault::status()}),
+        json!({"available":true,"controlAvailable":true,"backend":"network-manager","enabled":enabled,
+                "interface":interface,
+        "state":if phase=="connected"{"COMPLETED"}else{"DISCONNECTED"},"phase":phase,"name":name,"networks":networks,
+            "connectivity":"unknown","vault":super::wifi_vault::status()}),
     )
 }
 pub fn available() -> bool {

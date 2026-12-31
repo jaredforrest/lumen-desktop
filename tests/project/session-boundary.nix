@@ -1,4 +1,5 @@
-{ nixpkgs, c, unsupervised, manual, noSleepGate, units, legacy, recoveryDisabledHome, readerHome, statusDisabled, statusUnit, defaultHome }:
+{ nixpkgs, c, unsupervised, manual, noSleepGate, units, legacy, recoveryDisabledHome, readerHome, statusDisabled,
+    statusUnit, defaultHome }:
 assert statusUnit.condition;
 assert !(readerHome statusDisabled).systemd.user.services.lumen-session-lock-status.condition;
 assert statusUnit.content.Service.Type == "dbus";
@@ -16,7 +17,8 @@ assert legacy.lumen-desktop-shell.Service.Restart == "on-failure";
 assert !unsupervised.services.lumen-desktop.integrations.shellRecovery.terminateOnFailure;
 assert unsupervised.systemd.services ? lumen-lock-before-sleep;
 assert (readerHome manual).systemd.user.services.lumen-session-guard.condition;
-assert nixpkgs.lib.hasSuffix " monitor" (readerHome manual).systemd.user.services.lumen-session-guard.content.Service.ExecStart;
+assert nixpkgs.lib.hasSuffix " monitor" (readerHome manual).systemd.user.services.lumen-session-guard.content.Service
+    .ExecStart;
 assert !(noSleepGate.systemd.services ? lumen-lock-before-sleep);
 assert noSleepGate.services.lumen-desktop.integrations.shellRecovery.terminateOnFailure;
 assert units.lumen-desktop-shell.Service.Restart == "always";

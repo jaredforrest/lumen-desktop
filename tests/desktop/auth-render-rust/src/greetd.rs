@@ -26,7 +26,8 @@ pub(super) fn serve_greetd(listener: UnixListener, requests: Arc<Mutex<Vec<Value
         let reply = match kind {
             "create_session" => {
                 count += 1;
-                json!({"type":"auth_message","auth_message_type":if count==1 {"visible"} else {"secret"},"auth_message":"Fixture challenge:"})
+                json!({"type":"auth_message","auth_message_type":if count==1 {"visible"}
+                        else {"secret"},"auth_message":"Fixture challenge:"})
             }
             "post_auth_message_response" if request["response"] == "fixture-password" => {
                 json!({"type":"success"})

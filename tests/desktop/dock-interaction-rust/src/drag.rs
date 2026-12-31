@@ -139,7 +139,9 @@ fn report(f: &Fixture, checks: &[&str]) -> Result<()> {
             "HEAD",
         ],
     )?;
-    let result = json!({"passed":true,"checks":checks,"sourceDigest":digest,"finalState":f.state()?,"sourceRevision":revision,"writes":writes(f)?,"liveSocketUnchanged":env::var("SWAYSOCK").unwrap_or_default()!=f.env["SWAYSOCK"]});
+    let result = json!({"passed":true,"checks":checks,"sourceDigest":digest,"finalState":f.state()?,
+            "sourceRevision":revision,"writes":writes(f)?,
+            "liveSocketUnchanged":env::var("SWAYSOCK").unwrap_or_default()!=f.env["SWAYSOCK"]});
     fs::write(
         f.options.output.join("result.json"),
         serde_json::to_vec_pretty(&result)?,
@@ -181,7 +183,8 @@ fn applications(
 ) -> Result<()> {
     let original_window = launch_app(f, service)?;
     unpin(f, position, original_window)?;
-    checks.push("Running application remains available after its pin is removed, with its actual native window unchanged");
+    checks.push(
+        "Running application remains available after its pin is removed, with its actual native window unchanged");
     running(f, position)?;
     checks.push("An unpinned running application cannot be removed by dragging out");
     aliases(f, position)?;

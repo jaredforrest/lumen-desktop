@@ -17,21 +17,24 @@ struct Properties {
 }
 
 fn unavailable() -> Value {
-    json!({"available":false,"present":false,"percentage":null,"state":"unavailable","low":false,"secondsRemaining":null})
+    json!({"available":false,"present":false,"percentage":null,"state":"unavailable","low":false,
+            "secondsRemaining":null})
 }
 
 fn normalize(properties: &Properties) -> Option<Value> {
     let present = properties.present?;
     if !present {
         return Some(
-            json!({"available":true,"present":false,"percentage":null,"state":"not-present","low":false,"secondsRemaining":null}),
+            json!({"available":true,"present":false,"percentage":null,"state":"not-present","low":false,
+                    "secondsRemaining":null}),
         );
     }
     let kind = properties.kind?;
     let supply = properties.supply?;
     if ![2, 3].contains(&kind) || !supply {
         return Some(
-            json!({"available":true,"present":false,"percentage":null,"state":"not-present","low":false,"secondsRemaining":null}),
+            json!({"available":true,"present":false,"percentage":null,"state":"not-present","low":false,
+                    "secondsRemaining":null}),
         );
     }
     battery_status(properties)

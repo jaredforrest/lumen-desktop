@@ -174,7 +174,8 @@ fn inside(o: Options) -> Result<()> {
         format!(
             "{}\n",
             serde_json::to_string_pretty(
-                &json!({"passed":true,"receipts":records,"scope":"Private loopback backend and verified Rust TLS front end"})
+                &json!({"passed":true,"receipts":records,
+                        "scope":"Private loopback backend and verified Rust TLS front end"})
             )?
         ),
     )?;

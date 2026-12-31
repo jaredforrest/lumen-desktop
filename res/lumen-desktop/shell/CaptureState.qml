@@ -4,17 +4,24 @@ import Quickshell.Io
 Item {
     id:root
     property bool active:true
-    property var status:({available:false,rows:[],error:"Capture observations are unavailable.",coverage:"Other capture paths are not assessed."})
+    property var status:({available:false,rows:[],error:"Capture observations are unavailable.",
+            coverage:"Other capture paths are not assessed."})
     property double lastPublished:0
     property double lastObservedClock:0
     property int generation:0
     property var reader:null
     readonly property bool audio:status.available && status.rows.some(row=>row.kind==="audio-input")
     readonly property bool video:status.available && status.rows.some(row=>row.kind==="video-input")
-    function clear(){status=({available:false,rows:[],error:"Capture observations are unavailable.",coverage:"Other capture paths are not assessed."});lastPublished=0;lastObservedClock=0;}
+    function clear(){status=({available:false,rows:[],error:"Capture observations are unavailable.",
+                coverage:"Other capture paths are not assessed."});lastPublished=0;lastObservedClock=0;}
     function publish(value){
-        if(!value || typeof value.available!=="boolean" || !Array.isArray(value.rows) || value.rows.length>64 || typeof value.coverage!=="string" || value.coverage.length>512 || value.rows.some(row=>!row || !["audio-input","video-input"].includes(row.kind) || typeof row.reportedApplication!=="string" || row.reportedApplication.length>160 || typeof row.attribution!=="string" || row.attribution.length>256)) {clear();return false;}
-        status=value.available?value:({available:false,rows:[],error:"Capture observations are unavailable.",coverage:value.coverage});lastPublished=Date.now();lastObservedClock=lastPublished;return true;
+        if(!value || typeof value.available!=="boolean" || !Array.isArray(value.rows) || value.rows.length>64 ||
+                typeof value.coverage!=="string" || value.coverage.length>512 ||
+                value.rows.some(row=>!row || !["audio-input","video-input"].includes(row.kind) ||
+                    typeof row.reportedApplication!=="string" || row.reportedApplication.length>160 ||
+                    typeof row.attribution!=="string" || row.attribution.length>256)) {clear();return false;}
+        status=value.available?value:({available:false,rows:[],error:"Capture observations are unavailable.",
+                coverage:value.coverage});lastPublished=Date.now();lastObservedClock=lastPublished;return true;
     }
     function expire(now){
         if(!Number.isFinite(now)){clear();return;}

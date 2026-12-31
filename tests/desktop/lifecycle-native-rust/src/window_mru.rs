@@ -100,7 +100,8 @@ fn exercise_retirement(
 
     save(
         &f.options.output.join("window-mru-final.json"),
-        &json!({"state":state(f)?,"firstConId":first,"capturedSecondConId":second,"retiredReplacement":replacement,"newUncaptured":newer,"tree":f.tree()?}),
+        &json!({"state":state(f)?,"firstConId":first,"capturedSecondConId":second,"retiredReplacement":replacement,
+                "newUncaptured":newer,"tree":f.tree()?}),
     )?;
     Ok(())
 }

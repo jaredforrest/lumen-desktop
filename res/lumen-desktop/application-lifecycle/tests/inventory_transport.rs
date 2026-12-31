@@ -47,7 +47,10 @@ fn real_broker_requires_current_inventory_and_observed_revision_before_dispatch(
     let socket = directory.join("provider.sock");
     let listener = UnixListener::bind(&socket).unwrap();
     listener.set_nonblocking(true).unwrap();
-    let node = json!({"id":11,"type":"con","pid":owner.0.id(),"app_id":"fixture.native","name":"Owned fixture","shell":"xdg_shell","window":null,"foreign_toplevel_identifier":"owned-surface","focused":true,"lumen_state":{"version":1,"hidden":false,"minimised":false,"restore_workspace":"one"},"lumen_relationships":{"version":1,"parent_supported":true,"parent":null,"modal":null}});
+    let node = json!({"id":11,"type":"con","pid":owner.0.id(),"app_id":"fixture.native","name":"Owned fixture",
+            "shell":"xdg_shell","window":null,"foreign_toplevel_identifier":"owned-surface","focused":true,
+            "lumen_state":{"version":1,"hidden":false,"minimised":false,"restore_workspace":"one"},
+            "lumen_relationships":{"version":1,"parent_supported":true,"parent":null,"modal":null}});
     let tree = Arc::new(Mutex::new(
         json!({"type":"root","nodes":[{"type":"workspace","name":"one","nodes":[node]}]}),
     ));
@@ -129,7 +132,9 @@ fn exercise(
             .is_some_and(|a| a.len() == 1)
     });
     let observation = initial["nativeObservation"].clone();
-    let request = |id: &str, witness: Value| json!({"action":"focus_native","requestId":id,"capture":observation["captures"][0],"initialFocus":observation["source"],"switchSpace":true,"inventoryWitness":witness});
+    let request = |id: &str, witness: Value| json!({"action":"focus_native","requestId":id,
+            "capture":observation["captures"][0],"initialFocus":observation["source"],"switchSpace":true,
+            "inventoryWitness":witness});
     let (mut events, observed) =
         scenarios::observed(&commands, events_rx, &rx, input, &request, &observation);
     let second = scenarios::queued(

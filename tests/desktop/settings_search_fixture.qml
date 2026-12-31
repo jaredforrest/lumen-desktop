@@ -19,7 +19,8 @@ Timer {
             assert(Search.destination("Unknown", "", pages) === null, "unknown page");
             assert(Search.destination("Search", "bogus", pages) === null, "stale identifier");
             assert(Search.results("   ", pages).length === 0, "empty query");
-            assert(Search.results("double-click title", pages)[0].control === "title-bar-double-click-action", "word order");
+            assert(Search.results("double-click title", pages)[0].control === "title-bar-double-click-action",
+                "word order");
             assert(Search.results("No setting with this visible label", pages).length === 0, "missing match");
             console.log("PASS typed settings destinations " + Search.controls.length);
         } catch (error) {

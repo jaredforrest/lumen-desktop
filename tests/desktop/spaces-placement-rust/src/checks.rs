@@ -22,7 +22,9 @@ pub(super) fn inside(output_dir: &Path, launcher: &Path, compositor: &Path) -> R
         format!(
             "{}\n",
             serde_json::to_string_pretty(
-                &json!({"passed":true,"newWindowsPlaced":2,"watcherRestartPersistence":true,"displayAssignment":true,"displayRemovalRetained":true,"displayReconnectRecovered":true,"recentOrderSeparateFromIdentity":true})
+                &json!({"passed":true,"newWindowsPlaced":2,"watcherRestartPersistence":true,"displayAssignment":true,
+                        "displayRemovalRetained":true,"displayReconnectRecovered":true,
+                        "recentOrderSeparateFromIdentity":true})
             )?
         ),
     )?;

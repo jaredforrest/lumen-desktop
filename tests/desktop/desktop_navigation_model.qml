@@ -21,9 +21,11 @@ ShellRoot {
                 check(Model.neighbour(items, "right-bottom", "left"), "left-bottom", "left")
                 check(Model.neighbour(items, "left-bottom", "up"), "left-top", "up")
                 check(Model.neighbour(items, "right-top", "right"), "right-top", "edge")
-                check(Model.neighbour(items.concat(item("hidden", 150, 0, {overflow: true})), "left-top", "right"), "right-top", "hidden")
+                check(Model.neighbour(items.concat(item("hidden", 150, 0, {overflow: true})), "left-top", "right"),
+                    "right-top", "hidden")
                 check(Model.neighbour([item("stack:one", 0, 0, {stack: true}), item("child", 0, 100),
-                                       item("stack:two", 200, 0, {stack: true})], "stack:one", "right"), "stack:two", "stack")
+                                       item("stack:two", 200, 0, {stack: true})], "stack:one", "right"), "stack:two",
+                                           "stack")
                 check(Model.neighbour(items, "removed", "down"), "right-top", "replacement")
                 check(Model.neighbour([], "removed", "down"), null, "empty")
                 check(Model.neighbour(items.slice().reverse(), "left-top", "right"), "right-top", "deterministic")

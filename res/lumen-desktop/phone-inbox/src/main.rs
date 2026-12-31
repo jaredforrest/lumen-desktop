@@ -63,7 +63,8 @@ impl Policy {
         let mut cmd = Command::new("tailscale");
         cmd.args(["whois", "--json", &ip.to_string()])
             .kill_on_drop(true);
-        matches!(timeout(Duration::from_secs(3),cmd.output()).await,Ok(Ok(out)) if out.status.success() && serde_json::from_slice::<Value>(&out.stdout).is_ok_and(|v| self.matches(&v["Node"])))
+        matches!(timeout(Duration::from_secs(3),cmd.output()).await,Ok(Ok(out)) if out.status.success() &&
+                serde_json::from_slice::<Value>(&out.stdout).is_ok_and(|v| self.matches(&v["Node"])))
     }
 }
 struct Inbox {

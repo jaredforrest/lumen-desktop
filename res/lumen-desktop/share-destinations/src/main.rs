@@ -133,7 +133,8 @@ fn invoke(providers: &[Provider], request: &Request) -> Result<Value> {
             command.push(path.to_str().ok_or("This destination cannot preserve this filename. Choose another destination or rename a copy.")?.into())
         }
         return Ok(
-            json!({"state":"handoff","command":command,"detail":"Complete sharing in the provider application. Delivery is unconfirmed."}),
+            json!({"state":"handoff","command":command,
+                    "detail":"Complete sharing in the provider application. Delivery is unconfirmed."}),
         );
     }
     #[derive(Serialize)]
@@ -153,7 +154,8 @@ fn invoke(providers: &[Provider], request: &Request) -> Result<Value> {
         Duration::from_secs(120),
     )
     .map_err(|_| "Provider outcome is unconfirmed. Check its application before trying again.")?;
-    let o:Outcome=serde_json::from_slice(&raw).map_err(|_|"Provider returned invalid outcome. Delivery is unconfirmed; check its application before retrying.")?;
+    let o:Outcome=serde_json::from_slice(&raw).map_err(
+        |_|"Provider returned invalid outcome. Delivery is unconfirmed; check its application before retrying.")?;
     if o.schema != 1
         || !matches!(
             o.state.as_str(),

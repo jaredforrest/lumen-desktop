@@ -21,7 +21,9 @@ fn move_family(f: &mut Fixture, name: &str, child: bool, label: &str) -> Result<
     f.type_only(1, 0, &moved)?;
     save(
         label,
-        &json!({"capturedSnapshot":captured.snapshot,"command":captured.command,"rootBefore":root,"rootAfter":after,"childBefore":before_child,"childAfter":after_child,"focusedWorkspaceBefore":visible,"focusedWorkspaceAfter":current(f)?}),
+        &json!({"capturedSnapshot":captured.snapshot,"command":captured.command,"rootBefore":root,"rootAfter":after,
+                "childBefore":before_child,"childAfter":after_child,"focusedWorkspaceBefore":visible,
+                "focusedWorkspaceAfter":current(f)?}),
     )
 }
 fn projection_command(node: &Value, enabled: bool) -> Result<String> {
@@ -122,7 +124,8 @@ pub(super) fn run(f: &mut Fixture, options: &Options) -> Result<()> {
         scenarios::project(f, index, label, &root)?;
         scenarios::clear(f, index, &root)?;
     }
-    f.checks.push("Unowned enabled root/member projection refuses typed and forged fresh native transfer until explicit clear");
+    f.checks.push(
+        "Unowned enabled root/member projection refuses typed and forged fresh native transfer until explicit clear");
     scenarios::foreign(f, xid)?;
     scenarios::reject_foreign(f, &root)?;
     scenarios::replace(f)?;

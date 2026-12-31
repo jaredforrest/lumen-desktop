@@ -68,7 +68,8 @@ fn calendar_stub() -> Result<()> {
     let mut line = String::new();
     io::stdin().read_to_string(&mut line)?;
     let request: Value = serde_json::from_str(line.lines().next().unwrap_or("{}"))?;
-    let reply = json!({"configured":false,"events":[],"monthEvents":[],"days":[],"total":0,"providers":[],"month":request.get("month"),"date":request.get("selectedDate")});
+    let reply = json!({"configured":false,"events":[],"monthEvents":[],"days":[],"total":0,"providers":[],
+            "month":request.get("month"),"date":request.get("selectedDate")});
     println!("{}", reply);
     Ok(())
 }

@@ -103,7 +103,8 @@ impl Native {
             Duration::from_secs(15),
             || Ok((self.evaluate("document.hasFocus()")? == true).then_some(())),
         )?;
-        self.checks.push("Real portal overwrite Cancel preserves exact existing target hash and returns chooser/page focus".into());
+        self.checks.push(
+            "Real portal overwrite Cancel preserves exact existing target hash and returns chooser/page focus".into());
         Ok(())
     }
     pub(super) fn confirm_overwrite(&mut self, target: &Path, original: &str) -> Result<()> {
@@ -157,7 +158,8 @@ impl Native {
         )?;
         save(
             &self.out.join("overwrite-result.json"),
-            &json!({"target":target,"beforeSha256":original,"afterSha256":hash(&bytes),"bytes":bytes.len(),"download":complete,"portal":self.portal_facts}),
+            &json!({"target":target,"beforeSha256":original,"afterSha256":hash(&bytes),"bytes":bytes.len(),
+                    "download":complete,"portal":self.portal_facts}),
         )?;
         self.checks.push("Explicit native portal Replace commits exact captured target and completed provider record after confirmation".into());
         self.finish_result()

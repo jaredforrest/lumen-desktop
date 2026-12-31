@@ -23,7 +23,8 @@ pub fn inspect(text: &str) -> Value {
         } else {
             let expected = focus.remove(&key);
             if expected.as_deref() != Some(surface) {
-                errors.push(json!({"line":index+1,"kind":kind,"resource":resource,"surface":surface,"expected":expected}));
+                errors.push(json!({"line":index+1,"kind":kind,"resource":resource,"surface":surface,
+                            "expected":expected}));
             }
         }
     }

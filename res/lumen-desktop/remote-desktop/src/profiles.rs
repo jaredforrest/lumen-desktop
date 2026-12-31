@@ -51,7 +51,8 @@ fn profile(path: &Path) -> Result<Option<Value>, String> {
         .get("shareprinter")
         .is_some_and(|value| matches!(value.to_ascii_lowercase().as_str(), "1" | "true"));
     Ok(Some(
-        json!({"id": &identifier[..24], "name": name.chars().take(160).collect::<String>(), "protocol":protocol, "host":host, "printer":printer}),
+        json!({"id": &identifier[..24], "name": name.chars().take(160).collect::<String>(), "protocol":protocol,
+                "host":host, "printer":printer}),
     ))
 }
 

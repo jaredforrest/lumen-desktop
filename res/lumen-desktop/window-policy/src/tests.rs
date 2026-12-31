@@ -1,7 +1,10 @@
 use super::*;
 use serde_json::json;
 fn node(id: i64, workspace: &str, focused: bool) -> Value {
-    json!({"id":id,"type":"con","pid":10,"app_id":"app","shell":"xdg_shell","window":null,"name":"identical","focused":focused,"lumen_state":{"version":1,"hidden":false,"minimised":false,"restore_workspace":workspace},"lumen_relationships":{"version":1,"parent_supported":true,"parent":null,"modal":null}})
+    json!({"id":id,"type":"con","pid":10,"app_id":"app","shell":"xdg_shell","window":null,"name":"identical",
+            "focused":focused,"lumen_state":{"version":1,"hidden":false,"minimised":false,
+                "restore_workspace":workspace},"lumen_relationships":{"version":1,"parent_supported":true,"parent":null,
+                "modal":null}})
 }
 fn tree(nodes: Vec<Value>) -> Value {
     json!({"type":"root","nodes":[{"type":"workspace","name":"one","nodes":nodes}]})
@@ -10,7 +13,9 @@ fn tree(nodes: Vec<Value>) -> Value {
 fn projected_picker_scope_does_not_replace_origin_restore() {
     let mut focused = node(1, "origin", true);
     focused["app_id"] = json!("other");
-    focused["lumen_all_desktops"] = json!({"version":1,"enabled":true,"supported":true,"reason":null,"revision":"3","projected":true,"origin_workspace":{"id":"1","name":"origin"},"origin_output":{"id":"4","name":"display"},"effective_workspace":{"id":"2","name":"one"},"effective_output":{"id":"4","name":"display"}});
+    focused["lumen_all_desktops"] = json!({"version":1,"enabled":true,"supported":true,"reason":null,"revision":"3",
+            "projected":true,"origin_workspace":{"id":"1","name":"origin"},"origin_output":{"id":"4","name":"display"},
+            "effective_workspace":{"id":"2","name":"one"},"effective_output":{"id":"4","name":"display"}});
     let mut selected = node(2, "one", false);
     selected["lumen_state"]["minimised"] = json!(true);
     let t = tree(vec![focused.clone(), selected]);
@@ -24,7 +29,9 @@ fn projected_picker_scope_does_not_replace_origin_restore() {
 }
 #[test]
 fn global_activation_preserves_well_formed_suspended_source_and_target() {
-    let unsupported = json!({"version":1,"enabled":true,"supported":false,"reason":"suspended","revision":"9","projected":false,"origin_workspace":null,"origin_output":null,"effective_workspace":null,"effective_output":null});
+    let unsupported = json!({"version":1,"enabled":true,"supported":false,"reason":"suspended","revision":"9",
+            "projected":false,"origin_workspace":null,"origin_output":null,"effective_workspace":null,
+            "effective_output":null});
     let mut focused = node(1, "one", true);
     focused["app_id"] = json!("other");
     focused["lumen_all_desktops"] = unsupported.clone();

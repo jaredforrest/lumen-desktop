@@ -26,25 +26,33 @@ fn lines(child:&mut Child)->mpsc::Receiver<Value> {
     if let Ok(config)=env::var("LUMEN_TEST_DBUS_CONFIG"){runner.arg(format!("--config-file={config}"));}
     let output=runner.arg("--").arg(env::current_exe().unwrap()).args(["--exact","private_bus","--nocapture"])
         .env("MENU_BRIDGE_CHILD","1").output().unwrap();
-    assert!(output.status.success(),"{}{}",String::from_utf8_lossy(&output.stdout),String::from_utf8_lossy(&output.stderr));
+    assert!(output.status.success(),"{}{}",String::from_utf8_lossy(&output.stdout),
+        String::from_utf8_lossy(&output.stderr));
 }
 fn child() {
     let root=tempfile::tempdir().unwrap();let bin=root.path().join("bin");fs::create_dir(&bin).unwrap();
     let sway=bin.join("swaymsg");
     let source=concat!(env!("CARGO_MANIFEST_DIR"),"/tests/support/mock_sway.rs");
-    assert!(Command::new("rustc").args(["--edition=2024","-Dwarnings",source,"-o"]).arg(&sway).status().unwrap().success());
+    assert!(Command::new("rustc").args(["--edition=2024","-Dwarnings",source,"-o"]).arg(
+            &sway).status().unwrap().success());
     let exporter_path=env::var("LUMEN_TEST_EXPORT_BIN").unwrap_or_else(|_|"lumen-menu-export".into());
     let helper=bin.join("export-helper");symlink(exporter_path,&helper).unwrap();
-    let tree=json!({"type":"root","nodes":[{"type":"output","name":"DP-1","nodes":[{"type":"workspace","nodes":[{"type":"con","id":77,"window":23,"pid":std::process::id(),"focused":true,"name":"Editor","window_properties":{"class":"codex"}}]}]}]});
+    let tree=json!({"type":"root","nodes":[{"type":"output","name":"DP-1",
+                "nodes":[{"type":"workspace","nodes":[{"type":"con","id":77,"window":23,"pid":std::process::id(),
+                "focused":true,"name":"Editor","window_properties":{"class":"codex"}}]}]}]});
     let path=format!("{}:{}",bin.display(),env::var("PATH").unwrap_or_default());
     let mut bridge=Command::new(env!("CARGO_BIN_EXE_lumen-menu-bridge"))
         .env("GLOBAL_MENU_ENABLED","1").env("MOCK_SWAY_TREE",tree.to_string()).env("PATH",path)
         .stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().unwrap();
     let bridge_rx=lines(&mut bridge);
     let _=read_until(&bridge_rx,|state|state["token"].as_str().is_some());
-    let mut exporter=Command::new(helper).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().unwrap();
+    let mut exporter=Command::new(helper).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(
+        Stdio::piped()).spawn().unwrap();
     let exporter_rx=lines(&mut exporter);
-    writeln!(exporter.stdin.as_mut().unwrap(),"{}",json!([{"xid":23,"menu":{"id":0,"props":{},"children":[{"id":7,"props":{"label":"Save","enabled":true,"visible":true},"children":[]}]}}])).unwrap();
+    writeln!(exporter.stdin.as_mut().unwrap(),"{}",
+        json!([{"xid":23,"menu":{"id":0,"props":{},
+                "children":[{"id":7,"props":{"label":"Save","enabled":true,"visible":true},"children":[]}]}}]))
+        .unwrap();
     read_until(&exporter_rx,|value|value["registered"]==true);
     // Registrar discovery can precede asynchronous layout delivery. Wait for
     // the exported command, rather than treating support alone as a layout.
@@ -56,7 +64,8 @@ fn child() {
     let token=state["token"].as_str().unwrap();
     writeln!(bridge.stdin.as_mut().unwrap(),"{}",json!({"action":"activate","token":"stale","id":7})).unwrap();
     assert!(exporter_rx.recv_timeout(Duration::from_millis(200)).is_err());
-    writeln!(bridge.stdin.as_mut().unwrap(),"{}",json!({"action":"activate_when_focused","token":token,"id":7,"revision":0})).unwrap();
+    writeln!(bridge.stdin.as_mut().unwrap(),"{}",json!({"action":"activate_when_focused","token":token,"id":7,
+                "revision":0})).unwrap();
     assert!(exporter_rx.recv_timeout(Duration::from_millis(200)).is_err());
     writeln!(bridge.stdin.as_mut().unwrap(),"{}",json!({"action":"activate","token":token,"id":7})).unwrap();
     let click=read_until(&exporter_rx,|value|value["id"]==7);

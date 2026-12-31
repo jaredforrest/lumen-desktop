@@ -85,7 +85,12 @@ pub(super) fn overview_helper() -> Result<()> {
     writeln!(log, "{v}")?;
     println!(
         "{}",
-        json!({"windows":[{"id":101,"pid":202,"title":"Fixture document","app":"Editor","application":"org.example.Editor","workspace":"1","group":"Editor"}],"workspaces":[],"outputs":[],"assignments":{},"autoReorder":false,"revision":1,"sessionEpoch":"fixture-epoch","windowGroups":{"enabled":true,"locked":false,"revision":7,"groups":[{"id":1,"members":[{"id":101,"pid":202}],"selected":true,"suspended":false},{"id":2,"members":[{"id":102,"pid":203}],"selected":false,"suspended":false}]}})
+        json!({"windows":[{"id":101,"pid":202,"title":"Fixture document","app":"Editor",
+                    "application":"org.example.Editor","workspace":"1","group":"Editor"}],"workspaces":[],"outputs":[],
+                "assignments":{},"autoReorder":false,"revision":1,"sessionEpoch":"fixture-epoch",
+                "windowGroups":{"enabled":true,"locked":false,"revision":7,
+                    "groups":[{"id":1,"members":[{"id":101,"pid":202}],"selected":true,"suspended":false},
+                    {"id":2,"members":[{"id":102,"pid":203}],"selected":false,"suspended":false}]}})
     );
     Ok(())
 }

@@ -158,7 +158,8 @@ pub(super) fn clear(
     let b = state(f, 0, 3, true, true)?;
     save(
         "projection-tiled-group.json",
-        &json!({"beforeGroups":before_groups,"beforeTiled":tiled,"beforePeer":peer,"afterTiled":a,"afterPeer":b,"groups":f.tree()?["window_groups"]}),
+        &json!({"beforeGroups":before_groups,"beforeTiled":tiled,"beforePeer":peer,"afterTiled":a,"afterPeer":b,
+                "groups":f.tree()?["window_groups"]}),
     )?;
     apply(f, &a, false)?;
     // Clearing the focused member can change the effective workspace and the

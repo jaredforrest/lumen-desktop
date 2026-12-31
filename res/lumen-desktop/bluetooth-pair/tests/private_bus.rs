@@ -20,7 +20,8 @@ impl Manager {
 #[interface(name="org.bluez.Device1")]
 impl Device {
     async fn pair(&self,#[zbus(connection)] connection:&Connection)->zbus::fdo::Result<()> {
-        let (owner,path)=self.0.0.lock().unwrap().clone().ok_or_else(||zbus::fdo::Error::Failed("Agent was not registered".into()))?;
+        let (owner,path)=self.0.0.lock().unwrap().clone().ok_or_else(||zbus::fdo::Error::Failed(
+                "Agent was not registered".into()))?;
         let proxy=zbus::Proxy::new(connection,owner.as_str(),path.as_str(),"org.bluez.Agent1")
             .await.map_err(|e|zbus::fdo::Error::Failed(e.to_string()))?;
         let device=OwnedObjectPath::try_from(DEVICE).unwrap();
@@ -37,7 +38,8 @@ impl Device {
     let output=runner.arg("--").arg(env::current_exe().unwrap())
         .args(["--exact","private_bus","--nocapture"]).env("PAIR_PRIVATE_CHILD","1")
         .output().expect("private D-Bus session");
-    assert!(output.status.success(),"{}{}",String::from_utf8_lossy(&output.stdout),String::from_utf8_lossy(&output.stderr));
+    assert!(output.status.success(),"{}{}",String::from_utf8_lossy(&output.stdout),
+        String::from_utf8_lossy(&output.stderr));
 }
 fn child() {
     let runtime=tokio::runtime::Runtime::new().unwrap();

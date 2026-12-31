@@ -102,7 +102,9 @@ fn start_action(
         return None;
     }
     Some(
-        json!({"id":id,"action":"resource-action","generation":session.requests.generation(),"capability":request["capability"],"operation":request["operation"],"reason":"busy","error":"Another preview action is still completing"}),
+        json!({"id":id,"action":"resource-action","generation":session.requests.generation(),
+                "capability":request["capability"],"operation":request["operation"],"reason":"busy",
+                "error":"Another preview action is still completing"}),
     )
 }
 fn main() {

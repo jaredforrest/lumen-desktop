@@ -36,8 +36,10 @@ pub(super) fn run(options: Options) -> Result<()> {
     shell = start_shell(3, &source, out, &vars)?;
     empty(&shell, &vars, &pidfile, &history_path)?;
     checks.push("clear survives actual shell replacement and cannot recall retired queries");
-    let result = json!({"passed":true,"checks":checks,"launcher":options.launcher,"appLauncher":options.app_launcher,"effects":options.effects,
-        "shellPids":[first_pid,second_pid,shell.0.id()],"privateHistoryMode":mode,"clipboardOffersRead":false,"hostServicesUsed":false});
+    let result = json!({"passed":true,"checks":checks,"launcher":options.launcher,"appLauncher":options.app_launcher,
+            "effects":options.effects,
+        "shellPids":[first_pid,second_pid,shell.0.id()],"privateHistoryMode":mode,"clipboardOffersRead":false,
+            "hostServicesUsed":false});
     save_json(&out.join("result.json"), &result)?;
     println!("{}", result);
     Ok(())

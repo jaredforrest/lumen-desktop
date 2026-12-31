@@ -28,7 +28,8 @@ pub fn run(options: Options) -> Result<()> {
         format!(
             "{}\n",
             serde_json::to_string_pretty(
-                &json!({"passed":true,"checks":["bidirectional Dock hover sweeps","held-button sweeps and exit clear","CSD save dialog has no compositor titlebar"]})
+                &json!({"passed":true,"checks":["bidirectional Dock hover sweeps","held-button sweeps and exit clear",
+                            "CSD save dialog has no compositor titlebar"]})
             )?
         ),
     )?;

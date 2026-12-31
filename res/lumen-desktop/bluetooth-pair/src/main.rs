@@ -15,7 +15,8 @@ enum BluezError {
 }
 #[derive(Clone,Copy,Debug,Eq,PartialEq)]
 enum Kind {Pin,Passkey,Confirm,Authorize}
-impl Kind {fn label(self)->&'static str {match self {Self::Pin=>"pin",Self::Passkey=>"passkey",Self::Confirm=>"confirm",Self::Authorize=>"authorize"}}}
+impl Kind {fn label(self)->&'static str {match self {Self::Pin=>"pin",Self::Passkey=>"passkey",Self::Confirm=>"confirm",
+            Self::Authorize=>"authorize"}}}
 #[derive(Debug)]
 enum Answer {Pin(String),Passkey(u32),Accept,Reject}
 struct Pending {kind:Kind, reply:oneshot::Sender<Answer>}
@@ -38,7 +39,8 @@ impl State {
                     Answer::Pin(value.to_owned())
                 }
                 Kind::Passkey=>{
-                    if value.is_empty() || value.len()>6 || !value.bytes().all(|b|b.is_ascii_digit()) {return Err("Enter a passkey of up to six digits".into());}
+                    if value.is_empty() || value.len()>6 || !value.bytes().all(|b|b.is_ascii_digit()) {
+                        return Err("Enter a passkey of up to six digits".into());}
                     Answer::Passkey(value.parse().map_err(|_|"Enter a passkey of up to six digits")?)
                 }
                 _=>Answer::Accept,
@@ -54,7 +56,8 @@ struct Agent {state:Arc<Mutex<State>>, released:Arc<Notify>}
 fn emit(value:Value) {println!("{value}");}
 impl Agent {
     async fn ask(&self,device:OwnedObjectPath,kind:Kind,code:Option<String>)->Result<Answer,BluezError> {
-        let receive=self.state.lock().map_err(|_|BluezError::Rejected("Pairing unavailable".into()))?.request(device.as_str(),kind)?;
+        let receive=self.state.lock().map_err(|_|BluezError::Rejected("Pairing unavailable".into()))?
+            .request(device.as_str(),kind)?;
         let mut prompt=json!({"event":"prompt","kind":kind.label()});
         if let Some(code)=code {prompt["code"]=json!(code);}
         emit(prompt);
@@ -74,11 +77,13 @@ impl Agent {
 impl Agent {
     #[zbus(name="RequestPinCode")]
     async fn request_pin_code(&self,device:OwnedObjectPath)->Result<String,BluezError> {
-        match self.ask(device,Kind::Pin,None).await? {Answer::Pin(value)=>Ok(value),_=>Err(BluezError::Rejected("Invalid PIN reply".into()))}
+        match self.ask(device,Kind::Pin,None).await? {Answer::Pin(value)=>Ok(value),
+            _=>Err(BluezError::Rejected("Invalid PIN reply".into()))}
     }
     #[zbus(name="RequestPasskey")]
     async fn request_passkey(&self,device:OwnedObjectPath)->Result<u32,BluezError> {
-        match self.ask(device,Kind::Passkey,None).await? {Answer::Passkey(value)=>Ok(value),_=>Err(BluezError::Rejected("Invalid passkey reply".into()))}
+        match self.ask(device,Kind::Passkey,None).await? {Answer::Passkey(value)=>Ok(value),
+            _=>Err(BluezError::Rejected("Invalid passkey reply".into()))}
     }
     #[zbus(name="RequestConfirmation")]
     async fn request_confirmation(&self,device:OwnedObjectPath,passkey:u32)->Result<(),BluezError> {
@@ -95,7 +100,8 @@ impl Agent {
     #[zbus(name="DisplayPinCode")]
     fn display_pin_code(&self,device:OwnedObjectPath,pin:String){self.display(&device,pin,None);}
     #[zbus(name="DisplayPasskey")]
-    fn display_passkey(&self,device:OwnedObjectPath,passkey:u32,entered:u16){self.display(&device,format!("{passkey:06}"),Some(entered));}
+    fn display_passkey(&self,device:OwnedObjectPath,passkey:u32,entered:u16){
+        self.display(&device,format!("{passkey:06}"),Some(entered));}
     #[zbus(name="Cancel")]
     fn cancel(&self){if let Ok(mut state)=self.state.lock(){state.cancel();}emit(json!({"event":"cancelled"}));}
     #[zbus(name="Release")]
@@ -105,7 +111,8 @@ fn valid_device(path:&str)->bool {
     let Some(rest)=path.strip_prefix("/org/bluez/hci") else{return false;};
     let count=rest.bytes().take_while(u8::is_ascii_digit).count();
     if count==0{return false;}
-    rest[count..].strip_prefix("/dev_").is_some_and(|id|id.len()==17 && id.bytes().all(|b|b.is_ascii_hexdigit() || b==b'_'))
+    rest[count..].strip_prefix("/dev_").is_some_and(|id|id.len()==17 && id.bytes().all(|b|b.is_ascii_hexdigit() ||
+                b==b'_'))
 }
 async fn cancel_pair(conn:&Connection,device:&str) {
     if let Ok(proxy)=zbus::Proxy::new(conn,"org.bluez",device,"org.bluez.Device1").await {
@@ -115,11 +122,13 @@ async fn cancel_pair(conn:&Connection,device:&str) {
 async fn run(device:&str)->Result<(),String> {
     if !valid_device(device){return Err("Invalid Bluetooth device".into());}
     let conn=zbus::connection::Builder::system().map_err(|e|e.to_string())?
-        .serve_at(AGENT_PATH,Agent{state:Arc::new(Mutex::new(State::new(device.into()))),released:Arc::new(Notify::new())})
+        .serve_at(AGENT_PATH,Agent{state:Arc::new(Mutex::new(State::new(device.into()))),
+                released:Arc::new(Notify::new())})
         .map_err(|e|e.to_string())?.build().await.map_err(|e|e.to_string())?;
     let agent=conn.object_server().interface::<_,Agent>(AGENT_PATH).await.map_err(|e|e.to_string())?;
     let state=agent.get().await.state.clone();let released=agent.get().await.released.clone();
-    let manager=zbus::Proxy::new(&conn,"org.bluez","/org/bluez","org.bluez.AgentManager1").await.map_err(|e|e.to_string())?;
+    let manager=zbus::Proxy::new(&conn,"org.bluez","/org/bluez","org.bluez.AgentManager1").await.map_err(
+        |e|e.to_string())?;
     let path=OwnedObjectPath::try_from(AGENT_PATH).map_err(|e|e.to_string())?;
     manager.call::<_,_,()>("RegisterAgent",&(path,"KeyboardDisplay")).await.map_err(|e|e.to_string())?;
     let outcome=async {
@@ -129,20 +138,25 @@ async fn run(device:&str)->Result<(),String> {
         let deadline=tokio::time::sleep(std::time::Duration::from_secs(90));tokio::pin!(deadline);
         loop {tokio::select! {
             result=&mut pair=>{
-                match result {Ok(())=>emit(json!({"event":"paired"})),Err(error)=>emit(json!({"error":error.to_string()}))}
+                match result {Ok(())=>emit(json!({"event":"paired"})),
+                    Err(error)=>emit(json!({"error":error.to_string()}))}
                 break;
             }
             line=lines.next_line()=>match line.map_err(|e|e.to_string())? {
                 Some(line)=>match serde_json::from_str::<Value>(&line) {
-                    Ok(data) if data["action"]=="cancel"=>{let _=tokio::time::timeout(std::time::Duration::from_secs(3),cancel_pair(&conn,device)).await;break;}
+                    Ok(data) if data["action"]=="cancel"=>{let _=tokio::time::timeout(std::time::Duration::from_secs(3),
+                            cancel_pair(&conn,device)).await;break;}
                     Ok(data)=>{
-                        if let Err(error)=state.lock().map_err(|_|"Pairing unavailable".to_owned())?.respond(&data) {emit(json!({"error":error}));}
+                        if let Err(error)=state.lock().map_err(|_|"Pairing unavailable".to_owned())?.respond(&data) {
+                            emit(json!({"error":error}));}
                     }
                     Err(error)=>emit(json!({"error":error.to_string()})),
                 },
-                None=>{let _=tokio::time::timeout(std::time::Duration::from_secs(3),cancel_pair(&conn,device)).await;break;}
+                None=>{let _=tokio::time::timeout(std::time::Duration::from_secs(3),cancel_pair(&conn,device)).await;
+                    break;}
             },
-            _=&mut deadline=>{let _=tokio::time::timeout(std::time::Duration::from_secs(3),cancel_pair(&conn,device)).await;emit(json!({"error":"Pairing timed out"}));break;}
+            _=&mut deadline=>{let _=tokio::time::timeout(std::time::Duration::from_secs(3),
+                    cancel_pair(&conn,device)).await;emit(json!({"error":"Pairing timed out"}));break;}
             _=released.notified()=>break,
         }}
         Ok::<(),String>(())

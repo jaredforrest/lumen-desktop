@@ -26,8 +26,10 @@ ShellRoot {
             stop();
             try {
                 if (JSON.stringify(Array.from(adapter.numbers)) !== "[1,2,3]") throw Error("Numeric sequence lost");
-                if (JSON.stringify(Array.from(adapter.words)) !== JSON.stringify(["one","two"])) throw Error("String sequence lost");
-                if (adapter.details.label !== "loaded" || adapter.inlineJson.deep.ok !== true) throw Error("Nested object lost");
+                if (JSON.stringify(Array.from(adapter.words)) !== JSON.stringify(["one","two"])) throw Error(
+                    "String sequence lost");
+                if (adapter.details.label !== "loaded" || adapter.inlineJson.deep.ok !== true) throw Error(
+                    "Nested object lost");
                 adapter.numbers = [8, 5];
                 adapter.words = ["literal # ü", "second"];
                 adapter.details.label = "saved";

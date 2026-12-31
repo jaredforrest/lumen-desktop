@@ -87,7 +87,9 @@ pub(super) fn verify_renderer(args: &Args) -> Result<()> {
     if !log.contains("GL renderer: llvmpipe") && !log.contains("GL renderer: softpipe") {
         return Err("Compositor did not report a software GL renderer".into());
     }
-    let result = json!({"passed": true, "allocator": "udmabuf", "noRenderDevices": no_render_devices()?, "checks": [proofs[0], proofs[1], proofs[2], proofs[3], proofs[4], "Actual corner effect changes corner pixels and preserves interior pixels"]});
+    let result = json!({"passed": true, "allocator": "udmabuf", "noRenderDevices": no_render_devices()?,
+            "checks": [proofs[0], proofs[1], proofs[2], proofs[3], proofs[4],
+                "Actual corner effect changes corner pixels and preserves interior pixels"]});
     fs::write(
         args.output.join("result.json"),
         serde_json::to_string_pretty(&result)?,

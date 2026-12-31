@@ -35,10 +35,12 @@ fn calendar() -> Result<()> {
         "Calendar action",
     )?;
     let d = r["selectedDate"].as_str().unwrap_or("2026-10-20");
-    let e = json!({"id":"synthetic-event","title":"Synthetic clock appointment","date":d,"endDate":d,"startTime":"12:00","endTime":"13:00","allDay":false,"provider":"Fixture","calendar":"Local"});
+    let e = json!({"id":"synthetic-event","title":"Synthetic clock appointment","date":d,"endDate":d,
+            "startTime":"12:00","endTime":"13:00","allDay":false,"provider":"Fixture","calendar":"Local"});
     println!(
         "{}",
-        json!({"configured":true,"events":[e.clone()],"monthEvents":[e],"days":[d],"total":1,"providers":[],"month":r["month"],"date":d})
+        json!({"configured":true,"events":[e.clone()],"monthEvents":[e],"days":[d],"total":1,"providers":[],
+                "month":r["month"],"date":d})
     );
     Ok(())
 }
@@ -75,7 +77,8 @@ fn patch(
     fs::write(
         manifest,
         serde_json::to_vec_pretty(
-            &json!({"originalSha256":sha_bytes(old.as_bytes()),"modifiedSha256":sha_bytes(new.as_bytes()),"transformation":description,"matches":matches,"roundtrip":true}),
+            &json!({"originalSha256":sha_bytes(old.as_bytes()),"modifiedSha256":sha_bytes(new.as_bytes()),
+                    "transformation":description,"matches":matches,"roundtrip":true}),
         )?,
     )?;
     Ok(())

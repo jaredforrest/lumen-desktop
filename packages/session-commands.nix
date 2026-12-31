@@ -7,7 +7,8 @@ let
   inherit (sharing) launchApp;
   inherit (actions) desktopAction;
   inherit (launchers) appLauncher;
-  hotCorners = nuExec { name = "lumen-hot-corners"; command = "${hotCornersRust}/bin/lumen-hot-corners"; runtimeInputs = [ pkgs.sway desktopAction appLauncher auth.lock ]; };
+  hotCorners = nuExec { name = "lumen-hot-corners"; command = "${hotCornersRust}/bin/lumen-hot-corners";
+      runtimeInputs = [ pkgs.sway desktopAction appLauncher auth.lock ]; };
   spaces = nuExec { name = "lumen-spaces"; command = "${spacesRust}/bin/lumen-spaces"; runtimeInputs = [ pkgs.sway ]; };
   windowOverview = nuExec { name = "lumen-window-overview"; command = "${spacesRust}/bin/lumen-window-overview"; };
   wallpaperPreferences = nuExec {
@@ -17,13 +18,20 @@ let
     arguments = "watch";
     setup = ''$env.LUMEN_WALLPAPER_FALLBACK = "${assets}/shell/wallpaper.png"'';
   };
-  inputPreferences = nuExec { name = "lumen-input-preferences"; command = "${inputSettingsRust}/bin/lumen-input-settings"; runtimeInputs = [ nixSettings ]; arguments = "watch"; };
-  displayLayout = nuExec { name = "lumen-display-layout"; command = "${displaySettingsRust}/bin/lumen-display-settings"; runtimeInputs = [ pkgs.sway nixSettings launchApp ]; arguments = "watch"; };
+  inputPreferences = nuExec { name = "lumen-input-preferences";
+      command = "${inputSettingsRust}/bin/lumen-input-settings"; runtimeInputs = [ nixSettings ];
+      arguments = "watch"; };
+  displayLayout = nuExec { name = "lumen-display-layout"; command = "${displaySettingsRust}/bin/lumen-display-settings";
+      runtimeInputs = [ pkgs.sway nixSettings launchApp ]; arguments = "watch"; };
   networkLocations = import ./lumen-network-locations.nix { inherit pkgs; providerPackage = networkProviderPackage; };
-  trashActions = nuExec { name = "lumen-trash-actions"; command = "${fileJobsRust}/bin/lumen-file-jobs"; arguments = "trash-client ...$args"; };
-  fileOperations = nuExec { name = "lumen-file-operations"; command = "${fileJobsRust}/bin/lumen-file-jobs"; arguments = "serve"; };
-  applicationLifecycle = nuExec { name = "lumen-application-lifecycle"; command = "${applicationLifecycleRust}/bin/lumen-application-lifecycle"; runtimeInputs = [ pkgs.sway ]; };
-  applicationControl = nuExec { name = "lumen-application-control"; command = "${applicationControlRust}/bin/lumen-application-control"; runtimeInputs = [ pkgs.sway ]; };
+  trashActions = nuExec { name = "lumen-trash-actions"; command = "${fileJobsRust}/bin/lumen-file-jobs";
+      arguments = "trash-client ...$args"; };
+  fileOperations = nuExec { name = "lumen-file-operations"; command = "${fileJobsRust}/bin/lumen-file-jobs";
+      arguments = "serve"; };
+  applicationLifecycle = nuExec { name = "lumen-application-lifecycle";
+      command = "${applicationLifecycleRust}/bin/lumen-application-lifecycle"; runtimeInputs = [ pkgs.sway ]; };
+  applicationControl = nuExec { name = "lumen-application-control";
+      command = "${applicationControlRust}/bin/lumen-application-control"; runtimeInputs = [ pkgs.sway ]; };
   fileAlias = nuLauncher {
     name = "lumen-file-alias";
     body = ''

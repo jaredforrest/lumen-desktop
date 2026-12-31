@@ -46,7 +46,8 @@ pub(super) fn retire_image(
     t.wait_state("quick", "replacement image decoded", |v| {
         v["imageStatus"] == 1
     })?;
-    let image_retirement = json!({"before":pinned,"held":held,"after":t.state("quick")?,"retiredUri":s(old),"retiredFileExists":old.exists()});
+    let image_retirement = json!({"before":pinned,"held":held,"after":t.state("quick")?,"retiredUri":s(old),
+            "retiredFileExists":old.exists()});
     t.check("Held actual Image source keeps old URI pinned and blocks replacement allocation until acknowledged retirement");
     Ok(image_retirement)
 }
@@ -116,7 +117,8 @@ pub(super) fn retire_media(
         "held MediaPlayer stopped and lease released",
         |v| !old_media.exists() && v["stopped"] == true,
     )?;
-    let media_retirement = json!({"before":playing,"held":held,"after":t.state("quick")?,"retiredUri":s(old_media),"retiredFileExists":old_media.exists()});
+    let media_retirement = json!({"before":playing,"held":held,"after":t.state("quick")?,"retiredUri":s(old_media),
+            "retiredFileExists":old_media.exists()});
     fs::write(
         out.join("retirement-leases.json"),
         serde_json::to_vec_pretty(&json!({"image":image_retirement,"media":media_retirement}))?,

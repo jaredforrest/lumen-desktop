@@ -67,7 +67,8 @@ impl Driver {
                 .to_str()
                 .ok_or("Non-UTF8 capture")?],
         )?;
-        checks.push("Missing optional volume/seek capabilities and disappearing services remain honest and unavailable");
+        checks.push(
+            "Missing optional volume/seek capabilities and disappearing services remain honest and unavailable");
         Ok(())
     }
 }

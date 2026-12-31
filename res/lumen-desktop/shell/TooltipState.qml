@@ -13,7 +13,8 @@ QtObject {
     onShownChanged:if(shown)TooltipCoordinator.claim(root);else TooltipCoordinator.release(root)
     onEligibleChanged:if(eligible)restart();else dismiss()
     onIdentityChanged:restart()
-    property Timer waiting:Timer {interval:Math.max(100,Math.min(1500,root.delay));onTriggered:{if(root.eligible && !root.retired){root.shown=true;root.expiry.restart();}}}
+    property Timer waiting:Timer {interval:Math.max(100,Math.min(1500,root.delay));
+        onTriggered:{if(root.eligible && !root.retired){root.shown=true;root.expiry.restart();}}}
     property Timer expiry:Timer {interval:Math.max(1000,Math.min(10000,root.timeout));onTriggered:root.dismiss()}
     Component.onCompleted:if(eligible)restart()
     Component.onDestruction:{TooltipCoordinator.release(root);waiting.stop();expiry.stop();}

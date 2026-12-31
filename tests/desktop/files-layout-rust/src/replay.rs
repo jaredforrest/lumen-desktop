@@ -30,7 +30,8 @@ impl SelectionFixture {
         fs::write(
             self.0.out.join("column-ancestor-reply-held.json"),
             serde_json::to_vec_pretty(
-                &json!({"before":before,"receipt":receipt,"after":after,"trace":serde_json::from_str::<Value>(&self.ipc("trace", &[])?)?}),
+                &json!({"before":before,"receipt":receipt,"after":after,
+                        "trace":serde_json::from_str::<Value>(&self.ipc("trace", &[])?)?}),
             )?,
         )?;
         Ok((before, after))
@@ -140,6 +141,8 @@ impl SelectionFixture {
         for kind in ["current", "path", "count"] {
             self.cancel(children, pointer, kind)?;
         }
-        self.record(checks, "columns: actual current-row, path and column-count changes still cancel held selection without committing".into())
+        self.record(checks,
+            "columns: actual current-row, path and column-count changes still cancel held selection without committing"
+                .into())
     }
 }

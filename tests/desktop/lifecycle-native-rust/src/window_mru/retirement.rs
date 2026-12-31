@@ -96,7 +96,8 @@ pub(super) fn restore_focus(f: &mut Fixture, other_id: &Value, other: usize) -> 
         &f.options
             .output
             .join("window-mru-exclusive-source-restore.json"),
-        &json!({"sourceConId":other_id,"sourcePid":f.processes[other].0.id(),"before":before_restore,"reply":restore_reply,"after":f.tree()?,"switcher":state(f)?["switcher"]}),
+        &json!({"sourceConId":other_id,"sourcePid":f.processes[other].0.id(),"before":before_restore,
+                "reply":restore_reply,"after":f.tree()?,"switcher":state(f)?["switcher"]}),
     )?;
     Ok(())
 }

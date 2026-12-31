@@ -77,7 +77,8 @@ impl Dispatch<wl_pointer::WlPointer, ()> for State {
         {
             println!(
                 "{}",
-                json!({"pointer":true,"serial":serial,"time":time,"button":button,"pressed":matches!(state,WEnum::Value(wl_pointer::ButtonState::Pressed))})
+                json!({"pointer":true,"serial":serial,"time":time,"button":button,
+                        "pressed":matches!(state,WEnum::Value(wl_pointer::ButtonState::Pressed))})
             );
             let _ = std::io::stdout().flush();
         }

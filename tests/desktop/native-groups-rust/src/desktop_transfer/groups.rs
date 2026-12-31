@@ -56,7 +56,8 @@ pub(super) fn verify(
     )?;
     save(
         &ctx.opt.output.join("grouped-root-transfer.json"),
-        &json!({"sourceBefore":source_before,"sourceAfter":source_after,"peerBefore":peer_before,"peerAfter":peer_after,"oldGroup":source_group,"newGroup":ctx.group(1)?}),
+        &json!({"sourceBefore":source_before,"sourceAfter":source_after,"peerBefore":peer_before,"peerAfter":peer_after,
+                "oldGroup":source_group,"newGroup":ctx.group(1)?}),
     )?;
     Ok(())
 }

@@ -43,7 +43,14 @@ fn emit(
     } else {
         None
     };
-    let mut value = json!({"nativeObservation":observation,"available":available,"applications":if available{lifecycle.rows()}else{Vec::new()},"activationHistory":if available{lifecycle.activation_history.order()}else{Vec::new()},"nativeGuardAvailable":available&&lifecycle.native_guard_available,"nativeWindows":if available&&lifecycle.native_guard_available{lifecycle.window_history.captures(lifecycle)}else{Vec::new()},"nativeCoverageComplete":available&&lifecycle.native_guard_available&&lifecycle.native_coverage_complete,"nativeFocused":if available{lifecycle.current_source_focus.clone()}else{Value::Null},"sessionEpoch":if available{lifecycle.epoch.clone()}else{None},"error":error,"recoveryAvailable":recovery,"session":session.state()});
+    let mut value = json!({"nativeObservation":observation,"available":available,"applications":if available{
+                lifecycle.rows()}else{Vec::new()},"activationHistory":if available{lifecycle.activation_history.order()}
+            else{Vec::new()},"nativeGuardAvailable":available&&lifecycle.native_guard_available,
+            "nativeWindows":if available&&lifecycle.native_guard_available{lifecycle.window_history.captures(lifecycle)}
+            else{Vec::new()},"nativeCoverageComplete":available&&lifecycle.native_guard_available&&
+                lifecycle.native_coverage_complete,"nativeFocused":if available{lifecycle.current_source_focus.clone()}
+            else{Value::Null},"sessionEpoch":if available{lifecycle.epoch.clone()}
+            else{None},"error":error,"recoveryAvailable":recovery,"session":session.state()});
     if let Some(result) = result {
         value["result"] = result;
     }

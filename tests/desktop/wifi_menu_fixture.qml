@@ -5,7 +5,8 @@ import "LUMEN_ASSETS" as D
 ShellRoot {
     QtObject {
         id:controls
-        property var wifi:({available:true,enabled:true,backend:"network-manager",phase:"connected",name:"Fixture",connectivity:"portal",networks:[]})
+        property var wifi:({available:true,enabled:true,backend:"network-manager",phase:"connected",name:"Fixture",
+                connectivity:"portal",networks:[]})
         property bool busy:false
         property string pendingAction:""
         property string error:""
@@ -26,17 +27,23 @@ ShellRoot {
             const desktop=find(pane,"wifi-desktop-open");
             if(!legacy.visible || desktop.visible)throw Error("Unexpected default Wi-Fi provider");
             const original=controls.wifi;
-            controls.wifi=Object.assign({},original,{vault:{state:"desktop",message:"Choose an item",executable:"/nonexistent"}});
-            if(legacy.visible || !desktop.visible || desktop.text!=="Open Bitwarden…" || controls.calls.length)throw Error("Desktop provider is not isolated");
+            controls.wifi=Object.assign({},original,{vault:{state:"desktop",message:"Choose an item",
+                        executable:"/nonexistent"}});
+            if(legacy.visible || !desktop.visible || desktop.text!=="Open Bitwarden…" ||
+                    controls.calls.length)throw Error("Desktop provider is not isolated");
             controls.wifi=original;
             const toggle=find(pane,"wifi-power");
             if(!toggle || !toggle.checked || !toggle.enabled)throw Error("Wi-Fi toggle is not usable");
             const refresh=find(pane,"wifi-refresh");
-            if(!refresh || refresh.height!==30 || refresh.contentItem.horizontalAlignment!==Text.AlignHCenter || refresh.contentItem.verticalAlignment!==Text.AlignVCenter)throw Error("Refresh label is not centered");
+            if(!refresh || refresh.height!==30 || refresh.contentItem.horizontalAlignment!==Text.AlignHCenter ||
+                    refresh.contentItem.verticalAlignment!==Text.AlignVCenter)throw Error(
+                "Refresh label is not centered");
             pane.connect({id:"11:22:33:44:55:66",name:"Open",secured:false});
-            if(controls.calls.length!==1 || controls.calls[0][0]!=="wifi-connect")throw Error("Open network did not connect");
+            if(controls.calls.length!==1 || controls.calls[0][0]!=="wifi-connect")throw Error(
+                "Open network did not connect");
             pane.connect({id:"AA:BB:CC:DD:EE:FF",name:"Private",secured:true});
-            if(controls.calls.length!==1 || pane.joining.name!=="Private")throw Error("Secured network skipped password confirmation");
+            if(controls.calls.length!==1 || pane.joining.name!=="Private")throw Error(
+                "Secured network skipped password confirmation");
             pane.connect({id:"11:22:33:44:55:66",name:"Already connected",connected:true});
             if(controls.calls.length!==1)throw Error("Current connection was unnecessarily reconnected");
             controls.busy=true;pane.connect({id:"11:22:33:44:55:66",name:"Open",secured:false});

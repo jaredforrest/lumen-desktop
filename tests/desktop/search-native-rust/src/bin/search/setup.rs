@@ -122,7 +122,11 @@ fn instrument(f: &Session, o: &Opt, source: &Path, gate: &Path) -> Result<()> {
     fs::write(
         f.out.join("manifest.json"),
         serde_json::to_vec_pretty(
-            &json!({"launcher":s(&o.launcher),"originalProvider":s(&provider),"providerSha256":sha_file(&provider)?,"originalStateSha256":sha_bytes(original.as_bytes()),"modifiedStateSha256":sha_bytes(modified.as_bytes()),"transformation":"Process command wraps exact installed helper with Rust response-delivery gate","roundtrip":modified.replace(&replacement,needle)==original}),
+            &json!({"launcher":s(&o.launcher),"originalProvider":s(&provider),"providerSha256":sha_file(&provider)?,
+                    "originalStateSha256":sha_bytes(original.as_bytes()),
+                    "modifiedStateSha256":sha_bytes(modified.as_bytes()),
+                    "transformation":"Process command wraps exact installed helper with Rust response-delivery gate",
+                    "roundtrip":modified.replace(&replacement,needle)==original}),
         )?,
     )?;
     Ok(())
@@ -135,7 +139,8 @@ fn appearance(f: &mut Session, assets: &Path) -> Result<PathBuf> {
     fs::write(
         &appearance,
         serde_json::to_vec(
-            &json!({"font":palettes["font"],"palette":palettes["light"],"preferences":{"mode":"light","reduceMotion":true}}),
+            &json!({"font":palettes["font"],"palette":palettes["light"],"preferences":{
+                        "mode":"light","reduceMotion":true}}),
         )?,
     )?;
     let qml = f.out.join("shell.qml");

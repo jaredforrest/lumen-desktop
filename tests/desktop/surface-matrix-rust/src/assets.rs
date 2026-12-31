@@ -27,7 +27,8 @@ pub(super) fn appearance(
     fs::write(
         &appearance,
         serde_json::to_vec(
-            &json!({"font":palette["font"],"palette":palette[options.theme.as_str()],"preferences":{"mode":options.theme,"reduceMotion":true}}),
+            &json!({"font":palette["font"],"palette":palette[options.theme.as_str()],
+                    "preferences":{"mode":options.theme,"reduceMotion":true}}),
         )?,
     )?;
     env.insert("LUMEN_APPEARANCE_STATE".into(), path_string(&appearance));

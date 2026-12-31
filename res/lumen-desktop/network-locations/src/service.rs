@@ -79,7 +79,8 @@ impl Backend {
         let protocols = self.protocols();
         json!({"connections":self.connections.iter().map(Connection::public).collect::<Vec<_>>(),
             "protocols":protocols,"available":!protocols.is_empty(),
-            "reason":if protocols.is_empty(){"Network providers are unavailable; enable the optional GVfs host integration"}else{""}})
+            "reason":if protocols.is_empty(){
+                "Network providers are unavailable; enable the optional GVfs host integration"}else{""}})
     }
     fn connection(&self, id: &str) -> Option<&Connection> {
         self.connections.iter().find(|entry| entry.id == id)

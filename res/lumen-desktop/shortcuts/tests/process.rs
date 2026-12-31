@@ -48,7 +48,8 @@ fn trigger_mode_scope_and_devices_are_explicit(){
     let mut mode=entry("other-mode","Super_L");mode["mode"]=json!("resize");
     assert_eq!(validate(vec![entry("press","Super_L"),entry("release","--release Super_L"),mode])["valid"],true);
     let mut editor=entry("editor","Ctrl+s");editor["scope"]=json!("application");editor["appId"]=json!("test.editor");
-    let mut writer=entry("writer","Control+s");writer["scope"]=json!("application");writer["appId"]=json!("test.writer");
+    let mut writer=entry("writer","Control+s");writer["scope"]=json!("application");
+    writer["appId"]=json!("test.writer");
     assert_eq!(validate(vec![editor.clone(),writer])["valid"],true);
     assert_eq!(validate(vec![entry("global","Ctrl+s"),editor.clone()])["valid"],false);
     let mut current=entry("current","Ctrl+s");current["scope"]=json!("current-application");
@@ -78,14 +79,17 @@ fn malformed_registry_and_ambiguous_bindings_rejected(){
 #[test]
 fn all_typed_invalid_cases_rejected(){
     let mut rows=Vec::new();
-    let mut wildcard=entry("a","Ctrl+x");wildcard["scope"]=json!("application");wildcard["appId"]=json!("test.*");rows.push(wildcard);
-    let mut global=entry("a","Ctrl+x");global["scope"]=json!("global");global["appId"]=json!("test.editor");rows.push(global);
+    let mut wildcard=entry("a","Ctrl+x");wildcard["scope"]=json!("application");wildcard["appId"]=json!("test.*");
+    rows.push(wildcard);
+    let mut global=entry("a","Ctrl+x");global["scope"]=json!("global");global["appId"]=json!("test.editor");
+    rows.push(global);
     let mut enabled=entry("a","Ctrl+x");enabled["enabled"]=json!(1);rows.push(enabled);
     let mut trigger=entry("a","--release Ctrl+x");trigger["trigger"]=json!("press");rows.push(trigger);
     let mut unknown=entry("a","Ctrl+x");unknown["unknown"]=json!(true);rows.push(unknown);
     for row in rows{invalid(row);}
     let (code,_,_)=run(json!({"version":true,"bindings":[]}),false);assert_eq!(code,2);
-    let (code,_,_)=run(json!({"version":1,"bindings":[entry("same","Ctrl+x"),entry("same","Ctrl+y")]}),false);assert_eq!(code,2);
+    let (code,_,_)=run(json!({"version":1,"bindings":[entry("same","Ctrl+x"),entry("same","Ctrl+y")]}),false);
+    assert_eq!(code,2);
 }
 
 #[test]
@@ -109,7 +113,8 @@ fn checked_default_registry_and_reachable_hints(){
     assert_eq!(value["valid"],true);
     assert_eq!(value["hints"].as_array().unwrap().len(),1);
     assert_eq!(value["hints"][0]["action"],"open");
-    let mut ids:Vec<_>=value["hints"][0]["bindings"].as_array().unwrap().iter().map(|row|row["id"].as_str().unwrap()).collect();
+    let mut ids:Vec<_>=value["hints"][0]["bindings"].as_array().unwrap().iter().map(|row|row["id"].as_str().unwrap())
+        .collect();
     ids.sort_unstable();
     assert_eq!(ids,["a","b"]);
     assert_eq!(validate(vec![entry("a","Ctrl+s"),entry("b","Control+s")])["hints"],json!([]));

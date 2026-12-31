@@ -75,7 +75,8 @@ pub fn catalogue(source: &str) -> Value {
         }
     }
     for ch in "⌘⌥⌃⇧⇪⎋⇥↩⌫⌦⏎©®™°±×÷πµ∆€£¥¢₩₹₽₿".chars() {
-        let section = if get_general_category(ch)==GeneralCategory::CurrencySymbol {"Currency Symbols"} else {"Letterlike Symbols"};
+        let section = if get_general_category(ch)==GeneralCategory::CurrencySymbol {"Currency Symbols"} else {
+            "Letterlike Symbols"};
         add_symbol(ch,section,&mut records,&mut added);
     }
     json!({"records":records,"variants":variants})

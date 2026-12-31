@@ -20,7 +20,8 @@ fn run(command:&str,args:&[&str],timeout:Duration) -> Result<Vec<u8>,String> {
     let mut child=Command::new(command).args(args).stdout(Stdio::piped()).stderr(Stdio::null())
         .spawn().map_err(|error|error.to_string())?;
     let stdout=child.stdout.take().ok_or("Command output is unavailable")?;
-    let reader=std::thread::spawn(move || {let mut output=Vec::new();stdout.take(16*1024*1024+1).read_to_end(&mut output).map(|_|output)});
+    let reader=std::thread::spawn(move || {let mut output=Vec::new();
+            stdout.take(16*1024*1024+1).read_to_end(&mut output).map(|_|output)});
     let deadline=Instant::now()+timeout;
     loop {
         match child.try_wait() {
@@ -32,7 +33,8 @@ fn run(command:&str,args:&[&str],timeout:Duration) -> Result<Vec<u8>,String> {
                 return Err(format!("{command} exited with {status}"));
             }
             Ok(None) if Instant::now()<deadline => std::thread::sleep(Duration::from_millis(10)),
-            Ok(None) => {let _=child.kill();let _=child.wait();let _=reader.join();return Err(format!("{command} timed out"));}
+            Ok(None) => {let _=child.kill();let _=child.wait();let _=reader.join();
+                return Err(format!("{command} timed out"));}
             Err(error) => {let _=child.kill();let _=child.wait();let _=reader.join();return Err(error.to_string());}
         }
     }
@@ -106,7 +108,9 @@ fn picker_workspace<'a>(node:&'a Value,app:&str,workspace:Option<&'a Value>)
 
 pub fn position_window(width:i32,height:i32) -> Result<(),String> {
     let app=app_id();
-    let command=format!("[app_id=\"{app}\"] floating enable, border none, resize set width {width} px height {height} px, focus");
+    let command=
+        format!(
+        "[app_id=\"{app}\"] floating enable, border none, resize set width {width} px height {height} px, focus");
     run("swaymsg",&["-r",&command],Duration::from_secs(3)).map(|_|())
 }
 
@@ -154,7 +158,8 @@ where F:FnMut(&str,&[&str])->Result<Vec<u8>,String> {
     let id=target["id"].as_u64().filter(|id|*id>0).ok_or("Invalid original window identity")?;
     let selector=format!("[con_id={id}] focus");
     command("swaymsg",&[&selector])?;
-    let tree=serde_json::from_slice::<Value>(&command("swaymsg",&["-r","-t","get_tree"])?).map_err(|error|error.to_string())?;
+    let tree=serde_json::from_slice::<Value>(&command("swaymsg",&["-r","-t","get_tree"])?).map_err(
+        |error|error.to_string())?;
     if focused(&tree).and_then(|value|value["id"].as_u64())!=Some(id) {
         return Err("The original window has closed".into());
     }
@@ -174,7 +179,8 @@ pub fn insert(text:&str,target:Option<&Value>,copy_only:bool) -> Result<(),Strin
 pub fn insert_or_copy(text:&str,target:Option<&Value>,copy_only:bool) {
     if let Err(error)=insert(text,target,copy_only) {
         let _=copy(text);
-        let _=run("notify-send",&["--app-name=Character Viewer","--app-icon=accessories-character-map","Emoji copied","Could not insert into the original app. Paste to insert."],Duration::from_secs(3));
+        let _=run("notify-send",&["--app-name=Character Viewer","--app-icon=accessories-character-map","Emoji copied",
+                "Could not insert into the original app. Paste to insert."],Duration::from_secs(3));
         eprintln!("{error}");
     }
 }

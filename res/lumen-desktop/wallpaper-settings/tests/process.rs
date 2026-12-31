@@ -85,7 +85,8 @@ fn main() {
     let blue_text = blue.to_str().unwrap();
     assert_eq!(invoke(&root, json!({"action":"set","scope":"default","image":red}))["available"], true);
     let identity = "display:[\"Fixture\",\"Panel\",\"456\"]";
-    assert_eq!(invoke(&root, json!({"action":"set","scope":"display","identity":identity,"image":blue}))["available"], true);
+    assert_eq!(invoke(&root, json!({"action":"set","scope":"display","identity":identity,"image":blue}))["available"],
+        true);
     let state = invoke(&root, json!({"action":"status"}));
     assert_eq!(state["outputs"][0]["image"], red_text);
     assert_eq!(state["outputs"][1]["image"], blue_text);
@@ -97,12 +98,14 @@ fn main() {
     assert!(invoke(&root, json!({"action":"browse","path":"relative"})).get("error").is_some());
     fs::write(&outputs, json!([output("DP-1", "123", 1.0)]).to_string()).unwrap();
     assert_eq!(invoke(&root, json!({"action":"status"}))["disconnected"].as_array().unwrap().len(), 1);
-    assert!(invoke(&root, json!({"action":"set","scope":"display","identity":"connector:missing","image":red}))["error"].as_str().unwrap().contains("disconnected"));
+    assert!(invoke(&root, json!({"action":"set","scope":"display","identity":"connector:missing","image":red}))[
+            "error"].as_str().unwrap().contains("disconnected"));
     fs::write(&outputs, json!([output("DP-1", "123", 1.0), output("renamed", "456", 1.5)]).to_string()).unwrap();
     assert_eq!(invoke(&root, json!({"action":"status"}))["outputs"][1]["image"], blue_text);
     fs::remove_file(&blue).unwrap();
     assert_eq!(invoke(&root, json!({"action":"status"}))["outputs"][1]["fallback"], true);
-    assert_eq!(invoke(&root, json!({"action":"set","scope":"display","identity":identity,"image":null}))["available"], true);
+    assert_eq!(invoke(&root, json!({"action":"set","scope":"display","identity":identity,"image":null}))["available"],
+        true);
     assert_eq!(invoke(&root, json!({"action":"status"}))["outputs"][1]["image"], red_text);
     fs::write(root.join("settings.deny"), "").unwrap();
     let before = fs::read_to_string(root.join("settings.json")).unwrap();

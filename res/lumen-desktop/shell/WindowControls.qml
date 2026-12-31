@@ -13,7 +13,8 @@ Row {
     // All desktop-owned windows use the same inset and traffic-light geometry.
     x: 10
     y: 14
-    readonly property bool controlsHovered: [0,1,2].some(i=>{const b=lights.itemAt(i);return b && (b.hovered || b.pointerHovered);})
+    readonly property bool controlsHovered: [0,1,2].some(i=>{const b=lights.itemAt(i);
+            return b && (b.hovered || b.pointerHovered);})
     signal triggered(int action)
     property var capturedWindow:null
     property bool greenHovered:false
@@ -31,23 +32,27 @@ Row {
         if(value){if(capturedWindow)sendHover();else capture();}
         else {
             captureEpoch++;
-            if(capturedWindow)Quickshell.execDetached(["lumen-focus-window","--captured",JSON.stringify(capturedWindow),"--layout-leave"]);
+            if(capturedWindow)Quickshell.execDetached(["lumen-focus-window","--captured",JSON.stringify(capturedWindow),
+                    "--layout-leave"]);
         }
     }
     function sendHover() {
         if(!greenHovered || !capturedWindow || !root.Window.window || !root.canFullscreen)return;
         const green=lights.itemAt(2),point=green.mapToItem(root.Window.window.contentItem,green.width/2,green.height/2);
-        Quickshell.execDetached(["lumen-focus-window","--captured",JSON.stringify(capturedWindow),"--layout-hover",String(point.x),String(point.y)]);
+        Quickshell.execDetached(["lumen-focus-window","--captured",JSON.stringify(capturedWindow),"--layout-hover",
+                String(point.x),String(point.y)]);
     }
     function activate(index, modifiers, captured) {
         if (Theme.nativeWindowActions && root.Window.window) {
             if(!captured){capture();return;}
-            const action = index === 2 && (modifiers & Qt.AltModifier) ? "fill" : ["close","minimize","fullscreen"][index];
+            const action = index === 2 && (modifiers & Qt.AltModifier) ? "fill" : ["close","minimize",
+                "fullscreen"][index];
             Quickshell.execDetached(["lumen-focus-window","--captured",JSON.stringify(captured),"--action",action]);
         } else root.triggered(index);
     }
     Component.onCompleted:Qt.callLater(capture)
-    Component.onDestruction:if(capturedWindow)Quickshell.execDetached(["lumen-focus-window","--captured",JSON.stringify(capturedWindow),"--layout-leave"])
+    Component.onDestruction:if(capturedWindow)Quickshell.execDetached(["lumen-focus-window","--captured",
+            JSON.stringify(capturedWindow),"--layout-leave"])
     onVisibleChanged:if(visible)Qt.callLater(capture);else hoverGreen(false)
     onCanFullscreenChanged:if(!canFullscreen)hoverGreen(false)
     Process {
@@ -58,7 +63,10 @@ Row {
             if(captureProcess.epoch!==root.captureEpoch)return;
             try {
                 const value=JSON.parse(text);
-                if(value.version!==1 || !Number.isSafeInteger(value.conId) || value.conId<=0 || !Number.isSafeInteger(value.pid) || value.pid<=0 || typeof value.foreignId!=="string" || !/^[0-9a-f]{32}$/.test(value.foreignId) || value.appId!=="org.quickshell" || value.key!==value.conId+":"+value.pid+":"+value.foreignId)return;
+                if(value.version!==1 || !Number.isSafeInteger(value.conId) || value.conId<=0 ||
+                        !Number.isSafeInteger(value.pid) || value.pid<=0 || typeof value.foreignId!=="string" ||
+                        !/^[0-9a-f]{32}$/.test(value.foreignId) || value.appId!=="org.quickshell" ||
+                        value.key!==value.conId+":"+value.pid+":"+value.foreignId)return;
                 root.capturedWindow=value;
                 if(root.greenHovered)root.sendHover();
             }catch(error){}
@@ -104,7 +112,8 @@ Row {
                 hoverEnabled:true
                 onEntered:{root.capture();if(button.index===2)root.hoverGreen(true);}
                 onExited:if(button.index===2)root.hoverGreen(false)
-                onPressed:mouse=>{button.pressedCapture=root.capturedWindow;if(Theme.nativeWindowActions && !button.pressedCapture)root.capture();}
+                onPressed:mouse=>{button.pressedCapture=root.capturedWindow;
+                    if(Theme.nativeWindowActions && !button.pressedCapture)root.capture();}
                 onClicked:mouse=>root.activate(button.index,mouse.modifiers,button.pressedCapture)
             }
         }

@@ -35,7 +35,8 @@ fn shortcut_state_reloads_and_fails_closed() {
     let result=(||{
         let source_path=std::path::Path::new(file!()).canonicalize()?;
         let shell=source_path.parent().unwrap().parent().unwrap().parent().unwrap().join("res/lumen-desktop/shell");
-        fs::write(root.join("shell.qml"),include_str!("shortcut_state_fixture.qml").replace("LUMEN_ASSETS",&format!("file:{}",shell.display())))?;
+        fs::write(root.join("shell.qml"),include_str!("shortcut_state_fixture.qml").replace("LUMEN_ASSETS",
+                &format!("file:{}",shell.display())))?;
         let config=root.join("config");fs::create_dir_all(config.join("lumen-desktop"))?;
         let source=config.join("lumen-desktop/shortcuts.json");
         publish(&source,"Mod4+Control+f");

@@ -66,7 +66,8 @@ pub(super) fn automatic(f: &mut Fixture, checks: &mut Vec<&'static str>) -> Resu
         Ok(f.row("HEADLESS-1")?["automatic"] == true && f.row("HEADLESS-1")?["visible"] == false)
     })?;
     f.painted("live-automatic.png", false, true)?;
-    checks.push("Live always/automatic presentation changes preserve fullscreen; fullscreen reserves no desktop work area");
+    checks.push(
+        "Live always/automatic presentation changes preserve fullscreen; fullscreen reserves no desktop work area");
     Ok(())
 }
 
@@ -102,6 +103,7 @@ pub(super) fn other_output(f: &mut Fixture, checks: &mut Vec<&'static str>) -> R
         Ok(f.row("HEADLESS-2")?["visible"] == false)
     })?;
     require(f.native()?["fullscreen_mode"] == 2, "Global mode changed")?;
-    checks.push("Actual global fullscreen covers both outputs while secondary menu reveal/click/Escape preserves mode2");
+    checks.push(
+        "Actual global fullscreen covers both outputs while secondary menu reveal/click/Escape preserves mode2");
     Ok(())
 }

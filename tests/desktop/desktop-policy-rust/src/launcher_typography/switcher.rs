@@ -111,7 +111,8 @@ pub(super) fn check(
     }
     choose(ctx, keyboard)?;
     Ok(
-        json!({"mode":mode,"small":small,"case":"switcher-selection-cancel-commit","baseline":baseline,"paint":default_paint}),
+        json!({"mode":mode,"small":small,"case":"switcher-selection-cancel-commit","baseline":baseline,
+                "paint":default_paint}),
     )
 }
 pub(super) fn narrow(

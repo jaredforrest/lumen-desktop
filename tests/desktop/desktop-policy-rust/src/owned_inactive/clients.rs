@@ -60,7 +60,8 @@ pub(super) fn windows(ctx: &mut Context, folder: &Path) -> Result<BTreeMap<&'sta
         let node = wait(&format!("{kind} native client"), || {
             exact_node(ctx, kind, false, pid)
         })?;
-        ctx.checked(&format!("[con_id={}] resize set width 480 px height 650 px, move absolute position {} px 100 px", node["id"], column * 500 + 10))?;
+        ctx.checked(&format!("[con_id={}] resize set width 480 px height 650 px, move absolute position {} px 100 px",
+                node["id"], column * 500 + 10))?;
     }
     ipc(ctx, "Files", "selectDocument", &[])?;
     wait("private document selection", || {

@@ -63,7 +63,8 @@ pub(super) fn dismiss(
     f.click(rx + 34.0, ry + 14.0)?;
     save(
         &f.options.output.join("removal-click.json"),
-        &json!({"state":f.state()?,"client":f.observed()?,"outputs":f.outputs()?,"seats":serde_json::from_str::<Value>(&f.call("swaymsg",&["-r","-t","get_seats"])?)?}),
+        &json!({"state":f.state()?,"client":f.observed()?,"outputs":f.outputs()?,
+                "seats":serde_json::from_str::<Value>(&f.call("swaymsg",&["-r","-t","get_seats"])?)?}),
     )?;
     wait_true("migrated pointer menu", || {
         Ok(f.row("HEADLESS-2")?["menu"] == "Desktop")
@@ -113,7 +114,8 @@ pub(super) fn click_exit(
     wait_true("pointer exits fullscreen", || {
         Ok(f.native()?["fullscreen_mode"] == 0 && f.row("HEADLESS-2")?["exit"]["visible"] == false)
     })?;
-    checks.push("Revealed menu bar offers a labelled pointer exit that returns the same fullscreen client to its desktop");
+    checks.push(
+        "Revealed menu bar offers a labelled pointer exit that returns the same fullscreen client to its desktop");
     Ok(())
 }
 

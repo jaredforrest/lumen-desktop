@@ -56,7 +56,8 @@ impl Fixture {
     }
     pub(super) fn preference(&self, value: &str, legacy: bool) -> Result<()> {
         let mut data: Value = serde_json::from_slice(&fs::read(&self.appearance)?)?;
-        let mut pref = json!({"order":["battery","sound","focus","search","controls"],"hourCycle":"24","showDate":true});
+        let mut pref = json!({"order":["battery","sound","focus","search","controls"],"hourCycle":"24",
+                "showDate":true});
         if value == "automatic" || legacy {
             pref["fullscreenVisibility"] = json!(value);
         } else {

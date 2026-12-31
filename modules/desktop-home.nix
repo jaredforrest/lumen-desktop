@@ -13,8 +13,10 @@ let
     shareProviders = cfg.integrations.sharing.providers;
     networkProviderPackage = if cfg.integrations.networkLocations.enable then hostGvfsPackage else null;
     emojiFamily = cfg.appearance.emojiFamily;
-    clipboardRetentionSeconds = if cfg.integrations.clipboard.retentionSeconds == null then 3600 else cfg.integrations.clipboard.retentionSeconds;
-    clipboardMaxItems = if cfg.integrations.clipboard.maxItems == null then 100 else cfg.integrations.clipboard.maxItems;
+    clipboardRetentionSeconds = if cfg.integrations.clipboard.retentionSeconds == null then 3600 else cfg.integrations
+        .clipboard.retentionSeconds;
+    clipboardMaxItems = if cfg.integrations.clipboard.maxItems == null then 100 else cfg.integrations.clipboard
+        .maxItems;
     user = config.home.username;
     displayName = cfg.displayName;
     homeDirectory = config.home.homeDirectory;
@@ -30,7 +32,9 @@ let
       quickshell = import ../packages/quickshell-runtime.nix { inherit pkgs; cache = true; };
     } else null;
   shellCachePath = "%C/lumen/qml/${builtins.baseNameOf shellCache}";
-  shellRecovery = if cfg.integrations.shellRecovery.fallbackPackage == null then import ../packages/session-recovery.nix { inherit pkgs; } else cfg.integrations.shellRecovery.fallbackPackage;
+  shellRecovery = if cfg.integrations.shellRecovery
+      .fallbackPackage == null then import ../packages/session-recovery.nix {
+      inherit pkgs; } else cfg.integrations.shellRecovery.fallbackPackage;
   context = session // {
     inherit lib config cfg recovery sessionOwners guard guardPath settingsPackage hostGvfsPackage
       hostSwayPackage assets desktopTimeZone authorizationAgent auth pkgs lockStatus session shellCache

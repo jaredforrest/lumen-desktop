@@ -101,6 +101,7 @@ pub(super) fn learn(word: &str, locale: &str) -> ToolResult<Value> {
         5,
     )?;
     Ok(
-        json!({"message":format!("Added {word} to your {} English dictionary", if locale == "en_GB" { "UK" } else { "US" })}),
+        json!({"message":format!("Added {word} to your {} English dictionary", if locale == "en_GB" { "UK" }
+                    else { "US" })}),
     )
 }

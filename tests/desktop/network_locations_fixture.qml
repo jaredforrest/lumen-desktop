@@ -11,7 +11,8 @@ ShellRoot {
         implicitHeight: 800
         Loader {
             id: state
-            Component.onCompleted: setSource("LUMEN_ASSETS/NetworkLocationsState.qml", {command: ["LUMEN_PROVIDER_BINARY"], active: true})
+            Component.onCompleted: setSource("LUMEN_ASSETS/NetworkLocationsState.qml",
+                {command: ["LUMEN_PROVIDER_BINARY"], active: true})
             onLoaded: pane.setSource("LUMEN_ASSETS/NetworkLocationsPane.qml", {service: item})
         }
         Loader { id: pane; width: parent.width - 32; x: 16; y: 16 }
@@ -33,9 +34,11 @@ ShellRoot {
                 }
                 if (phase === 1) {
                     if (service.busy || service.rows.length !== 2) return;
-                    check(service.current.state === "connected" && service.localPath === "", "Missing FUSE path was invented");
+                    check(service.current.state === "connected" && service.localPath === "",
+                        "Missing FUSE path was invented");
                     if (Quickshell.env("LUMEN_NETWORK_SCREENSHOT") && ticks < 15) {
-                        Quickshell.execDetached(["grim", Quickshell.env("LUMEN_NETWORK_SCREENSHOT")]); phase = 10; return;
+                        Quickshell.execDetached(["grim", Quickshell.env("LUMEN_NETWORK_SCREENSHOT")]); phase = 10;
+                        return;
                     }
                 }
                 if (phase === 10) { if (ticks < 15) return; phase = 1; }

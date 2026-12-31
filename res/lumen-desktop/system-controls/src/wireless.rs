@@ -53,10 +53,12 @@ pub(super) fn wifi_status(path: Option<&Path>) -> Result<Value> {
         .collect::<std::collections::HashMap<_, _>>();
     let networks=wifi_request(path,"LIST_NETWORKS")?.lines().skip(1).filter_map(|line|{
         let fields=line.split('\t').collect::<Vec<_>>();
-        (fields.len()>=4).then(||json!({"id":fields[0],"name":fields[1],"connected":fields[3].contains("[CURRENT]") && status.get("wpa_state")==Some(&"COMPLETED")}))
+        (fields.len()>=4).then(||json!({"id":fields[0],"name":fields[1],
+                    "connected":fields[3].contains("[CURRENT]") && status.get("wpa_state")==Some(&"COMPLETED")}))
     }).collect::<Vec<_>>();
     Ok(
-        json!({"available":true,"state":status.get("wpa_state").copied().unwrap_or("UNKNOWN"),"name":status.get("ssid").copied().unwrap_or(""),"networks":networks}),
+        json!({"available":true,"state":status.get("wpa_state").copied().unwrap_or("UNKNOWN"),
+                "name":status.get("ssid").copied().unwrap_or(""),"networks":networks}),
     )
 }
 pub(super) fn network_status(mut wireless: Value, path: Option<&Path>) -> Value {

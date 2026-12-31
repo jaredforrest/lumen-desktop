@@ -61,7 +61,9 @@ pub(super) fn append_observer(out: &std::path::Path, source: &std::path::Path) -
     fs::write(
         out.join("shell-probe-manifest.json"),
         serde_json::to_vec_pretty(
-            &json!({"originalSha256":sha_bytes(original.as_bytes()),"modifiedSha256":sha_bytes(modified.as_bytes()),"transformation":"Append read-only clock/history status observer","roundtrip":format!("{head}}}{tail}")==original}),
+            &json!({"originalSha256":sha_bytes(original.as_bytes()),"modifiedSha256":sha_bytes(modified.as_bytes()),
+                    "transformation":"Append read-only clock/history status observer",
+                    "roundtrip":format!("{head}}}{tail}")==original}),
         )?,
     )?;
     Ok(())

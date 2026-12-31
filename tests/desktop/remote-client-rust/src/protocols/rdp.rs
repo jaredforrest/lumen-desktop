@@ -26,7 +26,9 @@ pub(super) fn rdp(f: &mut Harness) -> Result<()> {
         let warning = negative_identity(f, "Accept certificate?")?;
         return save(
             &f.out.join("acceptance.json"),
-            &json!({"protocol":"RDP","scenario":f.o.scenario,"passed":true,"actualProvider":"Remmina","actualServer":"FreeRDP shadow","authenticated":false,"trustedCA":true,"wrongDNSIdentity":true,"certificateApprovalRequired":true,"warning":warning}),
+            &json!({"protocol":"RDP","scenario":f.o.scenario,"passed":true,"actualProvider":"Remmina",
+                    "actualServer":"FreeRDP shadow","authenticated":false,"trustedCA":true,"wrongDNSIdentity":true,
+                    "certificateApprovalRequired":true,"warning":warning}),
         );
     }
     credential(f)?;
@@ -112,7 +114,8 @@ fn wrong_password(f: &mut Harness) -> Result<()> {
     )?;
     return save(
         &f.out.join("acceptance.json"),
-        &json!({"protocol":"RDP","scenario":f.o.scenario,"passed":true,"actualProvider":"Remmina","actualServer":"FreeRDP shadow","authenticated":false,"nlaWrongPasswordRejected":true}),
+        &json!({"protocol":"RDP","scenario":f.o.scenario,"passed":true,"actualProvider":"Remmina",
+                "actualServer":"FreeRDP shadow","authenticated":false,"nlaWrongPasswordRejected":true}),
     );
 }
 fn interrupt(f: &mut Harness, server: usize) -> Result<Value> {
@@ -163,7 +166,11 @@ fn reconnect(f: &mut Harness, sam_file: &Path, original: &Value, pixels: Value) 
     f.pixels("reconnected.png")?;
     save(
         &f.out.join("acceptance.json"),
-        &json!({"protocol":"RDP","scenario":f.o.scenario,"passed":true,"actualProvider":"Remmina","actualServer":"FreeRDP shadow","windowsOS":false,"authenticated":true,"security":"NLA","trustedCA":true,"certificateOverride":false,"nondefaultPort":3395,"palettePixels":pixels,"transportLossObserved":true,"reconnect":"manual same-profile client restart","serverCertificateUnchanged":true,"remoteTargetIdentityRetained":true}),
+        &json!({"protocol":"RDP","scenario":f.o.scenario,"passed":true,"actualProvider":"Remmina",
+                "actualServer":"FreeRDP shadow","windowsOS":false,"authenticated":true,"security":"NLA",
+                "trustedCA":true,"certificateOverride":false,"nondefaultPort":3395,"palettePixels":pixels,
+                "transportLossObserved":true,"reconnect":"manual same-profile client restart",
+                "serverCertificateUnchanged":true,"remoteTargetIdentityRetained":true}),
     )
 }
 fn credentials(f: &mut Harness) -> Result<PathBuf> {

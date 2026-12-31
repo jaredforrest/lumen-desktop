@@ -121,7 +121,9 @@ impl Native {
             preferences["browser"]["custom_chrome_frame"] == false,
             "Production native frame preference missing",
         )?;
-        self.checks.push("Actual pinned retained browser opened private synthetic page with production native-frame preference".into());
+        self.checks.push(
+            "Actual pinned retained browser opened private synthetic page with production native-frame preference"
+                .into());
         Ok(())
     }
     pub(super) fn start_input(&mut self) -> Result<()> {

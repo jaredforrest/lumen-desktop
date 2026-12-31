@@ -22,7 +22,8 @@ impl Native {
             self.evaluate("document.hasFocus()")? == true,
             "Input missing after page fullscreen",
         )?;
-        self.checks.push("Actual page gesture fullscreen and native Escape reconcile page/native state and input".into());
+        self.checks.push("Actual page gesture fullscreen and native Escape reconcile page/native state and input"
+                .into());
         self.finish_result()
     }
     pub(super) fn fullscreen_readback(&mut self) -> Result<()> {

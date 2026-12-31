@@ -20,7 +20,9 @@ pub(super) fn pdf(path: &Path) -> Result<Vec<u8>> {
     ];
     for (index, color) in ["1 0 0", "0 1 0", "0 0 1"].iter().enumerate() {
         let drawing = format!("{color} rg 0 0 320 240 re f");
-        objects.push(format!("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 320 240] /Contents {} 0 R /Resources << >> >>",4+index*2).into_bytes());
+        objects.push(
+            format!("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 320 240] /Contents {} 0 R /Resources << >> >>",
+                4+index*2).into_bytes());
         objects.push(
             format!(
                 "<< /Length {} >>\nstream\n{drawing}\nendstream",

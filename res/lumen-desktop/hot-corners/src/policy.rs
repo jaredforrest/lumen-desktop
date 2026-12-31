@@ -39,7 +39,8 @@ pub(super) fn validate(value: &Value) -> Result<Value> {
             .get("allowAdjacent")
             .map_or(Some(false), Value::as_bool)
             .ok_or("Corner safeguards must be boolean")?;
-        result[*corner] = json!({"action":action,"modifiers":modifiers,"allowFullscreen":fullscreen,"allowAdjacent":adjacent});
+        result[*corner] = json!({"action":action,"modifiers":modifiers,"allowFullscreen":fullscreen,
+                "allowAdjacent":adjacent});
     }
     Ok(result)
 }

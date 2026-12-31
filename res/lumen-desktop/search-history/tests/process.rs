@@ -81,9 +81,11 @@ fn opt_in_disable_and_retired_generations() {
 fn queued_worker_cannot_restore_cleared_generation() {
     let fixture = Fixture::new();
     let epoch = fixture.call(json!({"action":"list"}))["generation"].clone();
-    let mut child = fixture.command().stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().unwrap();
+    let mut child = fixture.command().stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(
+        Stdio::piped()).spawn().unwrap();
     assert_eq!(unsafe { libc::kill(child.id() as i32, libc::SIGSTOP) }, 0);
-    writeln!(child.stdin.as_mut().unwrap(), "{}", json!({"action":"record","query":"queued fixture","generation":epoch})).unwrap();
+    writeln!(child.stdin.as_mut().unwrap(), "{}", json!({"action":"record","query":"queued fixture",
+                "generation":epoch})).unwrap();
     let cleared = fixture.call(json!({"action":"clear"}));
     assert_ne!(cleared["generation"], epoch);
     assert_eq!(unsafe { libc::kill(child.id() as i32, libc::SIGCONT) }, 0);
@@ -93,7 +95,8 @@ fn queued_worker_cannot_restore_cleared_generation() {
     let answer: Value = serde_json::from_slice(&output.stdout).unwrap();
     assert_eq!(answer["retired"], true);
     assert_eq!(fixture.call(json!({"action":"list"}))["queries"], json!([]));
-    assert_eq!(fixture.call(json!({"action":"record","query":"new intent","generation":cleared["generation"]}))["queries"], json!(["new intent"]));
+    assert_eq!(fixture.call(json!({"action":"record","query":"new intent","generation":cleared["generation"]}))[
+            "queries"], json!(["new intent"]));
 }
 
 #[test]
@@ -115,7 +118,8 @@ fn bounded_private_mru_invalid_input_and_store_integrity() {
     fixture.call(json!({"action":"record","query":"keep"}));
     for query in [json!(false), json!("x".repeat(513)), json!("line\nbreak"), json!("nul\0value")] {
         let generation = fixture.call(json!({"action":"list"}))["generation"].clone();
-        assert!(fixture.cli(json!({"action":"record","query":query,"generation":generation}), 1).get("error").is_some());
+        assert!(fixture.cli(json!({"action":"record","query":query,"generation":generation}),
+                1).get("error").is_some());
     }
     assert_eq!(fixture.call(json!({"action":"list"}))["queries"], json!(["keep"]));
 

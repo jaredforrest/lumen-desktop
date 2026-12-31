@@ -126,7 +126,8 @@ fn inside(options: Options) -> Result<()> {
         tools.insert(path.display().to_string(), formats::digest(path)?);
     }
     let mut workflow = Workflow::new(options.clone());
-    let mut report = json!({"isolation":isolation,"installedTools":tools,"source":options.source_sha,"commands":[],"capabilities":[],"workflowComplete":false,"harnessPassed":false});
+    let mut report = json!({"isolation":isolation,"installedTools":tools,"source":options.source_sha,"commands":[],
+            "capabilities":[],"workflowComplete":false,"harnessPassed":false});
     let outcome = workflow.execute(&mut report);
     report["commands"] = json!(workflow.commands);
     report["capabilities"] = json!(workflow.capabilities);
@@ -137,7 +138,8 @@ fn inside(options: Options) -> Result<()> {
     println!(
         "{}",
         serde_json::to_string(
-            &json!({"harnessPassed":report["harnessPassed"],"workflowComplete":false,"capabilityRecords":workflow.capabilities.len(),"result":"/artifacts/result.json"})
+            &json!({"harnessPassed":report["harnessPassed"],"workflowComplete":false,
+                    "capabilityRecords":workflow.capabilities.len(),"result":"/artifacts/result.json"})
         )?
     );
     outcome

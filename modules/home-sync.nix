@@ -2,8 +2,10 @@
   shortcutRegistry, ... }:
 {
   systemd.user.services.lumen-wifi-vault-sync = lib.mkIf cfg.integrations.wifiVault.enable {
-    Unit = { Description = "Sync Bitwarden Wi-Fi passwords to the offline network cache"; After = [ "graphical-session.target" ]; };
-    Service = { Type = "oneshot"; ExecStart = "${session.systemControls}/bin/lumen-system-controls wifi-vault-retry"; UMask = "0077"; TimeoutStartSec = "5min"; StandardOutput = "null"; };
+    Unit = { Description = "Sync Bitwarden Wi-Fi passwords to the offline network cache";
+        After = [ "graphical-session.target" ]; };
+    Service = { Type = "oneshot"; ExecStart = "${session.systemControls}/bin/lumen-system-controls wifi-vault-retry";
+        UMask = "0077"; TimeoutStartSec = "5min"; StandardOutput = "null"; };
   };
   # Adopt the same owned unit names after a live, per-user installation.
   xdg.configFile = {

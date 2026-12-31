@@ -147,7 +147,8 @@ pub fn destination(tree: &Value, desktop: &Value) -> Result<Value> {
     if live.is_some_and(|(node, _, _)| contains_fullscreen(node)) {
         return Err("A full-screen container retains this destination desktop".into());
     }
-    let captured = json!({"logicalId":desktop["logicalId"],"workspace":desktop["id"],"output":output["id"],"name":desktop["name"]});
+    let captured = json!({"logicalId":desktop["logicalId"],"workspace":desktop["id"],"output":output["id"],
+            "name":desktop["name"]});
     validate_destination(&captured)?;
     Ok(captured)
 }

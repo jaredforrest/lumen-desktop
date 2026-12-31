@@ -28,10 +28,12 @@ fn prepare(path: &str, radios: &BTreeMap<String, Value>, unblock: impl FnOnce(&s
     let adapter = path.strip_prefix("/org/bluez/").ok_or("Invalid Bluetooth adapter")?;
     if !numbered(adapter,"hci") { return Err("Invalid Bluetooth adapter".into()); }
     if let Some(radio) = radios.get(path) {
-        if radio["hard"] == true { return Err("Bluetooth is blocked by a hardware switch. Turn the switch on first.".into()); }
+        if radio["hard"] == true {
+            return Err("Bluetooth is blocked by a hardware switch. Turn the switch on first.".into()); }
         if radio["soft"] == true {
             return unblock(radio["id"].as_str().ok_or("Invalid radio ID")?)
-                .map_err(|_|"Bluetooth could not be turned on. Check your radio controls or try Bluetooth Settings.".into());
+                .map_err(|_|"Bluetooth could not be turned on. Check your radio controls or try Bluetooth Settings."
+                        .into());
         }
     }
     Ok(())
@@ -56,14 +58,17 @@ fn main() {
     #[test] fn only_selected_soft_block_is_removed() {
         let root = std::env::temp_dir().join(format!("radios-{}",std::process::id()));
         fs::create_dir(&root).unwrap();
-        for (index,kind,name,soft,hard) in [(0,"bluetooth","hci0","1","0"),(1,"wlan","phy0","1","0"),(2,"bluetooth","hci1","1","1")] {
+        for (index,kind,name,soft,hard) in [(0,"bluetooth","hci0","1","0"),(1,"wlan","phy0","1","0"),
+            (2,"bluetooth","hci1","1","1")] {
             let item=root.join(format!("rfkill{index}")); fs::create_dir(&item).unwrap();
-            for (key,value) in [("type",kind),("name",name),("soft",soft),("hard",hard)] { fs::write(item.join(key),value).unwrap(); }
+            for (key,value) in [("type",kind),("name",name),("soft",soft),("hard",hard)] {
+                fs::write(item.join(key),value).unwrap(); }
         }
         let radios=status(&root);
         assert_eq!(radios.len(),2);
         assert!(prepare("/org/bluez/hci0",&radios,|id|{assert_eq!(id,"0");Ok(())}).is_ok());
-        assert!(prepare("/org/bluez/hci1",&radios,|_|panic!("Hardware block must not run rfkill")).unwrap_err().contains("hardware switch"));
+        assert!(prepare("/org/bluez/hci1",&radios,|_|panic!("Hardware block must not run rfkill")).unwrap_err()
+                .contains("hardware switch"));
         assert!(prepare("/org/bluez/hci0/dev_00",&radios,|_|panic!("Invalid path")).is_err());
         assert!(prepare("/org/bluez/hci3",&radios,|_|panic!("Unknown adapter must not run rfkill")).is_ok());
         fs::remove_dir_all(root).unwrap();

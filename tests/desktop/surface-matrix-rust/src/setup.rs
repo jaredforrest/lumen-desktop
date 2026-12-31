@@ -42,7 +42,8 @@ fn report(options: &Options, out: &Path, assets: &Path, results: Vec<Value>) -> 
         )?;
     }
     let digest = digest_assets(&assets)?;
-    let result = json!({"passed":true,"theme":options.theme,"renderer":"software","nativeFrame":options.native_frame,"sourceDigest":digest,"surfaces":results});
+    let result = json!({"passed":true,"theme":options.theme,"renderer":"software","nativeFrame":options.native_frame,
+            "sourceDigest":digest,"surfaces":results});
     fs::write(
         out.join("result.json"),
         format!("{}\n", serde_json::to_string_pretty(&result)?),

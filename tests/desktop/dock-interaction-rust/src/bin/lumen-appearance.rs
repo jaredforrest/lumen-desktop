@@ -11,7 +11,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut data: Value = if store.exists() {
         serde_json::from_slice(&fs::read(&store)?)?
     } else {
-        json!({"dockPins":["fixture-a","fixture-b","unknown-retained"],"dockFiles":[root.join("Original report.txt")],"dockFolders":[{"path":root.join("Original folder"),"view":"list"}]})
+        json!({"dockPins":["fixture-a","fixture-b","unknown-retained"],"dockFiles":[root.join("Original report.txt")],
+                "dockFolders":[{"path":root.join("Original folder"),"view":"list"}]})
     };
     let args = env::args().skip(1).collect::<Vec<_>>();
     if args.first().map(String::as_str) == Some("--set") {

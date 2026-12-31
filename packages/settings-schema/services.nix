@@ -8,7 +8,8 @@ in {
         idList = types.listOf (types.enum ids);
         unique = items: lib.length items == lib.length (lib.unique items);
       in {
-        order = mkOption { type = types.addCheck idList (items: unique items && lib.length items == lib.length ids); default = ids; };
+        order = mkOption { type = types.addCheck idList (items: unique items && lib.length items == lib.length ids);
+            default = ids; };
         hidden = mkOption { type = types.addCheck idList unique; default = []; };
       };
     };
@@ -18,7 +19,8 @@ in {
     type = types.submodule { options = {
       queryHistory = mkOption { type = types.bool; default = false; };
       disabledProviders = mkOption {
-        type = types.addCheck (types.listOf (types.enum [ "applications" "files" "actions" "clipboard" ])) (items: lib.length items == lib.length (lib.unique items));
+        type = types.addCheck (types.listOf (types.enum [ "applications" "files" "actions" "clipboard" ])) (items:
+                lib.length items == lib.length (lib.unique items));
         default = [];
       };
     }; };
@@ -34,7 +36,8 @@ in {
   };
   wallpaper = mkOption {
     type = types.submodule { options = let
-      imagePath = types.addCheck types.str (value: lib.hasPrefix "/" value && !lib.hasInfix "\n" value && !lib.hasInfix "\r" value);
+      imagePath = types.addCheck types.str (value: lib.hasPrefix "/" value && !lib.hasInfix "\n" value &&
+              !lib.hasInfix "\r" value);
     in {
       defaultImage = mkOption { type = types.nullOr imagePath; default = null; };
       displays = mkOption { type = types.attrsOf (types.submodule { options = {

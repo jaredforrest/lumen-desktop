@@ -58,7 +58,8 @@ fn status(pending: &Path) -> DisplayResult<Value> {
     let state = read(pending);
     let seconds = (state["deadline"].as_f64().unwrap_or(0.0) - now()?).max(0.0) as i64;
     Ok(
-        json!({"outputs":outputs,"pending":state["token"].as_str().unwrap_or(""),"seconds":seconds,"saving":state["confirmed"] == true}),
+        json!({"outputs":outputs,"pending":state["token"].as_str().unwrap_or(""),"seconds":seconds,
+                "saving":state["confirmed"] == true}),
     )
 }
 

@@ -2,7 +2,8 @@ use super::*;
 use std::fs;
 const RAW: &str = "BEGIN:VEVENT\nUID:fixture\nDTSTART:20261008T080000Z\nDTEND:20261008T090000Z\nSUMMARY:Appointment\nX-EVOLUTION-CALDAV-ETAG:version-one\nEND:VEVENT\n";
 fn manifest() -> Value {
-    json!({"accounts":[{"id":"account"}],"calendars":[{"id":"source","accountId":"account","name":"Fixture","accessRole":"writer"}],"pendingDiscovery":false})
+    json!({"accounts":[{"id":"account"}],"calendars":[{"id":"source","accountId":"account","name":"Fixture",
+                "accessRole":"writer"}],"pendingDiscovery":false})
 }
 struct Fake {
     raw: String,
@@ -64,7 +65,9 @@ fn fixture_with(raw: &str) -> (tempfile::TempDir, Value) {
     let month = NaiveDate::from_ymd_opt(2026, 10, 1).unwrap();
     let path = google_cache::month_file(root.path(), month);
     fs::create_dir_all(path.parent().unwrap()).unwrap();
-    fs::write(path,serde_json::to_vec(&json!({"calendars":{"source":{"id":"source","name":"Fixture","accessRole":"writer","events":[{"raw":raw,"ical":""}]}}})).unwrap()).unwrap();
+    fs::write(path,
+        serde_json::to_vec(&json!({"calendars":{"source":{"id":"source","name":"Fixture","accessRole":"writer",
+                "events":[{"raw":raw,"ical":""}]}}})).unwrap()).unwrap();
     let (rows, _) =
         google_events::read_cached(root.path(), month, chrono_tz::Europe::London).unwrap();
     let mut request = rows
@@ -74,7 +77,8 @@ fn fixture_with(raw: &str) -> (tempfile::TempDir, Value) {
         .clone();
     request["month"] = json!(month.to_string());
     request["selectedDate"] = json!("2026-10-08");
-    request["fields"] = json!({"title":"Updated","notes":"Note","location":"Room","allDay":false,"start":"2026-10-08T11:00","end":"2026-10-08T12:00"});
+    request["fields"] = json!({"title":"Updated","notes":"Note","location":"Room","allDay":false,
+            "start":"2026-10-08T11:00","end":"2026-10-08T12:00"});
     request["operationId"] = json!("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa");
     (root, request)
 }

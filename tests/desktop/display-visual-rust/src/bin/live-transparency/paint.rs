@@ -40,7 +40,8 @@ pub(super) fn paint(
         .filter(|v| v["error"].as_i64().unwrap_or(100) <= 3)
         .count();
     let (text_pixels, minimum) = contrast(&points, name, palette, mode, &crop)?;
-    let diagnostics = json!({"points":points,"matches":matches,"textPixels":text_pixels,"material":color,"minimumTextContrast":minimum});
+    let diagnostics = json!({"points":points,"matches":matches,"textPixels":text_pixels,"material":color,
+            "minimumTextContrast":minimum});
     fs::write(
         f.out.join("last-paint.json"),
         serde_json::to_string_pretty(&diagnostics)?,

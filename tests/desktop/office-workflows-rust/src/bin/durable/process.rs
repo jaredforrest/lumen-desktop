@@ -20,7 +20,8 @@ impl Provider {
             facts: Vec::new(),
             closed: false,
         };
-        result.rpc("initialize",json!({"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"disposable-history-acceptance","version":"1"}}),META)?;
+        result.rpc("initialize",json!({"protocolVersion":"2025-06-18","capabilities":{},
+                    "clientInfo":{"name":"disposable-history-acceptance","version":"1"}}),META)?;
         Ok(result)
     }
     pub(super) fn command_budget(
@@ -42,7 +43,8 @@ impl Provider {
         let raw = result["content"][0]["text"]
             .as_str()
             .ok_or("Missing provider text")?;
-        self.facts.push(json!({"session":self.index,"command":name,"error":expected_error,"responseSha256":hash(raw.as_bytes())}));
+        self.facts.push(json!({"session":self.index,"command":name,"error":expected_error,
+                    "responseSha256":hash(raw.as_bytes())}));
         if expected_error {
             Ok(Value::String(raw.to_owned()))
         } else {

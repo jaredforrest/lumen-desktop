@@ -96,7 +96,8 @@ pub(super) fn shell(opt: &Options, f: &mut Session) -> Result<PathBuf> {
     fs::write(
         &appearance,
         serde_json::to_vec(
-            &json!({"font":palettes["font"],"palette":palettes["light"],"preferences":{"mode":"light","reduceMotion":true}}),
+            &json!({"font":palettes["font"],"palette":palettes["light"],"preferences":{
+                        "mode":"light","reduceMotion":true}}),
         )?,
     )?;
     let qml = f.out.join("shell.qml");

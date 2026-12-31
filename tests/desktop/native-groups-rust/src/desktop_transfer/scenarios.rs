@@ -189,7 +189,8 @@ pub(super) fn replacement(
     checks.push("Closed source and same-process/same-application replacement cannot inherit a captured transfer");
     let replacement = replace::activate(ctx)?;
 
-    checks.push("Ordinary card click retains existing exact-window activation and does not turn into a desktop transfer");
+    checks.push(
+        "Ordinary card click retains existing exact-window activation and does not turn into a desktop transfer");
     replace::disconnect(ctx, &replacement)?;
 
     checks.push("Destination output loss retires the captured target without moving the live replacement or mutating the post-disconnect native state");

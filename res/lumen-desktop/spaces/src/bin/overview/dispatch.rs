@@ -70,7 +70,10 @@ fn prepare(model: &mut Policy, state: &mut Value, native: &[Value], epoch: &str)
     state["assignments"] = model.state["assignments"].clone();
     state["revision"] = model.state["revision"].clone();
     state["sessionEpoch"] = json!(epoch);
-    state["capabilities"] = json!({"desktop_lifecycle":true,"desktop_removal":run(&["-t","get_version"])?["desktop_rehome"]==true,"all_desktops":{"supported":true,"scope":"current-display","window_kind":"provider-dependent","native_projection":run(&["-t","get_version"])?["lumen_capabilities"]["all_desktops_projection"]==1}});
+    state["capabilities"] = json!({"desktop_lifecycle":true,"desktop_removal":run(&["-t","get_version"])?
+                ["desktop_rehome"]==true,"all_desktops":{"supported":true,"scope":"current-display",
+                "window_kind":"provider-dependent","native_projection":run(&["-t","get_version"])?
+                ["lumen_capabilities"]["all_desktops_projection"]==1}});
     Ok(())
 }
 fn status(model: &Policy, mut state: Value) -> Result<Value> {

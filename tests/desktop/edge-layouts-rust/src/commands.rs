@@ -50,7 +50,8 @@ impl Fixture<'_> {
             ),
         )?;
         Ok(
-            json!({"command":command,"exitCode":output.status.code(),"reply":reply,"stdout":String::from_utf8_lossy(&output.stdout),"stderr":String::from_utf8_lossy(&output.stderr)}),
+            json!({"command":command,"exitCode":output.status.code(),"reply":reply,
+                    "stdout":String::from_utf8_lossy(&output.stdout),"stderr":String::from_utf8_lossy(&output.stderr)}),
         )
     }
     pub(super) fn tree(&self) -> Result<Value> {
@@ -75,7 +76,8 @@ impl Fixture<'_> {
         Ok(node["rect"].clone())
     }
     pub(super) fn reset(&self) -> Result<Value> {
-        self.ipc(&format!("[con_id={}] floating enable, resize set 400 px 300 px, move absolute position 200 px 200 px", self.cid))?;
+        self.ipc(&format!("[con_id={}] floating enable, resize set 400 px 300 px, move absolute position 200 px 200 px",
+                self.cid))?;
         thread::sleep(Duration::from_millis(150));
         self.outer_rect()
     }

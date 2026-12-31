@@ -36,7 +36,9 @@ pub(super) fn instrument(f: &mut Session, shell: &std::path::Path) -> Result<()>
     fs::write(&shell_qml, &modified)?;
     save(
         &f.out.join("shell-probe-manifest.json"),
-        &json!({"originalSha256":sha_bytes(original.as_bytes()),"modifiedSha256":sha_bytes(modified.as_bytes()),"transformation":"Append read-only capture/status observer","roundtrip":modified.replacen(SHELL_PROBE,"",1)==original}),
+        &json!({"originalSha256":sha_bytes(original.as_bytes()),"modifiedSha256":sha_bytes(modified.as_bytes()),
+                "transformation":"Append read-only capture/status observer",
+                "roundtrip":modified.replacen(SHELL_PROBE,"",1)==original}),
     )?;
     Ok(())
 }
@@ -84,7 +86,8 @@ fn patch(path: &Path, needle: &str, insertion: &str, manifest: &Path, label: &st
     fs::write(path, &modified)?;
     save(
         manifest,
-        &json!({"originalSha256":sha_bytes(original.as_bytes()),"modifiedSha256":sha_bytes(modified.as_bytes()),"transformation":label,"roundtrip":true}),
+        &json!({"originalSha256":sha_bytes(original.as_bytes()),"modifiedSha256":sha_bytes(modified.as_bytes()),
+                "transformation":label,"roundtrip":true}),
     )?;
     Ok(())
 }

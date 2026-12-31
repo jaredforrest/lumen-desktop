@@ -43,9 +43,12 @@ pub(super) async fn gate(
 }
 pub(super) async fn list(State(app): State<App>) -> Json<Value> {
     let d = app.data.lock().unwrap();
-    let jobs:Vec<_>=d.jobs.iter().map(|(id,j)|json!({"id":id,"title":app.policy.accounts[&j.account],"status":j.phase,"pending":j.pending(),"seconds":j.until.saturating_duration_since(Instant::now()).as_secs()})).collect();
+    let jobs:Vec<_>=d.jobs.iter().map(|(id,j)|json!({"id":id,"title":app.policy.accounts[&j.account],"status":j.phase,
+                "pending":j.pending(),"seconds":j.until.saturating_duration_since(Instant::now()).as_secs()}))
+        .collect();
     Json(
-        json!({"host":app.policy.host,"user":app.policy.requester,"paired":d.key.is_some(),"enroll":decision::enrollment(),"jobs":jobs}),
+        json!({"host":app.policy.host,"user":app.policy.requester,"paired":d.key.is_some(),
+                "enroll":decision::enrollment(),"jobs":jobs}),
     )
 }
 // The TLS service serves immutable HTML and accepts bounded JSON only.

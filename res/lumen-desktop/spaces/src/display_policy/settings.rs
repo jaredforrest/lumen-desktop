@@ -106,7 +106,8 @@ pub fn project(
     for output in outputs.iter().filter(|output| output["active"] == true) {
         let key = display_identity(output)?;
         rows.push(json!({"name":output["name"],"identity":identity_record(&key)?,
-            "label":output["model"].as_str().filter(|word| !word.is_empty()).unwrap_or(output["name"].as_str().unwrap_or(""))}));
+            "label":output["model"].as_str().filter(|word| !word.is_empty()).unwrap_or(
+                output["name"].as_str().unwrap_or(""))}));
     }
     let record = preferred
         .map(identity_record)

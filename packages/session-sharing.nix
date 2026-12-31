@@ -3,7 +3,8 @@
 let
   inherit (tools) stateRust nuExec;
   inherit (commands) windowGeometryRust;
-  windowGeometry = nuExec { name = "lumen-window-geometry"; command = "${windowGeometryRust}/bin/lumen-window-geometry"; runtimeInputs = [ pkgs.sway ]; };
+  windowGeometry = nuExec { name = "lumen-window-geometry"; command = "${windowGeometryRust}/bin/lumen-window-geometry";
+      runtimeInputs = [ pkgs.sway ]; };
   clipboardObserver = import ./clipboard-wire.nix { inherit pkgs; };
   clipboardHistoryRust = pkgs.callPackage ./clipboard-history.nix { };
   clipboardHistory = nuExec {
@@ -22,17 +23,20 @@ let
     runtimeInputs = [ pkgs.systemd quickshell ];
     arguments = "--systemctl ${pkgs.systemd}/bin/systemctl --quickshell ${quickshell}/bin/quickshell -- ...$args";
   };
-  desktopState = nuExec { name = "lumen-desktop-state"; command = "${stateRust}/bin/lumen-desktop-state"; runtimeInputs = [ pkgs.sway ]; };
+  desktopState = nuExec { name = "lumen-desktop-state"; command = "${stateRust}/bin/lumen-desktop-state";
+      runtimeInputs = [ pkgs.sway ]; };
   launchApp = import ./launch-app.nix { inherit pkgs; };
   openFolder = import ./open-folder.nix { inherit pkgs; };
   nearbySharing = pkgs.callPackage ./nearby-sharing.nix { };
   shareDestinationEntries = (lib.optional (nearbySharingProvider != null) {
-    id = "nearby"; label = nearbySharingLabel; executable = "${nearbySharingProvider}/bin/lumen-nearby-provider"; mode = "nearby";
+    id = "nearby"; label = nearbySharingLabel; executable = "${nearbySharingProvider}/bin/lumen-nearby-provider";
+    mode = "nearby";
   }) ++ (map (provider: {
     inherit (provider) id label; executable = "${provider.providerPackage}/bin/lumen-share-provider"; mode = "protocol";
   }) shareProviders);
   shareDestinationManifest = pkgs.writeText "lumen-share-destinations.json" (builtins.toJSON (
-    if builtins.length shareDestinationEntries > 4 || builtins.length (lib.unique (map (entry: entry.id) shareDestinationEntries)) != builtins.length shareDestinationEntries
+    if builtins.length shareDestinationEntries > 4 || builtins.length (
+        lib.unique (map (entry: entry.id) shareDestinationEntries)) != builtins.length shareDestinationEntries
     then throw "Sharing supports at most four destinations with unique identifiers"
     else shareDestinationEntries));
   shareDestinationsRust = pkgs.callPackage ./share-destinations.nix { };

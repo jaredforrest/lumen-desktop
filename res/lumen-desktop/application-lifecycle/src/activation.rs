@@ -39,7 +39,8 @@ pub(super) fn focus(
         let command = lumen_window_policy::guard::command(&packet)?;
         dispatch(query, &command, &mut uncertain)?;
         Ok(
-            json!({"requestId":request,"requested":plan.focus_allowed,"conId":plan.target["id"],"foreignId":plan.target["foreign_toplevel_identifier"]}),
+            json!({"requestId":request,"requested":plan.focus_allowed,"conId":plan.target["id"],
+                    "foreignId":plan.target["foreign_toplevel_identifier"]}),
         )
     })();
     let result=outcome.unwrap_or_else(|_|json!({"requestId":request.unwrap_or(""),"requested":false,"uncertain":uncertain,"error":if uncertain{"The window action may have partially completed. No retry was attempted; check the desktop before opening the switcher again."}else{"The captured window, process or desktop state changed. Open the switcher again."}}));

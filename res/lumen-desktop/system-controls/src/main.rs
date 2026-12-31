@@ -71,12 +71,16 @@ fn bluetooth(action: &str, path: &str) -> Result<Value> {
             if action == "bluetooth-on" {
                 bluetooth_power("prepare", Some(path))?;
             }
-            run(&["busctl","--system","call","org.bluez",path,"org.freedesktop.DBus.Properties","Set","ssv","org.bluez.Adapter1","Powered","b",if action=="bluetooth-on"{"true"}else{"false"}],12)
-                .map_err(|_|"Bluetooth could not complete the request. Check that the device is on and in range.".to_owned())?;
+            run(&["busctl","--system","call","org.bluez",path,"org.freedesktop.DBus.Properties","Set","ssv",
+                    "org.bluez.Adapter1","Powered","b",if action=="bluetooth-on"{"true"}else{"false"}],12)
+                .map_err(|_|"Bluetooth could not complete the request. Check that the device is on and in range."
+                        .to_owned())?;
         }
         "bluetooth-connect" | "bluetooth-disconnect" => {
-            run(&["busctl","--system","call","org.bluez",path,"org.bluez.Device1",if action=="bluetooth-connect"{"Connect"}else{"Disconnect"}],12)
-                .map_err(|_|"Bluetooth could not complete the request. Check that the device is on and in range.".to_owned())?;
+            run(&["busctl","--system","call","org.bluez",path,"org.bluez.Device1",if action=="bluetooth-connect"{
+                        "Connect"}else{"Disconnect"}],12)
+                .map_err(|_|"Bluetooth could not complete the request. Check that the device is on and in range."
+                        .to_owned())?;
         }
         _ => return Err("Unknown control".into()),
     }
@@ -89,7 +93,8 @@ use display::{brightness, displays};
 use wireless::{network_status, wifi_path, wifi_status};
 fn power_status() -> Value {
     run(&["lumen-power-status"],4).ok().and_then(|result|serde_json::from_str(&result).ok())
-        .unwrap_or_else(||json!({"available":false,"present":false,"percentage":null,"state":"unavailable","low":false,"secondsRemaining":null}))
+        .unwrap_or_else(||json!({"available":false,"present":false,"percentage":null,"state":"unavailable","low":false,
+                    "secondsRemaining":null}))
 }
 fn main_result(args: &[String]) -> Result<Value> {
     let action = args.first().map(String::as_str).unwrap_or("status");
@@ -142,13 +147,15 @@ fn status(path: Option<PathBuf>) -> Result<Value> {
         let wireless = wifi::status()?;
         let interface = wireless["interface"].as_str().unwrap_or("").to_owned();
         return Ok(
-            json!({"wifi":network_status(wireless,Some(Path::new(&interface))),"bluetoothRadios":bluetooth_power("status",None).unwrap_or(json!({})),"power":power_status()}),
+            json!({"wifi":network_status(wireless,Some(Path::new(&interface))),
+                    "bluetoothRadios":bluetooth_power("status",None).unwrap_or(json!({})),"power":power_status()}),
         );
     }
     let wireless =
         wifi_status(path.as_deref()).unwrap_or_else(|_| json!({"available":false,"networks":[]}));
     Ok(
-        json!({"wifi":network_status(wireless,path.as_deref()),"bluetoothRadios":bluetooth_power("status",None)?,"power":power_status()}),
+        json!({"wifi":network_status(wireless,path.as_deref()),"bluetoothRadios":bluetooth_power("status",None)?,
+                "power":power_status()}),
     )
 }
 #[cfg(test)]

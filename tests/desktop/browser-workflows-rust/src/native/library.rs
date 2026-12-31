@@ -22,10 +22,12 @@ impl Native {
                 && !persisted.contains(&private_url),
             "Private history leaked to durable history",
         )?;
-        self.checks.push("Private visit remains absent from actual normal history UI and durable history after native quit".into());
+        self.checks.push(
+            "Private visit remains absent from actual normal history UI and durable history after native quit".into());
         save(
             &self.out.join("library-outcomes.json"),
-            &json!({"added":added,"edited":edited,"removedId":added["id"],"privateWindow":private,"privateTarget":target,"normalHistory":persisted,"providerHistory":observed}),
+            &json!({"added":added,"edited":edited,"removedId":added["id"],"privateWindow":private,
+                    "privateTarget":target,"normalHistory":persisted,"providerHistory":observed}),
         )?;
         self.finish_result()
     }

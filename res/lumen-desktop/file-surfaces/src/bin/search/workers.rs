@@ -34,10 +34,12 @@ fn retire(request: &Value, session: &PreviewSession, capabilities: &Capabilities
         .retire(&ids, keep, Duration::from_secs(9), true);
     match result {
         Ok(()) => emit(
-            json!({"id":request["id"],"action":"retire-preview","retired":true,"previewGeneration":session.requests.generation()}),
+            json!({"id":request["id"],"action":"retire-preview","retired":true,
+                    "previewGeneration":session.requests.generation()}),
         ),
         Err(error) => emit(
-            json!({"id":request["id"],"action":"retire-preview","reason":error.reason,"error":error.message,"previewGeneration":session.requests.generation()}),
+            json!({"id":request["id"],"action":"retire-preview","reason":error.reason,"error":error.message,
+                    "previewGeneration":session.requests.generation()}),
         ),
     };
 }
@@ -57,7 +59,8 @@ pub(super) fn submit(
         .count();
     if request["action"] != "retire-preview" && active >= if preview_request { 1 } else { 3 } {
         emit(
-            json!({"id":request["id"],"action":request["action"],"reason":"busy","error":"The search provider is still completing requests"}),
+            json!({"id":request["id"],"action":request["action"],"reason":"busy",
+                    "error":"The search provider is still completing requests"}),
         );
         return false;
     }

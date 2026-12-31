@@ -1,4 +1,5 @@
-{ pkgs, fontPackage ? pkgs.noto-fonts-color-emoji, fontFile ? "${fontPackage}/share/fonts/noto/NotoColorEmoji.ttf", fontFamily ? "Noto Color Emoji" }:
+{ pkgs, fontPackage ? pkgs.noto-fonts-color-emoji, fontFile ? "${fontPackage}/share/fonts/noto/NotoColorEmoji.ttf",
+    fontFamily ? "Noto Color Emoji" }:
 let
   source = pkgs.lib.cleanSourceWith {
     src = ../.;

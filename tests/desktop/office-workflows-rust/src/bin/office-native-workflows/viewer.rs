@@ -46,7 +46,8 @@ impl Native {
         let cmdline = fs::read(format!("/proc/{pid}/cmdline"))?;
         save(
             &self.out("viewer-cmdline.json"),
-            &json!({"pid":pid,"args":cmdline.split(|byte|*byte==0).filter(|part|!part.is_empty()).map(|part|String::from_utf8_lossy(part).to_string()).collect::<Vec<_>>(),"pdf":pdf}),
+            &json!({"pid":pid,"args":cmdline.split(|byte|*byte==0).filter(|part|!part.is_empty()).map(
+                        |part|String::from_utf8_lossy(part).to_string()).collect::<Vec<_>>(),"pdf":pdf}),
         )?;
         let pdf_argument = pdf.to_string_lossy();
         ensure(
@@ -61,8 +62,10 @@ impl Native {
         self.screenshot("print-viewer.png")?;
         let (width, height, nonblack) = rasters::nonblack_pixels(&self.out("print-viewer.png"))?;
         ensure(nonblack > width * height / 4, "PDF viewer paint is blank")?;
-        self.set_fact("actualPdfViewer",json!({"native":viewer,"executable":fs::read_link(format!("/proc/{pid}/exe"))?,"path":pdf,"sha256":sha(&pdf)?,"paintedNonBlackPixels":nonblack}));
-        self.checks.push("Configured retained browser maps with the exact temporary print PDF after delayed Rust handoff".into());
+        self.set_fact("actualPdfViewer",json!({"native":viewer,"executable":fs::read_link(format!("/proc/{pid}/exe"))?,
+                    "path":pdf,"sha256":sha(&pdf)?,"paintedNonBlackPixels":nonblack}));
+        self.checks.push(
+            "Configured retained browser maps with the exact temporary print PDF after delayed Rust handoff".into());
         Ok(pid)
     }
     pub(super) fn preview_print(&mut self) -> Result<()> {

@@ -19,9 +19,13 @@ pub(super) fn run(options: Options) -> Result<()> {
             "HEAD",
         ],
     )?;
-    let result = json!({"passed":true,"cases":records,"source":source,"fixtureSha256":hash(include_bytes!("main.rs")),"closePoint":close_point,"closePassed":true,"fitProof":fit_proof,
-        "launcher":fixture.options.launcher.display().to_string(),"compositor":fixture.options.sway.display().to_string(),"pointer":fixture.options.pointer.display().to_string(),
-        "backend":fixture.options.backend,"nativeFrame":if fixture.options.native_frame{"on"}else{"off"},"effects":fixture.options.effects,"assetsSha256":asset_hashes(&fixture.assets)?});
+    let result = json!({"passed":true,"cases":records,"source":source,"fixtureSha256":hash(include_bytes!("main.rs")),
+            "closePoint":close_point,"closePassed":true,"fitProof":fit_proof,
+        "launcher":fixture.options.launcher.display().to_string(),
+            "compositor":fixture.options.sway.display().to_string(),
+            "pointer":fixture.options.pointer.display().to_string(),
+        "backend":fixture.options.backend,"nativeFrame":if fixture.options.native_frame{"on"}
+        else{"off"},"effects":fixture.options.effects,"assetsSha256":asset_hashes(&fixture.assets)?});
     save(&fixture.options.output.join("result.json"), &result)?;
     println!(
         "PASS native content clipping {} {} {}",

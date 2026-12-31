@@ -14,7 +14,8 @@ impl ObservationStore {
     ) -> Result<()> {
         let history = mru::History::from_saved(&history.value(), rows)?.value();
         let windows = windows::History::from_saved(&windows.value(), rows)?.value();
-        let mut data = json!({"version":3,"epoch":self.epoch,"bootId":self.boot_id,"processes":rows,"activationHistory":[],"windowHistory":[]});
+        let mut data = json!({"version":3,"epoch":self.epoch,"bootId":self.boot_id,"processes":rows,
+                "activationHistory":[],"windowHistory":[]});
         let base = serde_json::to_vec(&data)
             .map_err(|error| error.to_string())?
             .len();

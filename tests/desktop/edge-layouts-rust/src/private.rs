@@ -49,7 +49,8 @@ pub(super) fn check_terminal(options: &Options, actual: &Value, parent: &Value) 
     fs::write(
         options.output.join("namespace-boundary.json"),
         serde_json::to_vec_pretty(
-            &json!({"uid":unsafe{libc::getuid()},"pid":std::process::id(),"parent":parent,"current":actual,"privatePty":true,"mounts":fs::read_to_string("/proc/self/mountinfo")?}),
+            &json!({"uid":unsafe{libc::getuid()},"pid":std::process::id(),"parent":parent,"current":actual,
+                    "privatePty":true,"mounts":fs::read_to_string("/proc/self/mountinfo")?}),
         )?,
     )?;
     Ok(())

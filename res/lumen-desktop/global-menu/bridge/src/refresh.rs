@@ -95,7 +95,8 @@ impl Runtime {
             .unwrap_or("Desktop");
         let context_app = window_context.as_ref().and_then(|(hint, _)| hint.clone());
         let context_window = window_context.as_ref().map(|(_, id)| *id);
-        state.snapshot = json!({"token":token,"title":title,"supported":menu.is_some(),"menu":menu,"revision":revision,"error":error,
+        state.snapshot = json!({"token":token,"title":title,"supported":menu.is_some(),"menu":menu,"revision":revision,
+                "error":error,
             "windowId":window.as_ref().map(|win|win["id"].clone()).unwrap_or(json!(0)),"outputName":output_name,
             "contextAppName":context_app,"contextWindowId":context_window,"mainWindowId":null,"appName":app});
         state.last_refresh = Instant::now();

@@ -49,7 +49,8 @@ fn replace(f: &mut Fixture, checks: &mut Vec<&'static str>) -> Result<()> {
         "Changed Files target activated a view command",
     )?;
     f.key(&["-k", "Escape"])?;
-    checks.push("Owned Files legitimate view command works and a changed main-window context cancels captured menu input");
+    checks.push(
+        "Owned Files legitimate view command works and a changed main-window context cancels captured menu input");
 
     Ok(())
 }

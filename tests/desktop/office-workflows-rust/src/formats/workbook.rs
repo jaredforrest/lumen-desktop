@@ -17,10 +17,12 @@ pub fn spreadsheet(path: &Path) -> Result<Value> {
             .filter(|part| is(*part, S, "row") && part.attribute("hidden") == Some("1"))
             .filter_map(|row| attr(row, "r"))
             .collect::<Vec<_>>();
-        sheets.push(json!({"name":sheet.attribute("name"),"state":sheet.attribute("state").unwrap_or("visible"),"cells":cells,"filter":filter,"hiddenRows":hidden_rows}));
+        sheets.push(json!({"name":sheet.attribute("name"),"state":sheet.attribute("state").unwrap_or("visible"),
+                    "cells":cells,"filter":filter,"hiddenRows":hidden_rows}));
     }
     let charts = charts(&mut archive)?;
-    let names=book.descendants().filter(|part|is(*part,S,"definedName")).map(|part|json!({"name":part.attribute("name"),"sheet":part.attribute("localSheetId"),"value":part.text()})).collect::<Vec<_>>();
+    let names=book.descendants().filter(|part|is(*part,S,"definedName")).map(|part|json!({"name":part.attribute("name"),
+                "sheet":part.attribute("localSheetId"),"value":part.text()})).collect::<Vec<_>>();
     Ok(json!({"sheets":sheets,"charts":charts,"names":names}))
 }
 
@@ -75,7 +77,11 @@ fn charts(archive: &mut ZipArchive<File>) -> Result<Vec<Value>> {
     for name in chart_names {
         let xml = read_xml(archive, &name)?;
         let doc = Document::parse(&xml)?;
-        charts.push(json!({"text":texts(doc.root_element(),A),"references":doc.descendants().filter(|part|part.is_element()&&local(*part)=="f").filter_map(|part|part.text()).collect::<Vec<_>>(),"types":doc.descendants().filter(|part|part.is_element()&&local(*part).ends_with("Chart")).map(local).collect::<Vec<_>>()}));
+        charts.push(json!({"text":texts(doc.root_element(),A),
+                    "references":doc.descendants().filter(|part|part.is_element()&&local(*part)=="f").filter_map(
+                    |part|part.text()).collect::<Vec<_>>(),
+                    "types":doc.descendants().filter(|part|part.is_element()&&local(*part).ends_with("Chart")).map(
+                    local).collect::<Vec<_>>()}));
     }
     Ok(charts)
 }
@@ -117,7 +123,8 @@ fn read_cells(
                 .ok_or("Cell style outside table")?
                 .clone()
         };
-        cells.insert(reference.to_owned(),json!({"value":value,"type":kind,"formula":child(cell,S,"f").and_then(|node|node.text()),"numberFormat":number_format}));
+        cells.insert(reference.to_owned(),json!({"value":value,"type":kind,
+                    "formula":child(cell,S,"f").and_then(|node|node.text()),"numberFormat":number_format}));
     }
     Ok(cells)
 }

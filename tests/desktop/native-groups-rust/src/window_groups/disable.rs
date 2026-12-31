@@ -69,7 +69,9 @@ pub(super) fn verify_hidden(
             &ctx.opt
                 .output
                 .join(format!("group-off-independent-state-{n}.json")),
-            &json!({"nativeBefore":hidden[index],"nativeAfter":after,"independentBefore":independent_state(&hidden[index]),"independentAfter":independent_state(&after),"groups":off}),
+            &json!({"nativeBefore":hidden[index],"nativeAfter":after,
+                    "independentBefore":independent_state(&hidden[index]),"independentAfter":independent_state(&after),
+                    "groups":off}),
         )?;
         ensure(
             independent_state(&after) == independent_state(&hidden[index]),

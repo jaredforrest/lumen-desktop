@@ -21,14 +21,16 @@ PanelWindow {
     required property var shell
     readonly property bool displayAllowed:!shell.displaySpaces || shell.displaySpaces.dockVisible(outputName)
     visible:displayAllowed
-    onDisplayAllowedChanged:if(!displayAllowed){cancelDrag();leaveKeyboard();contextEntry=null;contextAlias=null;hovered=-1;}
+    onDisplayAllowedChanged:if(!displayAllowed){cancelDrag();leaveKeyboard();contextEntry=null;contextAlias=null;
+        hovered=-1;}
     TooltipState {id:tooltipLifecycle;eligible:dock.displayAllowed && dock.hovered>=0 && (!dock.autoHide || dock.revealed) && !dock.dragging && !dock.contextEntry && !dock.contextAlias && !dock.pressedKey && (!shell.popupOwner || shell.popupOwner==="dock:"+dock.outputName);identity:dock.hovered>=0 && shell.referenceDock[dock.hovered]?String(shell.referenceDock[dock.hovered].key):""}
     property int hovered: -1
     property bool keyboardMode:false
     property int keyboardIndex:0
     property string keyboardKey:""
     onKeyboardIndexChanged:if(keyboardMode)keyboardKey=String((shell.referenceDock[keyboardIndex] || {}).key || "")
-    function leaveKeyboard(){keyboardMode=false;hovered=-1;pointerSlot=-1;if(shell.popupOwner==="dock:"+outputName)shell.claimPopup("");}
+    function leaveKeyboard(){keyboardMode=false;hovered=-1;pointerSlot=-1;
+        if(shell.popupOwner==="dock:"+outputName)shell.claimPopup("");}
     Connections {target:shell;function onRequestDockFocus(name){if(dock.displayAllowed && shell.referenceDock.length && (shell.displaySpaces?shell.displaySpaces.dockOutput(name):name)===dock.outputName){shell.claimPopup("dock:"+dock.outputName);dock.keyboardIndex=Math.max(0,Math.min(dock.keyboardIndex,shell.referenceDock.length-1));dock.keyboardMode=true;dock.hovered=dock.keyboardIndex;dock.pointerSlot=dock.keyboardIndex;keyboard.forceActiveFocus();}}}
     property real pointerSlot: -1
     property string pressedKey: ""
@@ -37,8 +39,10 @@ PanelWindow {
     property var pressIntent:null
     function cancelDrag(){pressedKey="";pressIntent=null;dragging=false;dragCompleted=true;}
     function removableDrag(){const item=dragIntentValid()?pressIntent.item:null;return item && (["file","folder"].includes(item.action) || (item.action!=="minimized-window" && item.entry && shell.canConfigureDockEntry(item.entry) && shell.isDockPinned(item.entry)));}
-    function dragIntentValid(){return pressIntent && pressIntent.items===shell.referenceDock && !shell.dockPreferencesBusy && shell.referenceDock.includes(pressIntent.item);}
-    Connections {target:shell;function onDockPreferencesBusyChanged(){if(shell.dockPreferencesBusy && dock.pressIntent)dock.cancelDrag();}function onReferenceDockChanged(){
+    function dragIntentValid(){return pressIntent && pressIntent.items===shell.referenceDock &&
+            !shell.dockPreferencesBusy && shell.referenceDock.includes(pressIntent.item);}
+    Connections {target:shell;function onDockPreferencesBusyChanged(){
+            if(shell.dockPreferencesBusy && dock.pressIntent)dock.cancelDrag();}function onReferenceDockChanged(){
         if(dock.pressIntent && !dock.dragIntentValid())dock.cancelDrag();
         if(dock.keyboardMode){
             const index=shell.referenceDock.findIndex(item=>String(item.key)===dock.keyboardKey);
@@ -53,7 +57,8 @@ PanelWindow {
     function dropFiles(entry,urls){
         if(dropWorker.running){refuseBusyDrop();return false;}
         const list=Array.from(urls).map(url=>url.toString()),payload=JSON.stringify(list);
-        if(list.length>100 || payload.length>65536){dropError="Drop at most 100 files with shorter paths";dropErrorTimer.restart();return false;}
+        if(list.length>100 || payload.length>65536){dropError="Drop at most 100 files with shorter paths";
+            dropErrorTimer.restart();return false;}
         dropError="";dropWorker.command=["lumen-dock-drop",entry.id,payload];dropWorker.running=true;return true;
     }
     Process {id:dropWorker;stdout:StdioCollector {onStreamFinished:{try{const result=JSON.parse(text);dock.dropError=result.error || "";}catch(e){dock.dropError="The application could not open this drop";}dropErrorTimer.restart();}}}
@@ -76,7 +81,8 @@ PanelWindow {
     readonly property alias contextSelection: contextMenu.contextSelection
     function openContext(item, index) { contextMenu.openContext(item, index); }
     function closeContext() { contextMenu.closeContext(); }
-    function applicationRunning(entry){return typeof shell.runningFor==="function"?shell.runningFor(entry):shell.windowsFor(entry).length>0;}
+    function applicationRunning(entry){return typeof shell.runningFor==="function"?shell.runningFor(entry):
+            shell.windowsFor(entry).length>0;}
 
     Connections {target:shell; function onDismissPopups(owner) {if(owner!=="dock:"+dock.outputName){dock.cancelDrag();dock.closeContext();dock.keyboardMode=false;dock.hovered=-1;dock.pointerSlot=-1;tooltipLifecycle.dismiss();hideTimer.restart();}} }
     readonly property real slot: (surface.width-24)/Math.max(1,shell.referenceDock.length)

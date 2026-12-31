@@ -22,7 +22,8 @@ impl Adapter {
 pub struct Headphones;
 #[interface(name = "org.bluez.Device1")]
 impl Headphones {
-    #[zbus(property)] fn adapter(&self)->ObjectPath<'static> { ObjectPath::from_static_str_unchecked("/org/bluez/hci0") }
+    #[zbus(property)] fn adapter(&self)->ObjectPath<'static> {
+        ObjectPath::from_static_str_unchecked("/org/bluez/hci0") }
     #[zbus(property)] fn address(&self)->&str { "02:00:00:00:00:02" }
     #[zbus(property)] fn address_type(&self)->&str { "public" }
     #[zbus(property)] fn name(&self)->&str { "Studio Headphones" }

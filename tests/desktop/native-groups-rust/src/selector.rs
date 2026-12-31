@@ -41,7 +41,8 @@ pub fn run(ctx: &mut Context) -> Result<()> {
     workspace_changes(ctx, &initial_h2)?;
     checks.push("Visible-workspace change cancels and native scope guard rejects stale cross-desktop activation; output disconnect removes its keyboard surface");
     interruptions(ctx)?;
-    checks.push("Actual native lock and observer disconnect close panels and release keyboard; unlock remains concealed");
+    checks.push(
+        "Actual native lock and observer disconnect close panels and release keyboard; unlock remains concealed");
     let log = std::fs::read_to_string(out.join("selector.log"))?;
     ensure(
         !log.contains(" WARN") && !log.contains(" ERROR"),

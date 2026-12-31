@@ -95,7 +95,9 @@ impl Clock {
 
 impl Clock {
     pub(super) fn report(&mut self) -> Result<()> {
-        let packages = json!({"launcher":{"path":s(&self.o.launcher),"sha256":sha_file(&self.o.launcher)?},"compositor":{"path":s(&self.o.sway),"sha256":sha_file(&self.o.sway)?},"pointer":{"path":s(&self.o.pointer),"sha256":sha_file(&self.o.pointer)?}});
+        let packages = json!({"launcher":{"path":s(&self.o.launcher),"sha256":sha_file(&self.o.launcher)?},
+                "compositor":{"path":s(&self.o.sway),"sha256":sha_file(&self.o.sway)?},
+                "pointer":{"path":s(&self.o.pointer),"sha256":sha_file(&self.o.pointer)?}});
         fs::write(
             self.f.out.join("result.json"),
             serde_json::to_vec_pretty(

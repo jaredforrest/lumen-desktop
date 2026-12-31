@@ -38,7 +38,8 @@ ShellRoot {
         onTriggered: {
             try {
                 if (++ticks > 100) throw Error("Markup protocol timeout");
-                if (phase === 0) { check(dialog.begin(imageResult, original), "Image rejected"); metadata(); phase = 1; return; }
+                if (phase === 0) { check(dialog.begin(imageResult, original), "Image rejected"); metadata(); phase = 1;
+                    return; }
                 if (phase === 1) {
                     if (!dialog.opened || !dialog.imageReady) return;
                     dialog.addRectangle(); staleIntent = dialog.captureSave();
@@ -53,25 +54,29 @@ ShellRoot {
                 if (phase === 3) {
                     if (!dialog.opened || !dialog.imageReady) return;
                     dialog.addRectangle();
-                    check(!dialog.saveTo("file:///synthetic/stale.png", staleIntent), "Old editor Save intent retargeted reopened editor");
+                    check(!dialog.saveTo("file:///synthetic/stale.png", staleIntent),
+                        "Old editor Save intent retargeted reopened editor");
                     const intent = dialog.captureSave();
                     dialog.saveTo("file:///synthetic/new.png", intent);
                     dialog.saveTo("file:///synthetic/duplicate.png", intent);
                     check(service.requests.length === 1, "Duplicate save dispatch");
                     const request = service.requests[0];
-                    check(request.operation === "image-markup" && request.captured.capability === "first" && request.parameters.strokes[0].tool === "rectangle", "Save retargeted");
+                    check(request.operation === "image-markup" && request.captured.capability === "first" &&
+                            request.parameters.strokes[0].tool === "rectangle", "Save retargeted");
                     service.actionBusy = false;
                     service.actionReceived({operation:"image-markup",capability:"other",saved:true});
                     check(dialog.visible, "Unrelated acknowledgement closed editor");
                     service.actionReceived({operation:"image-markup",capability:"first",error:"Destination exists"});
-                    check(dialog.visible && dialog.message === "Destination exists" && dialog.strokes.length === 1, "Failed Save lost edits");
+                    check(dialog.visible && dialog.message === "Destination exists" && dialog.strokes.length === 1,
+                        "Failed Save lost edits");
                     service.actionSelection = {capability:"replacement",session:"epoch"}; phase = 4; return;
                 }
                 if (phase === 4) {
                     if (dialog.visible) return;
                     check(dialog.sourceUri === "", "Selection replacement retained old image");
                     check(service.requests.length === 1, "Selection change dispatched");
-                    check(!dialog.begin({type:"image",mime:"application/pdf"}, original), "PDF editor falsely advertised");
+                    check(!dialog.begin({type:"image",mime:"application/pdf"}, original),
+                        "PDF editor falsely advertised");
                     console.log("IMAGE_MARKUP_QT_PASS"); Qt.quit();
                 }
             } catch (error) { console.error("IMAGE_MARKUP_QT_FAIL " + error); Qt.quit(); }

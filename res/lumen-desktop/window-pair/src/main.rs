@@ -78,7 +78,8 @@ fn walk(node: &Value, output: &str, result: &mut Vec<Value>) {
                 .and_then(Value::as_str)
                 .filter(|name| !name.is_empty())
                 .unwrap_or(app);
-            result.push(json!({"id":id,"pid":pid,"title":title,"app":app,"pair":node.get("lumen_pair").cloned().unwrap_or_else(|| json!({})),"output":output}));
+            result.push(json!({"id":id,"pid":pid,"title":title,"app":app,
+                        "pair":node.get("lumen_pair").cloned().unwrap_or_else(|| json!({})),"output":output}));
         }
     }
     for kind in ["nodes", "floating_nodes"] {

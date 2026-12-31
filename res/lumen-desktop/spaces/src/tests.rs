@@ -109,7 +109,8 @@ fn unavailable_assignment_and_revision_fail_closed() {
 fn membership_changes_only_owned_sticky_windows() {
     let (root, mut policy, _, _) = fixture();
     policy.assign("wayland:editor", "all", None).unwrap();
-    let node = json!({"id":42,"pid":std::process::id(),"app_id":"editor","sticky":false,"lumen_relationships":{"parent_supported":true,"parent":null,"modal":null}});
+    let node = json!({"id":42,"pid":std::process::id(),"app_id":"editor","sticky":false,
+            "lumen_relationships":{"parent_supported":true,"parent":null,"modal":null}});
     let tree = json!({"nodes":[{"type":"workspace","name":"1","floating_nodes":[node]}]});
     let mut calls = Vec::new();
     reconcile_membership(&mut policy, &tree, "session", |cmd| {
@@ -164,13 +165,15 @@ fn unsupported_membership_and_grouped_windows_remain_untouched() {
         json!({"lumen_relationships":{"parent_supported":true,"modal":true}}),
         json!({"lumen_state":{"filled":true}}),
     ] {
-        let mut node = json!({"_floating":true,"_grouped":false,"lumen_relationships":{"parent_supported":true,"parent":null,"modal":null}});
+        let mut node = json!({"_floating":true,"_grouped":false,"lumen_relationships":{"parent_supported":true,
+                    "parent":null,"modal":null}});
         for (key, value) in change.as_object().unwrap() {
             node[key] = value.clone();
         }
         assert!(membership_reason(&node).is_some(), "{node}");
     }
-    let tree = json!({"window_groups":{"groups":[{"members":[{"id":42}]}]},"nodes":[{"type":"workspace","name":"1","floating_nodes":[{"id":42,"pid":12,"app_id":"editor"}]}]});
+    let tree = json!({"window_groups":{"groups":[{"members":[{"id":42}]}]},
+            "nodes":[{"type":"workspace","name":"1","floating_nodes":[{"id":42,"pid":12,"app_id":"editor"}]}]});
     let node = &windows(&tree)[0];
     assert_eq!(node["_floating"], true);
     assert_eq!(node["_grouped"], true);

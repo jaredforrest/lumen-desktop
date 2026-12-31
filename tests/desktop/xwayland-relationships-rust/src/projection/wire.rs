@@ -137,7 +137,8 @@ pub(super) fn current(f: &Fixture) -> Result<String> {
         .ok_or_else(|| fail("No focused workspace"))
 }
 pub(super) fn identity(node: &Value) -> Value {
-    json!({"id":node["id"],"pid":node["pid"],"xid":node["window"],"foreign":node["foreign_toplevel_identifier"],"rect":node["rect"]})
+    json!({"id":node["id"],"pid":node["pid"],"xid":node["window"],"foreign":node["foreign_toplevel_identifier"],
+            "rect":node["rect"]})
 }
 pub(super) fn client_fullscreen(f: &mut Fixture, value: bool) -> Result<()> {
     let before = f.clients[0].state()?["windows"][0]["stateUpdates"]

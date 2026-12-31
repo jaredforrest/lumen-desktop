@@ -4,7 +4,10 @@ pub(super) fn system_request(name: &str, invoked: &Path) -> Result<bool> {
     if env::var("LUMEN_REVIEW_POPULATED").as_deref() == Ok("1") && name == "lumen-privacy-status" {
         println!(
             "{}",
-            json!({"encryption":{"value":"On","detail":"Synthetic encrypted test disk."},"secureBoot":{"value":"On","detail":"Synthetic verified boot state."},"biometrics":{"value":"Not configured","detail":"No fingerprint reader is connected to this test session."}})
+            json!({"encryption":{"value":"On","detail":"Synthetic encrypted test disk."},
+                    "secureBoot":{"value":"On","detail":"Synthetic verified boot state."},
+                    "biometrics":{"value":"Not configured",
+                        "detail":"No fingerprint reader is connected to this test session."}})
         );
         return Ok(true);
     }
@@ -66,7 +69,10 @@ pub(super) fn device_request(name: &str) -> Result<bool> {
         }
         println!(
             "{}",
-            json!({"status":"online","reason":"healthy","message":"Connected via Studio Wi-Fi","routes":{"4":{"available":true,"interface":"wlan0"},"6":{"available":false,"interface":""}},"dns":{"status":"resolved"},"vpn":{"state":"disconnected","selected_route":false,"locked_down":false},"checks":[{"ok":true}]})
+            json!({"status":"online","reason":"healthy","message":"Connected via Studio Wi-Fi",
+                    "routes":{"4":{"available":true,"interface":"wlan0"},"6":{"available":false,"interface":""}},
+                    "dns":{"status":"resolved"},"vpn":{"state":"disconnected","selected_route":false,
+                        "locked_down":false},"checks":[{"ok":true}]})
         );
         return Ok(true);
     }

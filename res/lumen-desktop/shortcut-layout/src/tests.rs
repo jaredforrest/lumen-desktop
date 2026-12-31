@@ -1,12 +1,16 @@
 use super::*;
 fn binding(symbol: &str, mods: u8) -> Value {
-    json!({"kind":"symbol","keys":[xkb::symbol(symbol)],"mode":"default","device":"*","modifiers":mods,"group":null,"release":false,"locked":false,"inhibited":false,"noRepeat":false})
+    json!({"kind":"symbol","keys":[xkb::symbol(symbol)],"mode":"default","device":"*","modifiers":mods,"group":null,
+            "release":false,"locked":false,"inhibited":false,"noRepeat":false})
 }
 fn seat(layout: &str, records: Vec<Value>, mode: &str) -> Value {
-    json!([{"name":"seat0","lumen_shortcut_layout":{"version":1,"available":true,"layout":0,"name":layout,"keymap":xkb::tests::keymap(layout),"modifierIndexes":[0,1,2,3,4,5,6,7],"bindings":{"version":1,"bounded":true,"activeMode":mode,"records":records}}}])
+    json!([{"name":"seat0","lumen_shortcut_layout":{"version":1,"available":true,"layout":0,"name":layout,
+                "keymap":xkb::tests::keymap(layout),"modifierIndexes":[0,1,2,3,4,5,6,7],
+                "bindings":{"version":1,"bounded":true,"activeMode":mode,"records":records}}}])
 }
 fn registry() -> Value {
-    json!({"version":1,"valid":true,"bindings":[{"id":"test.plus","action":"test.plus","enabled":true,"mode":"default","physical":{"key":"plus","modifiers":["Control"],"device":"*","trigger":"press"}}]})
+    json!({"version":1,"valid":true,"bindings":[{"id":"test.plus","action":"test.plus","enabled":true,"mode":"default",
+                "physical":{"key":"plus","modifiers":["Control"],"device":"*","trigger":"press"}}]})
 }
 #[test]
 fn output_budget_rejects_before_retaining_additional_rows() {

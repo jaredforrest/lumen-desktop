@@ -80,7 +80,9 @@ Some(rows)=>restore_history(rows,&mut jobs),
 
     pub fn state(&self) -> Value {
         let inner = self.inner.lock().unwrap();
-        json!({"jobs":inner.jobs,"canUndo":!inner.undo.is_empty(),"undoKind":inner.undo.last().map(UndoEntry::kind),"undoLabel":inner.undo.last().map(UndoEntry::label).unwrap_or_else(||"Undo Last Move".into()),"historyWarning":inner.warning})
+        json!({"jobs":inner.jobs,"canUndo":!inner.undo.is_empty(),"undoKind":inner.undo.last().map(UndoEntry::kind),
+                "undoLabel":inner.undo.last().map(UndoEntry::label).unwrap_or_else(||"Undo Last Move".into()),
+                "historyWarning":inner.warning})
     }
 
     pub(super) fn update(&self, id: &str, fields: Value) {

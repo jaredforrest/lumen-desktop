@@ -39,6 +39,7 @@
   };
   lumen-desktop-recovery = lib.mkIf cfg.integrations.shellRecovery.enableFallback {
     Unit = { Description = "Independent desktop recovery terminal"; PartOf = sessionOwners; };
-    Service = { Environment = lib.optional recovery.terminateOnFailure "LUMEN_RECOVERY_LOGOUT=1"; Type = "exec"; ExecStart = "${shellRecovery}/bin/lumen-session-recovery"; Restart = "no"; UMask = "0077"; };
+    Service = { Environment = lib.optional recovery.terminateOnFailure "LUMEN_RECOVERY_LOGOUT=1"; Type = "exec";
+        ExecStart = "${shellRecovery}/bin/lumen-session-recovery"; Restart = "no"; UMask = "0077"; };
   };
 }

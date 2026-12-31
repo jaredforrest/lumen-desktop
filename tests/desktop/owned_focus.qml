@@ -27,7 +27,8 @@ ShellRoot {
             D.FileInfoPanel {
                 id: info
                 x: 16; y: 60; width: parent.width - 32; height: parent.height - y - 16
-                details: ({name:"Private fixture.txt",size:"12 bytes",kind:"Text",location:"Private synthetic directory",permissions:"Read and write"})
+                details: ({name:"Private fixture.txt",size:"12 bytes",kind:"Text",
+                        location:"Private synthetic directory",permissions:"Read and write"})
             }
             FocusScope { id: neutral; focus: true }
         }
@@ -36,7 +37,8 @@ ShellRoot {
         if (!item) return [];
         let found = [item];
         for (const child of item.children || []) found = found.concat(walk(child));
-        if (item.contentItem && !(item.children || []).includes(item.contentItem)) found = found.concat(walk(item.contentItem));
+        if (item.contentItem && !(item.children || []).includes(item.contentItem)) found =
+            found.concat(walk(item.contentItem));
         return found;
     }
     function rect(item, padding) {
@@ -74,14 +76,16 @@ ShellRoot {
                     const focused = audit.stage === 3;
                     if (focused && !audit.target.activeFocus) throw Error("Production focus not retained");
                     audit.painting = true;
-                    const file = Quickshell.env("LUMEN_FOCUS_CAPTURE_DIR") + "/" + audit.index + (focused ? "-focused" : "-ordinary") + ".png";
+                    const file = Quickshell.env("LUMEN_FOCUS_CAPTURE_DIR") + "/" + audit.index +
+                        (focused ? "-focused" : "-ordinary") + ".png";
                     if (!body.grabToImage(result => {
                         if (!result.saveToFile(file)) {
                             console.error("OWNED_FOCUS_FAIL save " + file);
                             Qt.quit(); return;
                         }
                         if (focused) {
-                            audit.records.push({entry:entry, bounds:audit.rect(audit.target, entry.control === "window-close" ? 5 : 0)});
+                            audit.records.push({entry:entry, bounds:audit.rect(audit.target,
+                                        entry.control === "window-close" ? 5 : 0)});
                             audit.index++; audit.stage = 0;
                         } else audit.stage = 2;
                         audit.painting = false;

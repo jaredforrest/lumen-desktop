@@ -18,7 +18,8 @@ pub(super) fn directory() -> Result<PathBuf> {
     Ok(path)
 }
 pub(super) fn report(state: &str, message: &str, added: usize, updated: usize) -> Result<Value> {
-    let value = json!({"state":state,"message":message,"uploaded":added,"cached":updated,"checkedAt":SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_secs()});
+    let value = json!({"state":state,"message":message,"uploaded":added,"cached":updated,
+            "checkedAt":SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_secs()});
     let path = directory()?.join("status.json");
     let next = path.with_extension("new");
     let mut file = fs::OpenOptions::new()

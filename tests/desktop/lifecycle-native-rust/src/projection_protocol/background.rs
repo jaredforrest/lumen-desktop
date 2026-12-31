@@ -31,7 +31,8 @@ pub(super) fn verify(
 ) -> Result<u64> {
     save(
         &f.options.output.join("background-modal-family.json"),
-        &json!({"owner":view(f,id)?,"child":background,"current":current_workspace(f)?,"focus":focused(f)?,"expectedFocus":background_focus,"tree":f.tree()?}),
+        &json!({"owner":view(f,id)?,"child":background,"current":current_workspace(f)?,"focus":focused(f)?,
+                "expectedFocus":background_focus,"tree":f.tree()?}),
     )?;
     require(
         view(f, id)?["lumen_all_desktops"]["origin_workspace"]

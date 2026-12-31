@@ -93,7 +93,8 @@ mod tests {
         for profile in ["/home/other/profile", "/home/fixture/../other", "relative"] {
             assert!(command(browser, profile, "http://127.0.0.1:8080/page", "normal", false).is_err());
         }
-        for origin in ["https://127.0.0.1:8080/", "http://example.invalid:8080/", "http://127.0.0.1:70000/", "http://user@127.0.0.1:8080/"] {
+        for origin in ["https://127.0.0.1:8080/", "http://example.invalid:8080/", "http://127.0.0.1:70000/",
+            "http://user@127.0.0.1:8080/"] {
             assert!(command(browser, "/home/fixture/profile", origin, "normal", false).is_err());
         }
         assert!(command("/usr/bin/brave", "/home/fixture/profile", "http://127.0.0.1:8080/", "normal", false).is_err());

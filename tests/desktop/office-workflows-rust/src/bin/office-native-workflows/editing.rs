@@ -30,7 +30,8 @@ impl Native {
             "physical Save changes owned source",
             "Saved DOCX lacks physical keyboard edit",
         )?;
-        self.checks.push("Physical keyboard edit stays dirty until explicit Save and appears in independently parsed DOCX".into());
+        self.checks.push(
+            "Physical keyboard edit stays dirty until explicit Save and appears in independently parsed DOCX".into());
         self.reopen_saved()?;
         if !self.options.new_saveas
             && !self.options.picker_ownership
@@ -68,7 +69,9 @@ impl Native {
             "physical spreadsheet Save changes source",
             "Saved sheet lacks physical edit",
         )?;
-        self.checks.push("Physical cell entry stays unsaved until explicit Save and appears in independently parsed workbook".into());
+        self.checks.push(
+            "Physical cell entry stays unsaved until explicit Save and appears in independently parsed workbook"
+                .into());
         self.reopen_saved()
     }
     pub(super) fn slides_basic(&mut self, before: &str) -> Result<()> {
@@ -96,7 +99,8 @@ impl Native {
             "physical presentation Save changes source",
             "Saved slides lack physical edit",
         )?;
-        self.checks.push("Physical presentation text edit is acknowledged live and independently parsed after explicit Save".into());
+        self.checks.push(
+            "Physical presentation text edit is acknowledged live and independently parsed after explicit Save".into());
         self.reopen_saved()
     }
     pub(super) fn kill_window(&self) -> Result<()> {

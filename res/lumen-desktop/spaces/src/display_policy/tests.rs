@@ -9,7 +9,8 @@ fn preferred_identity_survives_disconnection_with_deterministic_fallback() {
         &json!({"separateDisplays":false,"primaryDisplay":{"kind":"connector","name":"Gone"}}),
     )
     .unwrap();
-    let native = json!({"version":1,"session":"0123456789abcdef0123456789abcdef","generation":"1","available":true,"separateDisplays":false,"primary":"A"});
+    let native = json!({"version":1,"session":"0123456789abcdef0123456789abcdef","generation":"1","available":true,
+            "separateDisplays":false,"primary":"A"});
     let value = project(&native, &outputs, &desired, None).unwrap();
     assert_eq!(value["applied"], true);
     assert_eq!(value["primaryDisplay"]["name"], "Gone");
@@ -98,7 +99,8 @@ fn coupled_plan_repackages_after_output_loss_and_rejects_capacity_growth() {
         .map(|row| row["members"]["connector:A"].as_str().unwrap())
         .collect::<HashSet<_>>();
     assert_eq!(members, HashSet::from(["a", "b"]));
-    let crowded=(0..63).map(|index|json!({"logicalId":index.to_string(),"outputId":"connector:A","visible":index==0})).chain(
+    let crowded=(0..63).map(|index|json!({"logicalId":index.to_string(),"outputId":"connector:A","visible":index==0}))
+        .chain(
             std::iter::once(json!({"logicalId":"b","outputId":"connector:B","visible":true}))).collect::<Vec<_>>();
     assert!(
         plan(

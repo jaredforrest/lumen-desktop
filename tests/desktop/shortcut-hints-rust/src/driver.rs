@@ -64,7 +64,8 @@ pub(super) fn runtime_witness(bundle: &Value, envs: &BTreeMap<String, String>) -
         .envs(envs)
         .output()?;
     Ok(
-        json!({"confirmed":output.status.success(),"result":serde_json::from_slice::<Value>(&output.stdout).unwrap_or(Value::Null),"diagnostic":String::from_utf8_lossy(&output.stderr)}),
+        json!({"confirmed":output.status.success(),"result":serde_json::from_slice::<Value>(&output.stdout).unwrap_or(
+                    Value::Null),"diagnostic":String::from_utf8_lossy(&output.stderr)}),
     )
 }
 pub(super) fn tree_nodes<'a>(node: &'a Value, found: &mut Vec<&'a Value>) {

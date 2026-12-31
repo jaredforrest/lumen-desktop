@@ -83,7 +83,9 @@ impl Runner {
             self.o.output.join(format!("{label}.stderr")),
             &result.stderr,
         )?;
-        self.commands.push(json!({"label":label,"argv":args,"returncode":result.status.code(),"stdoutSha256":format!("{:x}",Sha256::digest(&result.stdout)),"stderrSha256":format!("{:x}",Sha256::digest(&result.stderr))}));
+        self.commands.push(json!({"label":label,"argv":args,"returncode":result.status.code(),
+                    "stdoutSha256":format!("{:x}",Sha256::digest(&result.stdout)),
+                    "stderrSha256":format!("{:x}",Sha256::digest(&result.stderr))}));
         Ok(result)
     }
     fn check(&mut self, name: &str, passed: bool) -> Result<()> {
@@ -165,7 +167,11 @@ fn inside(o: Options) -> Result<()> {
         checks: Vec::new(),
     };
     let result = runner.run();
-    let report = json!({"passed":result.is_ok(),"scope":"CLI session versions and print-to-file only; no persistent history or printer submission", "checks":runner.checks,"commands":runner.commands,"installedTools":{"writer":formats::digest(&runner.o.writer)?,"sheet":formats::digest(&runner.o.sheet)?,"slides":formats::digest(&runner.o.slides)?},"error":result.as_ref().err().map(|e|e.to_string())});
+    let report = json!({"passed":result.is_ok(),
+            "scope":"CLI session versions and print-to-file only; no persistent history or printer submission",
+            "checks":runner.checks,"commands":runner.commands,"installedTools":{
+                "writer":formats::digest(&runner.o.writer)?,"sheet":formats::digest(&runner.o.sheet)?,
+                "slides":formats::digest(&runner.o.slides)?},"error":result.as_ref().err().map(|e|e.to_string())});
     fs::write(
         runner.o.output.join("result.json"),
         format!("{}\n", serde_json::to_string_pretty(&report)?),

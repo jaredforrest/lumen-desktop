@@ -6,7 +6,8 @@ fn fixture() -> (std::path::PathBuf, Policy, Value) {
     let node = json!({"id":42,"pid":std::process::id(),"app_id":"editor","shell":"xdg_shell","sticky":false,
             "foreign_toplevel_identifier":"0123456789abcdef0123456789abcdef",
             "lumen_relationships":{"parent_supported":true,"parent":null,"modal":null},
-            "lumen_all_desktops":{"version":1,"enabled":false,"supported":true,"reason":null,"revision":"9007199254740993","projected":false,
+            "lumen_all_desktops":{"version":1,"enabled":false,"supported":true,"reason":null,
+                "revision":"9007199254740993","projected":false,
                 "origin_workspace":{"id":"2","name":"Origin"},"origin_output":{"id":"1","name":"HEADLESS-1"},
                 "effective_workspace":{"id":"2","name":"Origin"},"effective_output":{"id":"1","name":"HEADLESS-1"}}});
     (root, policy, node)

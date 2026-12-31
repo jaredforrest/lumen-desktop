@@ -4,7 +4,8 @@ impl Service {
         let path = files::local_path(required(request, "path")?)?;
         match action {
             "set-tags" => {
-                self.tags.lock().unwrap().tag(&json!({"action":"write","path":path,"tags":request["tags"],"identity":request["identity"]}))?;
+                self.tags.lock().unwrap().tag(&json!({"action":"write","path":path,"tags":request["tags"],
+                            "identity":request["identity"]}))?;
                 Ok(json!({"ok":true,"selected":path}))
             }
             "info" => self.info(&path),

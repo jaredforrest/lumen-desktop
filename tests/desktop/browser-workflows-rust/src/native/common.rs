@@ -49,7 +49,9 @@ impl Native {
                 .any(|name| reported_yes(name)),
             "Namespace sandbox absent",
         )?;
-        self.checks.push("Actual browser status reports namespace and seccomp sandbox enabled without disabling sandbox flags".into());
+        self.checks.push(
+            "Actual browser status reports namespace and seccomp sandbox enabled without disabling sandbox flags"
+                .into());
         Ok(())
     }
     pub(super) fn refocus_page(&mut self) -> Result<()> {
@@ -105,7 +107,9 @@ impl Native {
             Duration::from_secs(15),
             || Ok((self.evaluate("document.hasFocus()")? == true).then_some(())),
         )?;
-        self.checks.push("Actual browser Save As uses a separate captured chooser; Escape commits no file and returns page focus".into());
+        self.checks.push(
+            "Actual browser Save As uses a separate captured chooser; Escape commits no file and returns page focus"
+                .into());
         Ok(())
     }
 }

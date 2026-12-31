@@ -10,7 +10,8 @@ pub(super) fn setup(opt: Options) -> Result<Driver> {
         fs::create_dir_all(widget.parent().ok_or("Widget state parent")?)?;
         save_json(
             &widget,
-            &json!({"desktopVisible":true,"desktopStyle":"agenda","desktopColor":"monochrome","positions":{"HEADLESS-1":{"x":0.1,"y":0.2}}}),
+            &json!({"desktopVisible":true,"desktopStyle":"agenda","desktopColor":"monochrome",
+                    "positions":{"HEADLESS-1":{"x":0.1,"y":0.2}}}),
         )?;
     }
     Ok(Driver {

@@ -59,7 +59,8 @@ fn prepare_scene(ctx: &mut Context) -> Result<()> {
             .insert("LUMEN_FIXTURE_DOCUMENTS".into(), path(&documents));
         save(
             &ctx.root.0.join("appearance.json"),
-            &json!({"font":palette["font"],"palette":palette["light"],"preferences":{"textScale":1.5,"reduceMotion":true,"reduceTransparency":true}}),
+            &json!({"font":palette["font"],"palette":palette["light"],"preferences":{"textScale":1.5,
+                        "reduceMotion":true,"reduceTransparency":true}}),
         )?;
     }
     if ctx.opt.scenario == "desktop-typography" {

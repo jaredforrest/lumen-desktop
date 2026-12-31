@@ -88,7 +88,8 @@ impl Provider {
         if action == "deny" && updated.is_none_or(|row| row["decision"] != "Denied")
             || action != "deny" && updated.is_some()
         {
-            return Err("The provider did not confirm the requested change. Refresh to inspect its current state.".into());
+            return Err("The provider did not confirm the requested change. Refresh to inspect its current state."
+                    .into());
         }
         latest["message"] = json!(format!(
             "{} Existing capture may continue; stop it in the sharing app.",

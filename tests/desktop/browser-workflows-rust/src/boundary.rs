@@ -105,7 +105,9 @@ pub fn source_provenance(repo: &Path, options: &Options, exit_code: i32) -> Resu
         }
     }
     Ok(
-        json!({"revision":revision,"sources":sources,"dependencies":options.dependency_manifest(),"workflow":options.workflow.as_str(),"effects":options.effects,"portalTools":options.portal_tools,"exitCode":exit_code}),
+        json!({"revision":revision,"sources":sources,"dependencies":options.dependency_manifest(),
+                "workflow":options.workflow.as_str(),"effects":options.effects,"portalTools":options.portal_tools,
+                "exitCode":exit_code}),
     )
 }
 pub fn launcher_environment(launcher: &Path) -> Result<BTreeMap<String, String>> {

@@ -1,6 +1,7 @@
 use super::*;
 pub(super) fn origin(rect: &Value, offset: (f64, f64)) -> Value {
-    json!({"x":rect["x"].as_f64().unwrap_or(0.0)+offset.0,"y":rect["y"].as_f64().unwrap_or(0.0)+offset.1,"width":rect["width"],"height":rect["height"]})
+    json!({"x":rect["x"].as_f64().unwrap_or(0.0)+offset.0,"y":rect["y"].as_f64().unwrap_or(0.0)+offset.1,
+            "width":rect["width"],"height":rect["height"]})
 }
 impl Fixture {
     pub(super) fn paint(
@@ -133,7 +134,8 @@ impl Capture<'_> {
             })
             .fold(f64::INFINITY, f64::min);
         let measured = if measured.is_finite() { measured } else { 0.0 };
-        records.push(json!({"role":role,"rect":box_,"matches":matches.len(),"samples":points,"textPixels":ink,"minimumContrast":measured}));
+        records.push(json!({"role":role,"rect":box_,"matches":matches.len(),"samples":points,"textPixels":ink,
+                    "minimumContrast":measured}));
         save(&fixture.opt.output.join("last-paint.json"), &json!(records))?;
         if matches.len() < 8 || ink < 8 {
             return Ok(false);

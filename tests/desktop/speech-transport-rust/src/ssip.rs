@@ -139,7 +139,9 @@ pub(super) fn run_transport(
     if !text.contains("Transport sentinel") {
         return Err(fail("Transport payload missing from protocol log"));
     }
-    let result = json!({"passed":true,"events":[["('begin',)","{}"],["('end',)","{}"]],"cancelEvents":[["('begin',)","{}"],["('cancel',)","{}"]],"checks":["real Speech Dispatcher Unix transport","fixed generic no-audio module","actual text accepted","completion callbacks","private cancellation"]});
+    let result = json!({"passed":true,"events":[["('begin',)","{}"],["('end',)","{}"]],
+            "cancelEvents":[["('begin',)","{}"],["('cancel',)","{}"]],"checks":["real Speech Dispatcher Unix transport",
+                "fixed generic no-audio module","actual text accepted","completion callbacks","private cancellation"]});
     fs::write(
         output.join("result.json"),
         serde_json::to_string_pretty(&result)?,

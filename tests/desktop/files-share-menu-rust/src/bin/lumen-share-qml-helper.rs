@@ -18,7 +18,9 @@ fn main() {
             fs::write(path, serde_json::to_vec(&rows).unwrap()).unwrap();
             std::thread::sleep(Duration::from_millis(150));
             let state = ["offline", "cancelled", "error", "handoff"][rows.len() - 1];
-            let mut result = json!({"state":state,"detail":format!("Synthetic {state} outcome. Open the provider application or refresh destinations.")});
+            let mut result = json!({"state":state,
+                    "detail":
+                        format!("Synthetic {state} outcome. Open the provider application or refresh destinations.")});
             if state == "handoff" {
                 result["command"] = json!([
                     "/nix/store/synthetic-no-execution-provider",

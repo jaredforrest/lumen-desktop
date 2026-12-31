@@ -76,7 +76,8 @@ pub(super) fn switch(
     switch_to(f, id, APP, "global-back-to-assigned-pair", false)?;
     save(
         &f.options.output.join("paired-global-activation.json"),
-        &json!({"before":paired_before,"partnerBefore":partner_before,"after":view(f,id)?,"partnerAfter":view(f,ordinary)?,"tree":f.tree()?}),
+        &json!({"before":paired_before,"partnerBefore":partner_before,"after":view(f,id)?,
+                "partnerAfter":view(f,ordinary)?,"tree":f.tree()?}),
     )?;
     Ok(())
 }

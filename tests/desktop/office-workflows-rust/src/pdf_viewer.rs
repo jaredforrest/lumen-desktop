@@ -57,7 +57,9 @@ pub fn configure(
     );
     environment.insert("BROWSER".into(), helper.display().to_string());
     Ok(
-        json!({"browser":browser,"sha256":crate::formats::digest(&browser)?,"helper":helper,"xdgTools":xdg.parent().ok_or("XDG tools bin")?.parent().ok_or("XDG tools root")?,"delaySeconds":0.4,"scope":"Private association and delayed real browser process only; no fake viewer or printer"}),
+        json!({"browser":browser,"sha256":crate::formats::digest(&browser)?,"helper":helper,
+                "xdgTools":xdg.parent().ok_or("XDG tools bin")?.parent().ok_or("XDG tools root")?,"delaySeconds":0.4,
+                "scope":"Private association and delayed real browser process only; no fake viewer or printer"}),
     )
 }
 fn install_association(

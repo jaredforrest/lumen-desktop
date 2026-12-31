@@ -5,7 +5,8 @@ import Quickshell.Io
 Item {
     id: root
     property var mullvad: ({installed:false,state:"unavailable",account:false,location:"",relay:""})
-    property var tailscale: ({installed:false,state:"unavailable",online:false,peers:0,exitNode:"",exitNodes:[],health:[]})
+    property var tailscale: ({installed:false,state:"unavailable",online:false,peers:0,exitNode:"",exitNodes:[],
+            health:[]})
     property string error: ""
     property bool busy: worker.running
     property var request: ({action:"status"})

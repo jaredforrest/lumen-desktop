@@ -25,9 +25,15 @@ pub fn presentation(path: &Path) -> Result<Value> {
         let xml = read_xml(&mut archive, &name)?;
         let doc = Document::parse(&xml)?;
         let layout = layout(&mut archive, &name)?;
-        let transitions=doc.descendants().filter(|part|is(*part,P,"transition")).map(|part|json!({"attributes":attrs(part),"effects":part.children().filter(|node|node.is_element()).map(local).collect::<Vec<_>>()})).collect::<Vec<_>>();
-        let geometry=doc.descendants().filter(|part|is(*part,A,"xfrm")).map(|part|json!({"attributes":attrs(part),"children":part.children().filter(|node|node.is_element()).map(|node|json!({"kind":local(node),"attributes":attrs(node)})).collect::<Vec<_>>()})).collect::<Vec<_>>();
-        slides.push(json!({"text":texts(doc.root_element(),A),"layout":layout,"transitions":transitions,"geometry":geometry}));
+        let transitions=doc.descendants().filter(|part|is(*part,P,"transition")).map(
+            |part|json!({"attributes":attrs(part),"effects":part.children().filter(|node|node.is_element()).map(
+                    local).collect::<Vec<_>>()})).collect::<Vec<_>>();
+        let geometry=doc.descendants().filter(|part|is(*part,A,"xfrm")).map(|part|json!({"attributes":attrs(part),
+                    "children":part.children().filter(|node|node.is_element()).map(
+                    |node|json!({"kind":local(node),"attributes":attrs(node)})).collect::<Vec<_>>()}))
+            .collect::<Vec<_>>();
+        slides.push(json!({"text":texts(doc.root_element(),A),"layout":layout,"transitions":transitions,
+                    "geometry":geometry}));
     }
     let notes = notes(&mut archive)?;
     let fonts = fonts(&mut archive)?;

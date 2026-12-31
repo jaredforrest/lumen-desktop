@@ -25,7 +25,10 @@ impl Fixture {
             "Capture dimensions differ from output",
         )?;
         let (painted, violations, left, top) = scene.inspect(&capture, self.options.effects)?;
-        let mut record = json!({"scale":scale,"size":[width,height],"bottom":bottom,"status":status,"physicalOrigin":[left,top],"compositorRadius":frame_radius,"window":current,"output":display,"capture":image.display().to_string(),"painted":painted,"paintedSamples":painted_samples,"violations":violations});
+        let mut record = json!({"scale":scale,"size":[width,height],"bottom":bottom,"status":status,
+                "physicalOrigin":[left,top],"compositorRadius":frame_radius,"window":current,"output":display,
+                "capture":image.display().to_string(),"painted":painted,"paintedSamples":painted_samples,
+                "violations":violations});
         self.verify(&record, scale, painted, &violations)?;
         self.search(&status, &current["rect"], &current["window_rect"])?;
         if !bottom {

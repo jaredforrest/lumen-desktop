@@ -65,6 +65,7 @@ pub(super) fn lookup(data: &Value) -> Result<Value> {
     let result = output("wn", &[word, "-over"], 6)?;
     let definition = result.chars().take(24000).collect::<String>();
     Ok(
-        json!({"definition":if definition.trim().is_empty() { "No entry in the local English dictionary" } else { definition.trim() }}),
+        json!({"definition":if definition.trim().is_empty() { "No entry in the local English dictionary" }
+                else { definition.trim() }}),
     )
 }

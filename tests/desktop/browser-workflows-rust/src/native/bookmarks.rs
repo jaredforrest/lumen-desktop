@@ -94,7 +94,8 @@ impl Native {
                 .into_iter()
                 .find(|row| row["url"] == normal))
         })?;
-        self.checks.push("Native bookmark add commits exact current URL through actual editor and profile provider".into());
+        self.checks.push("Native bookmark add commits exact current URL through actual editor and profile provider"
+                .into());
         Ok(added)
     }
     pub(super) fn edit_bookmark(&mut self, added: &Value) -> Result<Value> {

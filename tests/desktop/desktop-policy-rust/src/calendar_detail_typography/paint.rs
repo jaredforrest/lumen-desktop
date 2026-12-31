@@ -97,7 +97,8 @@ pub(super) fn paint(ctx: &Context, shell_pid: u32, name: &str) -> Result<Value> 
         format!("Calendar action label absent from compositor frame {name}: {pixels}"),
     )?;
     Ok(
-        json!({"pid":shell_pid,"conId":node["id"],"textBox":[crop_x,crop_y,crop_width,crop_height],"inkPixels":pixels,"capture":capture}),
+        json!({"pid":shell_pid,"conId":node["id"],"textBox":[crop_x,crop_y,crop_width,crop_height],"inkPixels":pixels,
+                "capture":capture}),
     )
 }
 

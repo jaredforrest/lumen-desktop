@@ -24,7 +24,9 @@ fn receipt_is_private_bounded_and_one_use() {
     let control = Control::new(root.clone()).unwrap();
     let name = token().unwrap();
     let path = control.receipt(&name).unwrap();
-    let receipt = json!({"version":1,"created":now(),"epoch":"fixture","windows":[{"id":4,"pid":5,"app_id":"org.example.App"}],"processes":[{"pid":5,"start":1,"device":2,"inode":3}]});
+    let receipt = json!({"version":1,"created":now(),"epoch":"fixture",
+            "windows":[{"id":4,"pid":5,"app_id":"org.example.App"}],
+            "processes":[{"pid":5,"start":1,"device":2,"inode":3}]});
     let mut file = OpenOptions::new()
         .write(true)
         .create_new(true)

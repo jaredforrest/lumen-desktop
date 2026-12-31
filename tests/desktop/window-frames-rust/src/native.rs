@@ -15,7 +15,8 @@ pub(super) fn compositor(f: &mut Fixture) -> Result<()> {
     })?;
     f.env.insert("SWAYSOCK".into(), s(&sock));
     wait("native compositor", || {
-        Ok((serde_json::from_str::<Value>(&f.call("swaymsg",&["-t","get_version","-r"])?)?["native_window_controls"]==true).then_some(()))
+        Ok((serde_json::from_str::<Value>(&f.call("swaymsg",&["-t","get_version","-r"])?)?
+                    ["native_window_controls"]==true).then_some(()))
     })?;
     f.ipc("lumen_window margins disable")?;
     let wayland = wait("Wayland socket", || {

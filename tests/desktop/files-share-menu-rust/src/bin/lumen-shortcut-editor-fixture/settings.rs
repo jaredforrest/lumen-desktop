@@ -5,14 +5,20 @@ unsafe extern "C" {
     fn xkb_keysym_from_name(name: *const std::ffi::c_char, flags: u32) -> u32;
 }
 pub(super) fn native_bindings(registry: &Value) -> Result<Vec<Value>> {
-    registry["bindings"].as_array().ok_or("Native fixture registry missing")?.iter().filter(|row|row["enabled"]==true).map(|row|{
+    registry["bindings"].as_array().ok_or("Native fixture registry missing")?
+        .iter().filter(|row|row["enabled"]==true).map(|row|{
         let physical=&row["physical"];
         let key=std::ffi::CString::new(physical["key"].as_str().ok_or("Native key")?)?;
         let mut modifiers=0;
         for item in physical["modifiers"].as_array().ok_or("Native modifiers")?{
-            modifiers|=match item.as_str(){Some("Shift")=>1,Some("Lock")=>2,Some("Control")=>4,Some("Mod1")=>8,Some("Mod2")=>16,Some("Mod3")=>32,Some("Mod4")=>64,Some("Mod5")=>128,_=>return Err("Unknown native modifier".into())};
+            modifiers|=match item.as_str(){Some("Shift")=>1,Some("Lock")=>2,Some("Control")=>4,Some("Mod1")=>8,
+                Some("Mod2")=>16,Some("Mod3")=>32,Some("Mod4")=>64,Some("Mod5")=>128,
+                _=>return Err("Unknown native modifier".into())};
         }
-        Ok(json!({"kind":"symbol","keys":[unsafe{xkb_keysym_from_name(key.as_ptr(),1)}],"mode":row["mode"],"device":physical["device"],"modifiers":modifiers,"group":null,"release":physical["trigger"]=="release","locked":physical["locked"],"inhibited":physical["inhibited"],"noRepeat":false}))
+        Ok(json!({"kind":"symbol","keys":[unsafe{xkb_keysym_from_name(key.as_ptr(),1)}],"mode":row["mode"],
+                    "device":physical["device"],"modifiers":modifiers,"group":null,
+                    "release":physical["trigger"]=="release","locked":physical["locked"],
+                    "inhibited":physical["inhibited"],"noRepeat":false}))
     }).collect()
 }
 

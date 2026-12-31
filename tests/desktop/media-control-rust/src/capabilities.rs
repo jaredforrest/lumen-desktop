@@ -67,7 +67,8 @@ impl Driver {
             control_calls(session)?.len() == before,
             "Disabled Next sent a call",
         )?;
-        checks.push("Live capability loss disables transport, position and player-volume controls without sending commands");
+        checks.push(
+            "Live capability loss disables transport, position and player-volume controls without sending commands");
         Ok(before)
     }
 }

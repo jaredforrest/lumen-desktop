@@ -85,7 +85,8 @@ pub(super) fn view(node: &Value) -> Result<View> {
         node.get("lumen_all_desktops")
     ]);
     Ok(View {
-        node: json!({"id":id,"foreign_toplevel_identifier":foreign,"shell":shell,"pid":pid,"window":window,"app_id":app}),
+        node: json!({"id":id,"foreign_toplevel_identifier":foreign,"shell":shell,"pid":pid,"window":window,
+                "app_id":app}),
         canonical,
     })
 }

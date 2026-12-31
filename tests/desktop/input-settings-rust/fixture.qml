@@ -32,8 +32,10 @@ ShellRoot {
     IpcHandler {
         target: "filesAudit"
         function refresh(): void { service.refresh(); }
-        function selectKeyboard(): void { pane.selected = service.devices.find(row => row.identity.type === "keyboard").key; }
-        function state(): string { return JSON.stringify({ready: service.available && !service.busy, rows: service.devices, selected: pane.device, error: service.error, message: service.message}); }
+        function selectKeyboard(): void {
+            pane.selected = service.devices.find(row => row.identity.type === "keyboard").key; }
+        function state(): string { return JSON.stringify({ready: service.available && !service.busy,
+                    rows: service.devices, selected: pane.device, error: service.error, message: service.message}); }
         function geometry(name: string): string {
             const item = find(name, window.contentItem);
             if (!item) return "null";

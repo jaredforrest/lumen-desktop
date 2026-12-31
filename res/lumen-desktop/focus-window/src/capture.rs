@@ -36,7 +36,8 @@ pub(super) fn capture_window(tree: &Value, app: &str, title: &str) -> Result<Val
         .ok_or("Invalid native PID")?;
     let foreign = foreign(&node["foreign_toplevel_identifier"])?;
     Ok(
-        serde_json::json!({"version":1,"conId":id,"pid":pid,"foreignId":foreign,"appId":app,"title":title,"key":format!("{id}:{pid}:{foreign}")}),
+        serde_json::json!({"version":1,"conId":id,"pid":pid,"foreignId":foreign,"appId":app,"title":title,
+                "key":format!("{id}:{pid}:{foreign}")}),
     )
 }
 pub(super) fn capture_identity(capture: &Value) -> Result<(u64, u64, &str, &str)> {

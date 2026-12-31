@@ -18,29 +18,46 @@ PanelWindow {
     property var contextWindowSnapshot:[]
     property string contextInstanceSnapshot:""
     property int contextGeneration:0
-    function contextValid(){if(!contextEntry)return true;if(typeof shell.applicationInstanceKey==="function" && shell.applicationInstanceKey(contextEntry)!==contextInstanceSnapshot)return false;const live=shell.windowsFor(contextEntry);return live.length===contextWindowSnapshot.length && contextWindowSnapshot.every(w=>w && live.includes(w));}
-    Connections {target:shell;ignoreUnknownSignals:true;function onWindowsChanged(){if(popup.contextEntry && !popup.contextValid())popup.closeContext();}function onRunningApplicationsChanged(){if(popup.contextEntry && !popup.contextValid())popup.closeContext();}}
+    function contextValid(){if(!contextEntry)return true;
+        if(typeof shell.applicationInstanceKey==="function" && shell.applicationInstanceKey(
+                contextEntry)!==contextInstanceSnapshot)return false;const live=shell.windowsFor(contextEntry);
+        return live.length===contextWindowSnapshot.length && contextWindowSnapshot.every(w=>w && live.includes(w));}
+    Connections {target:shell;ignoreUnknownSignals:true;
+        function onWindowsChanged(){if(popup.contextEntry && !popup.contextValid())popup.closeContext();}
+        function onRunningApplicationsChanged(){if(popup.contextEntry && !popup.contextValid())popup.closeContext();}}
     function closeContext(){contextGeneration++;contextEntry=null;contextAlias=null;contextSelection=null;}
-    function captureContext(row,generation){return {generation:generation===undefined?contextGeneration:generation,row:row,entry:contextEntry,appId:contextEntry?contextEntry.id:"",instanceKey:contextEntry && typeof shell.applicationInstanceKey==="function"?shell.applicationInstanceKey(contextEntry):"",alias:contextAlias,aliasKey:contextAlias?contextAlias.key:"",windows:contextEntry?shell.windowsFor(contextEntry).slice():[]};}
-    function contextSelected(row){return !!contextSelection && (row.action==="window"?contextSelection.row.action==="window" && row.win===contextSelection.row.win:row.action===contextSelection.row.action);}
-    function selectContext(index){contextIndex=index;const row=contextItems.model[index];contextSelection=row?captureContext(row):null;}
+    function captureContext(row,generation){return {generation:generation===undefined?contextGeneration:generation,
+            row:row,entry:contextEntry,appId:contextEntry?contextEntry.id:"",
+            instanceKey:contextEntry && typeof shell.applicationInstanceKey==="function"?
+                shell.applicationInstanceKey(contextEntry):"",alias:contextAlias,
+            aliasKey:contextAlias?contextAlias.key:"",windows:contextEntry?shell.windowsFor(contextEntry).slice():[]};}
+    function contextSelected(row){return !!contextSelection && (row.action==="window"?
+                contextSelection.row.action==="window" && row.win===contextSelection.row.win:
+                row.action===contextSelection.row.action);}
+    function selectContext(index){contextIndex=index;const row=contextItems.model[index];
+        contextSelection=row?captureContext(row):null;}
     function openContext(item,index){
         if(item.action==="minimized-window")return;
         contextGeneration++;contextIndex=-1;contextSelection=null;
-        contextWindowSnapshot=item.entry?shell.windowsFor(item.entry).slice():[];contextInstanceSnapshot=item.entry && typeof shell.applicationInstanceKey==="function"?shell.applicationInstanceKey(item.entry):"";
+        contextWindowSnapshot=item.entry?shell.windowsFor(item.entry).slice():[];
+        contextInstanceSnapshot=item.entry && typeof shell.applicationInstanceKey==="function"?
+            shell.applicationInstanceKey(item.entry):"";
         controller.keyboardMode=false;contextEntry=item.entry || null;contextAlias=item.entry?null:item;
         contextY=((controller.screen?controller.screen.height:1000)-controller.height)/2+12+(index+0.5)*controller.slot;
         contextX=((controller.screen?controller.screen.width:1440)-controller.width)/2+12+(index+0.5)*controller.slot;
     }
-    onContextAliasChanged:{contextIndex=-1;contextSelection=null;if(contextAlias)shell.claimPopup("dock:"+outputName);else if(!contextEntry){if(shell.popupOwner==="dock:"+outputName)shell.popupOwner="";hideDelay.restart();}}
+    onContextAliasChanged:{contextIndex=-1;contextSelection=null;if(contextAlias)shell.claimPopup("dock:"+outputName);
+        else if(!contextEntry){if(shell.popupOwner==="dock:"+outputName)shell.popupOwner="";hideDelay.restart();}}
     function stepContext(delta) {
         if(!contextValid()){closeContext();return;}
         const count=contextItems.count;if(!count)return;
         let next=contextIndex;
-        for(let i=0;i<count;i++){next=next<0?(delta>0?0:count-1):(next+delta+count)%count;if(contextItems.model[next].enabled!==false)break;}
+        for(let i=0;i<count;i++){next=next<0?(delta>0?0:count-1):(next+delta+count)%count;
+            if(contextItems.model[next].enabled!==false)break;}
         if(contextItems.model[next].enabled===false)return;
         selectContext(next);
-        contextScroll.contentY=Math.max(0,Math.min(contextScroll.contentHeight-contextScroll.height,next*(Theme.menuRowHeight+2)-contextScroll.height/2));
+        contextScroll.contentY=Math.max(0,Math.min(contextScroll.contentHeight-contextScroll.height,
+                next*(Theme.menuRowHeight+2)-contextScroll.height/2));
         const item=contextItems.itemAt(next);if(item)item.forceActiveFocus();
     }
     function activateContext(row,captured) {
@@ -60,10 +77,12 @@ PanelWindow {
     }
     function validTarget(row, intent) {
         const entry = intent.entry;
-        const currentInstances=entry && typeof shell.applicationInstanceKey==="function"?shell.applicationInstanceKey(entry):"";
+        const currentInstances=entry && typeof shell.applicationInstanceKey==="function"?
+            shell.applicationInstanceKey(entry):"";
         if(row.action==="quit" && !intent.instanceKey)return false;
         if(["quit","force-quit"].includes(row.action) && currentInstances!==intent.instanceKey)return false;
-        if(row.action==="force-quit" && (intent.windows.length!==shell.windowsFor(entry).length || intent.windows.some(w=>!shell.windowsFor(entry).includes(w))))return false;
+        if(row.action==="force-quit" && (intent.windows.length!==shell.windowsFor(entry).length ||
+                    intent.windows.some(w=>!shell.windowsFor(entry).includes(w))))return false;
         return true;
     }
     function activateAlias(row, alias) {
@@ -90,32 +109,51 @@ PanelWindow {
         }
     }
     onContextEntryChanged: {
-        contextIndex=-1;contextSelection=null;contextWindowSnapshot=contextEntry?shell.windowsFor(contextEntry).slice():[];contextInstanceSnapshot=contextEntry && typeof shell.applicationInstanceKey==="function"?shell.applicationInstanceKey(contextEntry):"";
+        contextIndex=-1;contextSelection=null;
+        contextWindowSnapshot=contextEntry?shell.windowsFor(contextEntry).slice():[];
+        contextInstanceSnapshot=contextEntry && typeof shell.applicationInstanceKey==="function"?
+            shell.applicationInstanceKey(contextEntry):"";
         if(contextEntry)shell.claimPopup("dock:"+outputName);
         else {if(shell.popupOwner==="dock:"+outputName)shell.popupOwner="";hideDelay.restart();}
     }
 
-        screen:controller.screen; visible:controller.displayAllowed && (popup.contextEntry!==null || popup.contextAlias!==null)
+        screen:controller.screen;
+        visible:controller.displayAllowed && (popup.contextEntry!==null || popup.contextAlias!==null)
         anchors {top:true;bottom:true;left:true;right:true}
         exclusionMode:ExclusionMode.Ignore; color:"transparent"
         WlrLayershell.layer:WlrLayer.Overlay; WlrLayershell.namespace:"lumen-dock-popup"
         WlrLayershell.keyboardFocus:WlrKeyboardFocus.Exclusive
         MouseArea {anchors.fill:parent;onClicked:{popup.contextEntry=null;popup.contextAlias=null;}}
         Item {anchors.fill:parent;focus:true
-            Shortcut {sequence:"Escape";enabled:popup.contextEntry!==null || popup.contextAlias!==null;onActivated:popup.closeContext()}
-            Shortcut {sequence:"Down";enabled:popup.contextEntry!==null || popup.contextAlias!==null;onActivated:popup.stepContext(1)}
-            Shortcut {sequence:"Up";enabled:popup.contextEntry!==null || popup.contextAlias!==null;onActivated:popup.stepContext(-1)}
-            Shortcut {sequence:"Return";enabled:popup.contextEntry!==null || popup.contextAlias!==null;onActivated:if(popup.contextSelection)popup.activateContext(popup.contextSelection.row,popup.contextSelection)}
+            Shortcut {sequence:"Escape";enabled:popup.contextEntry!==null || popup.contextAlias!==null;
+                onActivated:popup.closeContext()}
+            Shortcut {sequence:"Down";enabled:popup.contextEntry!==null || popup.contextAlias!==null;
+                onActivated:popup.stepContext(1)}
+            Shortcut {sequence:"Up";enabled:popup.contextEntry!==null || popup.contextAlias!==null;
+                onActivated:popup.stepContext(-1)}
+            Shortcut {sequence:"Return";enabled:popup.contextEntry!==null || popup.contextAlias!==null;
+                onActivated:if(popup.contextSelection)popup.activateContext(popup.contextSelection.row,
+                    popup.contextSelection)}
         }
         PanelSurface {
             id:contextPanel
-            Accessible.role:Accessible.PopupMenu;Accessible.name:"Dock options for "+(popup.contextEntry?popup.contextEntry.name:popup.contextAlias?popup.contextAlias.name:"item")
+            Accessible.role:Accessible.PopupMenu;
+            Accessible.name:"Dock options for "+(popup.contextEntry?popup.contextEntry.name:popup.contextAlias?
+                    popup.contextAlias.name:"item")
             FontMetrics {id:contextMetrics;font.family:Theme.font;font.pixelSize:13}
-            x:controller.vertical?(controller.position==="left"?controller.shelfThickness+20:parent.width-width-controller.shelfThickness-20):Math.max(8,Math.min(parent.width-width-8,popup.contextX-width/2)); y:controller.vertical?Math.max(Theme.barHeight+8,Math.min(parent.height-height-8,popup.contextY-height/2)):Math.max(Theme.barHeight+8,parent.height-height-controller.shelfThickness-18)
-            width:Math.max(220,Math.min(380,contextItems.model.reduce((w,n)=>Math.max(w,contextMetrics.advanceWidth(n.label)+36),0)));height:Math.min(contextColumn.height+16,parent.height-Theme.barHeight-108);radius:Theme.menuRadius;color:Theme.colors.background;border.color:Theme.outline
+            x:controller.vertical?(controller.position==="left"?controller.shelfThickness+20:
+                    parent.width-width-controller.shelfThickness-20):Math.max(8,
+                Math.min(parent.width-width-8,popup.contextX-width/2));
+            y:controller.vertical?Math.max(Theme.barHeight+8,Math.min(parent.height-height-8,popup.contextY-height/2)):
+                Math.max(Theme.barHeight+8,parent.height-height-controller.shelfThickness-18)
+            width:Math.max(220,Math.min(380,contextItems.model.reduce((w,n)=>Math.max(w,
+                        contextMetrics.advanceWidth(n.label)+36),0)));
+            height:Math.min(contextColumn.height+16,parent.height-Theme.barHeight-108);radius:Theme.menuRadius;
+            color:Theme.colors.background;border.color:Theme.outline
             MouseArea {anchors.fill:parent}
             Flickable {
-                id:contextScroll;anchors.fill:parent;anchors.margins:8;contentWidth:width;contentHeight:contextColumn.height;clip:true;boundsBehavior:Flickable.StopAtBounds
+                id:contextScroll;anchors.fill:parent;anchors.margins:8;contentWidth:width;
+                contentHeight:contextColumn.height;clip:true;boundsBehavior:Flickable.StopAtBounds
             Column {
                 id:contextColumn;spacing:2
                 Repeater {
@@ -129,14 +167,21 @@ PanelWindow {
                         Component.onCompleted:menuGeneration=popup.contextGeneration
                         width:contextPanel.width-16;height:Theme.menuRowHeight;enabled:modelData.enabled!==false
                         leftPadding:10;rightPadding:10;topPadding:0;bottomPadding:0;opacity:enabled?1:.45
-                        Accessible.role:Accessible.MenuItem;Accessible.name:modelData.label;Accessible.selected:popup.contextSelected(modelData)
-                        onActiveFocusChanged:if(activeFocus){if(popup.contextValid())popup.selectContext(index);else popup.closeContext();}
+                        Accessible.role:Accessible.MenuItem;Accessible.name:modelData.label;
+                        Accessible.selected:popup.contextSelected(modelData)
+                        onActiveFocusChanged:if(activeFocus){if(popup.contextValid())popup.selectContext(index);
+                            else popup.closeContext();}
                         onHoveredChanged:if(hovered)popup.selectContext(index)
                         onPressed:pressedContext=popup.captureContext(modelData,menuGeneration)
                         onCanceled:pressedContext=null
-                        onClicked:{const intent=pressedContext || popup.captureContext(modelData,menuGeneration);pressedContext=null;popup.activateContext(intent.row,intent);}
-                        contentItem:Text {verticalAlignment:Text.AlignVCenter;textFormat:Text.PlainText;text:contextButton.modelData.label;elide:Text.ElideRight;color:popup.contextSelected(contextButton.modelData)?Theme.colors.selectedText:Theme.colors.text;font.family:Theme.font;font.pixelSize:13;Accessible.ignored:true}
-                        background:Rectangle {radius:5;color:popup.contextSelected(contextButton.modelData)?Theme.colors.accent:"transparent"}
+                        onClicked:{const intent=pressedContext || popup.captureContext(modelData,menuGeneration);
+                            pressedContext=null;popup.activateContext(intent.row,intent);}
+                        contentItem:Text {verticalAlignment:Text.AlignVCenter;textFormat:Text.PlainText;
+                            text:contextButton.modelData.label;elide:Text.ElideRight;
+                            color:popup.contextSelected(contextButton.modelData)?Theme.colors.selectedText:
+                                Theme.colors.text;font.family:Theme.font;font.pixelSize:13;Accessible.ignored:true}
+                        background:Rectangle {radius:5;
+                            color:popup.contextSelected(contextButton.modelData)?Theme.colors.accent:"transparent"}
                     }
                 }
             }

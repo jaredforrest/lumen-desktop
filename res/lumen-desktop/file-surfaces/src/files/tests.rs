@@ -12,7 +12,8 @@ fn listing_keeps_folders_first_and_exact_action_facts() {
             let path = Path::new(request["path"].as_str().unwrap());
             let info = fs::symlink_metadata(path).unwrap();
             Ok(json!({"identity":"fixture","renameFollow":"none","tags":[],"supported":true,"error":"",
-                "linkState":{"directory":info.is_dir(),"link":info.file_type().is_symlink(),"linkStatus":"ok","linkError":""}}))
+                "linkState":{"directory":info.is_dir(),"link":info.file_type().is_symlink(),"linkStatus":"ok",
+                    "linkError":""}}))
         }, || Ok(json!([]))).unwrap();
     let rows = value["rows"].as_array().unwrap();
     assert_eq!(rows.len(), 3);
@@ -89,7 +90,8 @@ fn preferences_reject_invalid_destination_without_changing_saved_state() {
         root.path(),
     )
     .unwrap();
-    assert!(preferences(&json!({"action":"save-preferences","preferences":{"favorites":[{"name":"Bad","path":"relative"}]}}), root.path()).is_err());
+    assert!(preferences(&json!({"action":"save-preferences","preferences":{
+                "favorites":[{"name":"Bad","path":"relative"}]}}), root.path()).is_err());
     assert_eq!(
         preferences(&json!({"action":"preferences"}), root.path()).unwrap()["preferences"]["view"],
         "grid"
@@ -100,7 +102,8 @@ fn preferences_reject_invalid_destination_without_changing_saved_state() {
 fn split_preferences_validate_atomically_and_survive_reload() {
     let root = tempfile::tempdir().unwrap();
     preferences(
-            &json!({"action":"save-preferences","preferences":{"previewWidth":320,"columnWidths":[240,280,420],"sort":"size"}}),
+            &json!({"action":"save-preferences","preferences":{"previewWidth":320,"columnWidths":[240,280,420],
+                        "sort":"size"}}),
             root.path(),
         )
         .unwrap();

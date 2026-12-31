@@ -116,7 +116,9 @@ fn scene(fixture: &mut Fixture) -> Result<()> {
     fs::write(
         &appearance,
         serde_json::to_vec(
-            &json!({"palette":{"background":"#f2f2f4","surface":"#ffffff","field":"#e5e5e8","text":"#202023","muted":"#6b6b70","border":"#c8c8ce","hover":"#dedee3","accent":"#007aff","selectedText":"#ffffff"},"font":"sans-serif","preferences":{}}),
+            &json!({"palette":{"background":"#f2f2f4","surface":"#ffffff","field":"#e5e5e8","text":"#202023",
+                        "muted":"#6b6b70","border":"#c8c8ce","hover":"#dedee3","accent":"#007aff",
+                        "selectedText":"#ffffff"},"font":"sans-serif","preferences":{}}),
         )?,
     )?;
     let source = env::current_exe()?

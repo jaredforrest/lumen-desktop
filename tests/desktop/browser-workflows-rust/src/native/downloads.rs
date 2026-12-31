@@ -10,7 +10,8 @@ impl Native {
         let cancelled = self.cancel_transfer(&target, &digest)?;
         save(
             &self.out.join("download-outcomes.json"),
-            &json!({"running":running,"complete":complete,"cancelled":cancelled,"server":self.server.as_ref().unwrap().snapshot(),"completeSha256":digest}),
+            &json!({"running":running,"complete":complete,"cancelled":cancelled,
+                    "server":self.server.as_ref().unwrap().snapshot(),"completeSha256":digest}),
         )?;
         self.finish_result()
     }
@@ -51,7 +52,8 @@ impl Native {
             None,
             None,
         )?;
-        self.checks.push("Independent gated download is genuinely running with partial file and no completed target".into());
+        self.checks.push("Independent gated download is genuinely running with partial file and no completed target"
+                .into());
         Ok(running)
     }
     pub(super) fn pause_and_resume(&mut self, running: &Value, target: &Path) -> Result<()> {
@@ -101,7 +103,9 @@ impl Native {
             None,
             None,
         )?;
-        self.checks.push("Independent download completion requires provider complete plus exact whole-file hash and no partial".into());
+        self.checks.push(
+            "Independent download completion requires provider complete plus exact whole-file hash and no partial"
+                .into());
         Ok(complete)
     }
     fn begin_second_transfer(&mut self) -> Result<()> {
@@ -150,7 +154,9 @@ impl Native {
             None,
             None,
         )?;
-        self.checks.push("Captured Cancel affects only second transfer and removes its partial without changing completed neighbor".into());
+        self.checks.push(
+            "Captured Cancel affects only second transfer and removes its partial without changing completed neighbor"
+                .into());
         Ok(cancelled)
     }
 }

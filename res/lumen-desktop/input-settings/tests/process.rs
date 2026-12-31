@@ -37,11 +37,13 @@ fn frame(stream:&mut UnixStream,kind:u32,payload:&Value) -> std::io::Result<()> 
 struct State {devices:Vec<Value>,actions:Vec<Vec<String>>,subscribers:Vec<UnixStream>}
 struct Snapshot {devices:Vec<Value>,actions:Vec<Vec<String>>,subscribers:usize}
 fn devices() -> Vec<Value> {vec![
-    json!({"identifier":"1:1:Fixture_Keyboard","name":"Fixture Keyboard","type":"keyboard","repeat_rate":25,"repeat_delay":600}),
+    json!({"identifier":"1:1:Fixture_Keyboard","name":"Fixture Keyboard","type":"keyboard","repeat_rate":25,
+            "repeat_delay":600}),
     json!({"identifier":"2:2:Fixture_Mouse","name":"Fixture Mouse","type":"pointer","scroll_factor":1.0,
         "libinput":{"accel_speed":0.0,"natural_scroll":"disabled","left_handed":"disabled"}}),
     json!({"identifier":"3:3:Fixture_Trackpad","name":"Fixture Trackpad","type":"touchpad","scroll_factor":1.0,
-        "libinput":{"accel_speed":0.2,"natural_scroll":"enabled","left_handed":"disabled","tap":"disabled","dwt":"enabled"}})
+        "libinput":{"accel_speed":0.2,"natural_scroll":"enabled","left_handed":"disabled","tap":"disabled",
+            "dwt":"enabled"}})
 ]}
 #[path = "process/command.rs"]
 mod command;
@@ -87,15 +89,18 @@ impl Server {
         })};
         Self{path,state,stopped,worker:Some(worker)}
     }
-    fn state(&self)->Snapshot{let state=self.state.lock().unwrap();Snapshot{devices:state.devices.clone(),actions:state.actions.clone(),subscribers:state.subscribers.len()}}
+    fn state(&self)->Snapshot{let state=self.state.lock().unwrap();
+        Snapshot{devices:state.devices.clone(),actions:state.actions.clone(),subscribers:state.subscribers.len()}}
     fn edit<F:FnOnce(&mut State)>(&self,edit:F){edit(&mut self.state.lock().unwrap());}
     fn add(&self,device:Value){
         let mut state=self.state.lock().unwrap();
         state.devices.push(device.clone());
-        state.subscribers.retain_mut(|stream|frame(stream,0x80000015,&json!({"change":"added","input":device})).is_ok());
+        state.subscribers.retain_mut(|stream|frame(stream,0x80000015,
+                &json!({"change":"added","input":device})).is_ok());
     }
 }
-impl Drop for Server {fn drop(&mut self){self.stopped.store(true,Ordering::Relaxed);if let Some(worker)=self.worker.take(){worker.join().unwrap();}let _=fs::remove_file(&self.path);}}
+impl Drop for Server {fn drop(&mut self){self.stopped.store(true,Ordering::Relaxed);
+        if let Some(worker)=self.worker.take(){worker.join().unwrap();}let _=fs::remove_file(&self.path);}}
 
 struct Fixture {root:PathBuf,path:String,server:Server}
 impl Fixture {
@@ -116,20 +121,24 @@ impl Fixture {
         command
     }
     fn call(&self,request:Value)->Value{
-        let mut child=self.command().stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().unwrap();
+        let mut child=self.command().stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(
+            Stdio::piped()).spawn().unwrap();
         writeln!(child.stdin.take().unwrap(),"{request}").unwrap();
         let output=child.wait_with_output().unwrap();
         assert!(output.status.success(),"{}",String::from_utf8_lossy(&output.stderr));
         serde_json::from_slice(&output.stdout).unwrap()
     }
     fn state(&self)->Value{let value=self.call(json!({"action":"status"}));assert_eq!(value["available"],true);value}
-    fn device(&self,kind:&str)->Value{self.state()["devices"].as_array().unwrap().iter().find(|row|row["identity"]["type"]==kind).unwrap().clone()}
-    fn edit(&self,kind:&str,key:&str,value:Value)->Value{self.call(json!({"action":"set","device":self.device(kind)["key"],"key":key,"value":value}))}
+    fn device(&self,kind:&str)->Value{self.state()["devices"].as_array().unwrap().iter().find(
+            |row|row["identity"]["type"]==kind).unwrap().clone()}
+    fn edit(&self,kind:&str,key:&str,value:Value)->Value{
+        self.call(json!({"action":"set","device":self.device(kind)["key"],"key":key,"value":value}))}
 }
 impl Drop for Fixture{fn drop(&mut self){let _=fs::remove_dir_all(&self.root);}}
 
 fn main(){
-    if Path::new(&env::args().next().unwrap()).file_name().is_some_and(|name|name=="lumen-nix-settings"){fake_settings();}
+    if Path::new(&env::args().next().unwrap()).file_name().is_some_and(|name|name=="lumen-nix-settings"){
+        fake_settings();}
     let fixture=Fixture::new();
     assert_eq!(fixture.state()["devices"].as_array().unwrap().len(),3);
     assert!(!fixture.device("pointer")["controls"].as_array().unwrap().iter().any(|control|control["key"]=="tap"));
@@ -152,7 +161,8 @@ fn main(){
         assert!(fixture.call(request).get("error").is_some());
     }
     fs::write(fixture.root.join("settings.deny"),"").unwrap();
-    assert!(fixture.call(json!({"action":"set","device":key,"key":"natural_scroll","value":true})).get("error").is_some());
+    assert!(fixture.call(json!({"action":"set","device":key,"key":"natural_scroll","value":true})).get(
+            "error").is_some());
     assert_eq!(fixture.server.state().devices[1]["libinput"]["natural_scroll"],"disabled");
     fs::remove_file(fixture.root.join("settings.deny")).unwrap();
     fixture.server.edit(|state|{let duplicate=state.devices[1].clone();state.devices.push(duplicate);});
@@ -167,11 +177,13 @@ fn main(){
     assert!(fixture.server.state().subscribers>0);
     let mut mouse=None;
     fixture.server.edit(|state|mouse=Some(state.devices.remove(1)));
-    assert_eq!(fixture.state()["devices"].as_array().unwrap().iter().find(|row|row["key"]==key).unwrap()["connected"],false);
+    assert_eq!(fixture.state()["devices"].as_array().unwrap().iter().find(|row|row["key"]==key).unwrap()["connected"],
+        false);
     let mut mouse=mouse.unwrap();mouse["libinput"]["natural_scroll"]=json!("disabled");
     fixture.server.add(mouse);
     let deadline=Instant::now()+Duration::from_secs(4);
-    while fixture.server.state().devices.last().unwrap()["libinput"]["natural_scroll"]!="enabled" && Instant::now()<deadline{thread::sleep(Duration::from_millis(20));}
+    while fixture.server.state().devices.last().unwrap()["libinput"]["natural_scroll"]!="enabled" &&
+        Instant::now()<deadline{thread::sleep(Duration::from_millis(20));}
     assert_eq!(fixture.server.state().devices.last().unwrap()["libinput"]["natural_scroll"],"enabled");
     let _=watcher.kill();let output=watcher.wait_with_output().unwrap();
     assert!(output.stderr.is_empty(),"{}",String::from_utf8_lossy(&output.stderr));

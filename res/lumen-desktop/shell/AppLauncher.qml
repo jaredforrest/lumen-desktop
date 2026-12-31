@@ -5,13 +5,16 @@ import Quickshell
 PanelSurface {
     id: root
     required property var shell
-    Keys.onEscapePressed:event=>{if(InputOwnership.textOwns(event,root.Window.window))event.accepted=false;else root.closeRequested();}
+    Keys.onEscapePressed:event=>{if(InputOwnership.textOwns(event,root.Window.window))event.accepted=false;
+        else root.closeRequested();}
     signal closeRequested()
     readonly property var disabledProviders: Theme.searchPreferences.disabledProviders || []
-    readonly property var providerChoices: ["All","Applications","Files","Actions","Clipboard"].filter(name=>name==="All" || !disabledProviders.includes(name.toLowerCase()))
+    readonly property var providerChoices: ["All","Applications","Files","Actions",
+        "Clipboard"].filter(name=>name==="All" || !disabledProviders.includes(name.toLowerCase()))
     function providerEnabled(name){return !disabledProviders.includes(name.toLowerCase());}
     property string provider: "All"
-    onDisabledProvidersChanged:{if(provider!=="All" && !providerEnabled(provider))setProvider("All");if(!providerEnabled("Files")){service.search("");service.requestPreview("");}}
+    onDisabledProvidersChanged:{if(provider!=="All" && !providerEnabled(provider))setProvider("All");
+        if(!providerEnabled("Files")){service.search("");service.requestPreview("");}}
     property bool gridMode: false
     property bool previewOpen: false
     SearchHistoryState {id:queryHistory;active:root.visible}
@@ -23,32 +26,43 @@ PanelSurface {
     property string selectedKey:""
     property string selectionQuery:""
     function focusSearch(){if(visible && root.Window.window && root.Window.window.visible)search.forceActiveFocus();}
-    function activateResult(key){if(visible && root.Window.window && root.Window.window.visible && showingResults)launchKey(key,false);}
-    function resultDescription(item){const text=item.subtitle || "";return item.kind==="file"?text.replace(Quickshell.env("HOME"),"~"):text;}
+    function activateResult(key){if(visible && root.Window.window && root.Window.window.visible &&
+                showingResults)launchKey(key,false);}
+    function resultDescription(item){const text=item.subtitle || "";
+        return item.kind==="file"?text.replace(Quickshell.env("HOME"),"~"):text;}
     function resultKey(item){return item?item.kind+":"+(item.path || item.id)+":"+(item.token || ""):"";}
     onSelectedIndexChanged:selectedKey=resultKey(results[selectedIndex])
     readonly property var service: shell.search
-    readonly property bool showingResults: provider==="Clipboard" || gridMode || search.text.trim().length>0 || provider==="Actions"
-    ClipboardState {id:clipboard;active:root.visible && root.provider==="Clipboard" && root.providerEnabled("Clipboard")}
+    readonly property bool showingResults: provider==="Clipboard" || gridMode || search.text.trim().length>0 ||
+        provider==="Actions"
+    ClipboardState {id:clipboard;active:root.visible && root.provider==="Clipboard" &&
+            root.providerEnabled("Clipboard")}
     readonly property bool splitPreview: previewOpen && width>=740
     readonly property var current: results[selectedIndex] || null
     readonly property var actions: [
-        {id:"text-tools",title:"Text Tools",subtitle:"Dictionary, read aloud and shared replacements",glyph:"document",enabled:true},
+        {id:"text-tools",title:"Text Tools",subtitle:"Dictionary, read aloud and shared replacements",glyph:"document",
+            enabled:true},
         {id:"overview",title:"Window Overview",subtitle:"Windows, workspaces and displays",glyph:"screen",enabled:true},
         {id:"focus",title:shell.notifications.dnd?"Turn Focus Off":"Turn Focus On",subtitle:shell.notifications.dnd?"Resume notification banners":"Silence notification banners",glyph:"moon",enabled:shell.notifications.available},
-        {id:"mute",title:shell.audioState.muted?"Unmute Sound":"Mute Sound",subtitle:"Change the current sound output",glyph:"speaker",enabled:shell.audioState.available},
-        {id:"up",title:"Increase Volume",subtitle:"Raise volume by 5%",glyph:"speaker",enabled:shell.audioState.available},
-        {id:"down",title:"Decrease Volume",subtitle:"Lower volume by 5%",glyph:"speaker-low",enabled:shell.audioState.available},
+        {id:"mute",title:shell.audioState.muted?"Unmute Sound":"Mute Sound",subtitle:"Change the current sound output",
+            glyph:"speaker",enabled:shell.audioState.available},
+        {id:"up",title:"Increase Volume",subtitle:"Raise volume by 5%",glyph:"speaker",
+            enabled:shell.audioState.available},
+        {id:"down",title:"Decrease Volume",subtitle:"Lower volume by 5%",glyph:"speaker-low",
+            enabled:shell.audioState.available},
         {id:"emoji",title:"Emoji & Symbols",subtitle:"Open the Character Viewer",glyph:"grid",enabled:true},
-        {id:"capture",title:"Take a Screenshot",subtitle:"Open screenshot capture options",glyph:"capture",enabled:true},
-        {id:"controls",title:"Open Control Centre",subtitle:"Sound, connectivity and display controls",glyph:"controls",enabled:true},
+        {id:"capture",title:"Take a Screenshot",subtitle:"Open screenshot capture options",glyph:"capture",
+            enabled:true},
+        {id:"controls",title:"Open Control Centre",subtitle:"Sound, connectivity and display controls",glyph:"controls",
+            enabled:true},
         {id:"calendar",title:"Open Calendar",subtitle:"Show calendar and notifications",glyph:"calendar",enabled:true},
         {id:"lock",title:"Lock Screen",subtitle:"Lock this desktop session",glyph:"lock",enabled:true}
     ]
     property var results: {
         const query=search.text.toLowerCase().trim(),words=query.split(/\s+/).filter(Boolean);
         const match=text=>words.every(w=>text.toLowerCase().includes(w));
-        let apps=providerEnabled("Applications")?shell.entries.filter(e=>!e.noDisplay && match(shell.appLabel(e)+" "+e.id+" "+(e.genericName || "")))
+        let apps=providerEnabled("Applications")?shell.entries.filter(e=>!e.noDisplay &&
+                match(shell.appLabel(e)+" "+e.id+" "+(e.genericName || "")))
             .sort((a,b)=>Number(shell.appLabel(b).toLowerCase().startsWith(query))-Number(shell.appLabel(a).toLowerCase().startsWith(query)) || shell.appLabel(a).localeCompare(shell.appLabel(b)))
             .map(e=>({kind:"app",id:e.id,title:shell.appLabel(e),subtitle:e.genericName || "Application",entry:e})):[];
         let menuRows=[];
@@ -59,27 +73,36 @@ PanelSurface {
             if(!node.submenu && !node.separator && title && match(parts.join(" ")))menuRows.push({kind:"menu-command",id:node.id,token:exported.state.token,title:title,subtitle:parts.join(" › "),glyph:"list"});
             for(const child of node.children || [])collect(child,parts);
         }
-        if(providerEnabled("Actions") && exported.state.menu)for(const child of exported.state.menu.children)collect(child,[]);
-        let actionRows=providerEnabled("Actions")?actions.filter(a=>a.enabled && match(a.title+" "+a.subtitle)).map(a=>Object.assign({kind:"action"},a)):[];
-        if(provider==="Clipboard")return clipboard.entries.map(e=>({kind:"clipboard",id:e.id,title:e.text,subtitle:"Clipboard history · Select to copy",glyph:"document"}));
+        if(providerEnabled("Actions") && exported.state.menu)for(const child of exported.state.menu.children)collect(
+            child,[]);
+        let actionRows=providerEnabled("Actions")?actions.filter(a=>a.enabled && match(a.title+" "+a.subtitle)).map(a=>
+                Object.assign({kind:"action"},a)):[];
+        if(provider==="Clipboard")return clipboard.entries.map(e=>({kind:"clipboard",id:e.id,title:e.text,
+                    subtitle:"Clipboard history · Select to copy",glyph:"document"}));
         if(provider==="Applications")return apps;
         if(provider==="Files")return providerEnabled("Files")?service.files:[];
         if(provider==="Actions")return actionRows.concat(menuRows);
         if(!query)return [];
-        return apps.slice(0,6).concat(providerEnabled("Files")?service.files.slice(0,12):[],actionRows.slice(0,5),menuRows.slice(0,8));
+        return apps.slice(0,6).concat(providerEnabled("Files")?service.files.slice(0,12):[],actionRows.slice(0,5),
+            menuRows.slice(0,8));
     }
     FontMetrics {id:resultTitleMetrics;font.family:Theme.font;font.pixelSize:Theme.textSize(14)}
     FontMetrics {id:resultSubtitleMetrics;font.family:Theme.font;font.pixelSize:Theme.textRole("caption")}
-    readonly property int listRowHeight:Math.max(50,Math.ceil(resultTitleMetrics.height+resultSubtitleMetrics.height+21))
+    readonly property int listRowHeight:Math.max(50,Math.ceil(resultTitleMetrics.height+resultSubtitleMetrics.height+
+                21))
     readonly property int gridRowHeight:Math.max(100,Math.ceil(83+Theme.textSize(11)))
-    readonly property int clipboardControlsHeight:provider==="Clipboard" && clipboard.enabled?Math.max(34,clipboardControls.implicitHeight+4):0
+    readonly property int clipboardControlsHeight:provider==="Clipboard" && clipboard.enabled?Math.max(34,
+        clipboardControls.implicitHeight+4):0
     width:Math.min(previewOpen?920:660,parent ? parent.width-32 : 660)
     height:footer.y+footer.height+12
     radius:22
-    onVisibleChanged: if(!visible){if(provider!=="Clipboard" && search.text.trim())queryHistory.request("record",search.text);}else {
-        provider="All";historyIndex=-1;historyDraft="";search.text="";selectedIndex=0;gridMode=false;previewOpen=false;service.search("");search.forceActiveFocus();
+    onVisibleChanged: if(!visible){if(provider!=="Clipboard" && search.text.trim())queryHistory.request("record",
+            search.text);}else {
+        provider="All";historyIndex=-1;historyDraft="";search.text="";selectedIndex=0;gridMode=false;previewOpen=false;
+        service.search("");search.forceActiveFocus();
     }
-    onCurrentChanged: if(visible && previewOpen)service.requestPreview(current && current.kind==="file"?current.path:"",current?current.token:"")
+    onCurrentChanged: if(visible && previewOpen)service.requestPreview(current && current.kind==="file"?current.path:"",
+        current?current.token:"")
     onPreviewOpenChanged:if(visible)service.requestPreview(previewOpen && current && current.kind==="file"?current.path:"",current?current.token:"")
     onResultsChanged: {
         // Read the same source as results; queryText can notify after this handler.

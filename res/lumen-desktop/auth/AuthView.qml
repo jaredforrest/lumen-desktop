@@ -26,7 +26,8 @@ Item {
             view.focusedFrame();
         }
     }
-    onBusyChanged: {if(busy && password){password.clear();passwordVisible=false;}else Qt.callLater(() => password.forceActiveFocus());}
+    onBusyChanged: {if(busy && password){password.clear();
+            passwordVisible=false;}else Qt.callLater(() => password.forceActiveFocus());}
     property alias passwordVisible: visibilityToggle.checked
     property bool echoResponse: false
     onEchoResponseChanged:if(password){password.clear();passwordVisible=false;}
@@ -47,7 +48,8 @@ Item {
         passwordVisible=false;
         view.submitted(response);
     }
-    Image { anchors.fill: parent; source: Qt.resolvedUrl("wallpaper.png"); fillMode: Image.PreserveAspectCrop; asynchronous: false }
+    Image { anchors.fill: parent; source: Qt.resolvedUrl("wallpaper.png"); fillMode: Image.PreserveAspectCrop;
+        asynchronous: false }
     // Keep foreground contrast consistent on both the greeter and lock surfaces.
     Rectangle { anchors.fill: parent; color: "#08000000" }
     AuthClock { view: parent }
@@ -77,9 +79,12 @@ Item {
             anchors.horizontalCenter: parent.horizontalCenter
             width: 58 * view.unit; height: width; radius: width / 2
             color: "#89b3c7"; border.color: "#70ffffff"; border.width: 1
-            Image {id:portrait;anchors.fill:parent;source:Quickshell.env("LUMEN_AUTH_PORTRAIT") || "";fillMode:Image.PreserveAspectCrop;visible:false}
-            Rectangle {id:portraitMask;anchors.fill:parent;radius:width/2;color:"white";layer.enabled:true;visible:false}
-            MultiEffect {anchors.fill:parent;source:portrait;maskEnabled:true;maskSource:portraitMask;visible:portrait.status===Image.Ready}
+            Image {id:portrait;anchors.fill:parent;source:Quickshell.env("LUMEN_AUTH_PORTRAIT") || "";
+                fillMode:Image.PreserveAspectCrop;visible:false}
+            Rectangle {id:portraitMask;anchors.fill:parent;radius:width/2;color:"white";layer.enabled:true;
+                visible:false}
+            MultiEffect {anchors.fill:parent;source:portrait;maskEnabled:true;maskSource:portraitMask;
+                visible:portrait.status===Image.Ready}
             Text {visible:portrait.status!==Image.Ready; anchors.centerIn: parent; text: view.displayName.charAt(0); color: "white"; font.family: "Interlude Variable"; font.pixelSize: 29 * view.unit; font.weight: Font.Medium }
         }
         Text {

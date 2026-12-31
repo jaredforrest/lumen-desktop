@@ -99,7 +99,8 @@ pub(super) fn check(ctx: &Context, palette: &Value, mode: &str) -> Result<Value>
     inspector(ctx)?;
     ctx.picture(&format!("typography-{mode}-calendar.png"))?;
     Ok(
-        json!({"mode":mode,"consumer":"Calendar","state":state(ctx,"Calendar")?,"physicalInput":["search","day-navigation","month-boundary","focus-cancellation","inspector-cancel"]}),
+        json!({"mode":mode,"consumer":"Calendar","state":state(ctx,"Calendar")?,
+                "physicalInput":["search","day-navigation","month-boundary","focus-cancellation","inspector-cancel"]}),
     )
 }
 

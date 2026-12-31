@@ -1,11 +1,14 @@
 use super::*;
 #[test]
 fn unsupported_projection_does_not_poison_unrelated_inventory() {
-    let ordinary = json!({"id":1,"foreign_toplevel_identifier":"ordinary","shell":"xdg_shell","pid":1,"app_id":"ordinary"});
+    let ordinary = json!({"id":1,"foreign_toplevel_identifier":"ordinary","shell":"xdg_shell","pid":1,
+            "app_id":"ordinary"});
     let mut suspended = ordinary.clone();
     suspended["id"] = json!(2);
     suspended["foreign_toplevel_identifier"] = json!("suspended");
-    suspended["lumen_all_desktops"] = json!({"version":1,"enabled":true,"supported":false,"reason":"suspended","revision":"1","projected":false,"origin_workspace":null,"origin_output":null,"effective_workspace":null,"effective_output":null});
+    suspended["lumen_all_desktops"] = json!({"version":1,"enabled":true,"supported":false,"reason":"suspended",
+            "revision":"1","projected":false,"origin_workspace":null,"origin_output":null,"effective_workspace":null,
+            "effective_output":null});
     let mut inventory = Inventory::default();
     inventory.refresh(&[ordinary.clone(), suspended.clone()]);
     assert_eq!(inventory.views.as_ref().unwrap().len(), 2);

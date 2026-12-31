@@ -90,7 +90,8 @@ fn run() -> Result<()> {
             fs::write(
                 output.join("ready.json"),
                 serde_json::to_vec_pretty(
-                    &json!({"ready":true,"identifier":target,"pid":std::process::id(),"scope":"Exact identifier from an actual per-connection foreign handle"}),
+                    &json!({"ready":true,"identifier":target,"pid":std::process::id(),
+                            "scope":"Exact identifier from an actual per-connection foreign handle"}),
                 )?,
             )?;
             published = true;
@@ -149,7 +150,9 @@ fn finish(output: &std::path::Path, target: &str, state: &State, passed: bool) -
     fs::write(
         output.join("result.json"),
         serde_json::to_vec_pretty(
-            &json!({"passed":true,"identifier":target,"closed":true,"inertUnavailable":true,"scope":"Actual retained wlr resource resolved after its closed event; no proxy-ID/title/appId join"}),
+            &json!({"passed":true,"identifier":target,"closed":true,"inertUnavailable":true,
+                    "scope":
+                        "Actual retained wlr resource resolved after its closed event; no proxy-ID/title/appId join"}),
         )?,
     )?;
     return Ok(());

@@ -32,7 +32,8 @@ fn serve_ipc(mut stream: UnixStream, root: PathBuf, stopping: Arc<AtomicBool>) -
         json!({"success":true})
     } else {
         let state: Value = serde_json::from_slice(&fs::read(root.join("lock.json"))?)?;
-        json!({"lumen_session_lock":{"version":1,"available":state["available"],"locked":state["locked"],"revision":state["revision"]}})
+        json!({"lumen_session_lock":{"version":1,"available":state["available"],"locked":state["locked"],
+                    "revision":state["revision"]}})
     };
     let payload = result.to_string();
     header[6..10].copy_from_slice(&(payload.len() as u32).to_le_bytes());

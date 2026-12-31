@@ -1,4 +1,5 @@
-{ pkgs, effects ? false, displaySpaces ? true, ownedGeometryEvents ? true, nativeFocusGuard ? true, allDesktopProjection ? (nativeFocusGuard && displaySpaces && ownedGeometryEvents) }:
+{ pkgs, effects ? false, displaySpaces ? true, ownedGeometryEvents ? true, nativeFocusGuard ? true,
+    allDesktopProjection ? (nativeFocusGuard && displaySpaces && ownedGeometryEvents) }:
 let
   pins = import ./compositor-source-pins.nix;
   fetchSource = repo: variant: pkgs.fetchFromGitHub ({
@@ -25,7 +26,8 @@ let
   } else pkgs.sway-unwrapped.override { inherit (pkgs) json_c; wlroots_0_20 = alignedWlroots; };
   expectedVersion = if effects then "0.6.1" else "1.12";
 in
-assert pkgs.lib.assertMsg (compositor.version == expectedVersion && pkgs.wlroots_0_20.version == "0.20.2" && (!effects || pkgs.scenefx.version == "0.5"))
+assert pkgs.lib.assertMsg (compositor.version == expectedVersion && pkgs.wlroots_0_20.version == "0.20.2" &&
+        (!effects || pkgs.scenefx.version == "0.5"))
   "Revalidate Lumen's compositor source pins before upgrading Sway, wlroots, or SceneFX.";
 # Validate the pin before returning even a lazy package attribute set.
 builtins.seq variant (pkgs.sway.override {

@@ -110,7 +110,8 @@ impl Captured {
             let Ok(facts) = application_facts(&filename) else {
                 continue;
             };
-            rows.push(serde_json::json!({"id":id.to_string(),"name":app.display_name().to_string(),"default":default.as_deref()==Some(id.as_str())}));
+            rows.push(serde_json::json!({"id":id.to_string(),"name":app.display_name().to_string(),
+                        "default":default.as_deref()==Some(id.as_str())}));
             choices.insert(id.to_string(), AppChoice { filename, facts });
         }
         self.selected(key)?;

@@ -11,7 +11,8 @@ let
   wrap = name: nuWrapped {
     inherit name binary;
     binaryName = "lumen-text-tools";
-    runtimeInputs = [ pkgs.systemd pkgs.sway pkgs.wtype pkgs.wl-clipboard pkgs.wordnet pkgs.espeak-ng pkgs.whisper-cpp pkgs.pipewire pkgs.dbus ];
+    runtimeInputs = [ pkgs.systemd pkgs.sway pkgs.wtype pkgs.wl-clipboard pkgs.wordnet pkgs.espeak-ng pkgs
+            .whisper-cpp pkgs.pipewire pkgs.dbus ];
     environment = {
       LUMEN_CONTEXT_TOOLS = "${contextTools}/bin/lumen-context-tools";
       LUMEN_NIX_SETTINGS_BIN = "${nixSettings}/bin/lumen-nix-settings";

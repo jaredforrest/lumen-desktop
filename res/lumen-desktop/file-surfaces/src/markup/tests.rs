@@ -13,7 +13,8 @@ fn recipe_bounds_and_pixels() {
         recipe(&json!([{"tool":"pen","color":"#ff0000","width":true,"points":[[0,0],[1,1]]}]))
             .is_err()
     );
-    assert!(recipe(&json!([{"tool":"rectangle","color":"#000000","width":0.01,"points":[[0,0],[1,1],[0.5,0.5]]}])).is_err());
+    assert!(recipe(&json!([{"tool":"rectangle","color":"#000000","width":0.01,"points":[[0,0],[1,1],[0.5,0.5]]}]))
+            .is_err());
 }
 #[test]
 fn export_writes_only_a_new_png_and_cleans_temporary_files() {
@@ -71,7 +72,8 @@ fn cancellation_and_parent_retarget_never_publish() {
     fs::create_dir(&second).unwrap();
     let alias = root.path().join("alias");
     std::os::unix::fs::symlink(&first, &alias).unwrap();
-    let request = json!({"destination":alias.join("copy.png"),"strokes":[{"tool":"rectangle","color":"#0000ff","width":0.02,"points":[[0.2,0.2],[0.8,0.8]]}]});
+    let request = json!({"destination":alias.join("copy.png"),
+            "strokes":[{"tool":"rectangle","color":"#0000ff","width":0.02,"points":[[0.2,0.2],[0.8,0.8]]}]});
     let cancel = AtomicBool::new(true);
     assert_eq!(
         save(&original, &original, &request, &cancel, &|| Ok(()))
@@ -148,7 +150,8 @@ fn oriented_jpeg_and_webp_keep_raw_pixels_and_reset_output_orientation() {
             (Some(80), Some(40), Some(orientation as u64))
         );
         let target = root.path().join(format!("copy-{extension}.png"));
-        let request = json!({"destination":target,"strokes":[{"tool":"rectangle","color":"#0000ff","width":0.02,"points":[[0.5,0.5],[0.9,0.9]]}]});
+        let request = json!({"destination":target,"strokes":[{"tool":"rectangle","color":"#0000ff","width":0.02,
+                    "points":[[0.5,0.5],[0.9,0.9]]}]});
         save(&source, &source, &request, &AtomicBool::new(false), &|| {
             Ok(())
         })

@@ -9,7 +9,8 @@ use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use std::{env, fs, path::Path};
 
-const BOOTSTRAP: &[u8] = b"if(process.env.CODEX_MENU_ADAPTER_ROOT)require(process.env.CODEX_MENU_ADAPTER_ROOT+'/menu-adapter.cjs');\n";
+const BOOTSTRAP: &[u8] =
+    b"if(process.env.CODEX_MENU_ADAPTER_ROOT)require(process.env.CODEX_MENU_ADAPTER_ROOT+'/menu-adapter.cjs');\n";
 
 fn word(raw: &[u8], start: usize) -> Result<usize, String> {
     let bytes: [u8; 4] = raw

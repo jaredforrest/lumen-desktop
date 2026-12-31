@@ -86,7 +86,8 @@ fn writer(provider: &mut impl Provider, app: &str) -> Result<Value> {
         );
     }
     Ok(
-        json!({"text":provider.tool("get_text",None)?,"document":without_runtime_ids(&Value::Object(fields)),"structure":structure}),
+        json!({"text":provider.tool("get_text",None)?,"document":without_runtime_ids(&Value::Object(fields)),
+                "structure":structure}),
     )
 }
 fn spreadsheet(provider: &mut impl Provider, app: &str) -> Result<Value> {
@@ -109,7 +110,11 @@ fn spreadsheet(provider: &mut impl Provider, app: &str) -> Result<Value> {
                 );
             }
         }
-        sheets.push(json!({"metadata":without_runtime_ids(sheet),"cells":cells,"values":provider.tool("read_range",Some(json!({"sheet":name,"range":range})))?,"formulas":provider.tool("read_range",Some(json!({"sheet":name,"range":range,"formulas":true})))?,"formatted":provider.tool("read_range",Some(json!({"sheet":name,"range":range,"formatted":true})))?}));
+        sheets.push(json!({"metadata":without_runtime_ids(sheet),"cells":cells,
+                    "values":provider.tool("read_range",Some(json!({"sheet":name,"range":range})))?,
+                    "formulas":provider.tool("read_range",Some(json!({"sheet":name,"range":range,"formulas":true})))?,
+                    "formatted":provider.tool("read_range",Some(json!({"sheet":name,"range":range,"formatted":true})))
+                    ?}));
     }
     Ok(json!({"sheets":sheets}))
 }
@@ -142,7 +147,8 @@ mod tests {
         fn command(&mut self, app: &str, _name: &str) -> Result<Value> {
             Ok(match app {
                 "writer" => {
-                    json!({"pages":2,"paragraphs":10,"sections":2,"words":20,"comments":1,"trackChanges":false,"path":"ignored","dirty":false})
+                    json!({"pages":2,"paragraphs":10,"sections":2,"words":20,"comments":1,"trackChanges":false,
+                            "path":"ignored","dirty":false})
                 }
                 "sheet" => json!({"sheets":[{"name":"Sheet1","usedRange":"A1:ZZ999"}]}),
                 _ => json!({}),
@@ -151,7 +157,8 @@ mod tests {
         fn tool(&mut self, name: &str, _arguments: Option<Value>) -> Result<Value> {
             self.calls += 1;
             Ok(if name == "inspect_document" {
-                json!({"blocks":[{"text":"all body text","runs":[{"bold":true}]}],"selection":{"offset":2},"canUndo":true,"canRedo":false})
+                json!({"blocks":[{"text":"all body text","runs":[{"bold":true}]}],"selection":{"offset":2},
+                        "canUndo":true,"canRedo":false})
             } else {
                 json!({"body":"all body text","header":"header text"})
             })

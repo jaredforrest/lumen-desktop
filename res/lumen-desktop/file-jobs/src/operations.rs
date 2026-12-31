@@ -18,7 +18,10 @@ impl Jobs {
                 archive::extract(&path, |entry,count| {
                                     self.check(id)?;
                                     if count>0 {self.add_bytes(id,count);}
-                                    if current!=entry {self.update(id,json!({"current":entry.file_name().unwrap_or_default().to_string_lossy()}));current=entry.to_owned();}
+                                    if current!=entry {
+                                        self.update(id,
+                                            json!({"current":entry.file_name().unwrap_or_default().to_string_lossy()}));
+                                        current=entry.to_owned();}
                                     Ok(())
                                 }).map(Some)
             }
@@ -55,7 +58,11 @@ impl Jobs {
             }
         }
         if let Some(warning) = transfer.warning {
-            self.update(id,json!({"undoWarning":format!("{warning}. Earlier eligible Undo history, if any, remains available by its named item.")}));
+            self.update(id,
+                json!({
+                        "undoWarning":
+                        format!(
+                        "{warning}. Earlier eligible Undo history, if any, remains available by its named item.")}));
         }
         if action == "move" {
             records.push(UndoEntry::Move(UndoRecord {

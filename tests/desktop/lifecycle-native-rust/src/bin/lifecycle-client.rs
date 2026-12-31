@@ -33,7 +33,8 @@ impl State {
     fn status(&self) {
         fs::write(
             self.root.join("client-state.json"),
-            json!({"windows":self.windows.len(),"requests":self.requests,"documents":DOCUMENTS,"generation":self.generation})
+            json!({"windows":self.windows.len(),"requests":self.requests,"documents":DOCUMENTS,
+                    "generation":self.generation})
                 .to_string(),
         )
         .expect("client status");

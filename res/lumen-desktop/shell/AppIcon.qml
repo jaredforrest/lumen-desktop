@@ -8,8 +8,10 @@ Image {
         const match=String(iconSource).match(/\/reference-icons\/(calendar|notes|reminders)\.(png|svg)$/);
         return match ? match[1] : "";
     }
-    readonly property bool usingDarkVariant: variantName !== "" && (Theme.iconAppearance === "dark" || (Theme.iconAppearance === "auto" && Theme.dark))
-    readonly property url desiredSource: usingDarkVariant ? Qt.resolvedUrl("reference-icons/dark/"+variantName+".svg") : iconSource
+    readonly property bool usingDarkVariant: variantName !== "" && (Theme.iconAppearance === "dark" ||
+            (Theme.iconAppearance === "auto" && Theme.dark))
+    readonly property url desiredSource: usingDarkVariant ? Qt.resolvedUrl("reference-icons/dark/"+variantName+".svg") :
+        iconSource
     readonly property string referencePrefix: String(Qt.resolvedUrl("reference-icons/"))
     readonly property url cachedSource: String(desiredSource).startsWith(referencePrefix)
         && Theme.cachedReferenceIcons.includes(String(desiredSource).substring(referencePrefix.length))
@@ -18,7 +20,8 @@ Image {
     property bool failed: false
     readonly property bool calendarFallback:failed && variantName === "calendar"
     onDesiredSourceChanged: { failed = false; cacheFailed = false; }
-    source: calendarFallback ? "" : failed || String(desiredSource)==="" ? Qt.resolvedUrl("icons/application.svg") : cacheFailed ? desiredSource : cachedSource
+    source: calendarFallback ? "" : failed || String(desiredSource)==="" ? Qt.resolvedUrl("icons/application.svg") :
+        cacheFailed ? desiredSource : cachedSource
     onStatusChanged: if (status === Image.Error && !failed) {
         const expected=String(desiredSource);
         Qt.callLater(()=>{

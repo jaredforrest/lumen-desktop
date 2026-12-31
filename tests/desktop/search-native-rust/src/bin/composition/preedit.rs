@@ -49,7 +49,8 @@ impl Input<'_> {
                 format!("Preedit key {code} escaped editor: {after}"),
             )?;
         }
-        self.checks.push(json!({"case":"actual preedit protects ungrabbed Enter Escape Up Down","state":state(self.f,self.pid)?}));
+        self.checks.push(json!({"case":"actual preedit protects ungrabbed Enter Escape Up Down",
+                    "state":state(self.f,self.pid)?}));
         Ok(())
     }
     pub(super) fn unicode(&mut self) -> Result<()> {
@@ -115,7 +116,8 @@ impl Input<'_> {
             10,
             || Ok((state(self.f, self.pid)?["launches"] == 1).then_some(())),
         )?;
-        self.checks.push(json!({"case":"first Enter commits candidate; second opens actual matching result once","state":state(self.f,self.pid)?}));
+        self.checks.push(json!({"case":"first Enter commits candidate; second opens actual matching result once",
+                    "state":state(self.f,self.pid)?}));
         Ok(())
     }
     pub(super) fn ordinary(&mut self) -> Result<()> {
@@ -129,7 +131,8 @@ impl Input<'_> {
         wait("ordinary Enter launches once", 10, || {
             Ok((state(self.f, self.pid)?["launches"] == 2).then_some(()))
         })?;
-        self.checks.push(json!({"case":"candidate Enter owned; post-composition Down Enter unchanged","state":state(self.f,self.pid)?}));
+        self.checks.push(json!({"case":"candidate Enter owned; post-composition Down Enter unchanged",
+                    "state":state(self.f,self.pid)?}));
         Ok(())
     }
 }

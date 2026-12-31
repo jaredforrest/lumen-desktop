@@ -61,13 +61,15 @@ fn wip_search_scopes_results_and_rejects_stale_selections() {
     check_browse(&mut input, &receiver, &folder, &file, token);
     if file_tags.is_some() && file_preview.is_some() {
         assert_eq!(preview_generation.len(), 48);
-        writeln!(input, "{}", json!({"id":4,"action":"preview","path":file,"token":token,"previewGeneration":preview_generation})).unwrap();
+        writeln!(input, "{}", json!({"id":4,"action":"preview","path":file,"token":token,
+                    "previewGeneration":preview_generation})).unwrap();
         let rendered = receiver.recv_timeout(Duration::from_secs(5)).unwrap();
         assert_eq!(rendered["id"], 4, "{rendered}");
         assert_eq!(rendered["text"], "private fixture", "{rendered}");
         let snapshot = std::path::PathBuf::from(rendered["resourcePath"].as_str().unwrap());
         assert!(snapshot.exists());
-        writeln!(input,"{}",json!({"id":5,"action":"retire-preview","requests":[4],"previewGeneration":preview_generation})).unwrap();
+        writeln!(input,"{}",json!({"id":5,"action":"retire-preview","requests":[4],
+                    "previewGeneration":preview_generation})).unwrap();
         let retired = receiver.recv_timeout(Duration::from_secs(5)).unwrap();
         assert_eq!(retired["retired"], true, "{retired}");
         assert!(!snapshot.exists());

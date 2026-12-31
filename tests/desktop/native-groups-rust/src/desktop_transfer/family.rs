@@ -10,7 +10,9 @@ pub(super) fn reparent(ctx: &mut Context, id: &Value) -> Result<(usize, Value)> 
     let child_id = ctx.captured[2]["id"].clone();
     // A floating position command selects the output's current workspace.
     // Position first, then establish the explicitly captured family origin.
-    ctx.sway(&format!("[con_id={child_id}] move position 464 px 316 px; [con_id={child_id}] move container to workspace 2"), true)?;
+    ctx.sway(
+        &format!("[con_id={child_id}] move position 464 px 316 px; [con_id={child_id}] move container to workspace 2"),
+        true)?;
     ctx.write(client, "reparent\n")?;
     wait("ordinary family shares captured origin", || {
         save(
@@ -59,7 +61,9 @@ pub(super) fn tile(ctx: &mut Context, id: &Value, child_id: &Value) -> Result<()
     let root = native_window(ctx, 1)?;
     let x = root["rect"]["x"].as_i64().ok_or("Tiled root x")? + 24;
     let y = root["rect"]["y"].as_i64().ok_or("Tiled root y")? + 36;
-    ctx.sway(&format!("[con_id={child_id}] move position {x} px {y} px; [con_id={child_id}] move container to workspace 2"), true)?;
+    ctx.sway(
+        &format!("[con_id={child_id}] move position {x} px {y} px; [con_id={child_id}] move container to workspace 2"),
+        true)?;
     Ok(())
 }
 

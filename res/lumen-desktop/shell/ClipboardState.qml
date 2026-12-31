@@ -36,11 +36,13 @@ Item {
         if(typeof data.enabled==="boolean")enabled=data.enabled;
         if(typeof data.collecting==="boolean")collecting=data.collecting;
         if(!enabled){entries=[];collecting=false;}
-        else if(typeof data.collecting==="boolean" && !collecting)error="Clipboard collection is unavailable. Your consent is retained; retry or disable history.";
+        else if(typeof data.collecting==="boolean" && !collecting)error=
+            "Clipboard collection is unavailable. Your consent is retained; retry or disable history.";
     }
     function handleAction(data,action,requestRevision) {
         if(action==="list" && active && requestRevision===revision) {
-            if(!Array.isArray(data.entries) || data.entries.some(e=>!e || typeof e.id!=="string" || typeof e.text!=="string"))throw new Error("Invalid clipboard entries");
+            if(!Array.isArray(data.entries) || data.entries.some(e=>!e || typeof e.id!=="string" ||
+                        typeof e.text!=="string"))throw new Error("Invalid clipboard entries");
             entries=data.entries;
         }
         if(action==="copy" && data.copied){message="Copied. Paste it in the destination application.";copied();}
@@ -55,7 +57,8 @@ Item {
             handleAction(data,action,requestRevision);
         }catch(e){error="Clipboard history returned an unreadable response.";available=false;entries=[];}
     }
-    onActiveChanged:{revision++;debounce.stop();if(active)request("status");else {entries=[];message="";refreshPending=false;}}
+    onActiveChanged:{revision++;debounce.stop();if(active)request("status");
+        else {entries=[];message="";refreshPending=false;}}
     Timer {id:debounce;interval:140;onTriggered:root.request("list")}
     Process {
         id:worker
@@ -66,9 +69,12 @@ Item {
         onStarted:response=""
         onExited:(code,status)=>{
             root.busy=false;
-            if(code!==0){root.error="Clipboard history is unavailable. Retry or disable history.";root.available=false;root.entries=[];if(action==="clear" || action==="disable" || action==="enable"){root.enabled=false;root.collecting=false;}}
+            if(code!==0){root.error="Clipboard history is unavailable. Retry or disable history.";root.available=false;
+                root.entries=[];if(action==="clear" || action==="disable" || action==="enable"){root.enabled=false;
+                    root.collecting=false;}}
             else root.receive(response,action,requestRevision);
-            if(root.refreshPending && root.active){root.refreshPending=false;Qt.callLater(()=>root.request(root.enabled && root.listWhenActive?"list":"status"));}
+            if(root.refreshPending && root.active){root.refreshPending=false;
+                Qt.callLater(()=>root.request(root.enabled && root.listWhenActive?"list":"status"));}
         }
     }
 }

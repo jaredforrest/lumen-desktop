@@ -20,10 +20,12 @@ fn failed_sync_keeps_previous_download_and_success_time() {
     let month = NaiveDate::from_ymd_opt(2026, 10, 1).unwrap();
     let discovery = || {
         Ok(
-            json!({"accounts":[{"id":"account"}],"calendars":[{"id":"calendar","accountId":"account","name":"Fixture","accessRole":"unknown"}],"pendingDiscovery":false}),
+            json!({"accounts":[{"id":"account"}],"calendars":[{"id":"calendar","accountId":"account","name":"Fixture",
+                        "accessRole":"unknown"}],"pendingDiscovery":false}),
         )
     };
-    sync_month_with(root.path(),month,discovery,|_|Ok(json!({"events":[{"raw":"fixture","ical":"fixture"}],"accessRole":"writer","online":true}))).unwrap();
+    sync_month_with(root.path(),month,discovery,
+        |_|Ok(json!({"events":[{"raw":"fixture","ical":"fixture"}],"accessRole":"writer","online":true}))).unwrap();
     let saved = read_json(&month_file(root.path(), month), json!({}));
     let bytes = fs::read(month_file(root.path(), month)).unwrap();
     let success = cached_status(&root.path().join("google-settings"))["lastSuccess"].clone();
@@ -145,7 +147,8 @@ fn empty_first_download_can_be_filled_on_next_local_refresh() {
     let month = NaiveDate::from_ymd_opt(2026, 10, 1).unwrap();
     let discovery = || {
         Ok(
-            json!({"accounts":[{"id":"account"}],"calendars":[{"id":"calendar","accountId":"account","name":"Fixture","accessRole":"unknown"}],"pendingDiscovery":false}),
+            json!({"accounts":[{"id":"account"}],"calendars":[{"id":"calendar","accountId":"account","name":"Fixture",
+                        "accessRole":"unknown"}],"pendingDiscovery":false}),
         )
     };
     sync_month_with(root.path(), month, discovery, |_| {
@@ -156,7 +159,8 @@ fn empty_first_download_can_be_filled_on_next_local_refresh() {
         read_month(root.path(), month)["calendars"]["calendar"]["events"],
         json!([])
     );
-    sync_month_with(root.path(), month, discovery, |_| Ok(json!({"events":[{"raw":"fixture","ical":"fixture"}],"accessRole":"writer","online":true}))).unwrap();
+    sync_month_with(root.path(), month, discovery,
+        |_| Ok(json!({"events":[{"raw":"fixture","ical":"fixture"}],"accessRole":"writer","online":true}))).unwrap();
     assert_eq!(
         read_month(root.path(), month)["calendars"]["calendar"]["events"]
             .as_array()

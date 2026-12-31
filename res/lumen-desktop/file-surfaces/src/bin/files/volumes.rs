@@ -5,7 +5,8 @@ impl Service {
             let volume = mount.volume()?;
             let device = volume.identifier("unix-device")?;
             let path = mount.root().path()?;
-            Some(json!({"name":mount.name().to_string(),"path":path,"device":device.to_string(),"eject":mount.can_unmount()}))
+            Some(json!({"name":mount.name().to_string(),"path":path,"device":device.to_string(),
+                        "eject":mount.can_unmount()}))
         }).collect();
         json!({"volumes":rows})
     }

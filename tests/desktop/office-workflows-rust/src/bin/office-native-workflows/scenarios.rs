@@ -19,7 +19,8 @@ pub(super) fn run(mut fixture: Native) -> Result<()> {
             "Software effects renderer proof missing",
         )?;
         fixture.set_fact("softwareEffectsProof", json!(required));
-        fixture.checks.push("No-DRI software effects compositor initializes shaders, udmabuf and real rendered framebuffers".into());
+        fixture.checks.push(
+            "No-DRI software effects compositor initializes shaders, udmabuf and real rendered framebuffers".into());
     }
     fixture.screenshot("opened.png")?;
     let paint = if fixture.facts["nativeCloseCompleted"] == true {
@@ -40,7 +41,9 @@ pub(super) fn run(mut fixture: Native) -> Result<()> {
     save(&fixture.out("tree-opened.json"), &fixture.tree()?)?;
     save(
         &fixture.out("result.json"),
-        &json!({"passed":true,"phase":if fixture.checks.len()>1{"native_partial"}else{"startup_only"},"app":fixture.options.app,"workflowComplete":false,"checks":fixture.checks,"facts":fixture.facts,"source":fixture.options.source_sha}),
+        &json!({"passed":true,"phase":if fixture.checks.len()>1{"native_partial"}
+                else{"startup_only"},"app":fixture.options.app,"workflowComplete":false,"checks":fixture.checks,
+                "facts":fixture.facts,"source":fixture.options.source_sha}),
     )?;
     Ok(())
 }

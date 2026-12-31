@@ -49,7 +49,8 @@ fn configure_output(args: &mut impl Iterator<Item = std::ffi::OsString>) -> Resu
     let (socket, protocol, command, runtime) = configure(&root, &dispatcher)?;
     println!(
         "{}",
-        json!({"address":format!("unix_socket:{}",socket.display()),"socket":socket,"protocol":protocol,"emptyBin":root.join("speech-empty-bin"),"command":command})
+        json!({"address":format!("unix_socket:{}",socket.display()),"socket":socket,"protocol":protocol,
+                "emptyBin":root.join("speech-empty-bin"),"command":command})
     );
     runtime.release();
     Ok(())

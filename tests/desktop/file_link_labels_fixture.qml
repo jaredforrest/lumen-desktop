@@ -22,8 +22,11 @@ ShellRoot {
         visible: true
         implicitWidth: 900
         implicitHeight: 600
-        D.ColumnView { id: columns; width: 450; height: 400; dropCoordinator: drop; columns: [{path: "/fixture", name: "Fixture", loaded: true, rows: rows}] }
-        D.FileInfoPanel { id: info; x: 460; width: 350; height: 550; details: ({name: "missing", kind: "Symbolic link", target: "/fixture/old", linkDetail: "The target is missing. Use File Info to inspect the target."}) }
+        D.ColumnView { id: columns; width: 450; height: 400; dropCoordinator: drop;
+            columns: [{path: "/fixture", name: "Fixture", loaded: true, rows: rows}] }
+        D.FileInfoPanel { id: info; x: 460; width: 350; height: 550;
+            details: ({name: "missing", kind: "Symbolic link", target: "/fixture/old",
+                    linkDetail: "The target is missing. Use File Info to inspect the target."}) }
     }
     function labels(item, out) {
         if (item.text !== undefined) out.push(item.text);
@@ -39,9 +42,13 @@ ShellRoot {
                 if (++ticks > 75) throw Error("Link label readiness failed");
                 const values = labels(columns, []), expected = rows.map(row => Links.markedLabel(row));
                 if (!expected.every(value => values.includes(value))) return;
-                if (Links.accessible(rows[0]) !== "ordinary" || !Links.accessible(rows[2]).includes("symbolic link") || Links.label(rows[3]) !== "chain (unresolved link)" || !values.includes("↗ resolved") || Links.badge(rows[2]) !== "↗ !" || !Links.markedLabel({name: "long".repeat(64), link: true, linkStatus: "broken"}).startsWith("↗ ! ")) throw Error("Misleading link semantics");
+                if (Links.accessible(rows[0]) !== "ordinary" || !Links.accessible(rows[2]).includes("symbolic link") ||
+                        Links.label(rows[3]) !== "chain (unresolved link)" || !values.includes("↗ resolved") ||
+                        Links.badge(rows[2]) !== "↗ !" || !Links.markedLabel({name: "long".repeat(64), link: true,
+                            linkStatus: "broken"}).startsWith("↗ ! ")) throw Error("Misleading link semantics");
                 const details = labels(info, []);
-                if (!details.includes("Link Status:") || !details.includes(info.details.linkDetail)) throw Error("Missing recoverable information");
+                if (!details.includes("Link Status:") || !details.includes(info.details.linkDetail)) throw Error(
+                    "Missing recoverable information");
                 console.log("LINK_LABELS_QT_PASS");
                 Qt.quit();
             } catch (error) {

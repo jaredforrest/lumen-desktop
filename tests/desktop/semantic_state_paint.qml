@@ -33,9 +33,12 @@ ShellRoot {
                         severity: modelData
                     }
                 }
-                D.SettingsToggle { id: toggle; width: 580; text: "Private permission"; detail: "Switch position also conveys state"; checked: true }
-                D.ControlTile { id: radio; width: 580; label: "Private connection"; symbol: "wifi"; toggle: true; unavailable: false; active: true; subtitle: active ? "Connected" : "Disconnected" }
-                D.DialogButton { id: disabled; width: 580; text: "Delete private item"; destructive: true; enabled: false; onClicked: { throw Error("Disabled action dispatched"); } }
+                D.SettingsToggle { id: toggle; width: 580; text: "Private permission";
+                    detail: "Switch position also conveys state"; checked: true }
+                D.ControlTile { id: radio; width: 580; label: "Private connection"; symbol: "wifi"; toggle: true;
+                    unavailable: false; active: true; subtitle: active ? "Connected" : "Disconnected" }
+                D.DialogButton { id: disabled; width: 580; text: "Delete private item"; destructive: true;
+                    enabled: false; onClicked: { throw Error("Disabled action dispatched"); } }
             }
         }
     }
@@ -68,21 +71,27 @@ ShellRoot {
                     if (!item) return;
                     const at = item.mapToItem(frame, 0, 0);
                     rows.push({severity:item.severity,text:item.text,accessible:item.Accessible.name,
-                        visibleTexts:root.walk(item).filter(child => child.visible && child.text !== undefined).map(child => String(child.text)),
+                        visibleTexts:root.walk(item).filter(child => child.visible && child.text !== undefined).map(
+                            child => String(child.text)),
                         padding:item.leftPadding,foreground:root.rgba(item.color),background:root.rgba(frame.color),
                         rect:{x:at.x,y:at.y,width:item.width,height:item.height}});
                 }
                 const track = root.walk(toggle).find(item => item.width === 36 && item.height === 22);
-                const thumb = track ? Array.from(track.children).find(item => item.width === 18 && item.height === 18 && item.y === 2) : null;
+                const thumb = track ? Array.from(track.children).find(item => item.width === 18 && item.height === 18 &&
+                        item.y === 2) : null;
                 if (!thumb || thumb.x !== 16 || !toggle.checked) throw Error("Checked switch lacks positional state");
-                if (!radio.Accessible.name.includes("Connected") || !radio.Accessible.checked || disabled.enabled) throw Error("State metadata lost");
+                if (!radio.Accessible.name.includes("Connected") || !radio.Accessible.checked ||
+                        disabled.enabled) throw Error("State metadata lost");
                 root.painting = true;
-                const file = Quickshell.env("LUMEN_SEMANTIC_CAPTURE_DIR") + "/" + entry.mode + "-" + entry.contrast + "-" + entry.width + ".png";
+                const file = Quickshell.env("LUMEN_SEMANTIC_CAPTURE_DIR") + "/" + entry.mode + "-" + entry.contrast +
+                    "-" + entry.width + ".png";
                 if (!frame.grabToImage(result => {
                     try {
                         if (!result.saveToFile(file)) throw Error("Actual frame capture failed");
-                        root.records = root.records.concat([{mode:entry.mode,increaseContrast:entry.contrast,width:entry.width,
-                            statuses:rows,capture:file,checkedThumb:thumb.x,radio:radio.Accessible.name,disabled:!disabled.enabled}]);
+                        root.records = root.records.concat([{mode:entry.mode,increaseContrast:entry.contrast,
+                                    width:entry.width,
+                            statuses:rows,capture:file,checkedThumb:thumb.x,radio:radio.Accessible.name,
+                                disabled:!disabled.enabled}]);
                         root.step++; root.stage = 0; root.painting = false;
                     } catch (error) { console.error("SEMANTIC_PAINT_FAILURE " + error); Qt.quit(); }
                 }, Qt.size(frame.width*2,frame.height*2))) throw Error("Frame capture rejected");

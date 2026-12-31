@@ -15,7 +15,8 @@ PanelSurface {
     property bool compact:false
     property bool agendaOnly:false
     property bool reduceTransparency:false
-    readonly property bool opaqueMaterial:Theme.black || reduceTransparency || !!Theme.preferences.reduceTransparency || Theme.increaseContrast
+    readonly property bool opaqueMaterial:Theme.black || reduceTransparency || !!Theme.preferences.reduceTransparency ||
+        Theme.increaseContrast
     property bool monochrome:false
     function textSize(base){return Theme.textSize(base);}
     readonly property int dayDiameter:Math.max(26,textSize(12)+12)
@@ -32,7 +33,8 @@ PanelSurface {
         const key=iso(today);if(key===observedToday)return;observedToday=key;
         if(followingToday){
             const changed=month.getFullYear()!==today.getFullYear() || month.getMonth()!==today.getMonth();
-            selected=new Date(today.getFullYear(),today.getMonth(),today.getDate());month=new Date(today.getFullYear(),today.getMonth(),1);detail=null;
+            selected=new Date(today.getFullYear(),today.getMonth(),today.getDate());
+            month=new Date(today.getFullYear(),today.getMonth(),1);detail=null;
             if(changed)clearMonth();else updateSelection();
             refresh();
         }

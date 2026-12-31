@@ -57,7 +57,8 @@ impl Fixture {
         let appearance = self.options.output.join("appearance.json");
         save(
             &appearance,
-            &json!({"font":palette["font"],"palette":palette["dark"],"preferences":{"mode":"dark","reduceMotion":true}}),
+            &json!({"font":palette["font"],"palette":palette["dark"],"preferences":{"mode":"dark",
+                        "reduceMotion":true}}),
         )?;
         self.vars.insert(
             "LUMEN_APPEARANCE_STATE".into(),

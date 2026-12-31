@@ -8,7 +8,8 @@ ShellRoot {
         interval: 400
         running: true
         onTriggered: {
-            if (editor.busy || !editor.nativeAvailable || editor.selected.action !== "disabled") throw Error("Initial state missing");
+            if (editor.busy || !editor.nativeAvailable || editor.selected.action !== "disabled") throw Error(
+                "Initial state missing");
             editor.update("action", "overview");
             editor.update("modifiers", ["super", "shift"]);
             editor.update("allowFullscreen", true);
@@ -19,7 +20,9 @@ ShellRoot {
         interval: 1000
         running: true
         onTriggered: {
-            if (editor.busy || editor.error || editor.selected.action !== "overview" || editor.selected.modifiers.length !== 2 || !editor.selected.allowFullscreen) throw Error("Editor roundtrip failed");
+            if (editor.busy || editor.error || editor.selected.action !== "overview" ||
+                    editor.selected.modifiers.length !== 2 || !editor.selected.allowFullscreen) throw Error(
+                "Editor roundtrip failed");
             console.log("HOT_CORNERS_PASS"); Qt.quit();
         }
     }

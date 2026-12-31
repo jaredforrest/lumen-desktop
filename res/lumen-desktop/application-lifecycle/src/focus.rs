@@ -53,7 +53,8 @@ impl Lifecycle {
         self.observe_focus(std::slice::from_ref(focused));
     }
     pub fn records(&self) -> Vec<Value> {
-        self.processes.values().map(|process|json!({"identity":process.identity,"apps":process.apps.iter().collect::<Vec<_>>()})).collect()
+        self.processes.values().map(|process|json!({"identity":process.identity,
+                    "apps":process.apps.iter().collect::<Vec<_>>()})).collect()
     }
     pub fn rows(&self) -> Vec<Value> {
         let mut apps: BTreeMap<String, (usize, usize, Vec<String>, bool)> = BTreeMap::new();
@@ -73,7 +74,10 @@ impl Lifecycle {
                 item.3 |= process.apps.len() > 1;
             }
         }
-        apps.into_iter().map(|(app,(windows,processes,mut ids,shared))|{ids.sort();json!({"appId":app,"windowCount":windows,"processCount":processes,"instanceIds":ids,"sharedProcess":shared,"assurance":"native-process-bound-advertised-id","zeroWindows":windows==0})}).collect()
+        apps.into_iter().map(|(app,(windows,processes,mut ids,shared))|{ids.sort();
+                json!({"appId":app,"windowCount":windows,"processCount":processes,"instanceIds":ids,
+                    "sharedProcess":shared,"assurance":"native-process-bound-advertised-id","zeroWindows":windows==0})})
+            .collect()
     }
     pub fn exact_process(&mut self, app: &str) -> Result<&Process> {
         self.prune();

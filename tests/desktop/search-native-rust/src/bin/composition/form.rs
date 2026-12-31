@@ -80,7 +80,8 @@ impl Input<'_> {
                 Ok((v["networkSubmits"] == 1 && v["submittedAddress"] == address).then_some(()))
             },
         )?;
-        self.checks.push(json!({"case":"actual production TextField candidate Enter commit then ordinary accepted once","state":state(self.f,self.pid)?}));
+        self.checks.push(json!({"case":"actual production TextField candidate Enter commit then ordinary accepted once",
+                    "state":state(self.f,self.pid)?}));
         Ok(())
     }
 }

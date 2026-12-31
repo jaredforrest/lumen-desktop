@@ -110,7 +110,8 @@ mod tests {
                 &chosen
             )
             .unwrap(),
-            json!({"separateDisplays":false,"primaryDisplay":{"kind":"connector","name":"B","make":null,"model":null,"serial":null}})
+            json!({"separateDisplays":false,"primaryDisplay":{"kind":"connector","name":"B","make":null,"model":null,
+                        "serial":null}})
         );
         for bad in [
             json!({"key":"separateDisplays","value":1}),

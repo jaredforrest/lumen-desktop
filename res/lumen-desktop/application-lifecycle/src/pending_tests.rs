@@ -53,7 +53,11 @@ fn ordered_batch_preserves_focus_and_aba_without_intermediate_durable_publicatio
     let _listener = UnixListener::bind(&path).unwrap();
     let identity = epoch(&path).unwrap();
     let peers = [Peer::new(), Peer::new(), Peer::new()];
-    let nodes=peers.iter().enumerate().map(|(i,peer)|json!({"id":10+i,"pid":peer.0,"app_id":format!("app{i}"),"shell":"xdg_shell","window":null,"foreign_toplevel_identifier":format!("surface-{i}"),"focused":i==2,"lumen_relationships":{"version":1,"parent_supported":true,"parent":null,"modal":null},"lumen_state":{"version":1,"hidden":false,"minimised":false,"restore_workspace":"one"}})).collect::<Vec<_>>();
+    let nodes=peers.iter().enumerate().map(|(i,peer)|json!({"id":10+i,"pid":peer.0,"app_id":format!("app{i}"),
+                "shell":"xdg_shell","window":null,"foreign_toplevel_identifier":format!("surface-{i}"),"focused":i==2,
+                "lumen_relationships":{"version":1,"parent_supported":true,"parent":null,"modal":null},
+                "lumen_state":{"version":1,"hidden":false,"minimised":false,"restore_workspace":"one"}}))
+        .collect::<Vec<_>>();
     let mut lifecycle = Lifecycle::default();
     lifecycle.refresh(&identity, &nodes);
     let before = lifecycle.native_observation().unwrap()["inventoryWitness"].clone();
@@ -120,7 +124,8 @@ fn send_batch(
     server
         .set_read_timeout(Some(Duration::from_secs(3)))
         .unwrap();
-    let tree = json!({"id":1,"type":"root","nodes":[{"id":2,"type":"workspace","name":"one","nodes":nodes}],"floating_nodes":[]});
+    let tree = json!({"id":1,"type":"root","nodes":[{"id":2,"type":"workspace","name":"one","nodes":nodes}],
+            "floating_nodes":[]});
     let server = std::thread::spawn(move || {
         for _ in 0..count {
             let mut header = [0; 14];

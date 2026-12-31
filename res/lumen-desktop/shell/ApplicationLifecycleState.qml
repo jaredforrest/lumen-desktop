@@ -22,7 +22,8 @@ QtObject {
     signal nativeFocusResult(var result)
     function clearObservation(){
         recoveryAvailable=false;available=false;applications=[];activationHistory=[];
-        nativeObservation=null;nativeWindows=[];nativeCoverageComplete=false;nativeGuardAvailable=false;nativeFocused=null;sessionEpoch="";pending=false;
+        nativeObservation=null;nativeWindows=[];nativeCoverageComplete=false;nativeGuardAvailable=false;
+        nativeFocused=null;sessionEpoch="";pending=false;
     }
     function cancelNative(reason,retire){
         const request=nativeRequest;
@@ -37,23 +38,33 @@ QtObject {
         if(!available || nativePending || nativeRetiring || nativeAwaitingExit || !observer.running)return "";
         const request=sessionEpoch+":"+(++nativeSerial);
         nativeRequest=request;nativePending=true;nativeDeadline.restart();
-        try{observer.write(JSON.stringify({action:"focus_native",capture:capture,initialFocus:initialFocus,inventoryWitness:inventoryWitness,switchSpace:switchSpace,requestId:request})+"\n");}
-        catch(error){cancelNative("The window request was interrupted. Its result is uncertain; wait for the desktop to reconnect.",true);return "";}
+        try{observer.write(JSON.stringify({action:"focus_native",capture:capture,initialFocus:initialFocus,
+                    inventoryWitness:inventoryWitness,switchSpace:switchSpace,requestId:request})+"\n");}
+        catch(error){
+            cancelNative(
+                "The window request was interrupted. Its result is uncertain; wait for the desktop to reconnect.",true);
+            return "";}
         return request;
     }
     // Two bounded compositor write/read stages can take twenty seconds. The
     // total budget also covers validation; a timeout retires this owned worker.
-    property Timer nativeDeadline:Timer {interval:30000;onTriggered:root.cancelNative("The window request did not finish. Its result is uncertain; wait for the desktop to reconnect.",true)}
+    property Timer nativeDeadline:Timer {interval:30000;
+        onTriggered:root.cancelNative(
+            "The window request did not finish. Its result is uncertain; wait for the desktop to reconnect.",true)}
     property string sessionEpoch:""
     property string error:""
     property bool pending:false
     property var session:({phase:"idle",token:"",error:""})
     signal sessionAuthorized(var authorization)
     signal resultReady(var result)
-    function sessionCommand(action,value){if(!available)return false;observer.write(JSON.stringify({action:action,sessionAction:value,token:value})+"\n");return true;}
+    function sessionCommand(action,value){if(!available)return false;
+        observer.write(JSON.stringify({action:action,sessionAction:value,token:value})+"\n");return true;}
     function quit(appId,instanceIds){
         if(!available || pending)return false;
-        pending=true;observer.write(JSON.stringify({action:"quit",appId:appId,instanceIds:instanceIds || ((applications.find(app=>app.appId===appId) || {}).instanceIds) || []})+"\n");return true;
+        pending=true;
+        observer.write(JSON.stringify({action:"quit",appId:appId,
+                    instanceIds:instanceIds || ((applications.find(app=>app.appId===appId) || {}).instanceIds) || []})+
+                "\n");return true;
     }
     function updateSession(value) {
         root.available=value.available===true;
@@ -69,7 +80,9 @@ QtObject {
         root.nativeCoverageComplete=root.available && value.nativeCoverageComplete===true;
         root.nativeWindows=root.available && Array.isArray(value.nativeWindows)?value.nativeWindows:[];
         root.nativeFocused=root.available?value.nativeFocused || null:null;
-        root.nativeObservation=root.available && root.nativeGuardAvailable && value.nativeObservation && value.nativeObservation.version===1 && value.nativeObservation.epoch===root.sessionEpoch?value.nativeObservation:null;
+        root.nativeObservation=root.available && root.nativeGuardAvailable && value.nativeObservation &&
+            value.nativeObservation.version===1 && value.nativeObservation.epoch===root.sessionEpoch?
+            value.nativeObservation:null;
         if(root.available)root.nativeRetiring=false;
     }
     function handleResult(value) {
@@ -80,22 +93,28 @@ QtObject {
                 if(result.requestId!==root.nativeRequest || typeof result.requested!=="boolean"){
                     root.cancelNative("The desktop returned an unexpected window response. Its result is uncertain; wait for reconnection.",true);return;
                 }
-                root.nativeDeadline.stop();root.nativePending=false;root.nativeRequest="";root.nativeFocusResult(result);
-            }else{root.pending=false;if(value.result.sessionAuthorization)root.sessionAuthorized(value.result.sessionAuthorization);else root.resultReady(value.result);}
+                root.nativeDeadline.stop();root.nativePending=false;root.nativeRequest="";
+                root.nativeFocusResult(result);
+            }else{root.pending=false;
+            if(value.result.sessionAuthorization)root.sessionAuthorized(value.result.sessionAuthorization);
+            else root.resultReady(value.result);}
         }
     }
     property Process observer:Process {
         running:true;stdinEnabled:true
-        onStarted:{if(root.nativeRetiring && !root.nativeAwaitingExit)root.nativeRestartStarted=true;write(JSON.stringify({action:"status"})+"\n");}
+        onStarted:{if(root.nativeRetiring && !root.nativeAwaitingExit)root.nativeRestartStarted=true;
+            write(JSON.stringify({action:"status"})+"\n");}
         command:["lumen-application-lifecycle"]
-        stderr:StdioCollector {onStreamFinished:if(text)root.error="Application observation failed. Window-based controls remain available."}
+        stderr:StdioCollector {onStreamFinished:if(text)root.error=
+                "Application observation failed. Window-based controls remain available."}
         stdout:SplitParser {onRead:data=>{
             // Late output from a retiring worker cannot revive its availability
             // or acknowledge a newer invocation. onExited is the reap boundary.
             if(root.nativeAwaitingExit || (root.nativeRetiring && !root.nativeRestartStarted))return;
             try {
                 const value=JSON.parse(data);
-                if(!value || typeof value!=="object" || Array.isArray(value) || typeof value.available!=="boolean")throw Error("Invalid observation response");
+                if(!value || typeof value!=="object" || Array.isArray(value) ||
+                        typeof value.available!=="boolean")throw Error("Invalid observation response");
                 if(value.available!==true && root.nativePending){root.cancelNative("The desktop disconnected during the window request. Its result is uncertain; wait for reconnection.",true);return;}
                 root.updateSession(value);
                 root.updateNative(value);
@@ -107,7 +126,9 @@ QtObject {
         }}
         onExited:{
             if(root.nativePending)root.nativeRetiring=true;
-            root.cancelNative("The desktop disconnected during the window request. Its result is uncertain; wait for reconnection.",false);
+            root.cancelNative(
+                "The desktop disconnected during the window request. Its result is uncertain; wait for reconnection.",
+                false);
             root.nativeAwaitingExit=false;root.nativeRestartStarted=false;root.clearObservation();
             root.session={phase:"idle",token:"",error:""};retry.restart();
         }

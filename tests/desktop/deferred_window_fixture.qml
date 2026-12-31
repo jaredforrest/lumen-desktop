@@ -14,7 +14,8 @@ ShellRoot {
     Lumen.DeferredWindow {id:panel;source:"TEST_PANEL";visualParent:host;initialProperties:({token:9})}
     property bool wantSurface:false
     property int surfaceToken:11
-    Lumen.DeferredWindow {id:surface;source:"TEST_PANEL";requested:wantSurface;initialProperties:({token:Qt.binding(()=>surfaceToken)})}
+    Lumen.DeferredWindow {id:surface;source:"TEST_PANEL";requested:wantSurface;
+        initialProperties:({token:Qt.binding(()=>surfaceToken)})}
     Lumen.DeferredWindow {id:initialSurface;source:"TEST_PANEL";requested:true;initialProperties:({token:23})}
     Timer { interval:50; running:true; repeat:true; onTriggered: {
         try {
@@ -38,10 +39,13 @@ ShellRoot {
             a.visible=true;check(a.visible && !b.visible,"First window failed to open independently");
             a.visible=false;check(first.get()===a && a.uses===1,"Closing discarded retained state");
             check(panel.item===null,"Hidden panel constructed at startup");
-            const p=panel.get();check(p.parent===host && p.width===120 && p.token===9,"Panel lost visual parent, geometry or required properties");
-            p.touch();host.width=300;check(p.width===150 && panel.get()===p && p.uses===1,"Panel lost responsive geometry or retained state");
+            const p=panel.get();check(p.parent===host && p.width===120 && p.token===9,
+                "Panel lost visual parent, geometry or required properties");
+            p.touch();host.width=300;check(p.width===150 && panel.get()===p && p.uses===1,
+                "Panel lost responsive geometry or retained state");
             check(surface.item===null,"Disabled surface constructed at startup");
-            check(initialSurface.item && initialSurface.item.token===23,"Initially requested surface lost required properties");
+            check(initialSurface.item && initialSurface.item.token===23,
+                "Initially requested surface lost required properties");
             wantSurface=true;
             const deferred=surface.item;check(deferred && deferred.token===11,"Enabling a surface did not load it");
             surfaceToken=19;check(deferred.token===19,"Deferred surface lost its property binding");

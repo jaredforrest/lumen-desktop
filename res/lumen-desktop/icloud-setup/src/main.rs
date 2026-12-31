@@ -103,7 +103,9 @@ fn status(settings: &Path) -> Value {
         .ok()
         .and_then(|s| serde_json::from_str(&s).ok())
         .unwrap_or(Value::Null);
-    json!({"configured": settings.join("vdirsyncer.conf").is_file(), "lastSuccess": saved.get("lastSuccess").and_then(Value::as_str).unwrap_or(""), "error": saved.get("error").and_then(Value::as_str).unwrap_or("")})
+    json!({"configured": settings.join("vdirsyncer.conf").is_file(),
+            "lastSuccess": saved.get("lastSuccess").and_then(Value::as_str).unwrap_or(""),
+            "error": saved.get("error").and_then(Value::as_str).unwrap_or("")})
 }
 
 mod discovery;

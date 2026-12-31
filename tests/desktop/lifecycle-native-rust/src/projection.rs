@@ -37,7 +37,8 @@ fn request(f: &Fixture, operation: &str, expected_error: Option<&str>) -> Result
             "action-{:03}.json",
             ACTION.fetch_add(1, Ordering::Relaxed)
         )),
-        &json!({"operation":operation,"before":before,"stdout":String::from_utf8_lossy(&result.stdout),"stderr":String::from_utf8_lossy(&result.stderr),"exit":result.status.code(),"after":f.tree()?}),
+        &json!({"operation":operation,"before":before,"stdout":String::from_utf8_lossy(&result.stdout),
+                "stderr":String::from_utf8_lossy(&result.stderr),"exit":result.status.code(),"after":f.tree()?}),
     )?;
     let value: Value = serde_json::from_slice(&result.stdout)?;
     let rows = value
@@ -76,8 +77,10 @@ fn operation(node: &Value, enabled: bool) -> Result<String> {
     ))
 }
 fn structural(node: &Value) -> Value {
-    json!({"id":node["id"],"type":node["type"],"layout":node["layout"],"rect":node["rect"],"percent":node["percent"],"floating":node["floating"],
-        "nodes":node["nodes"].as_array().map(|a|a.iter().map(structural).collect::<Vec<_>>()),"floating_nodes":node["floating_nodes"].as_array().map(|a|a.iter().map(structural).collect::<Vec<_>>())})
+    json!({"id":node["id"],"type":node["type"],"layout":node["layout"],"rect":node["rect"],"percent":node["percent"],
+            "floating":node["floating"],
+        "nodes":node["nodes"].as_array().map(|a|a.iter().map(structural).collect::<Vec<_>>()),
+            "floating_nodes":node["floating_nodes"].as_array().map(|a|a.iter().map(structural).collect::<Vec<_>>())})
 }
 pub fn run(options: Options) -> Result<()> {
     let full = options.scenario == "projection";

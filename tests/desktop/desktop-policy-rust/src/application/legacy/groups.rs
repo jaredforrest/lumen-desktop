@@ -17,7 +17,8 @@ pub(super) fn reject(ctx: &mut Context, grouped: Value) -> Result<()> {
         .get("wayland:membership-grouped")
         .cloned();
     let state = ctx.status()?;
-    let rejected=ctx.request("assign",json!({"id":grouped["id"],"pid":grouped["pid"],"kind":"all","sessionEpoch":state["sessionEpoch"]}))?;
+    let rejected=ctx.request("assign",json!({"id":grouped["id"],"pid":grouped["pid"],"kind":"all",
+                "sessionEpoch":state["sessionEpoch"]}))?;
     need(
         rejected["error"].as_str().unwrap_or("").contains("groups")
             && ctx.status()?["assignments"]

@@ -41,8 +41,10 @@ pub(super) fn review_displays(input: &str) -> Result<String> {
     Ok(format!(
         "{}\n",
         json!({"outputs":[
-        {"name":"DP-1","label":"Studio Display","mode":"2560x1440@60.000Hz","modes":["2560x1440@60.000Hz","1920x1080@60.000Hz"],"scale":1.25,"x":0,"y":0,"enabled":true},
-        {"name":"eDP-1","label":"Laptop Display","mode":"1920x1080@60.000Hz","modes":["1920x1080@60.000Hz"],"scale":1,"x":2048,"y":360,"enabled":true}
+        {"name":"DP-1","label":"Studio Display","mode":"2560x1440@60.000Hz",
+            "modes":["2560x1440@60.000Hz","1920x1080@60.000Hz"],"scale":1.25,"x":0,"y":0,"enabled":true},
+        {"name":"eDP-1","label":"Laptop Display","mode":"1920x1080@60.000Hz","modes":["1920x1080@60.000Hz"],"scale":1,
+            "x":2048,"y":360,"enabled":true}
     ],"pending":"","seconds":0})
     ))
 }

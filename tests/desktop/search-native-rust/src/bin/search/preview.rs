@@ -118,7 +118,8 @@ pub(super) fn pixels(t: &mut Test, image: &Value, snapshot: &Path) -> Result<()>
     fs::write(
         t.f.out.join("retained-image-proof.json"),
         serde_json::to_vec(
-            &json!({"image":image,"pixel":pixel,"retainedSha256":sha_file(&snapshot)?,"replacementSha256":sha_file(&t.docs.join("picture.png"))?}),
+            &json!({"image":image,"pixel":pixel,"retainedSha256":sha_file(&snapshot)?,
+                    "replacementSha256":sha_file(&t.docs.join("picture.png"))?}),
         )?,
     )?;
     t.check("delayed image response loads retained original pixels after source replacement");

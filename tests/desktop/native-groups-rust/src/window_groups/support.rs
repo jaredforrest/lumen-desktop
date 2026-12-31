@@ -95,7 +95,8 @@ mod independent_state_tests {
 
     #[test]
     fn group_disable_cannot_hide_independent_state_changes() {
-        let before = json!({"lumen_state":{"version":1,"group_hidden":true,"group_member":true,"hidden":true,"minimised":true,"desktop_hidden":false,"restore_workspace":"1","restore_workspaces":["1"]}});
+        let before = json!({"lumen_state":{"version":1,"group_hidden":true,"group_member":true,"hidden":true,
+                    "minimised":true,"desktop_hidden":false,"restore_workspace":"1","restore_workspaces":["1"]}});
         let mut off = before.clone();
         off["lumen_state"]["group_hidden"] = json!(false);
         off["lumen_state"]["group_member"] = json!(false);

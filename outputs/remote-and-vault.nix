@@ -39,5 +39,6 @@
   test-vault-web = pkgs.vaultwarden.webvault;
   test-vault-cli = pkgs.bitwarden-cli;
   test-vault-browser = pkgs.brave;
-  test-vault-tools = pkgs.symlinkJoin { name = "disposable-vault-tools"; paths = [ pkgs.openssl.bin pkgs.nss.tools pkgs.dbus ]; };
+  test-vault-tools = pkgs.symlinkJoin { name = "disposable-vault-tools";
+      paths = [ pkgs.openssl.bin pkgs.nss.tools pkgs.dbus ]; };
 }

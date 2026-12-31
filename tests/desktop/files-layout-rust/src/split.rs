@@ -89,7 +89,8 @@ fn split_report(fixture: &Fixture, checks: &mut Vec<&'static str>) -> Result<()>
     fs::write(
         fixture.out.join("result.json"),
         serde_json::to_vec_pretty(
-            &json!({"passed":true,"checks":checks,"final":split_state(fixture)?,"scope":"Actual pointer and keyboard in isolated compositor with Rust Files preferences"}),
+            &json!({"passed":true,"checks":checks,"final":split_state(fixture)?,
+                    "scope":"Actual pointer and keyboard in isolated compositor with Rust Files preferences"}),
         )?,
     )?;
     println!("PASS native Files split pane layout regression");

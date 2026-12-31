@@ -60,7 +60,8 @@ fn probe(out: &Path, before: BTreeMap<String, Option<String>>) -> Result<(), Str
     let after = parameters(Path::new("/proc/sys"))?;
     save_record(
         &out,
-        &json!({"profiles":["bwrap","unshare"],"parametersBefore":before,"parametersAfter":after,"isolationProbePassed":status.success()}),
+        &json!({"profiles":["bwrap","unshare"],"parametersBefore":before,"parametersAfter":after,
+                "isolationProbePassed":status.success()}),
     )?;
     if before != after {
         return Err("Global namespace controls changed during real isolation probe".into());

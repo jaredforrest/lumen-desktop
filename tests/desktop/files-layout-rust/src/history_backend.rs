@@ -132,6 +132,7 @@ pub(super) fn overflow(
                 .is_some_and(|s| s.contains("selection")),
         "Large selection restored misleading subset",
     )?;
-    checks.push("Large Select All restores no partial selection and reports explicit cleared-selection notice".to_owned());
+    checks.push("Large Select All restores no partial selection and reports explicit cleared-selection notice"
+            .to_owned());
     Ok(())
 }

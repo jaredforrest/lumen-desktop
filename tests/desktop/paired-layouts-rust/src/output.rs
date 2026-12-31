@@ -53,7 +53,9 @@ pub(super) fn ordinary(fixture: &mut Fixture<'_>) -> Result<(i64, Value, Value, 
     let ordinary = id(&fixture
         .app("pair-minimize-positive")?
         .ok_or("Ordinary minimize client missing")?)?;
-    fixture.yes(&format!("[con_id={ordinary}] floating enable, resize set 360 px 300 px, move absolute position 1400 px 100 px"))?;
+    fixture.yes(
+        &format!(
+            "[con_id={ordinary}] floating enable, resize set 360 px 300 px, move absolute position 1400 px 100 px"))?;
     let ordinary_before = fixture.required(ordinary)?;
     let ordinary_box = fixture.box_rect(ordinary)?;
     let ordinary_workspace = fixture.workspace(ordinary)?;
@@ -102,7 +104,8 @@ pub(super) fn save(
     fs::write(
         x.join("ordinary-minimize-positive.json"),
         serde_json::to_vec_pretty(
-            &json!({"id":ordinary,"before":ordinary_before,"minimized":ordinary_minimized,"restored":ordinary_restored}),
+            &json!({"id":ordinary,"before":ordinary_before,"minimized":ordinary_minimized,
+                    "restored":ordinary_restored}),
         )?,
     )?;
     Ok(())

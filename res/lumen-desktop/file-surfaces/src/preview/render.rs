@@ -37,7 +37,8 @@ impl PreviewSession {
         let capability = self.actions.capture(path, Some(facts), None)?;
         if info.is_file() && info.len() > 64 * 1024 * 1024 {
             return Ok(
-                json!({"reason":"policy_limit","error":"This preview supports files up to 64 MiB","actionCapability":capability}),
+                json!({"reason":"policy_limit","error":"This preview supports files up to 64 MiB",
+                        "actionCapability":capability}),
             );
         }
         let source = Source {
@@ -158,7 +159,9 @@ impl PreviewSession {
         result["size"] = json!(info.len());
         result["mtime"] = json!(info.mtime() as f64 + info.mtime_nsec() as f64 / 1e9);
         result["mime"] = json!(mime_guess::from_path(path).first_raw().unwrap_or(""));
-        result["sourceFacts"] = json!({"device":info.dev().to_string(),"inode":info.ino().to_string(),"size":info.len(),"mode":info.mode(),"mtimeNs":info.mtime()*1_000_000_000+info.mtime_nsec(),"ctimeNs":info.ctime()*1_000_000_000+info.ctime_nsec()});
+        result["sourceFacts"] = json!({"device":info.dev().to_string(),"inode":info.ino().to_string(),"size":info.len(),
+                "mode":info.mode(),"mtimeNs":info.mtime()*1_000_000_000+info.mtime_nsec(),
+                "ctimeNs":info.ctime()*1_000_000_000+info.ctime_nsec()});
         result["sourceToken"] = json!(observed);
         result["sourceIdentity"] = source_identity;
         result["resourcePath"] = json!(resource);

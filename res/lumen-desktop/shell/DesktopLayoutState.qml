@@ -25,21 +25,26 @@ Item {
         if(action==="save" && pending.length && pending[pending.length-1].action==="save")pending=pending.slice(0,-1);
         pending=pending.concat([value]);drain();
     }
-    function drain(){if(worker.running || !pending.length)return;worker.request=pending[0];pending=pending.slice(1);worker.running=true;}
+    function drain(){if(worker.running || !pending.length)return;worker.request=pending[0];pending=pending.slice(1);
+        worker.running=true;}
     function place(items,width,height){
         if(!ready || listingBusy || !items.length)return;
         const positions=Object.assign({},layout.positions),stacks=Object.assign({},layout.stacks || {});
         for(const item of items){
             const target=item.stack?stacks:positions;
-            if(item.stack || layout.grouping==="none")target[item.key]=Layout.point(item.x,item.y,{width:width,height:height,itemWidth:item.width || itemWidth,itemHeight:item.height || itemHeight});
+            if(item.stack || layout.grouping==="none")target[item.key]=Layout.point(item.x,item.y,
+                {width:width,height:height,itemWidth:item.width || itemWidth,itemHeight:item.height || itemHeight});
         }
         layout={grouping:layout.grouping,positions:positions,stacks:stacks};request("save");
     }
     function move(key,x,y,width,height){
         if(!ready || listingBusy || layout.grouping!=="none")return;
-        const positions=Object.assign({},layout.positions);positions[key]=Layout.point(x,y,{width:width,height:height,itemWidth:itemWidth,itemHeight:itemHeight});layout={grouping:layout.grouping,positions:positions,stacks:layout.stacks || {}};request("save");
+        const positions=Object.assign({},layout.positions);
+        positions[key]=Layout.point(x,y,{width:width,height:height,itemWidth:itemWidth,itemHeight:itemHeight});
+        layout={grouping:layout.grouping,positions:positions,stacks:layout.stacks || {}};request("save");
     }
-    function group(mode){if(!ready || listingBusy || !["none","kind","modified","tags"].includes(mode))return;layout={grouping:mode,positions:layout.positions,stacks:layout.stacks || {}};expanded=[];request("save");}
+    function group(mode){if(!ready || listingBusy || !["none","kind","modified","tags"].includes(mode))return;
+        layout={grouping:mode,positions:layout.positions,stacks:layout.stacks || {}};expanded=[];request("save");}
     function toggle(key){expanded=expanded.includes(key)?expanded.filter(value=>value!==key):expanded.concat([key]);}
     function reload(){if(active && directory && !listingBusy)request("load");}
     onActiveChanged:if(active)reload();else {ready=false;pending=[];expanded=[];}

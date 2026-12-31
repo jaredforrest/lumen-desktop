@@ -134,7 +134,9 @@ pub fn start(
     )?;
     host.wait_name(address, "org.freedesktop.portal.Desktop", portal)?;
     Ok(
-        json!({"manifest":manifest,"sha256":hash(&manifest)?,"providers":providers,"backendPid":backend,"address":address,"activation":false,"systemBus":environment.get("DBUS_SYSTEM_BUS_ADDRESS").ok_or("system bus")?}),
+        json!({"manifest":manifest,"sha256":hash(&manifest)?,"providers":providers,"backendPid":backend,
+                "address":address,"activation":false,"systemBus":environment.get("DBUS_SYSTEM_BUS_ADDRESS").ok_or(
+                    "system bus")?}),
     )
 }
 

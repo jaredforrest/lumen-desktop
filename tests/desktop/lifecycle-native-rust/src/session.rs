@@ -36,7 +36,10 @@ pub fn run(options: Options) -> Result<()> {
     reject_reboot(&mut f, &marker)?;
     save(
         &f.options.output.join("result.json"),
-        &json!({"passed":true,"checks":["one normal confirmation; no native quit preflight or checkbox","Escape cancels without touching applications","shutdown works without application observer","compact confirmation geometry","one explicit click invokes recording-only poweroff stub","hidden dialog cannot repeat action","actual system error remains visible"]}),
+        &json!({"passed":true,"checks":["one normal confirmation; no native quit preflight or checkbox",
+                    "Escape cancels without touching applications","shutdown works without application observer",
+                    "compact confirmation geometry","one explicit click invokes recording-only poweroff stub",
+                    "hidden dialog cannot repeat action","actual system error remains visible"]}),
     )?;
     Ok(())
 }

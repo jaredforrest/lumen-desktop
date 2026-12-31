@@ -24,8 +24,13 @@ impl Fixture {
             &executable,
         )
         .unwrap();
-        let advert = json!({"schema":1,"generation":"fixture-epoch-1","label":format!("Synthetic {id}"),"state":state,"detail":"Choose synthetic recipient","actions":["files"]});
-        fs::write(executable.with_extension("json"),serde_json::to_vec(&json!({"advertisement":advert.to_string(),"request":self.root.path().join(format!("{id}.request")),"outcome":json!({"schema":1,"state":"cancelled","detail":"Synthetic cancellation"}).to_string()})).unwrap()).unwrap();
+        let advert = json!({"schema":1,"generation":"fixture-epoch-1","label":format!("Synthetic {id}"),"state":state,
+                "detail":"Choose synthetic recipient","actions":["files"]});
+        fs::write(executable.with_extension("json"),
+            serde_json::to_vec(&json!({"advertisement":advert.to_string(),
+                    "request":self.root.path().join(format!("{id}.request")),
+                    "outcome":json!({"schema":1,"state":"cancelled","detail":"Synthetic cancellation"}).to_string()}))
+                .unwrap()).unwrap();
         Provider {
             id: id.into(),
             label: format!("Configured {id}"),

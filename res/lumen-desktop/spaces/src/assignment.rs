@@ -44,7 +44,8 @@ impl Policy {
                 return visible;
             }
         }
-        json!({"status":"unavailable","reason":"Assignment target is unavailable","fallback":"keep-current-placement","assignment":assignment})
+        json!({"status":"unavailable","reason":"Assignment target is unavailable","fallback":"keep-current-placement",
+                "assignment":assignment})
     }
     fn visible(&self, target: &str) -> Option<Value> {
         let connector = self.outputs.get(target)?;
@@ -55,6 +56,9 @@ impl Policy {
         Some(json!({"status":"available","workspace":ws["name"]}))
     }
     pub fn status(&self) -> Value {
-        json!({"desktops":self.state["desktops"],"order":self.order(None),"assignments":self.state["assignments"],"auto_reorder":self.state["auto_reorder"],"displaySpaces":self.display_status,"capabilities":{"all_desktops":{"supported":true,"scope":"current-display","window_kind":"provider-dependent"}},"outputs":self.outputs})
+        json!({"desktops":self.state["desktops"],"order":self.order(None),"assignments":self.state["assignments"],
+                "auto_reorder":self.state["auto_reorder"],"displaySpaces":self.display_status,
+                "capabilities":{"all_desktops":{"supported":true,"scope":"current-display",
+                    "window_kind":"provider-dependent"}},"outputs":self.outputs})
     }
 }

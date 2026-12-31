@@ -176,7 +176,8 @@ mod tests {
     use super::*;
     #[test]
     fn layout_validation() {
-        assert!(validate(&json!({"grouping":"kind","positions":{"1:2":[0.2,0.8]},"stacks":{"stack:kind:Documents":[0.5,0.4]}})).is_ok());
+        assert!(validate(&json!({"grouping":"kind","positions":{"1:2":[0.2,0.8]},
+                    "stacks":{"stack:kind:Documents":[0.5,0.4]}})).is_ok());
         assert!(
             validate(
                 &json!({"grouping":"kind","positions":{},"stacks":{"stack:kind:../outside":[0,0]}})

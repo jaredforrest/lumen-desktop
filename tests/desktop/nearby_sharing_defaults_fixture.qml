@@ -8,7 +8,8 @@ ShellRoot {
         interval: 300
         running: true
         onTriggered: {
-            if (D.NearbySharingState.label !== "Nearby Sharing" || D.NearbySharingState.configured || D.NearbySharingState.available || D.NearbySharingState.active || D.NearbySharingState.canSend)
+            if (D.NearbySharingState.label !== "Nearby Sharing" || D.NearbySharingState.configured ||
+                    D.NearbySharingState.available || D.NearbySharingState.active || D.NearbySharingState.canSend)
                 console.error("FAIL unexpected sharing state");
             else
                 console.log("PASS unconfigured sharing remains inactive");

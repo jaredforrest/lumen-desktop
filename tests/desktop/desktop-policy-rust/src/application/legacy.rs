@@ -73,7 +73,11 @@ fn report(ctx: &mut Context, checks: &[&str]) -> Result<()> {
     }
     save(
         &ctx.opt.output.join("result.json"),
-        &json!({"fixtureSourceHashes":fixture_hashes(ctx)?,"passed":true,"checks":checks,"liveSocketUnchanged":env::var("SWAYSOCK").ok()==ctx.original_socket,"effects":ctx.opt.effects,"helper":{"path":path(client),"sha256":hash(client)?,"sourceSha256":hash(&ctx.repo.join("tests/desktop/wayland-fixtures/src/lib.rs"))?},"sourceHashes":sources}),
+        &json!({"fixtureSourceHashes":fixture_hashes(ctx)?,"passed":true,"checks":checks,
+                "liveSocketUnchanged":env::var("SWAYSOCK").ok()==ctx.original_socket,"effects":ctx.opt.effects,
+                "helper":{"path":path(client),"sha256":hash(client)?,
+                    "sourceSha256":hash(&ctx.repo.join("tests/desktop/wayland-fixtures/src/lib.rs"))?},
+                "sourceHashes":sources}),
     )?;
     Ok(())
 }

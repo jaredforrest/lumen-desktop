@@ -108,7 +108,8 @@ pub(super) fn background(f: &mut Fixture, id: u64, source: u64) -> Result<Value>
     let after = f.tree()?;
     save(
         &f.options.output.join("background-clear.json"),
-        &json!({"before":before,"after":after,"sourceBefore":source_before,"sourceAfter":view(f,source)?,"workspace":current_workspace(f)?}),
+        &json!({"before":before,"after":after,"sourceBefore":source_before,"sourceAfter":view(f,source)?,
+                "workspace":current_workspace(f)?}),
     )?;
     Ok(source_before)
 }

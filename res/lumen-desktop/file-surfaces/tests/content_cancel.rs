@@ -106,12 +106,14 @@ fn cancel(
     generation: &str,
     capability: &str,
 ) {
-    writeln!(input, "{}", json!({"id":3,"action":"cancel-action","generation":generation,"target":2,"capability":"wrong"})).unwrap();
+    writeln!(input, "{}", json!({"id":3,"action":"cancel-action","generation":generation,"target":2,
+                "capability":"wrong"})).unwrap();
     assert_eq!(
         receiver.recv_timeout(Duration::from_secs(3)).unwrap()["accepted"],
         false
     );
-    writeln!(input, "{}", json!({"id":4,"action":"cancel-action","generation":generation,"target":2,"capability":capability})).unwrap();
+    writeln!(input, "{}", json!({"id":4,"action":"cancel-action","generation":generation,"target":2,
+                "capability":capability})).unwrap();
     let a = receiver.recv_timeout(Duration::from_secs(5)).unwrap();
     let b = receiver.recv_timeout(Duration::from_secs(5)).unwrap();
     let canceled = if a["action"] == "resource-action" {

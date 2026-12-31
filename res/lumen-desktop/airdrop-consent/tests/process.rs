@@ -36,8 +36,10 @@ fn main() {
     let root: PathBuf = env::temp_dir().join(format!("lumen-consent-{}-{nonce}", process::id()));
     fs::create_dir(&root).unwrap();
     symlink(env::current_exe().unwrap(), root.join("rofi")).unwrap();
-    let request = json!({"sender": format!("<b>iPhone</b>{}", "x".repeat(200)), "files":[{"name":"<bad>.heic"}]}).to_string();
-    for (choice, code, accepted) in [("Accept\n", 0, true), ("Decline\n", 0, false), ("Accept\n", 1, false), ("", 0, false)] {
+    let request = json!({"sender": format!("<b>iPhone</b>{}", "x".repeat(200)), "files":[{"name":"<bad>.heic"}]})
+        .to_string();
+    for (choice, code, accepted) in [("Accept\n", 0, true), ("Decline\n", 0, false), ("Accept\n", 1, false),
+        ("", 0, false)] {
         let result = invoke(&root, &request, choice, code);
         assert_eq!(result.status.success(), accepted, "{}", String::from_utf8_lossy(&result.stderr));
         assert_eq!(String::from_utf8_lossy(&result.stdout).trim(), if accepted { "accept" } else { "" });

@@ -1,6 +1,7 @@
 use super::*;
 pub(super) fn environment(ctx: &mut Context) -> Result<()> {
-    ctx.checked("output HEADLESS-1 resolution 1280x900 position 0 0; output HEADLESS-2 disable; focus output HEADLESS-1")?;
+    ctx.checked(
+        "output HEADLESS-1 resolution 1280x900 position 0 0; output HEADLESS-2 disable; focus output HEADLESS-1")?;
     ctx.pointer_start()?;
     ctx.pointer_command("m 0 0")?;
     ctx.launch("wtype", &["-s", "120000"], "keyboard.log", false)?;
@@ -90,7 +91,8 @@ fn launch(ctx: &mut Context) -> Result<(PathBuf, PathBuf, Value)> {
     let palette = load(&ctx.repo.join("res/lumen-desktop/appearance/palette.json"))?;
     save(
         &ctx.root.0.join("appearance.json"),
-        &json!({"font":palette["font"],"palette":palette["dark"],"preferences":{"reduceMotion":true,"reduceTransparency":true}}),
+        &json!({"font":palette["font"],"palette":palette["dark"],"preferences":{"reduceMotion":true,
+                    "reduceTransparency":true}}),
     )?;
     let dock = ctx.root.0.join("dock-offer-dock.qml");
     fs::write(&dock, include_str!("../../dock_offer_dock.qml"))?;

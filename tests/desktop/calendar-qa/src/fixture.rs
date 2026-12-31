@@ -28,7 +28,8 @@ pub(super) fn backend() -> Result<()> {
         let day = request["selectedDate"].as_str().unwrap_or("2026-10-14");
         let events=(0..8).map(|index| json!({
             "id":index.to_string(),
-            "title":if index==0 {String::from("A long project review title that must remain readable")} else {format!("Example appointment {index}")},
+            "title":if index==0 {String::from("A long project review title that must remain readable")}
+            else {format!("Example appointment {index}")},
             "startTime":"09:00","endTime":"10:00","allDay":false,"provider":"Google",
             "calendar":if index%2==1 {"Work"} else {"Personal"},
             "color":if index%2==1 {"#aa44cc"} else {"#008855"},
@@ -71,7 +72,8 @@ fn fixture_data() -> Value {
             "startTime":"12:00","endTime":"13:00"}],
         "days":["2026-10-08"],"total":1,"configured":true,
         "providers":[{"id":"google","name":"Google","generation":"fixture-generation","configured":true,
-            "lastSuccess":"2026-10-08T12:00:00Z","calendars":[{"id":"fixture","name":"Personal","accessRole":"owner"}]}],
+            "lastSuccess":"2026-10-08T12:00:00Z","calendars":[{"id":"fixture","name":"Personal",
+                    "accessRole":"owner"}]}],
         "lastSuccess":"2026-10-08T12:00:00Z","syncError":"","warning":""
     })
 }

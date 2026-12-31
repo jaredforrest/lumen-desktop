@@ -26,7 +26,8 @@ impl Driver {
         self.scale(&saved)?;
         checks.push("Fractional output scale preserves saved order and usable click target");
         self.check_log()?;
-        let result = json!({"passed":true,"checks":checks,"final":self.state()?,"scope":"Genuine virtual modifier/pointer/keyboard in disposable compositor; no live user input"});
+        let result = json!({"passed":true,"checks":checks,"final":self.state()?,
+                "scope":"Genuine virtual modifier/pointer/keyboard in disposable compositor; no live user input"});
         save_json(&self.out.join("result.json"), &result)?;
         println!("PASS native status strip modifier pointer and keyboard reorder");
         Ok(())

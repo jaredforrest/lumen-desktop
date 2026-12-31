@@ -33,7 +33,9 @@ pub(super) fn assign_owned(
     let pending = await_projection(ctx, owned, true, false)?;
     save(
         &ctx.opt.output.join("owned-family-direct-intent.json"),
-        &json!({"childBefore":owned,"childAfter":native_id(ctx,&owned["id"])?,"parentBefore":parent,"parentAfter":native_id(ctx,parent_id)?,"placementBefore":owned_placement,"placementAfter":placement(ctx,owned)?}),
+        &json!({"childBefore":owned,"childAfter":native_id(ctx,&owned["id"])?,"parentBefore":parent,
+                "parentAfter":native_id(ctx,parent_id)?,"placementBefore":owned_placement,
+                "placementAfter":placement(ctx,owned)?}),
     )?;
     Ok(pending)
 }

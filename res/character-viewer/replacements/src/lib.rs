@@ -149,7 +149,8 @@ mod tests {
         .unwrap();
         assert_eq!(replacement_for("omw "), None);
         fs::remove_file(folder.join("text-tools-options.json")).unwrap();
-        fs::write(folder.join("text-tools.json"),r#"[null,{"name":5,"text":"wrong"},{"name":"omw","text":""},{"name":"two words","text":"skip"}]"#).unwrap();
+        fs::write(folder.join("text-tools.json"),
+            r#"[null,{"name":5,"text":"wrong"},{"name":"omw","text":""},{"name":"two words","text":"skip"}]"#).unwrap();
         assert_eq!(replacement_for("two words "), None);
         assert_eq!(replacement_for("omw "), None);
         fs::remove_dir_all(root).unwrap();

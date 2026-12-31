@@ -102,7 +102,8 @@ mod pointer_witness_tests {
     fn readiness_requires_fresh_exact_recipient_point_and_client_geometry() {
         let node =
             json!({"rect":{"x":800,"y":432},"window_rect":{"x":2,"y":0,"width":396,"height":216}});
-        let witness = json!({"index":0,"sequence":3,"kind":"motion","time":42,"position":[98,100],"width":396,"height":216});
+        let witness = json!({"index":0,"sequence":3,"kind":"motion","time":42,"position":[98,100],"width":396,
+                "height":216});
         assert!(pointer_matches(&witness, 2, 900, 532, &node));
         assert!(!pointer_matches(&witness, 3, 900, 532, &node));
         assert!(!pointer_matches(&witness, 2, 950, 532, &node));

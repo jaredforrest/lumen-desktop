@@ -25,7 +25,8 @@ pub(super) fn prepare(ctx: &mut Context) -> Result<()> {
         "transfer-events.jsonl",
         false,
     )?;
-    ctx.sway(&format!("[con_id={}] move container to workspace 2; [con_id={}] move workspace to output HEADLESS-1",ctx.captured[3]["id"],ctx.captured[3]["id"]),true)?;
+    ctx.sway(&format!("[con_id={}] move container to workspace 2; [con_id={}] move workspace to output HEADLESS-1",
+            ctx.captured[3]["id"],ctx.captured[3]["id"]),true)?;
     ctx.sway("focus output HEADLESS-1; workspace 1", true)?;
     let registered = ctx.named("lumen-spaces", &["status"])?;
     fs::write(ctx.opt.output.join("initial-policy.json"), registered)?;

@@ -67,7 +67,10 @@ impl Client {
                 .as_ref()
                 .and_then(|s| s.value32())
                 .is_some_and(|mut atoms| atoms.any(|a| a == self.atoms.fullscreen));
-            windows.push(json!({"id":window,"keys":self.keys[index],"mapState":attributes.as_ref().map_or(-1,|a|u8::from(a.map_state) as i32),"overrideRedirect":attributes.as_ref().map_or(-1,|a|i32::from(a.override_redirect)),"fullscreen":fullscreen,"stateUpdates":self.updates[index]}));
+            windows.push(json!({"id":window,"keys":self.keys[index],"mapState":attributes.as_ref().map_or(-1,
+                        |a|u8::from(a.map_state) as i32),"overrideRedirect":attributes.as_ref().map_or(-1,
+                        |a|i32::from(a.override_redirect)),"fullscreen":fullscreen,
+                        "stateUpdates":self.updates[index]}));
         }
         println!(
             "{}",

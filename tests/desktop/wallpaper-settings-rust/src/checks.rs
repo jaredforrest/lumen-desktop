@@ -13,7 +13,8 @@ impl Driver {
         checks.push("Second output at fractional scale paints selected blue image");
         let saved = self.saved(&blue, &red)?;
         self.fallback(&blue)?;
-        checks.push("Fresh provider after missing image uses readable installed fallback without changing saved reference");
+        checks.push(
+            "Fresh provider after missing image uses readable installed fallback without changing saved reference");
         self.call("swaymsg", &["output", "HEADLESS-2", "disable"])?;
         pause(2500);
         self.call("swaymsg", &["output", "HEADLESS-2", "enable"])?;
@@ -34,7 +35,8 @@ impl Driver {
         }
         save_json(
             &self.out.join("result.json"),
-            &json!({"passed":true,"checks":checks,"scope":"Isolated headless outputs, actual native chooser and synthetic images; no host settings"}),
+            &json!({"passed":true,"checks":checks,
+                    "scope":"Isolated headless outputs, actual native chooser and synthetic images; no host settings"}),
         )?;
         println!("PASS native wallpaper chooser and per-display fallback");
         Ok(())

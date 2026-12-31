@@ -156,7 +156,8 @@ pub(super) fn disconnect(
     }
     println!(
         "{}",
-        json!({"realDavConnectBrowseDisconnect":true,"credentialCollection":"none; anonymous loopback fixture","rows":row_count})
+        json!({"realDavConnectBrowseDisconnect":true,"credentialCollection":"none; anonymous loopback fixture",
+                "rows":row_count})
     );
     Ok(())
 }

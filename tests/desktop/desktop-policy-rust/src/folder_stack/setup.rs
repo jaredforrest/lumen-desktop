@@ -13,13 +13,15 @@ fn instrument(ctx: &Context) -> Result<()> {
         "onStarted:{received=false;if(!root.fixtureHoldListing)write(JSON.stringify(request)+\"\\n\");}", 1);
     fs::write(&target, &modified)?;
     need(modified.replacen(aliases, "", 1).replacen(
-        "onStarted:{received=false;if(!root.fixtureHoldListing)write(JSON.stringify(request)+\"\\n\");}", gate, 1) == original,
+        "onStarted:{received=false;if(!root.fixtureHoldListing)write(JSON.stringify(request)+\"\\n\");}", gate,
+            1) == original,
         "Folder Stack fixture instrumentation did not round trip")?;
     save(
         &ctx.opt.output.join("instrumentation.json"),
         &json!({"originalSha256":format!("{:x}", Sha256::digest(original.as_bytes())),
         "modifiedSha256":format!("{:x}", Sha256::digest(modified.as_bytes())),"roundtrip":true,
-        "scope":"Read-only Process aliases and initial listing stdin gate; production provider and action path unchanged"}),
+        "scope":
+            "Read-only Process aliases and initial listing stdin gate; production provider and action path unchanged"}),
     )
 }
 

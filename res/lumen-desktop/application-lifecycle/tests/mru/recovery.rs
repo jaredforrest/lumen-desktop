@@ -34,7 +34,8 @@ fn schema_version_scope_corruption_and_witness_association_fail_closed() {
     dead["processes"][0]["identity"]["start"] = json!(0);
     // A self-consistent stale record can parse, but cannot confer live order.
     let first = &dead["processes"][0];
-    dead["activationHistory"] = json!([{"appId":first["apps"][0],"instanceIds":[lumen_application_lifecycle::mru::instance(&first["identity"])]}]);
+    dead["activationHistory"] = json!([{"appId":first["apps"][0],
+                "instanceIds":[lumen_application_lifecycle::mru::instance(&first["identity"])]}]);
     fs::write(&path, serde_json::to_vec(&dead).unwrap()).unwrap();
     let saved = store.load_state();
     let mut next = Lifecycle::default();
@@ -94,7 +95,8 @@ fn check_corruption(store: &mut ObservationStore, path: &std::path::Path, valid:
             }
             "version" => json!(4),
             "windowHistory" => {
-                json!([{"conId":1,"foreignId":"surface","appId":"unobserved","instanceId":valid["activationHistory"][0]["instanceIds"][0]}])
+                json!([{"conId":1,"foreignId":"surface","appId":"unobserved",
+                            "instanceId":valid["activationHistory"][0]["instanceIds"][0]}])
             }
             _ => json!("changed"),
         };

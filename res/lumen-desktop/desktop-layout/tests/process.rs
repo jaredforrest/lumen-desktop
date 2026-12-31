@@ -49,14 +49,17 @@ fn identity_persistence_rename_removal_and_reset() {
     fs::rename(&fixture.directory, &renamed).unwrap();
     fixture.directory = renamed;
     assert_eq!(fixture.invoke(&fixture.request("load", &["1:2","1:3"]), true)["layout"], layout);
-    assert_eq!(fixture.invoke(&fixture.request("load", &["1:2"]), true)["layout"]["positions"], json!({"1:2":[0.2,0.8]}));
-    assert_eq!(fixture.invoke(&fixture.request("load", &["1:2","1:3"]), true)["layout"]["positions"], json!({"1:2":[0.2,0.8]}));
+    assert_eq!(fixture.invoke(&fixture.request("load", &["1:2"]), true)["layout"]["positions"],
+        json!({"1:2":[0.2,0.8]}));
+    assert_eq!(fixture.invoke(&fixture.request("load", &["1:2","1:3"]), true)["layout"]["positions"],
+        json!({"1:2":[0.2,0.8]}));
 
     let other = fixture.root.join("Other"); fs::create_dir(&other).unwrap();
     let mut request = fixture.request("load", &["1:2"]);
     request["directory"] = json!(other);
     assert_eq!(fixture.invoke(&request, true)["layout"]["positions"], json!({}));
-    assert_eq!(fixture.invoke(&fixture.request("reset", &["1:2"]), true)["layout"], json!({"grouping":"none","positions":{}}));
+    assert_eq!(fixture.invoke(&fixture.request("reset", &["1:2"]), true)["layout"],
+        json!({"grouping":"none","positions":{}}));
 }
 
 #[test]

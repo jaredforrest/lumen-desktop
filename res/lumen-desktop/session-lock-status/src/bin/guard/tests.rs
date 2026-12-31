@@ -13,7 +13,8 @@ fn unknown_lock_evidence_is_never_a_release() {
         assert_eq!(lock_state(&response), None)
     }
     for locked in [false, true] {
-        let json = serde_json::json!({"lumen_session_lock":{"version":1,"available":true,"revision":9,"locked":locked}});
+        let json = serde_json::json!({"lumen_session_lock":{"version":1,"available":true,"revision":9,
+                    "locked":locked}});
         assert_eq!(lock_state(&Reply::Ok(json.to_string())), Some(locked));
     }
 }

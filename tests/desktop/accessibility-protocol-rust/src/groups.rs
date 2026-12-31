@@ -25,7 +25,8 @@ impl Fixture {
         check("Return dispatches captured group operation", || {
             Ok(!self.group_actions()?.is_empty())
         })?;
-        let expected = json!({"action":"window-groups","groupAction":"select","groupId":1,"groupRevision":7,"sessionEpoch":"fixture-epoch","id":101,"pid":202});
+        let expected = json!({"action":"window-groups","groupAction":"select","groupId":1,"groupRevision":7,
+                "sessionEpoch":"fixture-epoch","id":101,"pid":202});
         ensure(
             self.group_actions()?[0] == expected,
             "First group intent identity",

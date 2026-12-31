@@ -30,7 +30,8 @@ in {
       assertion = !recovery.terminateOnFailure || recovery.supervise;
       message = "Automatic logout requires shellRecovery.supervise.";
     } {
-      assertion = !cfg.integrations.clipboard.enable || (cfg.integrations.clipboard.retentionSeconds != null && cfg.integrations.clipboard.maxItems != null);
+      assertion = !cfg.integrations.clipboard.enable || (cfg.integrations.clipboard.retentionSeconds != null &&
+              cfg.integrations.clipboard.maxItems != null);
       message = "Clipboard integration requires an explicit consumer retentionSeconds and maxItems policy.";
     } {
       assertion = !cfg.integrations.networkLocations.enable || config.services.gvfs.enable;

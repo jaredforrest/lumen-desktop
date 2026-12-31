@@ -91,7 +91,9 @@ fn retire_destination(
             .then_some(()))
     })?;
     let tree = ctx.native("get_tree")?;
-    ensure(transfer::destination(&tree,&json!({"logicalId":destination["logicalId"],"id":destination["workspace"],"name":destination["name"],"output":"HEADLESS-2"})).is_err(),"Nonview fullscreen destination still offered")?;
+    ensure(transfer::destination(&tree,&json!({"logicalId":destination["logicalId"],"id":destination["workspace"],
+                "name":destination["name"],"output":"HEADLESS-2"})).is_err(),
+        "Nonview fullscreen destination still offered")?;
     save(
         &ctx.opt.output.join("nonview-fullscreen-destination.json"),
         &json!({"parent":native_node(ctx,&parent["id"])?,"leaf":native_node(ctx,a)?}),

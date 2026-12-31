@@ -93,9 +93,13 @@ pub(super) fn receipt(options: &Options, f: &mut Fixture) -> Result<()> {
     .collect::<Result<serde_json::Map<String, Value>>>()?;
     let report = json!({
         "passed":true, "checks":f.checks, "sourceRevision":options.revision,
-        "effects":options.effects, "withoutXRes":options.without_xres, "projection":options.projection, "transfer":options.transfer,
-        "transferFixtureSha256":if options.transfer {Some(file_hash(Path::new("/source/tests/desktop/xwayland-relationships-rust/src/transfer.rs"))?)}else{None},
-        "projectionFixtureSha256":if options.projection {Some(file_hash(Path::new("/source/tests/desktop/xwayland-relationships-rust/src/projection.rs"))?)}else{None},
+        "effects":options.effects, "withoutXRes":options.without_xres, "projection":options.projection,
+            "transfer":options.transfer,
+        "transferFixtureSha256":if options.transfer {
+            Some(file_hash(Path::new("/source/tests/desktop/xwayland-relationships-rust/src/transfer.rs"))?)}else{None},
+        "projectionFixtureSha256":if options.projection {
+            Some(file_hash(Path::new("/source/tests/desktop/xwayland-relationships-rust/src/projection.rs"))?)}
+        else{None},
         "fixtureSha256":file_hash(Path::new("/source/tests/desktop/xwayland-relationships-rust/src/main.rs"))?,
         "packages":packages,
         "scope":"Private actual Xwayland server/XRes/WM hints and physical key recipients; hints are not authenticated application or document identity",

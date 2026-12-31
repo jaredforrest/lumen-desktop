@@ -40,7 +40,8 @@ pub(super) fn sort(fixture: &Fixture, checks: &mut Vec<String>, mode: &str) -> R
                 "Sort changed captured object selection",
             )?;
         }
-        checks.push("Changed sort coordinates reconcile captured object identity without selecting a replacement index".to_owned());
+        checks.push("Changed sort coordinates reconcile captured object identity without selecting a replacement index"
+                .to_owned());
     }
     Ok(())
 }

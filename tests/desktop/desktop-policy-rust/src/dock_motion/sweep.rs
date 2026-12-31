@@ -11,7 +11,8 @@ pub(super) fn samples(ctx: &mut Context, order: &[String], delay: u64) -> Result
                 && row["tip"] == *key)
                 .then_some(row))
         })?;
-        samples.push(json!({"key":key,"hovered":row["hovered"],"pointerSlot":row["pointerSlot"],"tip":row["tip"],"tiles":row["tiles"]}));
+        samples.push(json!({"key":key,"hovered":row["hovered"],"pointerSlot":row["pointerSlot"],"tip":row["tip"],
+                    "tiles":row["tiles"]}));
     }
     Ok(samples)
 }

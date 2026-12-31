@@ -26,9 +26,12 @@ PanelWindow {
     function captureStatus() {
         return {visible:visible,supported:supported,target:target,selected:selected,
             card:{x:card.x+(screen?screen.x:0),y:card.y+(screen?screen.y:0),width:card.width,height:card.height},
-            rows:choices.map((choice,index)=>({label:choice.label,x:card.x+(screen?screen.x:0)+6,y:card.y+(screen?screen.y:0)+6+index*28,width:column.width,height:28}))};
+            rows:choices.map((choice,index)=>({label:choice.label,x:card.x+(screen?screen.x:0)+6,
+                        y:card.y+(screen?screen.y:0)+6+index*28,width:column.width,height:28}))};
     }
-    readonly property bool overTrigger: background.containsMouse && Math.abs(background.mouseX-(anchorX-(screen?screen.x:0)))<=14 && Math.abs(background.mouseY-(anchorY-(screen?screen.y:0)))<=14
+    readonly property bool overTrigger: background.containsMouse &&
+        Math.abs(background.mouseX-(anchorX-(screen?screen.x:0)))<=14 &&
+        Math.abs(background.mouseY-(anchorY-(screen?screen.y:0)))<=14
     readonly property var choices: [
         {label:"Enter Full Screen",action:"fullscreen"},
         {label:"Fill",action:"fill"},
@@ -42,9 +45,11 @@ PanelWindow {
         {label:"Pair Full Screen on Right",action:"pair-right"},
         {label:"Manage Paired Windows",action:"pair-manage"}
     ]:[])
-    function dismiss() { opening.stop(); leaving.stop();visible=false;target=0;targetCapture=null;if(shell.popupOwner==="window-layout")shell.popupOwner=""; }
+    function dismiss() { opening.stop(); leaving.stop();visible=false;target=0;targetCapture=null;
+        if(shell.popupOwner==="window-layout")shell.popupOwner=""; }
     function validCapture(capture,id) {
-        return capture && capture.version===1 && capture.conId===id && Number.isSafeInteger(capture.pid) && capture.pid>0 &&
+        return capture && capture.version===1 && capture.conId===id && Number.isSafeInteger(capture.pid) &&
+            capture.pid>0 &&
             typeof capture.foreignId==="string" && /^[0-9a-f]{32}$/.test(capture.foreignId) &&
             capture.appId==="org.quickshell" && typeof capture.title==="string" &&
             capture.key===id+":"+capture.pid+":"+capture.foreignId;
@@ -53,7 +58,8 @@ PanelWindow {
         let data;
         try {data=JSON.parse(payload);}catch(e){return;}
         if(!data || typeof data!=="object" || Array.isArray(data))return;
-        if(data.lumen_drag_overview===1){if(edgeTilingSupported && Number.isSafeInteger(data.id) && data.id>0)root.shell.dragOverview(data.id);return;}
+        if(data.lumen_drag_overview===1){if(edgeTilingSupported && Number.isSafeInteger(data.id) &&
+                    data.id>0)root.shell.dragOverview(data.id);return;}
         if(data.lumen_layout!==1 || !Number.isSafeInteger(data.id) || data.id<0)return;
         if(data.id===0){closeTarget(data);return;}
         openTarget(data);
@@ -72,7 +78,8 @@ PanelWindow {
     }
     function open() {
         if(!target)return;
-        screen=Quickshell.screens.find(s=>anchorX>=s.x && anchorX<s.x+s.width && anchorY>=s.y && anchorY<s.y+s.height) || Quickshell.screens[0];
+        screen=Quickshell.screens.find(s=>anchorX>=s.x && anchorX<s.x+s.width && anchorY>=s.y && anchorY<s.y+
+                s.height) || Quickshell.screens[0];
         if(!screen)return;
         shell.claimPopup("window-layout");selected=0;visible=true;
         Qt.callLater(()=>keys.forceActiveFocus());
@@ -81,7 +88,8 @@ PanelWindow {
         if(!supported || index<0 || index>=choices.length || !Number.isSafeInteger(target) || target<=0)return;
         const id=target,action=choices[index].action,capture=targetCapture;
         dismiss();
-        if(capture){Quickshell.execDetached(["lumen-focus-window","--captured",JSON.stringify(capture),"--action",action]);return;}
+        if(capture){Quickshell.execDetached(["lumen-focus-window","--captured",JSON.stringify(capture),"--action",
+                    action]);return;}
         if(action.startsWith("pair-")){root.shell.pairWindow(id,action.substring(5));return;}
         Quickshell.execDetached(["swaymsg","[con_id="+id+"] lumen_window "+action]);
     }
@@ -92,7 +100,8 @@ PanelWindow {
             showDesktopSupported=version.native_show_desktop===true;
             edgeTilingSupported=version.native_edge_tiling===true;
             pairedLayoutsSupported=version.native_paired_layouts===true;
-        } catch(error) { supported=false;showDesktopSupported=false;edgeTilingSupported=false;pairedLayoutsSupported=false; }
+        } catch(error) { supported=false;showDesktopSupported=false;edgeTilingSupported=false;
+        pairedLayoutsSupported=false; }
     }
     Process {
         running:!!Quickshell.env("SWAYSOCK")
@@ -100,14 +109,16 @@ PanelWindow {
         stdout:StdioCollector {onStreamFinished:root.updateCapabilities(text)}
     }
     Timer { id:opening; interval:450; onTriggered:root.open() }
-    Timer { id:leaving; interval:320; repeat:true; onTriggered:if(!cardHover.hovered && !root.overTrigger)root.dismiss() }
+    Timer { id:leaving; interval:320; repeat:true;
+        onTriggered:if(!cardHover.hovered && !root.overTrigger)root.dismiss() }
     Connections { target:root.shell; function onDismissPopups(owner){if(owner!=="window-layout")root.dismiss();} }
     Timer {id:restart;interval:1000;onTriggered:events.running=!!Quickshell.env("SWAYSOCK")}
     Process {
         id:events
         running:!!Quickshell.env("SWAYSOCK")
         command:["swaymsg","-m","-t","subscribe","[\"tick\"]"]
-        stdout:SplitParser {onRead:data=>{try {const message=JSON.parse(data);if(typeof message.payload==="string")root.event(message.payload);}catch(e){}}}
+        stdout:SplitParser {onRead:data=>{try {const message=JSON.parse(data);
+                    if(typeof message.payload==="string")root.event(message.payload);}catch(e){}}}
         onExited:restart.restart()
     }
     MouseArea {
@@ -129,7 +140,9 @@ PanelWindow {
         HoverHandler {id:cardHover}
         Column {
             id:column;x:6;y:6;width:parent.width-12
-            Text {visible:!root.supported;width:column.width;padding:8;wrapMode:Text.Wrap;text:"Window layouts become available after signing in to the updated desktop.";color:Theme.colors.text;font.family:Theme.font;font.pixelSize:12}
+            Text {visible:!root.supported;width:column.width;padding:8;wrapMode:Text.Wrap;
+                text:"Window layouts become available after signing in to the updated desktop.";color:Theme.colors.text;
+                font.family:Theme.font;font.pixelSize:12}
             Repeater {
                 model:root.choices
                 Button {
@@ -142,8 +155,12 @@ PanelWindow {
                     text:modelData.label
                     onHoveredChanged:if(hovered)root.selected=index
                     onClicked:root.apply(index)
-                    background:Rectangle {radius:5;color:root.supported && root.selected===index?Theme.colors.accent:"transparent"}
-                    contentItem:Text {text:parent.text;color:root.supported && root.selected===parent.index?Theme.colors.selectedText:Theme.colors.text;font.family:Theme.font;verticalAlignment:Text.AlignVCenter;leftPadding:8;font.pixelSize:13}
+                    background:Rectangle {radius:5;
+                        color:root.supported && root.selected===index?Theme.colors.accent:"transparent"}
+                    contentItem:Text {text:parent.text;
+                        color:root.supported && root.selected===parent.index?Theme.colors.selectedText:
+                            Theme.colors.text;font.family:Theme.font;verticalAlignment:Text.AlignVCenter;leftPadding:8;
+                        font.pixelSize:13}
                 }
             }
         }

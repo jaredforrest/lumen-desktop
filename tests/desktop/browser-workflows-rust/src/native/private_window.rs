@@ -89,7 +89,8 @@ impl Native {
                 .then_some(()))
         })?;
         ensure(self.evaluate("document.cookie.includes('fixture_marker=normal') && localStorage.getItem('fixture_marker')==='normal'")?==true,"Normal storage marker changed")?;
-        self.checks.push("Native private window has distinct browser context and isolated real cookies/local storage".into());
+        self.checks.push("Native private window has distinct browser context and isolated real cookies/local storage"
+                .into());
         Ok(())
     }
 }

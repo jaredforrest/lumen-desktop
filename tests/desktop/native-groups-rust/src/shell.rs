@@ -10,7 +10,9 @@ pub(super) fn assets(repo: &std::path::Path, ctx: &mut Context) -> Result<()> {
     fs::create_dir(&appearance)?;
     save(
         &appearance.join("appearance.json"),
-        &json!({"font":"sans-serif","palette":{"background":"#242426","surface":"#303033","field":"#363639","text":"#eeeeef","muted":"#aaaab0","border":"#505054","hover":"#414145","accent":"#007aff","selectedText":"#ffffff"},"preferences":{"mode":"dark","reduceMotion":true}}),
+        &json!({"font":"sans-serif","palette":{"background":"#242426","surface":"#303033","field":"#363639",
+                    "text":"#eeeeef","muted":"#aaaab0","border":"#505054","hover":"#414145","accent":"#007aff",
+                    "selectedText":"#ffffff"},"preferences":{"mode":"dark","reduceMotion":true}}),
     )?;
     let assets = if matches!(
         ctx.opt.scenario.as_str(),

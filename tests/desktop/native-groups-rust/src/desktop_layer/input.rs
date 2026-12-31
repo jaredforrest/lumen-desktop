@@ -67,7 +67,8 @@ pub(super) fn transfer_family(
     let wire = transfer::packet(&snapshot, &capture, &destination)?;
     save(
         &ctx.opt.output.join("layer-captured-family.json"),
-        &json!({"tree":tree,"snapshot":snapshot,"source":capture,"destination":destination,"members":members,"layer":layer_status(ctx,layer_path)?}),
+        &json!({"tree":tree,"snapshot":snapshot,"source":capture,"destination":destination,"members":members,
+                "layer":layer_status(ctx,layer_path)?}),
     )?;
     desktop_transfer::command(ctx, &wire, true, "exclusive-layer-family")?;
     Ok(members)

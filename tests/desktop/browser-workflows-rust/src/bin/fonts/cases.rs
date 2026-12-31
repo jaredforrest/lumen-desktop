@@ -89,8 +89,10 @@ mod tests {
     #[test]
     fn rejects_implicit_font_expectations() {
         assert!(validate(&json!([])).is_err());
-        assert!(validate(&json!([{"name":"x","family":"sans","text":"Hi","expectedFamilies":[],"expectedGlyphCount":2}])).is_err());
-        assert!(validate(&json!([{"name":"x","family":"sans","text":"Hi","expectedFamilies":["Some Font"],"expectedGlyphCount":2}])).is_ok());
+        assert!(validate(&json!([{"name":"x","family":"sans","text":"Hi","expectedFamilies":[],
+                    "expectedGlyphCount":2}])).is_err());
+        assert!(validate(&json!([{"name":"x","family":"sans","text":"Hi","expectedFamilies":["Some Font"],
+                    "expectedGlyphCount":2}])).is_ok());
     }
     #[test]
     fn escapes_generated_html() {

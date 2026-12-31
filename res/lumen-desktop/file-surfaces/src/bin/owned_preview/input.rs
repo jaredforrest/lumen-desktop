@@ -53,7 +53,8 @@ impl Window {
         let id = id.unwrap();
         if self.seen.contains(&id) || id <= self.highest.saturating_sub(128) {
             return Err(
-                json!({"id":id,"action":request["action"],"generation":session.requests.generation(),"reason":"invalid_request","error":"This request identity was retired"}),
+                json!({"id":id,"action":request["action"],"generation":session.requests.generation(),
+                        "reason":"invalid_request","error":"This request identity was retired"}),
             );
         }
         self.highest = self.highest.max(id);

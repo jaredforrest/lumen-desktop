@@ -55,7 +55,8 @@ impl Drop for Fixture { fn drop(&mut self) { let _ = fs::remove_dir_all(&self.ro
 fn main() {
     if Path::new(&env::args().next().unwrap()).file_name().is_some_and(|name| name == "swaymsg") { swaymsg(); }
     let fixture = Fixture::new();
-    assert_eq!(fixture.call(json!({"action":"create","id":10,"pid":100,"partner":20,"partnerPid":200,"side":"right"})), json!({"ok":true}));
+    assert_eq!(fixture.call(json!({"action":"create","id":10,"pid":100,"partner":20,"partnerPid":200,"side":"right"})),
+        json!({"ok":true}));
     assert_eq!(fixture.commands(), ["lumen_pair create 20 10"]);
 
     let mut fixture = Fixture::new();
@@ -67,7 +68,8 @@ fn main() {
 
     let mut fixture = Fixture::new();
     fixture.tree["nodes"].as_array_mut().unwrap().remove(0);
-    assert!(fixture.call(json!({"action":"leave","id":10,"pid":100}))["error"].as_str().unwrap().contains("captured window"));
+    assert!(fixture.call(json!({"action":"leave","id":10,"pid":100}))["error"].as_str().unwrap().contains(
+            "captured window"));
     assert!(fixture.commands().is_empty());
     fixture.tree["nodes"].as_array_mut().unwrap().insert(0,
         json!({"id":10,"pid":100,"app_id":"a","type":"con","lumen_pair":{"eligible":true}}));

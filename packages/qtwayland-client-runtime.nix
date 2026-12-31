@@ -12,8 +12,10 @@ pkgs.stdenv.mkDerivation ({
     hash = "sha256-gwDaruhg4fxb1koXbQ+PHtub6TDfZyL5hRhTJ3Zbul0=";
   };
   patches = qt.patches or [ ];
-  nativeBuildInputs = (qt.nativeBuildInputs or [ ]) ++ [ pkgs.cmake pkgs.ninja pkgs.pkg-config pkgs.wayland-scanner pkgs.patchelf pkgs.binutils qt ];
-  buildInputs = (qt.buildInputs or [ ]) ++ (qt.propagatedBuildInputs or [ ]) ++ [ qt pkgs.wayland pkgs.wayland-protocols pkgs.libxkbcommon ];
+  nativeBuildInputs = (qt.nativeBuildInputs or [ ]) ++ [ pkgs.cmake pkgs.ninja pkgs.pkg-config pkgs.wayland-scanner pkgs
+          .patchelf pkgs.binutils qt ];
+  buildInputs = (qt.buildInputs or [ ]) ++ (qt.propagatedBuildInputs or [ ]) ++ [
+      qt pkgs.wayland pkgs.wayland-protocols pkgs.libxkbcommon ];
   NIX_CFLAGS_COMPILE = qt.NIX_CFLAGS_COMPILE or "";
   postPatch = ''
     waylandCmake=src/plugins/platforms/wayland/CMakeLists.txt

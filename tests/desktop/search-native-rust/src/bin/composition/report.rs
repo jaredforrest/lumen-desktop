@@ -24,7 +24,11 @@ pub(super) fn report(
             json!({"pid":pid,"start":process_start(pid)})
         })
         .collect::<Vec<_>>();
-    let mut receipt = json!({"pass":true,"checks":checks,"launcher":launcher,"launcher_sha256":sha_file(&launcher)?,"quickshell":shell_executable,"quickshell_sha256":sha_file(&shell_executable)?,"sway":sway,"keyboard":keyboard,"input_method":env!("LUMEN_TEST_INPUT_METHOD"),"assets":lumen_search_native_fixture::sha_assets(&assets)?,"owned_processes":processes,"processes_before_reap":f.process_status()});
+    let mut receipt = json!({"pass":true,"checks":checks,"launcher":launcher,"launcher_sha256":sha_file(&launcher)?,
+            "quickshell":shell_executable,"quickshell_sha256":sha_file(&shell_executable)?,"sway":sway,
+            "keyboard":keyboard,"input_method":env!("LUMEN_TEST_INPUT_METHOD"),
+            "assets":lumen_search_native_fixture::sha_assets(&assets)?,"owned_processes":processes,
+            "processes_before_reap":f.process_status()});
     let output = f.out.clone();
     drop(f);
     for process in &processes {

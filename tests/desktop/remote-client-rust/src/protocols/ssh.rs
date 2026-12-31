@@ -56,7 +56,11 @@ pub(super) fn ssh(f: &mut Harness) -> Result<()> {
     f.capture("ssh.png")?;
     save(
         &f.out.join("acceptance.json"),
-        &json!({"protocol":"SSH","scenario":f.o.scenario,"passed":true,"actualProvider":"Remmina","actualServer":"OpenSSH","authentication":"Ed25519 public key","hostIdentity":"pre-pinned known_hosts","physicalCommandExecuted":f.o.scenario=="authenticated","authenticated":f.o.scenario=="authenticated","transportLossObserved":f.o.scenario=="authenticated","reconnect":if f.o.scenario=="authenticated"{Some("manual same-profile client restart")}else{None}}),
+        &json!({"protocol":"SSH","scenario":f.o.scenario,"passed":true,"actualProvider":"Remmina",
+                "actualServer":"OpenSSH","authentication":"Ed25519 public key","hostIdentity":"pre-pinned known_hosts",
+                "physicalCommandExecuted":f.o.scenario=="authenticated","authenticated":f.o.scenario=="authenticated",
+                "transportLossObserved":f.o.scenario=="authenticated","reconnect":if f.o.scenario=="authenticated"{
+                    Some("manual same-profile client restart")}else{None}}),
     )
 }
 fn setup(f: &mut Harness) -> Result<(usize, bool, String, PathBuf)> {

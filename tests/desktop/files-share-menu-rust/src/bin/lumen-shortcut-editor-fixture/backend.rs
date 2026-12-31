@@ -100,7 +100,8 @@ pub(super) fn compositor(root: &Path) -> Result<PathBuf> {
                 .ok()
                 .and_then(|v| v["witness"].as_str().map(str::to_owned))
                 .unwrap_or_default();
-            let mut value = json!({"config":format!("exec_always --no-startup-id {witness} {generation}\n"),"lumen_config_valid":true});
+            let mut value = json!({"config":format!("exec_always --no-startup-id {witness} {generation}\n"),
+                    "lumen_config_valid":true});
             match fs::read_to_string(root.join("runtime-mode"))
                 .unwrap_or_default()
                 .as_str()
@@ -115,7 +116,10 @@ pub(super) fn compositor(root: &Path) -> Result<PathBuf> {
                 let manifest = load(root.join("manifest.json")).unwrap();
                 let registry = load(generation.trim()).unwrap();
                 let keymap = fs::read_to_string(manifest["keymap"].as_str().unwrap()).unwrap();
-                value = json!([{"name":"seat0","lumen_shortcut_layout":{"version":1,"available":true,"name":"English (US)","layout":0,"modifierIndexes":[0,1,2,3,4,5,6,7],"keymap":keymap,"bindings":{"version":1,"bounded":true,"activeMode":"default","records":native_bindings(&registry).unwrap()}}}]);
+                value = json!([{"name":"seat0","lumen_shortcut_layout":{"version":1,"available":true,
+                            "name":"English (US)","layout":0,"modifierIndexes":[0,1,2,3,4,5,6,7],"keymap":keymap,
+                            "bindings":{"version":1,"bounded":true,"activeMode":"default",
+                            "records":native_bindings(&registry).unwrap()}}}]);
                 101u32
             } else {
                 9u32

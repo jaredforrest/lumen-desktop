@@ -15,7 +15,8 @@ pub(super) struct Target(pub(super) Arc<Mutex<State>>);
 impl Target {
     fn status(&self) -> String {
         let state = self.0.lock().unwrap();
-        json!({"pid":std::process::id(),"text":state.text,"keys":state.keys,"colors":["#d04040","#40c080","#4070d0","#e0b040"]}).to_string()
+        json!({"pid":std::process::id(),"text":state.text,"keys":state.keys,
+                "colors":["#d04040","#40c080","#4070d0","#e0b040"]}).to_string()
     }
 }
 pub(super) unsafe extern "C" fn draw(_: *mut c_void, cr: *mut c_void, index: *mut c_void) -> c_int {

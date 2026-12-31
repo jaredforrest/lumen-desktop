@@ -15,12 +15,15 @@ ShellRoot {id:mock
  function nameForAppId(a,b){return a;}
  function preferredOutput(){return "";}
  function claimPopup(owner){++focusEpoch;popupOwner=owner;dismissPopups(owner);}
- function focusWindow(w){activated++;activatedApp=w.appId;Quickshell.execDetached(["swaymsg",'[app_id="'+w.appId+'"] focus']);}
+ function focusWindow(w){activated++;activatedApp=w.appId;
+     Quickshell.execDetached(["swaymsg",'[app_id="'+w.appId+'"] focus']);}
  AppSwitcher {id:picker;shell:mock}
  IpcHandler {target:"fixture"
  function step(action:string):string {picker.command(action);return picker.status();}
  function raceEpoch():void {picker.command("next");picker.command("commit");++mock.focusEpoch;}
- function raceRemovedApp():void {picker.command("next");picker.command("commit");mock.windows=mock.windows.filter(w=>w.appId!=="b");}
- function status():string {return JSON.stringify({picker:JSON.parse(picker.status()),activated:mock.activated,app:mock.activatedApp});}
+ function raceRemovedApp():void {picker.command("next");picker.command("commit");
+     mock.windows=mock.windows.filter(w=>w.appId!=="b");}
+ function status():string {return JSON.stringify({picker:JSON.parse(picker.status()),activated:mock.activated,
+             app:mock.activatedApp});}
  }
 }

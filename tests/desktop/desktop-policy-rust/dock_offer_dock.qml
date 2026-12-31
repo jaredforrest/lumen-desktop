@@ -8,7 +8,9 @@ ShellRoot {QtObject {id:stub
  property bool dockPreferencesBusy:false
  property string aliasError:""
  property string applicationCommandError:""
- property var referenceDock:[{key:"accept",entry:{id:"fixture-accept",name:"Offer Observer",icon:"application-x-executable"},canvas:68},{key:"refuse",entry:{id:"fixture-refuse",name:"Unsupported Observer",icon:"application-x-executable"},canvas:68}]
+ property var referenceDock:[{key:"accept",entry:{id:"fixture-accept",name:"Offer Observer",
+             icon:"application-x-executable"},canvas:68},
+     {key:"refuse",entry:{id:"fixture-refuse",name:"Unsupported Observer",icon:"application-x-executable"},canvas:68}]
  signal requestDockFocus(string name)
  signal dismissPopups(string owner)
  function claimPopup(owner){popupOwner=owner;dismissPopups(owner);}
@@ -20,5 +22,9 @@ ShellRoot {QtObject {id:stub
  function isDockPinned(){return false;}
 }
  D.Dock {id:dock;shell:stub;screen:Quickshell.screens[0]}
- IpcHandler {target:"dockOffer";function status():string{return JSON.stringify({keys:stub.referenceDock.map(row=>row.key),width:dock.width,slot:dock.slot,shelf:dock.shelfThickness,events:dock.fixtureEvents,command:dock.fixtureDropWorker.command,result:dock.fixtureResult,error:dock.dropError,busy:dock.fixtureDropWorker.running,drops:dock.fixtureDrops()});}}
+ IpcHandler {target:"dockOffer";
+     function status():string{return JSON.stringify({keys:stub.referenceDock.map(row=>row.key),width:dock.width,
+             slot:dock.slot,shelf:dock.shelfThickness,events:dock.fixtureEvents,command:dock.fixtureDropWorker.command,
+             result:dock.fixtureResult,error:dock.dropError,busy:dock.fixtureDropWorker.running,
+             drops:dock.fixtureDrops()});}}
 }

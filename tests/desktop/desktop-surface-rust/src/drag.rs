@@ -44,12 +44,15 @@ fn gesture(
         f.pointer(&format!("{command}\n"))?;
         pause(delay);
     }
-    let value = json!({"desktop":state(f,desktop)?,"peer":state(f,peer)?,"seats":serde_json::from_str::<Value>(&f.sway(&["-t","get_seats"])?)?,"version":serde_json::from_str::<Value>(&f.sway(&["-t","get_version"])?)?});
+    let value = json!({"desktop":state(f,desktop)?,"peer":state(f,peer)?,
+            "seats":serde_json::from_str::<Value>(&f.sway(&["-t","get_seats"])?)?,
+            "version":serde_json::from_str::<Value>(&f.sway(&["-t","get_version"])?)?});
     save(&f.options.output.join("last-gesture.json"), &value)?;
     if cancel {
         save(
             &f.options.output.join("before-cancel.json"),
-            &json!({"desktop":state(f,desktop)?,"peer":state(f,peer)?,"tree":serde_json::from_str::<Value>(&f.sway(&["-t","get_tree"])?)?}),
+            &json!({"desktop":state(f,desktop)?,"peer":state(f,peer)?,
+                    "tree":serde_json::from_str::<Value>(&f.sway(&["-t","get_tree"])?)?}),
         )?;
         f.key("Escape")?;
         pause(200);

@@ -87,7 +87,8 @@ pub(super) fn browse(path: Option<&str>) -> Result<Value> {
             .unwrap_or("")
             .to_ascii_lowercase();
         if directory || matches!(extension.as_str(), "png" | "jpg" | "jpeg") {
-            entries.push(json!({"name":entry.file_name().to_string_lossy(),"path":path.to_string_lossy(),"directory":directory}));
+            entries.push(json!({"name":entry.file_name().to_string_lossy(),"path":path.to_string_lossy(),
+                        "directory":directory}));
         }
     }
     entries.sort_by_key(|row| {
@@ -99,7 +100,8 @@ pub(super) fn browse(path: Option<&str>) -> Result<Value> {
     let truncated = entries.len() > 1000;
     entries.truncate(1000);
     Ok(
-        json!({"action":"browse","folder":folder.to_string_lossy(),"parent":folder.parent().unwrap_or(&folder).to_string_lossy(),
+        json!({"action":"browse","folder":folder.to_string_lossy(),
+                "parent":folder.parent().unwrap_or(&folder).to_string_lossy(),
         "selected":selected,"entries":entries,"truncated":truncated,"error":""}),
     )
 }

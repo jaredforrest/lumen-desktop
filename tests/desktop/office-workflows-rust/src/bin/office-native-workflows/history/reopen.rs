@@ -31,7 +31,10 @@ impl Native {
         self.screenshot("history-process-reopened.png")?;
         self.history_close()?;
         self.history_same(original, source_hash)?;
-        self.set_fact("historyReopen", json!({"previous":previous,"current":{"conId":self.window["id"],"pid":self.pid,"profileWrapperPid":self.processes[reopened].0.id(),"controlPort":self.port,"source":self.source},"persisted":rows,"controlFrames":self.control.as_ref().ok_or("Reopened controller unavailable")?.frames}));
+        self.set_fact("historyReopen", json!({"previous":previous,"current":{"conId":self.window["id"],"pid":self.pid,
+                    "profileWrapperPid":self.processes[reopened].0.id(),"controlPort":self.port,"source":self.source},
+                    "persisted":rows,"controlFrames":self.control.as_ref().ok_or("Reopened controller unavailable")?
+                    .frames}));
         self.checks.push("Independent native provider process reopens original source and browses persistent captured and pre-restore versions".into());
         Ok(())
     }

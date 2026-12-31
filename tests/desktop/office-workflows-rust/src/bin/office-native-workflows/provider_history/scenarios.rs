@@ -17,7 +17,9 @@ impl Native {
         self.provider_history_select(&versions[0])?;
         self.provider_history_recovery()?;
         self.provider_history_close()?;
-        self.checks.push("The actual provider browser exposes the pre-restore unsaved content with visible decision controls".into());
+        self.checks.push(
+            "The actual provider browser exposes the pre-restore unsaved content with visible decision controls"
+                .into());
         self.provider_history_reopen(&original, &source_hash, &saved, &versions[0])?;
         self.set_fact("providerHistoryScope",json!("Physical owned controls and independent native process reopen for the existing disposable corpus. Full embedded payload representation is separately covered by provider unit tests; no external cloud or visual reference parity claim."));
         Ok(())
@@ -37,7 +39,9 @@ impl Native {
         )?;
         self.provider_history_same(&original, &source_hash)?;
         self.provider_history_close()?;
-        self.checks.push("Actual File menu history route and physical Capture preserve supported working projection and source bytes".into());
+        self.checks.push(
+            "Actual File menu history route and physical Capture preserve supported working projection and source bytes"
+                .into());
         Ok(saved)
     }
     fn provider_edit(&mut self) -> Result<Value> {
@@ -67,7 +71,9 @@ impl Native {
             Ok((self.provider_history_state()?["confirm"] == false).then_some(()))
         })?;
         self.provider_history_same(&edited, &source_hash)?;
-        self.checks.push("Physical stable-row selection previews the retained version and Cancel preserves unsaved working content".into());
+        self.checks.push(
+            "Physical stable-row selection previews the retained version and Cancel preserves unsaved working content"
+                .into());
         Ok(())
     }
     fn provider_stale_restore(&mut self, source_hash: &str) -> Result<()> {

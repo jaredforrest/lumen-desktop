@@ -6,7 +6,8 @@ where
 {
     if data["path"] == "trash:" {
         return Ok(
-            json!({"path":"trash:","parent":home()?,"rows":trash_items()?,"breadcrumbs":[],"writable":false,"limited":false,"unreadable":0}),
+            json!({"path":"trash:","parent":home()?,"rows":trash_items()?,"breadcrumbs":[],"writable":false,
+                    "limited":false,"unreadable":0}),
         );
     }
     let default = home()?;

@@ -39,7 +39,9 @@ pub(super) fn send_key(
     let focused_views = focused(restored);
     save(
         &ctx.opt.output.join("layer-close-outcome.json"),
-        &json!({"tree":restored,"focusedViews":focused_views,"outputsBefore":before_outputs,"outputsAfter":outputs,"keyPresses":key_receipts,"expectedRemaining":remaining,"source":source,"child":child,"layer":layer_status(ctx,layer_path)?}),
+        &json!({"tree":restored,"focusedViews":focused_views,"outputsBefore":before_outputs,"outputsAfter":outputs,
+                "keyPresses":key_receipts,"expectedRemaining":remaining,"source":source,"child":child,
+                "layer":layer_status(ctx,layer_path)?}),
     )?;
     Ok((outputs, focused_views, key_receipts))
 }

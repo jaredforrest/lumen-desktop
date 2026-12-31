@@ -117,7 +117,9 @@ impl Workflow {
                 .map(|path| PathBuf::from(text(path).unwrap_or("")))
                 .collect::<Vec<_>>();
             let differences = rasters::compare_rasters(&before_images, &after_images)?;
-            self.capability("APP-OFFICE-05",&format!("{app} PDF export/source preservation"),"fixture_verified",json!({"sourceSha256":before["sourceSha256"],"pages":before["pages"],"copyPages":after["pages"],"paintedDifferences":differences}));
+            self.capability("APP-OFFICE-05",&format!("{app} PDF export/source preservation"),"fixture_verified",
+                json!({"sourceSha256":before["sourceSha256"],"pages":before["pages"],"copyPages":after["pages"],
+                        "paintedDifferences":differences}));
             exports.insert(
                 app.into(),
                 json!({"original":before,"copy":after,"paintedDifferences":differences}),

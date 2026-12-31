@@ -8,7 +8,8 @@ const MAX_BYTES: usize = 8 * 1024 * 1024;
 const MAX_OBJECTS: usize = 16_384;
 const MAX_ROWS: usize = 64;
 const DEADLINE: f64 = 2.0;
-const COVERAGE: &str = "PipeWire-visible graph only. Direct device access, hidden nodes and other capture paths are not assessed.";
+const COVERAGE: &str =
+    "PipeWire-visible graph only. Direct device access, hidden nodes and other capture paths are not assessed.";
 const UNAVAILABLE: &str =
     "Capture observations are unavailable; no idle or permission conclusion can be drawn.";
 

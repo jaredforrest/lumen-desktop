@@ -43,7 +43,8 @@ ShellRoot {
     IpcHandler {
         target: "fixture"
         function status(): string {
-            return JSON.stringify({A:{hovered:ma.containsMouse,buttons:Number(ma.pressedButtons),releases:ma.releases,moves:ma.moves},
+            return JSON.stringify({A:{hovered:ma.containsMouse,buttons:Number(ma.pressedButtons),releases:ma.releases,
+                        moves:ma.moves},
                 B:{hovered:mb.containsMouse,buttons:Number(mb.pressedButtons),releases:mb.releases,moves:mb.moves}});
         }
         function hideA(): void { a.visible = false; }

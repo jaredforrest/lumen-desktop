@@ -171,7 +171,8 @@ fn finish(ctx: &Context, offer: Offer, checks: &mut Vec<&'static str>) -> Result
     save(
         &ctx.opt.output.join("result.json"),
         &json!({"passed":true,"checks":checks,"launches":records(&opened)?,
-        "final":state(ctx,&dock,"dockOffer")?,"peer":state(ctx,&peer,"offerPeer")?,"scope":"Actual private Wayland URI offers, installed Dock helper and Rust observer"}),
+        "final":state(ctx,&dock,"dockOffer")?,"peer":state(ctx,&peer,"offerPeer")?,
+            "scope":"Actual private Wayland URI offers, installed Dock helper and Rust observer"}),
     )?;
     Ok(())
 }

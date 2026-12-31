@@ -13,7 +13,8 @@ pub(super) fn run(options: &Options) -> Result<()> {
     checks.push("Independent adapter document association survives utility key focus without inventing an external main document");
 
     modal(&mut fixture)?;
-    checks.push("Real xdg-dialog modal blocks only its parent branch; sibling document and other app remain independently key");
+    checks.push(
+        "Real xdg-dialog modal blocks only its parent branch; sibling document and other app remain independently key");
 
     reparent(&mut fixture)?;
     checks.push("Dynamic unset/reparent/set modal updates actual focus scope");
@@ -28,14 +29,17 @@ pub(super) fn run(options: &Options) -> Result<()> {
     );
 
     close_parent(&mut fixture)?;
-    checks.push("Unparenting, dialog object destruction, parentless modal and live orphan panel retain exact protocol scope");
+    checks.push(
+        "Unparenting, dialog object destruction, parentless modal and live orphan panel retain exact protocol scope");
 
     close_panel(&mut fixture)?;
     checks.push("Destroyed modal and parent leave no stale focus target or application context");
     fs::write(
         options.output.join("result.json"),
         serde_json::to_vec_pretty(
-            &json!({"passed":true,"checks":checks,"scope":"Isolated native compositor, disposable Wayland clients and virtual keyboard only","effects":options.effects}),
+            &json!({"passed":true,"checks":checks,
+                    "scope":"Isolated native compositor, disposable Wayland clients and virtual keyboard only",
+                    "effects":options.effects}),
         )?,
     )?;
     println!("PASS native parent/modal/key-window regression");

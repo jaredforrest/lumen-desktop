@@ -8,7 +8,8 @@
     recent = []; recentSymbols = []; ribbonCollapsed = false; tab = "Home"; window = null;
   };
   gridcraft = {
-    "ui.json" = { formulaBar = true; statusBar = true; formulaBarExpanded = false; recent = []; ribbonCollapsed = false; ribbonTab = "Home"; };
+    "ui.json" = { formulaBar = true; statusBar = true; formulaBarExpanded = false; recent = []; ribbonCollapsed = false;
+        ribbonTab = "Home"; };
     "prefs.json" = { userDictionary = []; };
   };
   deckcraft = {

@@ -52,7 +52,8 @@ impl Driver {
                 .to_str()
                 .ok_or("Non-UTF8 capture")?],
         )?;
-        checks.push("Enlarged Appearance options grow without overlapping explanatory text and remain keyboard reachable");
+        checks.push(
+            "Enlarged Appearance options grow without overlapping explanatory text and remain keyboard reachable");
         Ok(())
     }
 }

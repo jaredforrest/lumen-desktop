@@ -136,7 +136,13 @@ fn record_outcome(
         ])
         .output()?;
     let revision = String::from_utf8(revision.stdout)?.trim().to_owned();
-    let provenance = json!({"sourceRevision":revision,"sourceAssetsSha256":before,"launcherSha256":file_hash(launcher)?,"fontConfigSha256":file_hash(fontconfig)?,"fixtureExecutableSha256":file_hash(&env::current_exe()?)?,"fixtureSha256":digest([include_bytes!("lib.rs").as_slice(),include_bytes!("main.rs").as_slice(),include_bytes!("patches.rs").as_slice(),include_bytes!("runtime.rs").as_slice(),include_bytes!("boundary.rs").as_slice(),include_bytes!("../fixture.qml").as_slice()].concat()),"launcher":launcher,"fontConfig":fontconfig,"exitCode":status.code().unwrap_or(128),"sourceUnchanged":unchanged});
+    let provenance = json!({"sourceRevision":revision,"sourceAssetsSha256":before,"launcherSha256":file_hash(launcher)?,
+            "fontConfigSha256":file_hash(fontconfig)?,"fixtureExecutableSha256":file_hash(&env::current_exe()?)?,
+            "fixtureSha256":digest([include_bytes!("lib.rs").as_slice(),include_bytes!("main.rs").as_slice(),
+                include_bytes!("patches.rs").as_slice(),include_bytes!("runtime.rs").as_slice(),
+                include_bytes!("boundary.rs").as_slice(),include_bytes!("../fixture.qml").as_slice()].concat()),
+            "launcher":launcher,"fontConfig":fontconfig,"exitCode":status.code().unwrap_or(128),
+            "sourceUnchanged":unchanged});
     fs::write(
         output.join("offscreen-boundary.json"),
         serde_json::to_vec_pretty(&provenance)?,

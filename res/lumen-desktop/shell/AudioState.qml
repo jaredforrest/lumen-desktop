@@ -8,10 +8,12 @@ Item {
     readonly property var inputs:Pipewire.nodes.values.filter(n=>!n.isSink && !n.isStream && n.audio)
     readonly property var streams:Pipewire.nodes.values.filter(n=>n.isStream && n.audio)
     readonly property var source:Pipewire.defaultAudioSource
-    readonly property bool inputAvailable:Pipewire.ready && source!==null && source.ready && source.audio!==null && Number.isFinite(source.audio.volume)
+    readonly property bool inputAvailable:Pipewire.ready && source!==null && source.ready && source.audio!==null &&
+        Number.isFinite(source.audio.volume)
     function selectInput(node){if(inputs.includes(node)){Pipewire.preferredDefaultAudioSource=node;}}
     readonly property var sink: Pipewire.defaultAudioSink
-    readonly property bool available: Pipewire.ready && sink !== null && sink.ready && sink.audio !== null && Number.isFinite(sink.audio.volume)
+    readonly property bool available: Pipewire.ready && sink !== null && sink.ready && sink.audio !== null &&
+        Number.isFinite(sink.audio.volume)
     readonly property real level: available ? Math.max(0, Math.min(1, sink.audio.volume)) : 0
     readonly property bool muted: available ? sink.audio.muted : false
     property bool editing: false

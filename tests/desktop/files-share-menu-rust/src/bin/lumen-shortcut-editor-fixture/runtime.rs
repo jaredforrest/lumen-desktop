@@ -123,7 +123,8 @@ pub(super) fn links(
             response["runtimeConfirmed"] == false && response["editable"] == false,
             "Linked runtime record accepted",
         )?;
-        evidence.push(json!({"case":if linked {"symlink witness"} else {"multiply linked witness"},"response":response}));
+        evidence.push(json!({"case":if linked {"symlink witness"} else {"multiply linked witness"},
+                    "response":response}));
         fs::remove_file(record)?;
         fs::rename(&backup, record)?;
         activate(

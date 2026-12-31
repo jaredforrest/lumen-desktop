@@ -76,7 +76,9 @@ impl Native {
                 && sha(&self.source)? == saved_hash,
             "Writer Cancel lost unsaved document",
         )?;
-        self.checks.push("Dirty native close presents Save/Discard/Cancel and physical Cancel preserves document and saved source".into());
+        self.checks.push(
+            "Dirty native close presents Save/Discard/Cancel and physical Cancel preserves document and saved source"
+                .into());
         Ok(())
     }
     fn writer_release(&mut self, saved_hash: &str) -> Result<()> {
@@ -102,7 +104,8 @@ impl Native {
                 "Writer save omitted dirty edit",
             )?;
         }
-        self.set_fact("closeOutcome",json!({"choice":self.options.writer_close_outcome,"savedSha256":sha(&self.source)?,"tree":self.tree()?}));
+        self.set_fact("closeOutcome",json!({"choice":self.options.writer_close_outcome,"savedSha256":sha(&self.source)?,
+                    "tree":self.tree()?}));
         self.set_fact("nativeCloseCompleted", json!(true));
         self.checks.push(format!(
             "Physical {} close releases document with independently validated saved-file outcome",

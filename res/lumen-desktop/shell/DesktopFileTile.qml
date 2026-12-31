@@ -11,13 +11,15 @@ AbstractButton {
             name: modelData.label,
             directory: false
         })
-    readonly property var draggedPoint: tile.surface.desktop.dragPreview.find(item => item.key === modelData.key) || null
+    readonly property var draggedPoint: tile.surface.desktop.dragPreview.find(item => item.key === modelData.key) ||
+        null
     x: draggedPoint ? draggedPoint.x : modelData.x
     y: draggedPoint ? draggedPoint.y : modelData.y
     width: modelData.width
     height: modelData.height
     visible: !modelData.overflow
-    Accessible.name: modelData.stack ? modelData.label + " stack, " + modelData.children.length + " items" : fileRow.name
+    Accessible.name: modelData.stack ? modelData.label + " stack, " + modelData.children.length + " items" :
+        fileRow.name
     onClicked: {
         if (modelData.stack) {
             tile.surface.desktop.currentLayoutKey = modelData.key;
@@ -50,7 +52,8 @@ AbstractButton {
     Accessible.selected: !modelData.stack && tile.surface.desktop.selectedPaths.includes(fileRow.path)
     background: Rectangle {
         radius: 7
-        color: tile.surface.desktop.selectedPaths.includes(tile.fileRow.path) ? Theme.colors.accent : tile.hovered ? "#30303030" : "transparent"
+        color: tile.surface.desktop.selectedPaths.includes(tile.fileRow.path) ? Theme.colors.accent : tile.hovered ?
+            "#30303030" : "transparent"
         border.color: tile.activeFocus ? Theme.colors.text : "transparent"
     }
     contentItem: Item {
@@ -60,14 +63,16 @@ AbstractButton {
             width: 46
             height: 46
             name: tile.modelData.stack || tile.fileRow.directory ? "folder" : "document"
-            ink: tile.surface.desktop.selectedPaths.includes(tile.fileRow.path) ? Theme.colors.selectedText : Theme.colors.accent
+            ink: tile.surface.desktop.selectedPaths.includes(tile.fileRow.path) ? Theme.colors.selectedText :
+                Theme.colors.accent
         }
         PanelLabel {
             x: 5
             y: 61
             width: tile.surface.metrics.captionWidth
             height: tile.surface.metrics.captionHeight
-            text: tile.modelData.stack ? tile.modelData.label + " (" + tile.modelData.children.length + ")" : (tile.fileRow.link ? "↗ " : "") + tile.fileRow.name
+            text: tile.modelData.stack ? tile.modelData.label + " (" + tile.modelData.children.length + ")" :
+                (tile.fileRow.link ? "↗ " : "") + tile.fileRow.name
             textFormat: Text.PlainText
             wrapMode: Text.Wrap
             maximumLineCount: 2
@@ -83,10 +88,12 @@ AbstractButton {
         anchors.fill: parent
         enabled: tile.fileRow.directory && !tile.modelData.stack
         onEntered: drag => {
-            drag.accepted = !tile.surface.desktop.nativeDragActive && drag.hasUrls && (drag.supportedActions & Qt.CopyAction);
+            drag.accepted = !tile.surface.desktop.nativeDragActive && drag.hasUrls &&
+                (drag.supportedActions & Qt.CopyAction);
         }
         onDropped: drop => {
-            if (!tile.surface.desktop.nativeDragActive && drop.hasUrls && (drop.supportedActions & Qt.CopyAction) && tile.surface.desktop.proposeCopy(drop.urls.map(url => url.toString()), tile.fileRow.path))
+            if (!tile.surface.desktop.nativeDragActive && drop.hasUrls && (drop.supportedActions & Qt.CopyAction) &&
+                    tile.surface.desktop.proposeCopy(drop.urls.map(url => url.toString()), tile.fileRow.path))
                 drop.accept(Qt.CopyAction);
         }
     }

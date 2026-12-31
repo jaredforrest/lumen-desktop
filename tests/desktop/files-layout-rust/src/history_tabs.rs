@@ -75,7 +75,8 @@ pub(super) fn branch(
         state["historyIndex"] == branch["historyIndex"] && state["path"] == branch["path"],
         "Successful branch retained forward history",
     )?;
-    checks.push("Successful branch truncates forward entries; forward shortcut stays at committed destination".to_owned());
+    checks.push("Successful branch truncates forward entries; forward shortcut stays at committed destination"
+            .to_owned());
     history_wait(fixture, "settled branch presentation", |state| {
         state["ready"] == true && state["restoring"] == false
     })?;

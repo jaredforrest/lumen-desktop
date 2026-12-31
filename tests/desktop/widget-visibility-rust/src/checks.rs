@@ -15,7 +15,8 @@ impl Driver {
         checks.push("Hide releases widget input mask to background; showing preserves exact widget identity and manual calendar selection");
 
         self.move_display()?;
-        checks.push("Per-display preference routes its selected widget to the chosen display and removes the old target");
+        checks.push(
+            "Per-display preference routes its selected widget to the chosen display and removes the old target");
 
         self.opaque()?;
         self.opaque_pixels()?;

@@ -6,20 +6,28 @@ QtObject {
     required property var builtinScroll
     readonly property var shell: bar.shell
     function builtinEnabled(row){return !!row && !row.separator && row.enabled!==false && !!(row.action || row.win);}
-    function sameBuiltin(a,b){return !!a && !!b && a.action===b.action && a.win===b.win && a.exportId===b.exportId && a.label===b.label;}
+    function sameBuiltin(a,b){return !!a && !!b && a.action===b.action && a.win===b.win && a.exportId===b.exportId &&
+            a.label===b.label;}
     function windowGroup(target){
         if(!target)return {windows:[],records:[]};
-        if(target.appId!=="org.quickshell")return {windows:shell.windows.filter(w=>w.appId===target.appId).slice(),records:[]};
+        if(target.appId!=="org.quickshell")return {windows:shell.windows.filter(w=>w.appId===target.appId).slice(),
+            records:[]};
         const records=shell.ownedToplevelAssociations || [];
-        const owner=records.find(item=>item.toplevel===target && item.window && item.window.visible && item.main && item.main.visible);
+        const owner=records.find(item=>item.toplevel===target && item.window && item.window.visible && item.main &&
+                item.main.visible);
         if(!owner)return {windows:[],records:[]};
-        const members=records.filter(item=>item.applicationId===owner.applicationId && shell.windows.includes(item.toplevel) && item.window && item.window.visible && item.main && item.main.visible);
+        const members=records.filter(item=>item.applicationId===owner.applicationId &&
+                shell.windows.includes(item.toplevel) && item.window && item.window.visible && item.main &&
+                item.main.visible);
         return {windows:members.map(item=>item.toplevel),records:members};
     }
     function captureBuiltin(row){
         if(!bar.menu || bar.special || !builtinEnabled(row))return null;
         const target=row.win || bar.menuWindow,group=windowGroup(target);
-        return {session:bar.builtinSession,menu:bar.menu,row:row,target:target,appId:target?target.appId:"",windows:group.windows,owners:group.records.map(record=>({record:record,applicationId:record.applicationId,toplevel:record.toplevel,window:record.window,main:record.main})),files:bar.menuFilesWindow,epoch:bar.menuFocusEpoch,exportState:bar.menuExportState};
+        return {session:bar.builtinSession,menu:bar.menu,row:row,target:target,appId:target?target.appId:"",
+            windows:group.windows,owners:group.records.map(record=>({record:record,applicationId:record.applicationId,
+                    toplevel:record.toplevel,window:record.window,main:record.main})),files:bar.menuFilesWindow,
+            epoch:bar.menuFocusEpoch,exportState:bar.menuExportState};
     }
     function ownerIsCurrent(owner) {
         const record = owner.record;
@@ -53,7 +61,9 @@ QtObject {
     }
     function selectBuiltin(index){
         const row=builtinItems.model[index];bar.builtinIndex=index;bar.builtinSelection=captureBuiltin(row);
-        const item=builtinItems.itemAt(index);if(item && item.enabled){item.forceActiveFocus();const y=item.y;builtinScroll.contentY=Math.max(0,Math.min(builtinScroll.contentHeight-builtinScroll.height,y-builtinScroll.height/2));}
+        const item=builtinItems.itemAt(index);if(item && item.enabled){item.forceActiveFocus();const y=item.y;
+            builtinScroll.contentY=Math.max(0,Math.min(builtinScroll.contentHeight-builtinScroll.height,
+                    y-builtinScroll.height/2));}
     }
     function stepBuiltin(delta) {
         const rows=builtinItems.model;
@@ -64,11 +74,14 @@ QtObject {
         }
     }
     function edgeBuiltin(last){bar.builtinIndex=-1;stepBuiltin(last?-1:1);}
-    function activateSelection(){const intent=bar.builtinSelection;bar.builtinSelection=null;if(intent)activateBuiltin(intent.row,intent);}
+    function activateSelection(){const intent=bar.builtinSelection;bar.builtinSelection=null;
+        if(intent)activateBuiltin(intent.row,intent);}
     function activateBuiltin(modelData,captured) {
         const intent=captured || captureBuiltin(modelData);if(!validBuiltin(intent))return;
         const a=intent.row.action;modelData=intent.row;const target=intent.target;
-        if(a==="export-menu"){const context=bar.headingContext();bar.menu="";if(!bar.validHeadingContext(context))return;bar.exported.openMenu(modelData.exportId,Math.min(bar.menuX,bar.width-220),bar.screen,context);return;}
+        if(a==="export-menu"){const context=bar.headingContext();bar.menu="";
+            if(!bar.validHeadingContext(context))return;
+            bar.exported.openMenu(modelData.exportId,Math.min(bar.menuX,bar.width-220),bar.screen,context);return;}
         if(a && a.startsWith("heading:")){bar.menu=a.substring(8);return;}
         if(a && a.startsWith("status:")){bar.menu=a.substring(7);return;}
         dispatch(intent);

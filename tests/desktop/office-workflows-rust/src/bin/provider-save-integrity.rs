@@ -169,7 +169,9 @@ fn inside(o: Options) -> Result<()> {
     presentations::check(&o, &corpus, &mut records)?;
     save(
         &o.output.join("result.json"),
-        &json!({"passed":true,"cases":records,"scope":"Installed provider atomic publication and truthful format declarations in private namespaces"}),
+        &json!({"passed":true,"cases":records,
+                "scope":
+                    "Installed provider atomic publication and truthful format declarations in private namespaces"}),
     )
 }
 fn main() {

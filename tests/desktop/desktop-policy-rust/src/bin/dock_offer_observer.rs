@@ -6,7 +6,8 @@ use std::io::Write;
 use std::path::PathBuf;
 
 fn hex_digit(value: u8) -> Option<u8> {
-    match value { b'0'..=b'9' => Some(value-b'0'), b'a'..=b'f' => Some(value-b'a'+10), b'A'..=b'F' => Some(value-b'A'+10), _ => None }
+    match value { b'0'..=b'9' => Some(value-b'0'), b'a'..=b'f' => Some(value-b'a'+10),
+        b'A'..=b'F' => Some(value-b'A'+10), _ => None }
 }
 fn decode(uri: &str) -> Result<PathBuf, Box<dyn std::error::Error>> {
     let Some(part) = uri.strip_prefix("file://") else {

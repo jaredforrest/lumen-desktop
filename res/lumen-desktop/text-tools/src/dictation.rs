@@ -44,7 +44,8 @@ pub(super) fn dictation(action: &str) -> Result<Value> {
                 });
                 let _ = fs::remove_dir_all(base);
                 Ok(
-                    json!({"text":result?.trim(),"message":"Transcribed locally · review before inserting","recording":false}),
+                    json!({"text":result?.trim(),"message":"Transcribed locally · review before inserting",
+                            "recording":false}),
                 )
             })();
             let _ = fs::remove_file(recording);

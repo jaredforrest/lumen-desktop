@@ -10,7 +10,8 @@ fn main() -> io::Result<()> {
     let request = args.get(2).expect("request id");
     let action = args.get(3).expect("action");
     let value = args.get(4).expect("value");
-    let mut log = OpenOptions::new().create(true).append(true).open(env::var_os("LUMEN_FORCE_QUIT_CALLS").expect("call log"))?;
+    let mut log = OpenOptions::new().create(true).append(true).open(env::var_os("LUMEN_FORCE_QUIT_CALLS").expect(
+            "call log"))?;
     writeln!(log, "{action}\t{value}")?;
     if action == "prepare" {
         if value.contains("\"title\":\"slow\"") { thread::sleep(Duration::from_millis(200)); }

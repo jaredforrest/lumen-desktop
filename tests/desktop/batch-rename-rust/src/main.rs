@@ -178,7 +178,9 @@ fn report(
         format!(
             "{}\n",
             serde_json::to_string_pretty(
-                &json!({"passed":true,"checks":checks,"source":revision,"launcher":options.launcher,"sway":options.sway,"effects":options.effects,"confirmationLatencySeconds":latency,"fixtureSha256":source_hash,"assetsSha256":hashes})
+                &json!({"passed":true,"checks":checks,"source":revision,"launcher":options.launcher,"sway":options.sway,
+                        "effects":options.effects,"confirmationLatencySeconds":latency,"fixtureSha256":source_hash,
+                        "assetsSha256":hashes})
             )?
         ),
     )?;

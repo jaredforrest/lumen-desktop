@@ -2,7 +2,8 @@ use super::*;
 
 impl Driver {
     pub(super) fn cold(&mut self, control: &Proxy<'_>) -> Result<Value> {
-        control.call::<_, _, ()>("Add", &(json!({"name":"gamma","identity":"Player gamma","holdIdentity":true,"properties":{}}).to_string(),))?;
+        control.call::<_, _, ()>("Add", &(json!({"name":"gamma","identity":"Player gamma","holdIdentity":true,
+                    "properties":{}}).to_string(),))?;
         self.wait_for("three media players", || {
             Ok(self.state()?["players"]
                 .as_array()

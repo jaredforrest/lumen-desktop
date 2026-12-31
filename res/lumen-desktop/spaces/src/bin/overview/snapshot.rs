@@ -17,7 +17,8 @@ pub(super) fn snapshot(model: &Policy, include_overview: bool) -> Result<Value> 
     let workspaces = run(&["-t", "get_workspaces"])?;
     let outputs = run(&["-t", "get_outputs"])?;
     let labels=outputs.as_array().into_iter().flatten().enumerate().filter(|(_,o)|o["active"]==true).map(|(i,o)|{
-        json!({"name":o["name"],"label":o["model"].as_str().filter(|model|!model.is_empty()&&*model!="Unknown").map(str::to_owned).unwrap_or_else(||format!("Display {}",i+1))})
+        json!({"name":o["name"],"label":o["model"].as_str().filter(|model|!model.is_empty()&&*model!="Unknown").map(
+                    str::to_owned).unwrap_or_else(||format!("Display {}",i+1))})
     }).collect::<Vec<_>>();
     Ok(
         json!({"windowGroups":tree["window_groups"],"windows":rows,"workspaces":workspaces,"outputs":labels}),
@@ -138,9 +139,17 @@ fn append(
         ),
         Err(_) => (None, None, false, true),
     };
-    rows.push(json!({"groupSource":node["app_id"].is_string()&&node["sticky"]!=true&&relation["parent_supported"]==true&&relation["parent"].is_null()&&workspace!="__i3_scratch",
-                    "id":node["id"],"pid":node["pid"],"app":app,"application":Policy::application(node),"group":group,"title":title,"workspace":workspace,"output":output,
-                    "effectiveWorkspace":effective_workspace,"effectiveOutput":effective_output,"projected":projected,"allDesktops":all_desktops,"projectionScopeUnavailable":scope_error,
-                    "focused":node["focused"].as_bool().unwrap_or(false),"fullscreen":node["fullscreen_mode"].as_i64().unwrap_or(0),"paired":!pair["id"].is_null()||pair["survivor"]==true,
-                    "pairRestore":pair["restore_workspace"],"restores":restores,"allDesktopMembership":membership,"assignmentGrouped":native_node.is_some_and(|item|item["_grouped"]==true),"assignmentAllBlocked":native_node.is_some_and(lumen_spaces::projection::grouped_assignment_blocked)}));
+    rows.push(json!({"groupSource":node["app_id"].is_string()&&node["sticky"]!=true&&
+                relation["parent_supported"]==true&&relation["parent"].is_null()&&workspace!="__i3_scratch",
+                    "id":node["id"],"pid":node["pid"],"app":app,"application":Policy::application(node),"group":group,
+                        "title":title,"workspace":workspace,"output":output,
+                    "effectiveWorkspace":effective_workspace,"effectiveOutput":effective_output,"projected":projected,
+                        "allDesktops":all_desktops,"projectionScopeUnavailable":scope_error,
+                    "focused":node["focused"].as_bool().unwrap_or(false),
+                        "fullscreen":node["fullscreen_mode"].as_i64().unwrap_or(0),
+                        "paired":!pair["id"].is_null()||pair["survivor"]==true,
+                    "pairRestore":pair["restore_workspace"],"restores":restores,"allDesktopMembership":membership,
+                        "assignmentGrouped":native_node.is_some_and(|item|item["_grouped"]==true),
+                        "assignmentAllBlocked":native_node.is_some_and(
+                        lumen_spaces::projection::grouped_assignment_blocked)}));
 }

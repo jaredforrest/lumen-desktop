@@ -76,7 +76,9 @@ pub(super) fn report(output: &Path, text: &str, runtime_ipc_bytes: usize) -> Res
     fs::write(
         output.join("result.json"),
         serde_json::to_vec_pretty(
-            &json!({"passed":true,"cases":records,"runtimeIpcBytes":runtime_ipc_bytes,"scope":"Production dialog QML painted action labels, text roles and focus reveal; transport adapted"}),
+            &json!({"passed":true,"cases":records,"runtimeIpcBytes":runtime_ipc_bytes,
+                    "scope":
+                        "Production dialog QML painted action labels, text roles and focus reveal; transport adapted"}),
         )?,
     )?;
     Ok(())

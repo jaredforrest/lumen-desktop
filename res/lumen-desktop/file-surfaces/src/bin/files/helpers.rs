@@ -79,7 +79,8 @@ impl Service {
         source: &Path,
         destination: Option<&Path>,
     ) -> Result<(), String> {
-        let response = self.jobs(&json!({"action":"job-start","operation":operation,"paths":[source],"destination":destination,"conflict":"skip"}))?;
+        let response = self.jobs(&json!({"action":"job-start","operation":operation,"paths":[source],
+                    "destination":destination,"conflict":"skip"}))?;
         let id = response["job"].as_str().ok_or("Missing file job ID")?;
         let deadline = Instant::now() + Duration::from_secs(120);
         loop {

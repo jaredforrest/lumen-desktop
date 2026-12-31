@@ -30,7 +30,9 @@ impl Native {
         self.set_fact("closeProbeBefore", before);
         self.kill_window()?;
         thread::sleep(Duration::from_millis(300));
-        let state = json!({"wrapperExit": self.processes.last_mut().and_then(|p|p.0.try_wait().ok().flatten()).map(|s|s.code()), "capturedNativePidPresent": Path::new(&format!("/proc/{}", self.pid)).exists(), "capturedWindowPresent": self.native()?.is_some()});
+        let state = json!({"wrapperExit": self.processes.last_mut().and_then(|p|p.0.try_wait().ok().flatten()).map(
+                    |s|s.code()), "capturedNativePidPresent": Path::new(&format!("/proc/{}", self.pid)).exists(),
+                "capturedWindowPresent": self.native()?.is_some()});
         self.set_fact("closeProbeProcessState", state);
         self.record_close_response()?;
         let ui = self.app_ui()?;

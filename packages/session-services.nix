@@ -23,7 +23,8 @@ let
   privacyStatus = pkgs.callPackage ./privacy-status.nix { };
   powerStatus = pkgs.callPackage ./power-status.nix { };
   networkConnectivity = pkgs.callPackage ./network-connectivity.nix { };
-  systemControls = pkgs.callPackage ./system-controls.nix { inherit desktopVaultPackage bluetoothPower powerStatus networkConnectivity; };
+  systemControls = pkgs.callPackage ./system-controls.nix {
+      inherit desktopVaultPackage bluetoothPower powerStatus networkConnectivity; };
   contextTools = pkgs.callPackage ./context-tools.nix { };
   textTools = pkgs.callPackage ./text-tools.nix { inherit nixSettings contextTools; };
   searchHistory = pkgs.callPackage ./search-history.nix { inherit nixSettings; };

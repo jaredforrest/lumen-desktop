@@ -7,7 +7,8 @@ Item {
     id: root
     required property var shell
     property var output: null
-    Connections {target:root.shell; function onDismissPopups(owner) {if(owner!=="exported")root.path=[];}function onWindowsChanged(){if(!root.invokingAlive())root.path=[];} }
+    Connections {target:root.shell; function onDismissPopups(owner) {if(owner!=="exported")root.path=[];}
+        function onWindowsChanged(){if(!root.invokingAlive())root.path=[];} }
     property string menuFont: Theme.font
     property var state: ({token:"", title:"", supported:false, menu:null, windowId:0, appName:"Desktop"})
     property bool holdDisplay: false
@@ -18,11 +19,14 @@ Item {
         if(next.token!==state.token || next.windowId!==state.windowId) path=[];
         if(next!==state){selection=null;highlighted={};hoverBlock=null;}
         state=next;
-        for(let depth=0;depth<path.length;depth++){const n=node(path[depth],state.menu);if(!n || !n.visible || !n.enabled || !n.submenu){path=path.slice(0,depth);break;}}
+        for(let depth=0;depth<path.length;depth++){const n=node(path[depth],state.menu);
+            if(!n || !n.visible || !n.enabled || !n.submenu){path=path.slice(0,depth);break;}}
     }
-    onHoldDisplayChanged: {if(holdDisplay){release.stop();if(state.supported && state.token)command("hold",0);}else{resume.restart();if(!path.length)release.restart();}}
+    onHoldDisplayChanged: {if(holdDisplay){release.stop();if(state.supported && state.token)command("hold",0);}else{
+            resume.restart();if(!path.length)release.restart();}}
     Timer {id:resume;interval:120;onTriggered:root.acceptState(root.latestState)}
-    onPathChanged: if(!path.length) {release.restart();highlighted={};selection=null;hoverBlock=null;if(shell.popupOwner==="exported")shell.popupOwner="";}
+    onPathChanged: if(!path.length) {release.restart();highlighted={};selection=null;hoverBlock=null;
+        if(shell.popupOwner==="exported")shell.popupOwner="";}
     property var path: []
     property var invokingContext:null
     property var selection:null
@@ -38,15 +42,19 @@ Item {
     function openMenu(id,x,screen,context) {
         if(context)invokingContext=context;else if(!path.length)invokingContext={window:shell.active,hasWindow:!!shell.active,files:shell.filesWindow || null,epoch:shell.focusEpoch || 0,appName:shell.activeName,exportState:state};
         const closing=path[0]===id && output===screen;
-        shell.claimPopup("exported");output=screen || Quickshell.screens.find(s=>s.name===shell.preferredOutput()) || Quickshell.screens[0];
-        command("hold",id);menuX=x;highlighted={};selection=null;hoverBlock=null;pathY=[];path=closing?[]:[id];if(path.length)command("open",id);
+        shell.claimPopup("exported");output=screen || Quickshell.screens.find(s=>s.name===shell.preferredOutput()) ||
+            Quickshell.screens[0];
+        command("hold",id);menuX=x;highlighted={};selection=null;hoverBlock=null;pathY=[];path=closing?[]:[id];
+        if(path.length)command("open",id);
     }
     property var highlighted: ({})
     function capture(depth,id){const n=node(id,state.menu),parent=node(path[depth],state.menu);return path.length>depth && parent && parent.children.includes(n) && n && n.enabled && n.visible && !n.separator?{token:state.token,revision:state.revision,state:state,node:n,depth:depth,id:id,path:path.slice(0,depth+1)}:null;}
-    function invokingAlive(){return !invokingContext || !invokingContext.hasWindow || (invokingContext.window && shell.windows.includes(invokingContext.window));}
+    function invokingAlive(){return !invokingContext || !invokingContext.hasWindow ||
+            (invokingContext.window && shell.windows.includes(invokingContext.window));}
     function valid(intent){return invokingAlive() && intent && intent.state===state && intent.token===state.token && intent.revision===state.revision && node(intent.id,state.menu)===intent.node && intent.node.enabled && intent.node.visible && !intent.node.separator && intent.path.every((id,i)=>path[i]===id);}
     function hover(depth,id){selection=null;const copy=Object.assign({},highlighted);copy[depth]=id;highlighted=copy;}
-    function select(depth,id) {selection=capture(depth,id);const copy=Object.assign({},highlighted);copy[depth]=id;highlighted=copy;}
+    function select(depth,id) {selection=capture(depth,id);const copy=Object.assign({},highlighted);copy[depth]=id;
+        highlighted=copy;}
     function activateIntent(intent){if(!valid(intent) || intent.node.submenu)return;path=[];bridge.write(JSON.stringify({action:"activate_when_focused",token:intent.token,id:intent.id,revision:intent.revision})+"\n");}
     function step(delta) {
         const depth=path.length-1,c=cards.itemAt(depth);if(!c)return;
@@ -56,12 +64,14 @@ Item {
         select(depth,next.id);c.reveal(next.id);c.focusItem(next.id);
     }
     Timer {id:release;interval:150;onTriggered:if(!root.path.length && !root.holdDisplay)root.command("release",0)}
-    function activateCaptured(token,id){bridge.write(JSON.stringify({action:"activate_when_focused",token:token,id:id})+"\n");}
+    function activateCaptured(token,id){bridge.write(JSON.stringify({action:"activate_when_focused",token:token,id:id})+
+                "\n");}
     function activateItem(id) {activateIntent(capture(path.length-1,id));}
     function enterItem() {
         const intent=selection,depth=path.length-1,c=cards.itemAt(depth);
         if(!c || !valid(intent) || intent.depth!==depth)return;
-        if(intent.node.submenu){openChild(depth,intent.id,c.rowY(intent.id),intent);Qt.callLater(()=>{if(path[depth+1]===intent.id)step(1);});}else activateIntent(intent);
+        if(intent.node.submenu){openChild(depth,intent.id,c.rowY(intent.id),intent);
+            Qt.callLater(()=>{if(path[depth+1]===intent.id)step(1);});}else activateIntent(intent);
     }
     function back() {if(path.length>1){blockClosedHover(path.length-2,path[path.length-1]);path=path.slice(0,-1);const depth=path.length-1;select(depth,highlighted[depth]);const c=cards.itemAt(depth);if(c)c.focusItem(highlighted[depth]);}else path=[];}
     function switchTop(delta) {const bar=output?shell.bars[output.name]:null;if(bar)bar.switchHeading(delta,path[0]);}

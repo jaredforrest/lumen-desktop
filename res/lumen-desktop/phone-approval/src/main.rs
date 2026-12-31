@@ -36,7 +36,8 @@ struct Policy {
 }
 impl Policy {
     fn valid(&self) -> bool {
-        let tail = |ip: std::net::IpAddr| matches!(ip,std::net::IpAddr::V4(a) if a.octets()[0]==100 && (64..128).contains(&a.octets()[1]));
+        let tail = |ip: std::net::IpAddr| matches!(ip,std::net::IpAddr::V4(a) if a.octets()[0]==100 &&
+                (64..128).contains(&a.octets()[1]));
         tail(self.listen.ip())
             && tail(self.phone.into())
             && self.listen.port() >= 1024
@@ -69,7 +70,8 @@ impl Policy {
         let mut cmd = Command::new("tailscale");
         cmd.kill_on_drop(true)
             .args(["whois", "--json", &self.phone.to_string()]);
-        matches!(timeout(Duration::from_secs(3),cmd.output()).await, Ok(Ok(out)) if out.status.success() && self.matches(&out.stdout))
+        matches!(timeout(Duration::from_secs(3),cmd.output()).await, Ok(Ok(out)) if out.status.success() &&
+                self.matches(&out.stdout))
     }
 }
 #[derive(PartialEq, Debug, Clone, Copy)]

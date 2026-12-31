@@ -159,7 +159,8 @@ fn append_rows(shared: &Shared, id: i64, infos: &[gio::FileInfo], target: &gio::
         };
         let display = info.display_name().chars().take(256).collect::<String>();
         op.rows.push(json!({"name":if display.is_empty(){name}else{&display},"uri":uri,"path":path,
-            "directory":info.file_type()==gio::FileType::Directory,"size":info.size(),"modified":info.attribute_uint64("time::modified")}));
+            "directory":info.file_type()==gio::FileType::Directory,"size":info.size(),
+                "modified":info.attribute_uint64("time::modified")}));
         if op.rows.len() > 100 {
             break;
         }

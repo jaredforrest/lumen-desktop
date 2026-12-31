@@ -2,7 +2,8 @@
 {
   group-presentation-schema = let
     evaluate = values: import ../packages/desktop-settings-schema.nix { inherit (pkgs) lib; inherit values; };
-    rejects = value: !(builtins.tryEval (builtins.deepSeq (evaluate { windows.groupWindowMode = value; }) true)).success;
+    rejects = value: !(builtins.tryEval (builtins.deepSeq (evaluate { windows.groupWindowMode = value; }) true))
+        .success;
   in assert (evaluate { }).windows.groupWindowMode == "all_together";
      assert (evaluate { windows.groupWindowMode = "one_at_a_time"; }).windows.groupWindowMode == "one_at_a_time";
      assert rejects true && rejects 1 && rejects null && rejects "one" && rejects "ONE_AT_A_TIME";
@@ -12,7 +13,8 @@
     defaults = evaluate { };
     enabled = evaluate { windows.rememberOwnedGeometry = true; };
     edited = evaluate { windows = { rememberOwnedGeometry = true; tileGap = 12; }; };
-    rejects = value: !(builtins.tryEval (builtins.deepSeq (evaluate { windows.rememberOwnedGeometry = value; }) true)).success;
+    rejects = value: !(builtins.tryEval (builtins.deepSeq (evaluate { windows.rememberOwnedGeometry = value; }) true))
+        .success;
   in assert defaults.windows.rememberOwnedGeometry == false;
      assert enabled.windows.rememberOwnedGeometry == true && enabled.windows.tileGap == 8;
      assert edited.windows.rememberOwnedGeometry == true && edited.windows.tileGap == 12;

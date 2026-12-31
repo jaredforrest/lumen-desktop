@@ -37,7 +37,8 @@ impl Picker<'_> {
         fs::write(
             out.join("result.json"),
             serde_json::to_vec_pretty(
-                &json!({"passed":true,"source":cid,"partner":bid,"replacement":rid,"final":final_state,"checks":checks}),
+                &json!({"passed":true,"source":cid,"partner":bid,"replacement":rid,"final":final_state,
+                        "checks":checks}),
             )?,
         )?;
         println!("PASS real paired-window menu, picker and native lifecycle");

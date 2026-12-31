@@ -23,7 +23,8 @@ pub fn preflight(
         .as_array_mut()
         .filter(|a| a.len() < 2048)
         .ok_or("Native candidate binding limit exceeded")?;
-    records.push(json!({"kind":"symbol","keys":[key],"mode":"default","device":"*","modifiers":mods,"group":null,"release":false,"locked":false,"inhibited":false,"noRepeat":false}));
+    records.push(json!({"kind":"symbol","keys":[key],"mode":"default","device":"*","modifiers":mods,"group":null,
+                "release":false,"locked":false,"inhibited":false,"noRepeat":false}));
     let result = Observer::default().observe(&augmented, registry, session)?;
     for seat in result["seats"]
         .as_array()
@@ -32,7 +33,9 @@ pub fn preflight(
         check_seat(seat)?;
     }
     Ok(
-        json!({"version":1,"valid":true,"generation":result["generation"],"boundary":"Current seat layouts and actual native chords only; opaque command identity is unverified"}),
+        json!({"version":1,"valid":true,"generation":result["generation"],
+                "boundary":
+                    "Current seat layouts and actual native chords only; opaque command identity is unverified"}),
     )
 }
 

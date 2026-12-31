@@ -9,7 +9,8 @@ fn fullscreen_exit_uses_the_outputs_visible_window_without_menu_export() {
     shown["fullscreen_mode"] = json!(1);
     let mut hidden = window(18, "Hidden");
     hidden["fullscreen_mode"] = json!(1);
-    let value = json!({"type":"root","nodes":[{"type":"workspace","name":"1","nodes":[shown]},{"type":"workspace","name":"2","nodes":[hidden]}]});
+    let value = json!({"type":"root","nodes":[{"type":"workspace","name":"1","nodes":[shown]},
+                {"type":"workspace","name":"2","nodes":[hidden]}]});
     let outputs = json!([{"name":"display","active":true,"current_workspace":"1"}]);
     assert_eq!(
         fullscreen_exit_command(&value, &outputs, "display")
