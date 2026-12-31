@@ -42,7 +42,7 @@ fn windows(
     append: &mut impl FnMut(u8, &Value) -> Result<()>,
 ) -> Result<Vec<Value>> {
     let mut ordered = views.iter().collect::<Vec<_>>();
-    ordered.sort_by_key(|view| view.node["id"].as_i64().unwrap());
+    ordered.sort_by_key(|view| view.id);
     let mut supported = Vec::new();
     for view in ordered {
         let fact = view.node["pid"]
@@ -67,7 +67,7 @@ fn verify_source(source: &Value, views: &[View], facts: &Facts) -> Result<()> {
     if source["kind"] == "native" {
         let view = views
             .iter()
-            .find(|view| view.node["id"] == source["conId"])
+            .find(|view| source["conId"].as_i64() == Some(view.id))
             .ok_or("Inventory source retired")?;
         let fact = view.node["pid"]
             .as_u64()
@@ -77,7 +77,7 @@ fn verify_source(source: &Value, views: &[View], facts: &Facts) -> Result<()> {
         if fact.actual.is_null()
             || source["instanceId"] != mru::instance(&fact.actual)
             || source["appId"] != view.node["app_id"]
-            || source["foreignId"] != view.node["foreign_toplevel_identifier"]
+            || source["foreignId"].as_str() != Some(view.foreign.as_str())
         {
             return Err("Inventory source process changed".into());
         }
@@ -130,10 +130,7 @@ impl Inventory {
             .captures(lifecycle)
             .into_iter()
             .filter(|capture| {
-                let mut row = capture.clone();
-                row.as_object_mut().unwrap().remove("epoch");
-                row.as_object_mut().unwrap().remove("groupInstances");
-                supported.contains(&row)
+                crate::windows::captured_window(capture).is_some_and(|row| supported.contains(&row))
             })
             .collect::<Vec<_>>();
         drop(append);
