@@ -123,7 +123,9 @@ fn prepare_dialog(
     fs::write(fixture.join("ForceQuitDialog.qml"), dialog)?;
     fs::write(
         fixture.join("qmldir"),
-        "singleton Theme 1.0 Theme.qml\nForceQuitDialog 1.0 ForceQuitDialog.qml\nPanelSurface 1.0 PanelSurface.qml\nPanelLabel 1.0 PanelLabel.qml\nControlRow 1.0 ControlRow.qml\nFocusFlickable 1.0 FocusFlickable.qml\nDesktopScrollBar 1.0 DesktopScrollBar.qml\n",
+        "singleton Theme 1.0 Theme.qml\nForceQuitDialog 1.0 ForceQuitDialog.qml\nPanelSurface 1.0 \
+            PanelSurface.qml\nPanelLabel 1.0 PanelLabel.qml\nControlRow 1.0 ControlRow.qml\nFocusFlickable 1.0 \
+            FocusFlickable.qml\nDesktopScrollBar 1.0 DesktopScrollBar.qml\n",
     )?;
     fs::write(
         fixture.join("Theme.qml"),

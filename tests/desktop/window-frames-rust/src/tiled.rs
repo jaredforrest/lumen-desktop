@@ -118,7 +118,8 @@ pub(super) fn new_window(f: &mut Fixture, sleeper: &str) -> Result<()> {
     )?;
     f.ipc("[title=\"^Desktop Reveal New$\"] lumen_window close")?;
     println!(
-        "PASS: reversible desktop reveal preserves minimisation/fullscreen; activation and new app windows restore the desktop."
+        "PASS: reversible desktop reveal preserves minimisation/fullscreen; activation and new app windows restore the \
+            desktop."
     );
     Ok(())
 }

@@ -4,7 +4,8 @@ pub(super) fn compositor(o: &Options, f: &mut Session) -> Result<usize> {
     let config = f.out.join("sway.conf");
     fs::write(
         &config,
-        "output HEADLESS-1 resolution 1280x800\nseat seat0 fallback true\nfocus_follows_mouse no\nfor_window [all] floating enable\n",
+        "output HEADLESS-1 resolution 1280x800\nseat seat0 fallback true\nfocus_follows_mouse no\nfor_window [all] \
+            floating enable\n",
     )?;
     f.launch(
         &s(&o.sway),

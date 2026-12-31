@@ -136,7 +136,8 @@ pub fn run(ctx: &mut Context) -> Result<()> {
     let all = keys(&initial)?;
     let sweeps = sweep::sweep(ctx, &all)?;
     let mut checks = vec![
-        "Three continuous sweeps vary motion rate, neighbour tooltips and endpoint magnification, then clear without actions",
+        "Three continuous sweeps vary motion rate, neighbour tooltips and endpoint magnification, then clear without \
+            actions",
     ];
     let original_pins = pins(&initial)?;
     capture::cancel(ctx, &initial, &mut checks)?;

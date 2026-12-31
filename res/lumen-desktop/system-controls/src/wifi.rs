@@ -149,7 +149,8 @@ mod tests {
     use super::*;
     #[test]
     fn escaped_names_and_access_points() {
-        let data = "*:Cafe\\: upstairs:AA\\:BB\\:CC\\:DD\\:EE\\:FF:72:WPA2\n:Cafe\\: upstairs:11\\:22\\:33\\:44\\:55\\:66:90:WPA2\n:Open\\\\Space:01\\:02\\:03\\:04\\:05\\:06:33:--\n";
+        let data = "*:Cafe\\: upstairs:AA\\:BB\\:CC\\:DD\\:EE\\:FF:72:WPA2\n:Cafe\\: \
+            upstairs:11\\:22\\:33\\:44\\:55\\:66:90:WPA2\n:Open\\\\Space:01\\:02\\:03\\:04\\:05\\:06:33:--\n";
         let rows = networks(data);
         assert_eq!(rows.len(), 2);
         assert_eq!(rows[0]["name"], "Cafe: upstairs");

@@ -5,7 +5,9 @@ use super::{
 pub(super) fn sync_failure(diagnostic: &str) -> &'static str {
     let lower = diagnostic.to_ascii_lowercase();
     if lower.contains("401") || lower.contains("unauthorized") {
-        "iCloud rejected the account or password (401 Unauthorized). Use a Lumen app-specific password, not your usual Lumen Account password. Check the account email and update the saved app-specific password in Account Setup."
+        "iCloud rejected the account or password (401 Unauthorized). Use a Lumen app-specific password, not your usual \
+            Lumen Account password. Check the account email and update the saved app-specific password in \
+            Account Setup."
     } else if lower.contains("403") || lower.contains("forbidden") {
         "iCloud refused access (403 Forbidden). Check account access and the app-specific password in Account Setup."
     } else if lower.contains("certificate") {

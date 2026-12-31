@@ -97,7 +97,8 @@ pub(super) fn save_password_with(username: &str, password: &str, quiet: bool) ->
 
 pub(super) fn save_password(username: &str) -> Result<()> {
     println!(
-        "Copy a Lumen app-specific password from Bitwarden, then paste with Ctrl+Shift+V.\nThe password prompt shows no characters or dots. Paste once, then press Enter."
+        "Copy a Lumen app-specific password from Bitwarden, then paste with Ctrl+Shift+V.\nThe password prompt shows \
+            no characters or dots. Paste once, then press Enter."
     );
     let password = hidden_prompt("App-specific password (hidden): ")?;
     save_password_with(username, &password, false)

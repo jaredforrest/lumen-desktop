@@ -72,7 +72,8 @@ pub(super) fn compositor(o: &Opt, out: &std::path::Path, f: &mut Session) -> Res
     let config = out.join("sway.conf");
     fs::write(
         &config,
-        "output HEADLESS-1 resolution 1280x800\nseat seat0 fallback true\nfocus_follows_mouse no\nfor_window [all] floating enable\n",
+        "output HEADLESS-1 resolution 1280x800\nseat seat0 fallback true\nfocus_follows_mouse no\nfor_window [all] \
+            floating enable\n",
     )?;
     f.launch(
         &s(&o.sway),
@@ -106,7 +107,9 @@ pub(super) fn client(
     let client_file = out.join("client.qml");
     fs::write(
         &client_file,
-        "import Quickshell\nimport QtQuick\nShellRoot {FloatingWindow {visible:true;title:\"Clock return target\";implicitWidth:500;implicitHeight:320;Rectangle {anchors.fill:parent;color:\"#334455\";TextInput {anchors.centerIn:parent;focus:true;text:\"Synthetic return target\"}}}}",
+        "import Quickshell\nimport QtQuick\nShellRoot {FloatingWindow {visible:true;title:\"Clock return \
+            target\";implicitWidth:500;implicitHeight:320;Rectangle {anchors.fill:parent;color:\"#334455\";TextInput \
+            {anchors.centerIn:parent;focus:true;text:\"Synthetic return target\"}}}}",
     )?;
     let index = f.launch("quickshell", &["-p", &s(&client_file)], "client.log", false)?;
     let client = f.child_pid(index);

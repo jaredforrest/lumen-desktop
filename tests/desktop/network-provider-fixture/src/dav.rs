@@ -68,7 +68,8 @@ fn dav_body(depth: &str) -> Vec<u8> {
         if directory {
             xml.push_str("<d:collection/>");
         }
-        xml.push_str("</d:resourcetype><d:getcontentlength>18</d:getcontentlength><d:getlastmodified>Mon, 19 Oct 2026 10:00:00 GMT</d:getlastmodified></d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat></d:response>");
+        xml.push_str("</d:resourcetype><d:getcontentlength>18</d:getcontentlength><d:getlastmodified>Mon, 19 Oct 2026 \
+            10:00:00 GMT</d:getlastmodified></d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat></d:response>");
     }
     xml.push_str("</d:multistatus>");
     xml.into_bytes()

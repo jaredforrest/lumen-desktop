@@ -96,7 +96,8 @@ fn download(
         entries.len() - 1
     };
     let header = format!(
-        "HTTP/1.1 200 OK\r\nContent-Type: application/octet-stream\r\nContent-Disposition: attachment; filename=\"fixture-{name}.bin\"\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+        "HTTP/1.1 200 OK\r\nContent-Type: application/octet-stream\r\nContent-Disposition: attachment; \
+            filename=\"fixture-{name}.bin\"\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
         content.len()
     );
     let write_result = (|| -> Result<()> {

@@ -65,7 +65,8 @@ pub(super) fn private_bus(runtime: &std::path::Path, ctx: &mut Context) -> Resul
     fs::write(
         &busconf,
         format!(
-            "<busconfig><type>session</type><listen>unix:tmpdir={}</listen><policy context=\"default\"><allow own=\"*\"/><allow send_destination=\"*\"/><allow receive_sender=\"*\"/></policy></busconfig>",
+            "<busconfig><type>session</type><listen>unix:tmpdir={}</listen><policy context=\"default\"><allow \
+                own=\"*\"/><allow send_destination=\"*\"/><allow receive_sender=\"*\"/></policy></busconfig>",
             runtime.display()
         ),
     )?;
@@ -105,7 +106,9 @@ pub(super) fn compositor(ctx: &mut Context) -> Result<()> {
     fs::write(
         &config,
         format!(
-            "output HEADLESS-1 resolution 1200x800 position 0 0\noutput HEADLESS-2 resolution 1000x800 position 1200 0\nseat seat0 fallback true\nfocus_follows_mouse no\nxwayland disable\nfor_window [all] floating enable, border pixel 0\nbindsym Mod4+Control+g exec {shortcut}\n"
+            "output HEADLESS-1 resolution 1200x800 position 0 0\noutput HEADLESS-2 resolution 1000x800 position 1200 \
+                0\nseat seat0 fallback true\nfocus_follows_mouse no\nxwayland disable\nfor_window [all] floating \
+                enable, border pixel 0\nbindsym Mod4+Control+g exec {shortcut}\n"
         ),
     )?;
     let sway = ctx.opt.sway.clone();

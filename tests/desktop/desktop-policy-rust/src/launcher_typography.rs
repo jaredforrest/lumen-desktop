@@ -164,7 +164,8 @@ pub fn run(ctx: &mut Context) -> Result<()> {
     save(
         &ctx.opt.output.join("result.json"),
         &json!({"passed":true,"checks":checks,
-        "scope":"Physical launcher and switcher selection, captured intents and painted labels in basic/effects private compositors"}),
+        "scope":"Physical launcher and switcher selection, captured intents and painted labels in basic/effects \
+            private compositors"}),
     )?;
     println!(
         "PASS launcher and switcher native typography: {} cases",

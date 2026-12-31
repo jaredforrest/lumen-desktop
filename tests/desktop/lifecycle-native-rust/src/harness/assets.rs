@@ -106,7 +106,8 @@ impl Fixture {
         fs::write(
             applications.join("org.example.Lifecycle.desktop"),
             format!(
-                "[Desktop Entry]\nType=Application\nName=Lifecycle Fixture\nExec={} launch org.example.Lifecycle\nIcon=application-x-executable\nStartupWMClass=org.example.Lifecycle\n",
+                "[Desktop Entry]\nType=Application\nName=Lifecycle Fixture\nExec={} launch \
+                    org.example.Lifecycle\nIcon=application-x-executable\nStartupWMClass=org.example.Lifecycle\n",
                 gapplication.display()
             ),
         )?;
@@ -119,7 +120,8 @@ impl Fixture {
                 fs::write(
                     applications.join(format!("{id}.desktop")),
                     format!(
-                        "[Desktop Entry]\nType=Application\nName=MRU Fixture {suffix}\nExec={} launch {id}\nIcon=application-x-executable\nStartupWMClass={id}\n",
+                        "[Desktop Entry]\nType=Application\nName=MRU Fixture {suffix}\nExec={} launch \
+                            {id}\nIcon=application-x-executable\nStartupWMClass={id}\n",
                         gapplication.display()
                     ),
                 )?;

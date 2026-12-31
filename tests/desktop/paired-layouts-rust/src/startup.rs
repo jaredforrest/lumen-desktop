@@ -17,7 +17,8 @@ impl<'a> Fixture<'a> {
         let config = options.output.join("sway.conf");
         fs::write(
             &config,
-            "output HEADLESS-1 resolution 1280x720 position 0 0\noutput HEADLESS-2 resolution 1000x800 position 1280 0\nseat seat0 fallback true\ndefault_border normal 2\nno_focus [app_id=\"pair-no-focus\"]\n",
+            "output HEADLESS-1 resolution 1280x720 position 0 0\noutput HEADLESS-2 resolution 1000x800 position 1280 \
+                0\nseat seat0 fallback true\ndefault_border normal 2\nno_focus [app_id=\"pair-no-focus\"]\n",
         )?;
         children.launch(
             &options.sway,

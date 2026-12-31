@@ -91,8 +91,12 @@ impl Graph {
         Ok(())
     }
     pub fn prepare(&mut self) -> Result<()> {
-        self.run("pw-cli", &["create-node", "adapter", "{ factory.name = audiotestsrc node.name = synthetic-source media.class = Audio/Source audio.position = [ MONO ] adapter.auto-port-config = { mode = dsp monitor = false position = preserve } object.linger = true }"])?;
-        self.run("pw-cli", &["create-node", "adapter", "{ factory.name = support.null-audio-sink node.name = synthetic-capture media.class = Stream/Input/Audio audio.position = [ MONO ] adapter.auto-port-config = { mode = dsp monitor = false position = preserve } object.linger = true }"])?;
+        self.run("pw-cli", &["create-node", "adapter", "{ factory.name = audiotestsrc node.name = synthetic-source \
+            media.class = Audio/Source audio.position = [ MONO ] adapter.auto-port-config = { mode = dsp monitor = \
+            false position = preserve } object.linger = true }"])?;
+        self.run("pw-cli", &["create-node", "adapter", "{ factory.name = support.null-audio-sink node.name = \
+            synthetic-capture media.class = Stream/Input/Audio audio.position = [ MONO ] adapter.auto-port-config = { \
+            mode = dsp monitor = false position = preserve } object.linger = true }"])?;
         let graph: Value = serde_json::from_str(&self.run("pw-dump", &["--no-colors"])?)?;
         let source = graph
             .as_array()
@@ -101,7 +105,8 @@ impl Graph {
             .find(|node| node["info"]["props"]["node.name"] == "synthetic-source")
             .and_then(|node| node["id"].as_u64())
             .ok_or("Synthetic source node absent")?;
-        self.run("pw-cli", &["set-param", &source.to_string(), "PortConfig", "{ direction = Output mode = dsp format = { mediaType = audio mediaSubtype = raw format = F32 rate = 48000 channels = 1 position = [ MONO ] } }"])?;
+        self.run("pw-cli", &["set-param", &source.to_string(), "PortConfig", "{ direction = Output mode = dsp format = \
+            { mediaType = audio mediaSubtype = raw format = F32 rate = 48000 channels = 1 position = [ MONO ] } }"])?;
         self.source = self
             .run("pw-link", &["-o"])?
             .lines()

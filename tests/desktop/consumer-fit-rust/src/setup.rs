@@ -127,7 +127,9 @@ fn compositor(
     fs::write(
         &config,
         format!(
-            "font sans 10\noutput HEADLESS-1 resolution 1920x1440 position 0 0 scale 1\noutput HEADLESS-2 resolution 1000x700 position 1920 0 scale 1.25\noutput * bg #29445b solid_color\nfor_window [all] floating enable\ndefault_floating_border {}\n",
+            "font sans 10\noutput HEADLESS-1 resolution 1920x1440 position 0 0 scale 1\noutput HEADLESS-2 resolution \
+                1000x700 position 1920 0 scale 1.25\noutput * bg #29445b solid_color\nfor_window [all] floating \
+                enable\ndefault_floating_border {}\n",
             if options.native_frame {
                 "normal 1"
             } else {

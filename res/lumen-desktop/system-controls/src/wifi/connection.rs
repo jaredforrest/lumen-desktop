@@ -20,7 +20,8 @@ pub(super) fn action(args: &[&str], password: Option<&str>) -> Result<Value> {
     }
     let status = child.wait().map_err(|_| "Wi-Fi request did not finish")?;
     if !status.success() {
-        return Err("Could not connect or complete the request. Check the password, signal and network permissions, then try again.".into());
+        return Err("Could not connect or complete the request. Check the password, signal and network permissions, \
+            then try again.".into());
     }
     Ok(json!({"ok":true}))
 }
@@ -58,7 +59,8 @@ pub(super) fn connect(id: Option<&str>, interface: &str) -> Result<Value> {
         .as_deref()
         .is_some_and(|password| !entered.is_empty() && entered != password)
     {
-        return Err("Bitwarden has a different password for this network. Update it in Bitwarden and sync, or leave the password blank to use the vault value.".into());
+        return Err("Bitwarden has a different password for this network. Update it in Bitwarden and sync, or leave the \
+            password blank to use the vault value.".into());
     }
     let password = stored.as_deref().unwrap_or(entered);
     if password.contains(['\n', '\r', '\0']) {

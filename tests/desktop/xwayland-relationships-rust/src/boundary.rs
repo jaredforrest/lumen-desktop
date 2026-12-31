@@ -86,7 +86,8 @@ pub(super) fn inner(options: &Options) -> Result<()> {
     let config = Path::new("/artifacts/bus.conf");
     fs::write(
         &config,
-        "<busconfig><type>session</type><listen>unix:tmpdir=/run/fixture</listen><policy context=\"default\"><allow own=\"*\"/><allow send_destination=\"*\"/><allow receive_sender=\"*\"/></policy></busconfig>",
+        "<busconfig><type>session</type><listen>unix:tmpdir=/run/fixture</listen><policy context=\"default\"><allow \
+            own=\"*\"/><allow send_destination=\"*\"/><allow receive_sender=\"*\"/></policy></busconfig>",
     )?;
     let status = Command::new(program("timeout")?)
         .arg("110s")

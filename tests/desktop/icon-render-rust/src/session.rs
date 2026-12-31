@@ -13,7 +13,9 @@ fn enter(opt: &Opt, runtime: &Path) -> Result<()> {
     fs::write(
         &config,
         format!(
-            "<busconfig><type>session</type><listen>unix:tmpdir={}</listen><auth>EXTERNAL</auth><policy context=\"default\"><allow own=\"*\"/><allow send_destination=\"*\"/><allow receive_sender=\"*\"/></policy></busconfig>",
+            "<busconfig><type>session</type><listen>unix:tmpdir={}</listen><auth>EXTERNAL</auth><policy \
+                context=\"default\"><allow own=\"*\"/><allow send_destination=\"*\"/><allow \
+                receive_sender=\"*\"/></policy></busconfig>",
             runtime.display()
         ),
     )?;

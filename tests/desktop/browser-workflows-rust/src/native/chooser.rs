@@ -73,7 +73,8 @@ impl Native {
             )?;
             save(
                 &self.out.join("chooser-accept-bounds.json"),
-                &json!({"native":chooser,"route":"physical Alt+S in captured English themed chooser; pointer target appearance is not inferred"}),
+                &json!({"native":chooser,"route":"physical Alt+S in captured English themed chooser; pointer target \
+                    appearance is not inferred"}),
             )?;
             return self.key(&["-M", "alt", "-k", "s", "-m", "alt"]);
         }

@@ -20,7 +20,8 @@ pub(super) fn overview(
 
     overview::verify_target(ctx, id, &initial, &focused_before)?;
 
-    checks.push("Physical production Overview card→desktop tile native drop commits once, preserves exact document/frame, and retains Overview focus without activating destination");
+    checks.push("Physical production Overview card→desktop tile native drop commits once, preserves exact \
+        document/frame, and retains Overview focus without activating destination");
     Ok((destination, initial))
 }
 

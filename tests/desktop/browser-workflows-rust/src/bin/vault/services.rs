@@ -17,7 +17,8 @@ fn bus(o: &Options, environment: &mut BTreeMap<String, String>) -> Result<Child>
     let config = o.output.join("bus.conf");
     fs::write(
         &config,
-        "<busconfig><type>session</type><listen>unix:tmpdir=/run/fixture</listen><policy context=\"default\"><allow own=\"*\"/><allow send_destination=\"*\"/><allow receive_sender=\"*\"/></policy></busconfig>",
+        "<busconfig><type>session</type><listen>unix:tmpdir=/run/fixture</listen><policy context=\"default\"><allow \
+            own=\"*\"/><allow send_destination=\"*\"/><allow receive_sender=\"*\"/></policy></busconfig>",
     )?;
     let log = File::create(o.output.join("bus.log"))?;
     let mut command = Command::new(&o.bus);

@@ -97,7 +97,9 @@ pub(super) fn detach(f: &mut Fixture) -> Result<()> {
         1,
     )?;
     state(f, 0, 1, true, true)?;
-    f.checks.push("Known owned family waits for child's own explicit native intent without inheriting flags; modal suspension retains both flags, refuses ON without topology mutation and permits real global modal activation; unmodal/unparent retain independent intent");
+    f.checks.push("Known owned family waits for child's own explicit native intent without inheriting flags; modal \
+        suspension retains both flags, refuses ON without topology mutation and permits real global modal activation; \
+        unmodal/unparent retain independent intent");
     Ok(())
 }
 
@@ -130,6 +132,7 @@ pub(super) fn clear(f: &mut Fixture, first: &Value, origin: &Value) -> Result<()
     )?;
     f.focus(0, 0, None)?;
     f.type_only(0, 0, &[(1, 0), (0, 1)])?;
-    f.checks.push("Stale X11 revision clear is refused with full tree unchanged; fresh exact clear preserves live identity and ordinary origin focus/key routing");
+    f.checks.push("Stale X11 revision clear is refused with full tree unchanged; fresh exact clear preserves live \
+        identity and ordinary origin focus/key routing");
     Ok(())
 }

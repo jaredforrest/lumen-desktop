@@ -50,7 +50,8 @@ fn register(ctx: &Context, bin: &Path, opened: &Path) -> Result<()> {
         fs::write(
             apps.join(format!("{name}.desktop")),
             format!(
-                "[Desktop Entry]\nType=Application\nName=Offer Observer\nExec={} {} %U\nMimeType={mime};\nTerminal=false\n",
+                "[Desktop Entry]\nType=Application\nName=Offer Observer\nExec={} {} \
+                    %U\nMimeType={mime};\nTerminal=false\n",
                 observer.display(),
                 opened.display()
             ),

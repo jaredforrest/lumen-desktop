@@ -138,7 +138,13 @@ pub fn register_font() {
             if !parse.is_null() {
                 let parse:unsafe extern "C" fn(*mut c_void,*const u8,c_int)->c_int=std::mem::transmute(parse);
                 let family=safe_font(std::env::var("LUMEN_EMOJI_FONT_FAMILY").ok().as_deref(),"Noto Color Emoji");
-                let rule=CString::new(format!("<fontconfig><match target=\"pattern\"><test name=\"family\" qual=\"any\"><string>emoji</string></test><edit name=\"family\" mode=\"assign_replace\" binding=\"strong\"><string>{family}</string></edit></match><match target=\"pattern\"><test name=\"family\" qual=\"any\"><string>Noto Color Emoji</string></test><edit name=\"family\" mode=\"assign_replace\" binding=\"strong\"><string>{family}</string></edit></match></fontconfig>")).expect("Validated font family");
+                let rule=CString::new(format!("<fontconfig><match target=\"pattern\"><test name=\"family\" \
+                    qual=\"any\"><string>emoji</string></test><edit name=\"family\" mode=\"assign_replace\" \
+                    binding=\"strong\"><string>{family}</string></edit></match><match target=\"pattern\"><test \
+                    name=\"family\" qual=\"any\"><string>Noto Color Emoji</string></test><edit name=\"family\" \
+                    mode=\"assign_replace\" \
+                    binding=\"strong\"><string>{family}</string></edit></match></fontconfig>")).expect("Validated font \
+                    family");
                 if parse(config,rule.as_ptr().cast(),1)==0 {
                     eprintln!("Character viewer emoji family could not be selected");}
             }

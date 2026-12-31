@@ -8,7 +8,8 @@ pub(super) fn launch(f: &mut Fixture, sleeper: &str) -> Result<()> {
         false,
     )?;
     f.wait_named("Floating Frame Test")?;
-    f.ipc("[title=\"^Floating Frame Test$\"] floating enable, resize set width 500 px height 320 px, move position 150 px 170 px")?;
+    f.ipc("[title=\"^Floating Frame Test$\"] floating enable, resize set width 500 px height 320 px, move position 150 \
+        px 170 px")?;
     wait("floating placement", || {
         Ok(f.leaves()?.into_iter().find(|n| {
             n["name"] == "Floating Frame Test"

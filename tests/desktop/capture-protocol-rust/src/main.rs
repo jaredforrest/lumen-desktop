@@ -113,7 +113,8 @@ fn inner(options: &Options) -> Result<()> {
         ],
         "active": active,
         "cleared": cleared,
-        "scope": "Synthetic graph in isolated non-root namespaces with no hardware or host PipeWire; not camera/microphone/portal/hardware acceptance"
+        "scope": "Synthetic graph in isolated non-root namespaces with no hardware or host PipeWire; not \
+            camera/microphone/portal/hardware acceptance"
     });
     fs::write(
         output.join("result.json"),

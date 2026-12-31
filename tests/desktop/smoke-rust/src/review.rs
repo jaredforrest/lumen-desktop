@@ -30,7 +30,8 @@ impl Driver {
                 &[&format!("[con_id={}] move scratchpad", other["id"])],
             )?;
         }
-        self.run_command("swaymsg",&[&format!("[con_id={}] move container to workspace number 1, floating enable, resize set width {width} px height {height} px, move position center, focus",node["id"])])?;
+        self.run_command("swaymsg",&[&format!("[con_id={}] move container to workspace number 1, floating enable, \
+            resize set width {width} px height {height} px, move position center, focus",node["id"])])?;
         thread::sleep(Duration::from_millis(350));
         self.focus_review(title)
     }

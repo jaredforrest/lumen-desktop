@@ -8,7 +8,8 @@ fn instrument(ctx: &Context) -> Result<()> {
         original.matches(anchor).count() == 1 && original.matches(gate).count() == 2,
         "Folder Stack instrumentation anchors changed",
     )?;
-    let aliases = "\n    property alias fixtureListing:worker\n    property alias fixtureAction:actionWorker\n    property bool fixtureHoldListing:false";
+    let aliases = "\n    property alias fixtureListing:worker\n    property alias fixtureAction:actionWorker\n    \
+        property bool fixtureHoldListing:false";
     let modified = original.replacen(anchor, &(anchor.to_owned() + aliases), 1).replacen(gate,
         "onStarted:{received=false;if(!root.fixtureHoldListing)write(JSON.stringify(request)+\"\\n\");}", 1);
     fs::write(&target, &modified)?;
@@ -82,7 +83,8 @@ fn observe(ctx: &Context) -> Result<PathBuf> {
     fs::write(
         apps.join("lumen-stack-observer.desktop"),
         format!(
-            "[Desktop Entry]\nType=Application\nName=Stack Observer\nExec={} {} %U\nMimeType=text/plain;\nTerminal=false\n",
+            "[Desktop Entry]\nType=Application\nName=Stack Observer\nExec={} {} \
+                %U\nMimeType=text/plain;\nTerminal=false\n",
             observer.display(),
             opened.display()
         ),

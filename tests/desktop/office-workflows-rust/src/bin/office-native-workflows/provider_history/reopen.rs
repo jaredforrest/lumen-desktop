@@ -21,7 +21,8 @@ impl Native {
                     "profileWrapperPid":self.processes[reopened].0.id(),"controlPort":self.port,"source":self.source},
                     "persisted":rows,"controlFrames":self.control.as_ref().ok_or("Reopened controller unavailable")?
                     .frames}));
-        self.checks.push("After verified physical document discard and owned process shutdown, an independent native provider reopens source and browses retained captured and recovery versions".into());
+        self.checks.push("After verified physical document discard and owned process shutdown, an independent native \
+            provider reopens source and browses retained captured and recovery versions".into());
         Ok(())
     }
     fn verify_reopened_rows(&mut self, saved: &Value, recovery: &Value) -> Result<Vec<Value>> {

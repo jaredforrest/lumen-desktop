@@ -26,14 +26,18 @@ impl Driver {
     }
     pub(super) fn launch_sway(&mut self) -> Result<()> {
         let mut config = String::from(
-            "output HEADLESS-1 resolution 1440x1000\nxwayland disable\ndefault_border none\nfor_window [app_id=\"org.quickshell\"] floating enable\n",
+            "output HEADLESS-1 resolution 1440x1000\nxwayland disable\ndefault_border none\nfor_window \
+                [app_id=\"org.quickshell\"] floating enable\n",
         );
         config.push_str(&format!(
             "output HEADLESS-1 bg {} fill\n",
             serde_json::to_string(&self.assets.join("wallpaper.png").display().to_string())?
         ));
         if self.opt.effects {
-            config.push_str("corner_radius 12\nshadows enable\nshadow_blur_radius 28\nanimation_duration_ms 0\nblur enable\nblur_xray disable\nlayer_effects \"lumen-dock\" \"blur enable; blur_ignore_transparent enable; corner_radius 0\"\nlayer_effects \"lumen-menu-popup\" \"blur enable; blur_ignore_transparent enable\"\n");
+            config.push_str("corner_radius 12\nshadows enable\nshadow_blur_radius 28\nanimation_duration_ms 0\nblur \
+                enable\nblur_xray disable\nlayer_effects \"lumen-dock\" \"blur enable; blur_ignore_transparent enable; \
+                corner_radius 0\"\nlayer_effects \"lumen-menu-popup\" \"blur enable; blur_ignore_transparent \
+                enable\"\n");
         }
         if self.opt.window_visuals {
             config.push_str("default_floating_border normal 1\n");

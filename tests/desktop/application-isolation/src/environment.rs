@@ -79,7 +79,8 @@ pub(super) fn write_etc(root: &Path, ssh: bool) -> Result<()> {
             if ssh {
                 let shell = env!("LUMEN_PRIVATE_SSH_SHELL");
                 format!(
-                    "fixture:x:{uid}:{gid}:Disposable fixture:/home/fixture:{shell}\nsshd:x:{uid}:{gid}:Private transport:/home/fixture:{shell}\n"
+                    "fixture:x:{uid}:{gid}:Disposable fixture:/home/fixture:{shell}\nsshd:x:{uid}:{gid}:Private \
+                        transport:/home/fixture:{shell}\n"
                 )
             } else {
                 format!("fixture:x:{uid}:{gid}:Disposable fixture:/home/fixture:/bin/sh\n")

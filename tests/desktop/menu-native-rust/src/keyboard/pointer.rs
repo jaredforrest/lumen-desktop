@@ -138,7 +138,8 @@ fn focus(f: &mut Fixture, checks: &mut Vec<&'static str>) -> Result<()> {
             .as_array()
             .is_some_and(|keys| keys.len() == before + 1))
     })?;
-    checks.push("Physical submenu hover, child entry and parent return preserve hierarchy without dispatch and restore native focus");
+    checks.push("Physical submenu hover, child entry and parent return preserve hierarchy without dispatch and restore \
+        native focus");
     Ok(())
 }
 pub(super) fn run(f: &mut Fixture, checks: &mut Vec<&'static str>) -> Result<()> {

@@ -53,7 +53,16 @@ pub fn run(options: Options) -> Result<()> {
     exercise_packets(&mut f, &a, &replacement, &other)?;
     save(
         &f.options.output.join("result.json"),
-        &json!({"passed":true,"checks":["version2 digest guard advertised","affirmative empty workspace source positive","owned exclusive layer rejects false-none source","just-over-limit wire token rejected before mutation","workspace topology change rejects stale packet","actual old unguarded source race retained","new native focus rejects stale packet","new protocol modal rejects stale packet","captured close and same-process replacement reject","truncated/trailing/unknownversion/source/operation reject before mutation","duplicate final unhide rejected without partial group mutation","typed exact focus positive","shared protocol modal redirect positive","captured group unhide positive","minimized restoration positive","space restriction and permitted switching positive"],"scope":"Real compositor IPC and native same-process parent/dialog surfaces; no host activation or kernel process-lifetime atomicity claim"}),
+        &json!({"passed":true,"checks":["version2 digest guard advertised","affirmative empty workspace source \
+            positive","owned exclusive layer rejects false-none source","just-over-limit wire token rejected before \
+            mutation","workspace topology change rejects stale packet","actual old unguarded source race \
+            retained","new native focus rejects stale packet","new protocol modal rejects stale packet","captured \
+            close and same-process replacement reject","truncated/trailing/unknownversion/source/operation reject \
+            before mutation","duplicate final unhide rejected without partial group mutation","typed exact focus \
+            positive","shared protocol modal redirect positive","captured group unhide positive","minimized \
+            restoration positive","space restriction and permitted switching positive"],"scope":"Real compositor IPC \
+            and native same-process parent/dialog surfaces; no host activation or kernel process-lifetime \
+            atomicity claim"}),
     )
 }
 

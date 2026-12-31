@@ -7,7 +7,8 @@ impl Driver {
         self.cancel()?;
         self.choose(&blue)?;
         let mut checks = vec![
-            "Actual owned chooser cancel preserves settings; local image confirmation targets selected second display only",
+            "Actual owned chooser cancel preserves settings; local image confirmation targets selected second \
+                display only",
         ];
         self.fractional()?;
         checks.push("Second output at fractional scale paints selected blue image");

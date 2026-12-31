@@ -22,7 +22,8 @@ impl Native {
             Ok(self.native()?.is_none().then_some(()))
         })?;
         self.set_fact("nativeCloseCompleted", json!(true));
-        self.checks.push("Later explicit SaveAs persists complete new document, preserves original source and permits clean native close".into());
+        self.checks.push("Later explicit SaveAs persists complete new document, preserves original source and permits \
+            clean native close".into());
         Ok(())
     }
     fn create_unsaved(&mut self, marker: &str) -> Result<()> {
@@ -63,7 +64,8 @@ impl Native {
         self.key(&["-k", "Escape"])?;
         self.chooser_absent(&first["id"])?;
         self.new_retained(&expected, marker)?;
-        self.checks.push("New document actual standard SaveAs cancels physically while complete draft and original saved file remain intact".into());
+        self.checks.push("New document actual standard SaveAs cancels physically while complete draft and original \
+            saved file remain intact".into());
         Ok(())
     }
     fn invalid_new_location(&mut self, expected: &str, marker: &str) -> Result<()> {

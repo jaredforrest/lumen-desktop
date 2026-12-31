@@ -34,7 +34,8 @@ impl Driver {
                 && state["actions"][before + 1]["id"] == event_id,
             format!("Keyboard event action: {state}"),
         )?;
-        checks.push("Actual event pointer and keyboard activations each open exactly the same provider/calendar/event identity once");
+        checks.push("Actual event pointer and keyboard activations each open exactly the same provider/calendar/event \
+            identity once");
         Ok(())
     }
 }
@@ -113,7 +114,8 @@ impl Driver {
                 && state["actions"][before + 3]["day"] == "2026-11-01",
             format!("Pointer related action: {state}"),
         )?;
-        checks.push("Related-app link is distinct, reachable after focus scrolling, and each pointer/keyboard activation opens exactly once");
+        checks.push("Related-app link is distinct, reachable after focus scrolling, and each pointer/keyboard \
+            activation opens exactly once");
         Ok(())
     }
 }

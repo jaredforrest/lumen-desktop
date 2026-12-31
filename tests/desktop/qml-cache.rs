@@ -45,8 +45,11 @@ fn prepare(root: &Path) -> Result<()> {
     }
     for (name, value) in [("a", 42), ("b", 126)] {
         let source = root.join(name);
-        fs::write(source.join("shell.qml"), "import QtQuick\nimport Quickshell\nShellRoot { Marker { id: marker } Component.onCompleted: console.log(\"CACHE_VALUE=\"+marker.value); Timer { interval: 25; running: true; onTriggered: Qt.quit() } }\n")?;
-        fs::write(source.join("Marker.qml"), "import QtQml\nimport \"Values.js\" as Values\nQtObject { property int value: Values.value * FixtureState.multiplier }\n")?;
+        fs::write(source.join("shell.qml"), "import QtQuick\nimport Quickshell\nShellRoot { Marker { id: marker } \
+            Component.onCompleted: console.log(\"CACHE_VALUE=\"+marker.value); Timer { interval: 25; running: true; \
+            onTriggered: Qt.quit() } }\n")?;
+        fs::write(source.join("Marker.qml"), "import QtQml\nimport \"Values.js\" as Values\nQtObject { property int \
+            value: Values.value * FixtureState.multiplier }\n")?;
         fs::write(source.join("FixtureState.qml"),
             "pragma Singleton\nimport QtQml\nQtObject { readonly property int multiplier: 1 }\n")?;
         fs::write(source.join("Values.js"), format!(".pragma library\nvar value={value};\n"))?;
@@ -87,6 +90,7 @@ fn main() -> Result<()> {
     let unavailable = root.join("unavailable-cache");
     fs::write(&unavailable, b"not a directory")?;
     run_with_cache(qs, root, &root.join("a"), 84, &unavailable)?;
-    println!("QML cache reuse, same-timestamp edits, virtual-URL isolation, corruption and unavailable-cache fallback passed");
+    println!("QML cache reuse, same-timestamp edits, virtual-URL isolation, corruption and unavailable-cache fallback \
+        passed");
     Ok(())
 }

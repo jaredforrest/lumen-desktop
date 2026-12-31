@@ -40,7 +40,10 @@ impl Fixture {
         }
         save(
             &self.opt.output.join("result.json"),
-            &json!({"passed":true,"sourceRevision":self.opt.revision,"cases":self.results,"isolation":"Private user/PID/network/mount/IPC/UTS namespaces, detached host root, private buses and document","notClaimed":["Reference-exact material measurements","All application interiors","Tooltip hover interaction","Replacement of existing seven-surface live transparency/input corpus"]}),
+            &json!({"passed":true,"sourceRevision":self.opt.revision,"cases":self.results,"isolation":"Private \
+                user/PID/network/mount/IPC/UTS namespaces, detached host root, private buses and \
+                document","notClaimed":["Reference-exact material measurements","All application interiors","Tooltip \
+                hover interaction","Replacement of existing seven-surface live transparency/input corpus"]}),
         )?;
         Ok(())
     }

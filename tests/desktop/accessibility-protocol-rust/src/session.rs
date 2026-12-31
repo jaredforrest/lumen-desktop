@@ -13,7 +13,8 @@ pub(super) fn private_session(o: &Options) -> Result<()> {
     fs::write(
         dir.join("bus.conf"),
         format!(
-            "<busconfig><type>session</type><listen>unix:tmpdir={}</listen><policy context=\"default\"><allow own=\"*\"/><allow send_destination=\"*\"/><allow receive_sender=\"*\"/></policy></busconfig>",
+            "<busconfig><type>session</type><listen>unix:tmpdir={}</listen><policy context=\"default\"><allow \
+                own=\"*\"/><allow send_destination=\"*\"/><allow receive_sender=\"*\"/></policy></busconfig>",
             dir.display()
         ),
     )?;

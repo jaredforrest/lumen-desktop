@@ -76,7 +76,8 @@ impl Driver {
                 .as_array()
                 .is_some_and(|rows| rows.len() == 2))
         })?;
-        checks.push("Independent Identity hydration supplies stable nonempty fallback, refreshes only closed labels, and preserves the open snapshot through real property arrival");
+        checks.push("Independent Identity hydration supplies stable nonempty fallback, refreshes only closed labels, \
+            and preserves the open snapshot through real property arrival");
         Ok(())
     }
 }
@@ -122,7 +123,8 @@ impl Driver {
                     .as_array()
                     .is_some_and(|rows| rows.len() == 2))
         })?;
-        checks.push("Controlled same-turn actual popup close/reopen and observed-model replay cannot let a deferred old close replace the new open object snapshot");
+        checks.push("Controlled same-turn actual popup close/reopen and observed-model replay cannot let a deferred \
+            old close replace the new open object snapshot");
         Ok(())
     }
 }

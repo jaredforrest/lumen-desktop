@@ -138,7 +138,8 @@ impl Driver {
                 format!("AT-SPI label missing: {label}"),
             )?;
         }
-        checks.push("Actual private AT-SPI exposes media context/source/volume and dispatches the enabled Next action to its exact owner");
+        checks.push("Actual private AT-SPI exposes media context/source/volume and dispatches the enabled Next action \
+            to its exact owner");
         Ok(())
     }
 }

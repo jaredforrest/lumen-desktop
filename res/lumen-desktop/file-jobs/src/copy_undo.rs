@@ -69,7 +69,8 @@ impl Budget {
             || self.manifest > MAX_MANIFEST_BYTES
             || Instant::now() > self.deadline
         {
-            return Err("Copy Undo exceeds its 4096-item, 64-level, 64 MiB, 1 MiB manifest or cooperative 2-second inspection limit".into());
+            return Err("Copy Undo exceeds its 4096-item, 64-level, 64 MiB, 1 MiB manifest or cooperative 2-second \
+                inspection limit".into());
         }
         Ok(())
     }

@@ -130,7 +130,11 @@ fn compositor(f: &mut Harness) -> Result<()> {
     let compositor_config = f.out.join("sway.conf");
     fs::write(
         &compositor_config,
-        "output HEADLESS-1 resolution 1920x1080 position 0 0\noutput HEADLESS-2 resolution 1280x720 position 1920 0\nseat seat0 fallback true\nseat remote fallback false\nxwayland disable\nfocus_follows_mouse no\nfor_window [app_id=\"org.lumen.RemoteTarget\"] move to output HEADLESS-2, fullscreen enable\nfor_window [app_id=\"org.remmina.Remmina\"] floating enable, resize set 1100 700, move to output HEADLESS-1\n",
+        "output HEADLESS-1 resolution 1920x1080 position 0 0\noutput HEADLESS-2 resolution 1280x720 position 1920 \
+            0\nseat seat0 fallback true\nseat remote fallback false\nxwayland disable\nfocus_follows_mouse \
+            no\nfor_window [app_id=\"org.lumen.RemoteTarget\"] move to output HEADLESS-2, fullscreen \
+            enable\nfor_window [app_id=\"org.remmina.Remmina\"] floating enable, resize set 1100 700, move to output \
+            HEADLESS-1\n",
     )?;
     f.launch_s(
         f.o.tool("sway"),

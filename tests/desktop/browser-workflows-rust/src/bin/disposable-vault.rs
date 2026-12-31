@@ -93,7 +93,11 @@ fn workflow(
     registration::register(browser, &session, &email, &token, &password)?;
     compatibility::check(o, &environment, guard, &email)?;
     Ok(
-        json!({"passed":true,"checks":["private server signup-token provisioning","real web password registration","CLI password login","create and decrypt synthetic login item","edit synthetic login item","private server sync","lock refuses item access","password unlock retains edited item","trash item and sync","logout"],"scope":"Disposable loopback Vaultwarden and actual CLI with real web signup; no live account or extension claims","credentialsRetained":false}),
+        json!({"passed":true,"checks":["private server signup-token provisioning","real web password \
+            registration","CLI password login","create and decrypt synthetic login item","edit synthetic \
+            login item","private server sync","lock refuses item access","password unlock retains \
+            edited item","trash item and sync","logout"],"scope":"Disposable loopback Vaultwarden and actual CLI with \
+            real web signup; no live account or extension claims","credentialsRetained":false}),
     )
 }
 fn inside(o: Options) -> Result<()> {

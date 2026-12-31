@@ -122,7 +122,8 @@ pub(super) fn report(options: &Options, checks: &mut Vec<String>) -> Result<()> 
         format!(
             "{}\n",
             serde_json::to_string_pretty(
-                &json!({"passed":true,"checks":checks,"scope":"Private headless compositor; live native dialog; real SIGTERM shutdown and restart; no host session"})
+                &json!({"passed":true,"checks":checks,"scope":"Private headless compositor; live native dialog; real \
+                    SIGTERM shutdown and restart; no host session"})
             )?
         ),
     )?;

@@ -140,7 +140,8 @@ impl Driver {
                 .as_array()
                 .is_some_and(|v| v.len() == 2))
         })?;
-        checks.push("An open source chooser retains its labels and identities; a removed choice cannot select a replacement row");
+        checks.push("An open source chooser retains its labels and identities; a removed choice cannot select a \
+            replacement row");
         Ok(())
     }
 }

@@ -29,7 +29,8 @@ pub(super) fn bus(
     fs::write(
         &bus_config,
         format!(
-            "<busconfig><type>session</type><listen>unix:tmpdir={}</listen><policy context=\"default\"><allow own=\"*\"/><allow send_destination=\"*\"/><allow receive_sender=\"*\"/></policy></busconfig>",
+            "<busconfig><type>session</type><listen>unix:tmpdir={}</listen><policy context=\"default\"><allow \
+                own=\"*\"/><allow send_destination=\"*\"/><allow receive_sender=\"*\"/></policy></busconfig>",
             private.path().display()
         ),
     )?;
@@ -75,7 +76,9 @@ pub(super) fn compositor(
     processes: &mut Processes,
 ) -> Result<(PathBuf, &'static str)> {
     let conf = args.output.join("sway.conf");
-    let initial = "output HEADLESS-1 resolution 800x600\noutput HEADLESS-1 bg #000000 solid_color\nxwayland disable\ndefault_border none\ncorner_radius 0\nshadows disable\nanimation_duration_ms 0\nfor_window [title=\"^FX Pixel Fixture$\"] floating enable, resize set 400 300, move position 200 150\n";
+    let initial = "output HEADLESS-1 resolution 800x600\noutput HEADLESS-1 bg #000000 solid_color\nxwayland \
+        disable\ndefault_border none\ncorner_radius 0\nshadows disable\nanimation_duration_ms 0\nfor_window \
+        [title=\"^FX Pixel Fixture$\"] floating enable, resize set 400 300, move position 200 150\n";
     fs::write(&conf, initial)?;
     launch(
         Command::new(&args.sway)

@@ -7,7 +7,8 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         println!("The desktop shell stopped after repeated failures.");
         println!("Your applications remain open. This terminal is independent of the shell.");
         if env::var_os("LUMEN_RECOVERY_LOGOUT").as_deref() == Some(std::ffi::OsStr::new("1")) {
-            println!("Save your work now. If the shell stays down, this login will end automatically after about 30 seconds.");
+            println!("Save your work now. If the shell stays down, this login will end automatically after about 30 \
+                seconds.");
         }
         println!("Inspect its log with: journalctl --user -u lumen-desktop-shell.service");
         println!("When ready, retry with:");

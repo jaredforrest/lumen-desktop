@@ -10,7 +10,8 @@ impl Native {
         fs::write(
             &config,
             format!(
-                "<busconfig><type>session</type><listen>unix:tmpdir={}</listen><policy context=\"default\"><allow own=\"*\"/><allow send_destination=\"*\"/><allow receive_sender=\"*\"/></policy></busconfig>",
+                "<busconfig><type>session</type><listen>unix:tmpdir={}</listen><policy context=\"default\"><allow \
+                    own=\"*\"/><allow send_destination=\"*\"/><allow receive_sender=\"*\"/></policy></busconfig>",
                 self.runtime.display()
             ),
         )?;
@@ -57,7 +58,8 @@ impl Native {
         let config = self.runtime.join("sway.conf");
         fs::write(
             &config,
-            "include /source/res/lumen-desktop/sway.conf\noutput HEADLESS-1 resolution 1400x1000\nxwayland disable\nseat seat0 fallback true\nfocus_follows_mouse no\n",
+            "include /source/res/lumen-desktop/sway.conf\noutput HEADLESS-1 resolution 1400x1000\nxwayland \
+                disable\nseat seat0 fallback true\nfocus_follows_mouse no\n",
         )?;
         self.configure_sway();
         self.launch(

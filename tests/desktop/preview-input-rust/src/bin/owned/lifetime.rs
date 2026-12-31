@@ -82,7 +82,8 @@ pub(super) fn verify_files(
             &json!({"before":current,"after":after_files,"obsoleteRetired":s(obsolete)}),
         )?,
     )?;
-    t.check("Physical Escape retires utility sources/resources while preserving exact current Files source and token; old unselected lease retires");
+    t.check("Physical Escape retires utility sources/resources while preserving exact current Files source and token; \
+        old unselected lease retires");
     Ok(())
 }
 

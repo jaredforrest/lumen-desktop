@@ -17,7 +17,8 @@ impl Native {
             fs::write(
                 settings.join("settings.ini"),
                 format!(
-                    "[Settings]\ngtk-theme-name={name}\ngtk-font-name=Interlude Variable 10\ngtk-decoration-layout=close,minimize,maximize:\n"
+                    "[Settings]\ngtk-theme-name={name}\ngtk-font-name=Interlude Variable \
+                        10\ngtk-decoration-layout=close,minimize,maximize:\n"
                 ),
             )?;
             self.env.insert("GTK_THEME".into(), name.into());

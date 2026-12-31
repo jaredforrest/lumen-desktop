@@ -46,7 +46,8 @@ impl Native {
             "return to normal page for storage",
         )?;
         self.click_page("#set-marker")?;
-        ensure(self.evaluate("document.cookie.includes('fixture_marker=normal') && localStorage.getItem('fixture_marker')==='normal'")?==true,"Normal storage marker absent")?;
+        ensure(self.evaluate("document.cookie.includes('fixture_marker=normal') && \
+            localStorage.getItem('fixture_marker')==='normal'")?==true,"Normal storage marker absent")?;
         Ok(())
     }
     pub(super) fn observe_history(

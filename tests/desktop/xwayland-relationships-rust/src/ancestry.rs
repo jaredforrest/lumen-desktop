@@ -46,7 +46,8 @@ pub(super) fn utility(f: &mut Fixture) -> Result<()> {
     f.type_only(0, 0, &[(0, 1), (1, 0)])?;
     f.focus(1, 0, None)?;
     f.type_only(1, 0, &[(0, 0), (0, 1)])?;
-    f.checks.push("Utility/document/other-process focus sequence delivers each physical key only to the captured native recipient");
+    f.checks.push("Utility/document/other-process focus sequence delivers each physical key only to the captured \
+        native recipient");
     Ok(())
 }
 
@@ -97,7 +98,8 @@ pub(super) fn remove_modal(f: &mut Fixture) -> Result<()> {
         2,
     )?;
     f.focus(0, 0, None)?;
-    f.checks.push("Actual EWMH client-message and property add/remove/delete reconcile modality live with no sticky retired state");
+    f.checks.push("Actual EWMH client-message and property add/remove/delete reconcile modality live with no sticky \
+        retired state");
 
     Ok(())
 }
@@ -131,7 +133,8 @@ pub(super) fn cycle(f: &mut Fixture, parent_xid: i64, utility_xid: i64) -> Resul
     f.focus(0, 0, None)?;
     f.type_only(0, 0, &[(0, 1), (0, 2), (1, 0)])?;
     f.command(0, "parent", 0, 0)?;
-    f.checks.push("Actual cycle attempt is rejected by pinned XWM and preserves acyclic ancestry without hangs or arbitrary focus redirection");
+    f.checks.push("Actual cycle attempt is rejected by pinned XWM and preserves acyclic ancestry without hangs or \
+        arbitrary focus redirection");
 
     Ok(())
 }

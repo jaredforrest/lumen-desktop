@@ -96,7 +96,9 @@ pub(super) fn private_session() -> Result<()> {
     fs::write(
         &bus_config,
         format!(
-            "<busconfig><type>session</type><listen>unix:tmpdir={}</listen><auth>EXTERNAL</auth><policy context=\"default\"><allow send_destination=\"*\"/><allow receive_sender=\"*\"/><allow own=\"*\"/></policy></busconfig>",
+            "<busconfig><type>session</type><listen>unix:tmpdir={}</listen><auth>EXTERNAL</auth><policy \
+                context=\"default\"><allow send_destination=\"*\"/><allow receive_sender=\"*\"/><allow \
+                own=\"*\"/></policy></busconfig>",
             root.display()
         ),
     )?;

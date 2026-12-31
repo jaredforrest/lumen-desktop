@@ -8,7 +8,8 @@ pub(super) fn bus(
     fs::write(
         &bus_config,
         format!(
-            "<busconfig><type>session</type><listen>unix:tmpdir={}</listen><policy context=\"default\"><allow own=\"*\"/><allow send_destination=\"*\"/><allow receive_sender=\"*\"/></policy></busconfig>",
+            "<busconfig><type>session</type><listen>unix:tmpdir={}</listen><policy context=\"default\"><allow \
+                own=\"*\"/><allow send_destination=\"*\"/><allow receive_sender=\"*\"/></policy></busconfig>",
             values["XDG_RUNTIME_DIR"]
         ),
     )?;
@@ -31,7 +32,8 @@ pub(super) fn configure(
     fs::write(
         &sway_config,
         if options.corner_preview {
-            "output * resolution 2560x1440\ncorner_radius 12\nsmart_corner_radius disable\ndefault_floating_border normal 2\nclient.focused #c8c8c8 #f2f2f2 #111111 #c8c8c8 #c8c8c8\n"
+            "output * resolution 2560x1440\ncorner_radius 12\nsmart_corner_radius disable\ndefault_floating_border \
+                normal 2\nclient.focused #c8c8c8 #f2f2f2 #111111 #c8c8c8 #c8c8c8\n"
         } else {
             "output * resolution 800x600\n"
         },

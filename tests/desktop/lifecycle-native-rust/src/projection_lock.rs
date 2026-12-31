@@ -69,7 +69,10 @@ pub(super) fn run(f: &mut Fixture, id: u64, folder: &Path) -> Result<()> {
     exercise_surface(f, process, &log, folder, source, id, watcher)?;
     save(
         &f.options.output.join("result.json"),
-        &json!({"passed":true,"checks":8,"driver":driver,"locker":locker,"final":f.tree()?,"scope":"Real lock protocol acknowledgement and native lock fact; real pointer roundtrip barriers; projected GTK gets pre/post unlock presses, no locked or delayed press; native focus shielding preserved. Metadata remains logical placement rather than claiming lock visibility."}),
+        &json!({"passed":true,"checks":8,"driver":driver,"locker":locker,"final":f.tree()?,"scope":"Real lock protocol \
+            acknowledgement and native lock fact; real pointer roundtrip barriers; projected GTK gets pre/post unlock \
+            presses, no locked or delayed press; native focus shielding preserved. Metadata remains logical placement \
+            rather than claiming lock visibility."}),
     )?;
     Ok(())
 }

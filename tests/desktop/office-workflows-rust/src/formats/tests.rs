@@ -26,7 +26,9 @@ fn container_identity_ignores_suffix() {
 #[test]
 fn writer_keeps_header_footer_roles() {
     let doc = format!(
-        "<w:document xmlns:w=\"{W}\"><w:body><w:p><w:r><w:rPr><w:b/></w:rPr><w:t>Title</w:t></w:r><w:ins w:author=\"Fixture\"><w:r><w:t>New</w:t></w:r></w:ins></w:p><w:sectPr><w:pgSz w:w=\"123\"/></w:sectPr></w:body></w:document>"
+        "<w:document xmlns:w=\"{W}\"><w:body><w:p><w:r><w:rPr><w:b/></w:rPr><w:t>Title</w:t></w:r><w:ins \
+            w:author=\"Fixture\"><w:r><w:t>New</w:t></w:r></w:ins></w:p><w:sectPr><w:pgSz \
+            w:w=\"123\"/></w:sectPr></w:body></w:document>"
     );
     let header = format!("<w:hdr xmlns:w=\"{W}\"><w:p><w:r><w:t>Header</w:t></w:r></w:p></w:hdr>");
     let footer = header.replace("Header", "Footer");
@@ -51,10 +53,12 @@ fn spreadsheet_keeps_formula_error_and_format() {
         "<workbook xmlns=\"{S}\" xmlns:r=\"{DOC_R}\"><sheets><sheet name=\"Data\" r:id=\"r1\"/></sheets></workbook>"
     );
     let sheet = format!(
-        "<worksheet xmlns=\"{S}\"><sheetData><row r=\"2\" hidden=\"1\"><c r=\"A2\" t=\"e\" s=\"1\"><f>UNKNOWN()</f><v>#NAME?</v></c></row></sheetData><autoFilter ref=\"A1:A2\"/></worksheet>"
+        "<worksheet xmlns=\"{S}\"><sheetData><row r=\"2\" hidden=\"1\"><c r=\"A2\" t=\"e\" \
+            s=\"1\"><f>UNKNOWN()</f><v>#NAME?</v></c></row></sheetData><autoFilter ref=\"A1:A2\"/></worksheet>"
     );
     let styles = format!(
-        "<styleSheet xmlns=\"{S}\"><numFmts><numFmt numFmtId=\"164\" formatCode=\"yyyy-mm-dd\"/></numFmts><cellXfs><xf numFmtId=\"0\"/><xf numFmtId=\"164\"/></cellXfs></styleSheet>"
+        "<styleSheet xmlns=\"{S}\"><numFmts><numFmt numFmtId=\"164\" formatCode=\"yyyy-mm-dd\"/></numFmts><cellXfs><xf \
+            numFmtId=\"0\"/><xf numFmtId=\"164\"/></cellXfs></styleSheet>"
     );
     let (_root, path) = archive(&[
         ("[Content_Types].xml", "<Types/>"),

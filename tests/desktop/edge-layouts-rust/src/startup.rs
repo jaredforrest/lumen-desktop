@@ -21,7 +21,8 @@ pub(super) fn launch(
     let config = options.output.join("sway.conf");
     fs::write(
         &config,
-        "output HEADLESS-1 resolution 1280x720 position 0 0\noutput HEADLESS-2 resolution 1000x800 position 1280 0\nseat seat0 fallback true\nfloating_modifier Mod4 normal\ndefault_border normal 2\n",
+        "output HEADLESS-1 resolution 1280x720 position 0 0\noutput HEADLESS-2 resolution 1000x800 position 1280 \
+            0\nseat seat0 fallback true\nfloating_modifier Mod4 normal\ndefault_border normal 2\n",
     )?;
     children.launch(
         &options.sway,

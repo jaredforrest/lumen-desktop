@@ -47,7 +47,9 @@ const SHELL_PROBE: &str = r#"
   function state():string{const bar=root.bars["HEADLESS-1"];return JSON.stringify({ready:!!bar,capture:root.capture.status,lastPublished:root.capture.lastPublished,bar:bar?bar.captureProbe():null});}
  }
 "#;
-const CLIENT_QML: &str = "import Quickshell\nimport QtQuick\nShellRoot {FloatingWindow {visible:true;title:\"Capture return target\";implicitWidth:500;implicitHeight:320;Rectangle {anchors.fill:parent;color:\"#334455\";TextInput {anchors.centerIn:parent;focus:true;text:\"Synthetic return target\"}}}}";
+const CLIENT_QML: &str = "import Quickshell\nimport QtQuick\nShellRoot {FloatingWindow {visible:true;title:\"Capture \
+    return target\";implicitWidth:500;implicitHeight:320;Rectangle {anchors.fill:parent;color:\"#334455\";TextInput \
+    {anchors.centerIn:parent;focus:true;text:\"Synthetic return target\"}}}}";
 const CHECKS: [&str; 10] = [
     "empty private real graph has no capture dot and no global idle assertion",
     "real synthetic PipeWire link drives production capture indicator",

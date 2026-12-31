@@ -90,7 +90,8 @@ fn start_sway(
     let config = out.join("sway.conf");
     fs::write(
         &config,
-        "output HEADLESS-1 resolution 1280x900\nxwayland disable\nfocus_follows_mouse no\nfor_window [all] floating enable\n",
+        "output HEADLESS-1 resolution 1280x900\nxwayland disable\nfocus_follows_mouse no\nfor_window [all] floating \
+            enable\n",
     )?;
     let _sway = Managed::launch(
         &options.sway,

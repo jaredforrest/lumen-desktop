@@ -48,7 +48,8 @@ pub(super) fn bus(private: &PrivateRoot, values: &mut Environment, output: &Path
     fs::write(
         &bus_config,
         format!(
-            "<busconfig><type>session</type><listen>unix:tmpdir={}</listen><policy context=\"default\"><allow own=\"*\"/><allow send_destination=\"*\"/><allow receive_sender=\"*\"/></policy></busconfig>",
+            "<busconfig><type>session</type><listen>unix:tmpdir={}</listen><policy context=\"default\"><allow \
+                own=\"*\"/><allow send_destination=\"*\"/><allow receive_sender=\"*\"/></policy></busconfig>",
             values["XDG_RUNTIME_DIR"]
         ),
     )?;

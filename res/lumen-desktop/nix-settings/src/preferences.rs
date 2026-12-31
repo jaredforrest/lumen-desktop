@@ -98,7 +98,8 @@ fn encode(value: &Value, depth: usize, column: usize) -> SettingsResult<String> 
 
 pub(super) fn serialize(values: &Value) -> SettingsResult<String> {
     Ok(format!(
-        "# Authoritative desktop settings. Edited by the Settings interface.\n# Never put secrets here: Nix build outputs are publicly readable.\n{}\n",
+        "# Authoritative desktop settings. Edited by the Settings interface.\n# Never put secrets here: Nix build \
+            outputs are publicly readable.\n{}\n",
         encode(values, 0, 0)?
     ))
 }

@@ -147,7 +147,8 @@ impl Session {
             envs,
             &after,
         )?;
-        checks.push("Export-only and parse-error configurations remain unconfirmed; actual valid reload publishes matching runtime generation");
+        checks.push("Export-only and parse-error configurations remain unconfirmed; actual valid reload publishes \
+            matching runtime generation");
         rebound(shell_pid, id, &mut keyboard, children, envs)?;
         require(
             before["dispatch"]["Mod4+Control+f"] == after["dispatch"]["Mod4+Control+x"],

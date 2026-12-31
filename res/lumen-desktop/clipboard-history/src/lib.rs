@@ -11,7 +11,8 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 pub type Result<T> = std::result::Result<T, String>;
 pub const MAX_BYTES: usize = 256 * 1024;
-pub const WARNING: &str = "Copied text may contain secrets. Marked sensitive offers are excluded, but unmarked secrets cannot always be detected. History is local, expires automatically and is cleared at logout.";
+pub const WARNING: &str = "Copied text may contain secrets. Marked sensitive offers are excluded, but unmarked secrets \
+    cannot always be detected. History is local, expires automatically and is cleared at logout.";
 
 pub fn boottime() -> f64 {
     let mut stamp = libc::timespec {

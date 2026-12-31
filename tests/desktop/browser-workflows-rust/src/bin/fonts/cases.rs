@@ -70,7 +70,8 @@ fn escape_html(value: &str) -> String {
 
 pub(super) fn page(rows: &[Value]) -> String {
     let mut page = String::from(
-        "<html><head><meta charset=\"utf-8\"><title>Font policy fixture</title></head><body style=\"background:#202124;color:#fff\">",
+        "<html><head><meta charset=\"utf-8\"><title>Font policy fixture</title></head><body \
+            style=\"background:#202124;color:#fff\">",
     );
     for (index, row) in rows.iter().enumerate() {
         page.push_str(&format!(

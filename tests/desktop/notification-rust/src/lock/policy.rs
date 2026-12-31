@@ -33,7 +33,8 @@ fn auth(fixture: &mut Fixture) -> Result<String> {
     fs::write(
         &auth_qml,
         format!(
-            "{}\n IpcHandler {{target:\"lockFixture\";function unlock():void{{sessionLock.locked=false;Qt.quit();}}}}\n}}{}",
+            "{}\n IpcHandler {{target:\"lockFixture\";function \
+                unlock():void{{sessionLock.locked=false;Qt.quit();}}}}\n}}{}",
             &text[..position],
             &text[position + 1..]
         ),

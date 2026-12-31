@@ -97,7 +97,8 @@ fn prepare(root: &Path, source: &Path) -> Result<(PathBuf, PathBuf)> {
     let config = root.join("sway.conf");
     fs::write(
         &config,
-        "output HEADLESS-1 resolution 1100x800\nxwayland disable\nseat seat0 fallback true\nfocus_follows_mouse no\nfor_window [all] floating enable\n",
+        "output HEADLESS-1 resolution 1100x800\nxwayland disable\nseat seat0 fallback true\nfocus_follows_mouse \
+            no\nfor_window [all] floating enable\n",
     )?;
     Ok((qml, config))
 }

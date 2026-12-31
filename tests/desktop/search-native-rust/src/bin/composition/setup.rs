@@ -140,7 +140,8 @@ pub(super) fn compositor(f: &mut Session, sway: &PathBuf) -> Result<PathBuf> {
     fs::write(
         &config,
         format!(
-            "output HEADLESS-1 resolution 1100x900\nseat seat0 fallback true\nxwayland disable\nfocus_follows_mouse no\nfor_window [all] floating enable\nbindsym Control+Mod1+q exec touch {}\n",
+            "output HEADLESS-1 resolution 1100x900\nseat seat0 fallback true\nxwayland disable\nfocus_follows_mouse \
+                no\nfor_window [all] floating enable\nbindsym Control+Mod1+q exec touch {}\n",
             global.display()
         ),
     )?;

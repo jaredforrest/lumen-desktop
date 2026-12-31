@@ -79,17 +79,20 @@ pub fn run(ctx: &mut Context) -> Result<()> {
     windows::restore(ctx, &mini, &hidden, &created, &before)?;
     let mut checks = vec![
         "Empty logical desktop survives separate backend processes without native focus change",
-        "Populated removal migrates visible, minimized and hidden saved placements without closing or changing PID/container identity",
+        "Populated removal migrates visible, minimized and hidden saved placements without closing or changing \
+            PID/container identity",
         "Restoring minimized and hidden windows uses surviving desktop",
     ];
 
     let dormant = outputs::minimize(ctx, &before, &created, &output)?;
     outputs::dormant(ctx, &first, &mini, &hidden, &dormant)?;
-    checks.push("Removing a fully minimized desktop preserves hidden state; restore recreates dormant destination on its saved output even when another display was focused");
+    checks.push("Removing a fully minimized desktop preserves hidden state; restore recreates dormant destination on \
+        its saved output even when another display was focused");
 
     outputs::reverse(ctx, &output)?;
     outputs::disconnect(ctx)?;
-    checks.push("Manual order is identity-preserving and disables recent order; dormant desktop remains reachable after output disconnect");
+    checks.push("Manual order is identity-preserving and disables recent order; dormant desktop remains reachable \
+        after output disconnect");
     save(
         &ctx.opt.output.join("backend-checks.json"),
         &json!({"passed":true,"checks":checks}),
@@ -141,7 +144,8 @@ fn group_controls(ctx: &mut Context, checks: &mut Vec<&'static str>) -> Result<(
     checks.push("Production New Group commits on release; releasing outside cancels without native membership writes");
 
     groups::disable(ctx)?;
-    checks.push("Production Window Groups dialog enables by native pointer and disables by native keyboard without closing Overview");
+    checks.push("Production Window Groups dialog enables by native pointer and disables by native keyboard without \
+        closing Overview");
     Ok(())
 }
 

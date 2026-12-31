@@ -154,7 +154,8 @@ impl Fixture {
             content = replace_text(
                 &content,
                 "function focusWindow(window) {",
-                "function focusWindow(window) {\n        if(window)menuFixtureFocus=menuFixtureFocus.concat([window.appId]);",
+                "function focusWindow(window) {\n        \
+                    if(window)menuFixtureFocus=menuFixtureFocus.concat([window.appId]);",
             )?;
         }
         let split = content

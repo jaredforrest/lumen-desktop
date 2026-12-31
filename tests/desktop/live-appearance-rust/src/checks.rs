@@ -23,7 +23,8 @@ pub(super) fn run(options: Options) -> Result<()> {
         require(!log.contains(marker), format!("QML log contains {marker}"))?;
     }
     let result = json!({"passed":true,
-        "scope":"Six owned windows kept mapped during light/dark/light atomic file updates; unchanged native identity and geometry, painted palette freshness",
+        "scope":"Six owned windows kept mapped during light/dark/light atomic file updates; unchanged native identity \
+            and geometry, painted palette freshness",
         "checks":checks});
     fs::write(
         fixture.output.join("result.json"),

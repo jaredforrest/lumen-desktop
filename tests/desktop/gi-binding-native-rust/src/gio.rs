@@ -12,7 +12,9 @@ fn session(
     Ok((gio, glib, connection))
 }
 
-const CLOSURE_XML: &str = "<node><interface name=\"org.lumen.ReaderTest\"><method name=\"Echo\"><arg type=\"s\" direction=\"in\"/><arg type=\"s\" direction=\"out\"/></method><method name=\"Delayed\"><arg type=\"s\" direction=\"in\"/><arg type=\"s\" direction=\"out\"/></method></interface></node>";
+const CLOSURE_XML: &str = "<node><interface name=\"org.lumen.ReaderTest\"><method name=\"Echo\"><arg type=\"s\" \
+    direction=\"in\"/><arg type=\"s\" direction=\"out\"/></method><method name=\"Delayed\"><arg type=\"s\" \
+    direction=\"in\"/><arg type=\"s\" direction=\"out\"/></method></interface></node>";
 pub(super) fn closure_server(owner_file: &Path) -> Result<()> {
     configure_python(None, &env::vars().collect())?;
     Python::attach(|py| -> PyResult<()> {

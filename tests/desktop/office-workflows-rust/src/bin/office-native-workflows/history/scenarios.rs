@@ -17,7 +17,8 @@ impl Native {
             "The actual version browser exposes complete pre-restore recovery content with visible decision controls"
                 .into());
         self.history_process_reopen(&original, &source_hash, &saved, &versions[0])?;
-        self.set_fact("historyScope", json!("Actual owned controls and independent native process reopen; no external application, cloud or visual reference parity claim"));
+        self.set_fact("historyScope", json!("Actual owned controls and independent native process reopen; no external \
+            application, cloud or visual reference parity claim"));
         Ok(())
     }
     fn capture_snapshot(&mut self, original: &Value, source_hash: &str) -> Result<Value> {
@@ -123,7 +124,8 @@ impl Native {
             versions[0]["label"] == "Before restore",
             "Pre-restore recovery missing",
         )?;
-        self.checks.push("Fresh physical Restore replaces only captured working content, preserves saved source and creates Before restore recovery".into());
+        self.checks.push("Fresh physical Restore replaces only captured working content, preserves saved source and \
+            creates Before restore recovery".into());
         Ok(versions)
     }
     pub(super) fn history_recovery_preview(&mut self) -> Result<()> {

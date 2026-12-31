@@ -122,7 +122,9 @@ pub fn unsupported(ctx: &mut Context) -> Result<()> {
     legacy::disabled(ctx)?;
     let (output, reply, before, after) = legacy::attempt(ctx)?;
     legacy::reject(&before, &output, &reply, &after)?;
-    ctx.result(&["Guard-disabled or display-policy-disabled provider advertises no transfer capability and produces no capture","Actual production Overview disables unsupported transfer and unknown native command changes no state"])
+    ctx.result(&["Guard-disabled or display-policy-disabled provider advertises no transfer capability and produces no \
+        capture","Actual production Overview disables unsupported transfer and unknown native command changes \
+        no state"])
 }
 mod evidence;
 mod family;

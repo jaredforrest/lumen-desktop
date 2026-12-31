@@ -47,7 +47,8 @@ fn instrument(session: &Session, source: &Path) -> Result<PathBuf> {
     )?;
     fs::set_permissions(&dock, fs::Permissions::from_mode(0o600))?;
     // Observe creation without adding a test API to the production component.
-    fs::write(&dock, original.replace("id: wallpaperBlur", "id: wallpaperBlur; objectName: \"test-wallpaper-blur\"; property int testLoaded: 0; onLoaded: testLoaded++"))?;
+    fs::write(&dock, original.replace("id: wallpaperBlur", "id: wallpaperBlur; objectName: \"test-wallpaper-blur\"; \
+        property int testLoaded: 0; onLoaded: testLoaded++"))?;
     Ok(fixture)
 }
 fn configure(session: &mut Session, mode: &str) {

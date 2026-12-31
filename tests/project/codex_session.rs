@@ -7,8 +7,10 @@ fn main(){
  let result=std::panic::catch_unwind(||{
   let _socket=UnixListener::bind(root.join("wayland-test")).unwrap();
   let manager=root.join("manager.nu");let wrapped=root.join("wrapped.nu");let launcher=root.join("launch.nu");
-  fs::write(&manager,format!("#!{nu}\ndef --wrapped main [...args] {{print 'WAYLAND_DISPLAY=wayland-test';print 'XDG_RUNTIME_DIR={}';print 'XDG_SESSION_TYPE=wayland'}}\n",root.display())).unwrap();
-  fs::write(&wrapped,format!("#!{nu}\ndef --wrapped main [...args] {{print $\"DISPLAY=($env.WAYLAND_DISPLAY? | default '')\";for arg in $args {{print $\"ARG=($arg)\"}}}}\n")).unwrap();
+  fs::write(&manager,format!("#!{nu}\ndef --wrapped main [...args] {{print 'WAYLAND_DISPLAY=wayland-test';print \
+      'XDG_RUNTIME_DIR={}';print 'XDG_SESSION_TYPE=wayland'}}\n",root.display())).unwrap();
+  fs::write(&wrapped,format!("#!{nu}\ndef --wrapped main [...args] {{print $\"DISPLAY=($env.WAYLAND_DISPLAY? | default \
+      '')\";for arg in $args {{print $\"ARG=($arg)\"}}}}\n")).unwrap();
   use std::os::unix::fs::PermissionsExt;
   for p in [&manager,&wrapped]{fs::set_permissions(p,fs::Permissions::from_mode(0o700)).unwrap();}
   let script=fs::read_to_string(source).unwrap().replace("@NU@",&nu).replace("@SYSTEMCTL@",

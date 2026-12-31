@@ -28,7 +28,8 @@ pub(super) fn report(
     fs::write(
         fixture.out.join("result.json"),
         serde_json::to_vec_pretty(
-            &json!({"passed":true,"checks":checks,"final":value,"scope":"Genuine virtual pointer/keyboard in isolated compositor; real disposable Files backend; no live user input or files"}),
+            &json!({"passed":true,"checks":checks,"final":value,"scope":"Genuine virtual pointer/keyboard in isolated \
+                compositor; real disposable Files backend; no live user input or files"}),
         )?,
     )?;
     println!("PASS native Files tab/sidebar pointer and keyboard regression");

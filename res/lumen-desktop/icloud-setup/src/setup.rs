@@ -40,7 +40,8 @@ pub(super) fn setup_gui(root: &Path, settings: &Path, request: &Value) -> Result
             .and_then(|raw| serde_json::from_str::<String>(raw).ok())
             .ok_or("The existing account configuration needs review before changing it.")?;
         if existing != username {
-            return Err("Use the existing iCloud account email to update its password. Switching accounts requires a separate migration.".into());
+            return Err("Use the existing iCloud account email to update its password. Switching accounts requires a \
+                separate migration.".into());
         }
         validate_local_discovery(&config)?;
     }
@@ -65,7 +66,8 @@ pub(super) fn setup(root: &Path, settings: &Path) -> Result<()> {
     }
     let tool = secret_tool()?;
     println!(
-        "Use an app-specific password from your cloud account sign-in and security settings.\nOnly local read-only calendar and contact mirrors will be created. No remote events or contacts are modified."
+        "Use an app-specific password from your cloud account sign-in and security settings.\nOnly local read-only \
+            calendar and contact mirrors will be created. No remote events or contacts are modified."
     );
     let username = prompt("Lumen Account email: ")?;
     if username.is_empty()

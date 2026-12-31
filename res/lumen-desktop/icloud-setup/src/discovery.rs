@@ -20,7 +20,8 @@ pub(super) fn parse_ini(input: &str) -> HashMap<String, HashMap<String, String>>
 }
 
 pub(super) fn validate_local_discovery(config: &Path) -> Result<()> {
-    let invalid = "Automatic discovery requires the original read-only iCloud mirror configuration. Custom storage settings need manual discovery.";
+    let invalid = "Automatic discovery requires the original read-only iCloud mirror configuration. Custom storage \
+        settings need manual discovery.";
     let content = fs::read_to_string(config).map_err(|_| invalid)?;
     let sections = parse_ini(&content);
     let pairs: Vec<_> = sections

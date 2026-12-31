@@ -95,7 +95,8 @@ fn install_association(
     fs::write(
         apps.join("fixture-pdf.desktop"),
         format!(
-            "[Desktop Entry]\nType=Application\nName=Fixture PDF Viewer\nExec={} %U\nMimeType=application/pdf;\nTerminal=false\n",
+            "[Desktop Entry]\nType=Application\nName=Fixture PDF Viewer\nExec={} \
+                %U\nMimeType=application/pdf;\nTerminal=false\n",
             helper.display()
         ),
     )?;
@@ -110,7 +111,8 @@ mod tests {
     #[test]
     fn desktop_entry_uses_private_helper() {
         let entry = format!(
-            "[Desktop Entry]\nType=Application\nName=Fixture PDF Viewer\nExec={} %U\nMimeType=application/pdf;\nTerminal=false\n",
+            "[Desktop Entry]\nType=Application\nName=Fixture PDF Viewer\nExec={} \
+                %U\nMimeType=application/pdf;\nTerminal=false\n",
             "/home/fixture/pdf-viewer"
         );
         assert!(entry.contains("MimeType=application/pdf;"));

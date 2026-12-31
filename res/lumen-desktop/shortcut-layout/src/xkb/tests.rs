@@ -7,7 +7,8 @@ pub(crate) fn keymap(layout: &str) -> String {
         1
     );
     let source = format!(
-        "xkb_keymap {{ xkb_keycodes {{ include \"evdev+aliases(qwerty)\" }}; xkb_types {{ include \"complete\" }}; xkb_compatibility {{ include \"complete\" }}; xkb_symbols {{ include \"pc+{layout}+inet(evdev)\" }}; }};"
+        "xkb_keymap {{ xkb_keycodes {{ include \"evdev+aliases(qwerty)\" }}; xkb_types {{ include \"complete\" }}; \
+            xkb_compatibility {{ include \"complete\" }}; xkb_symbols {{ include \"pc+{layout}+inet(evdev)\" }}; }};"
     );
     let map = parse(&context, &source).unwrap();
     let text = unsafe { xkb_keymap_get_as_string(map.0, 1) };

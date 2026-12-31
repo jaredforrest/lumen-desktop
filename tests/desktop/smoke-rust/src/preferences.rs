@@ -17,7 +17,8 @@ impl Driver {
         }
         save_json(
             &self.run.join("accessibility-preference-checks.json"),
-            &json!({"scope":"Physical keyboard through Settings search, actual switch activation, private persistence and published appearance state", "checks":preference_checks}),
+            &json!({"scope":"Physical keyboard through Settings search, actual switch activation, private persistence \
+                and published appearance state", "checks":preference_checks}),
         )?;
         Ok(())
     }

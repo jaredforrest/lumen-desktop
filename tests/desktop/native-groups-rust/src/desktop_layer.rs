@@ -86,7 +86,10 @@ pub(super) fn run(ctx: &mut Context) -> Result<()> {
         &outputs,
         &focused_views,
     )?;
-    ctx.result(&["Real exclusive layer owns physical keys before and after captured family movement", "Transferred family retains exact native identity, roles, frames and child offsets without target activation", "Layer closure restores remaining origin view and physical input without reactivating moved family"])
+    ctx.result(&["Real exclusive layer owns physical keys before and after captured family movement", "Transferred \
+        family retains exact native identity, roles, frames and child offsets without target \
+        activation", "Layer closure restores remaining origin view and physical input without reactivating moved \
+        family"])
 }
 mod input;
 mod restore;

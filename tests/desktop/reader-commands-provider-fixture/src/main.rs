@@ -132,7 +132,8 @@ async fn run_mode() -> Result<()> {
             Some("--disabled") => disabled = Some(PathBuf::from(args.next().ok_or("--disabled requires path")?)),
             Some("--enabled") => enabled = Some(PathBuf::from(args.next().ok_or("--enabled requires path")?)),
             Some("--output") => output = Some(PathBuf::from(args.next().ok_or("--output requires path")?)),
-            _ => return Err("usage: lumen-reader-commands-provider-fixture --disabled PACKAGE --enabled PACKAGE --output NEW-DIRECTORY".into()),
+            _ => return Err("usage: lumen-reader-commands-provider-fixture --disabled PACKAGE --enabled PACKAGE \
+                --output NEW-DIRECTORY".into()),
         }
     }
     run(

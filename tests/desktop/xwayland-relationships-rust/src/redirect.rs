@@ -54,7 +54,8 @@ pub(super) fn manage(f: &mut Fixture) -> Result<()> {
     f.command(0, "parent", 1, 0)?;
     f.command(0, "unmap", 3, 0)?;
     f.command(0, "override", 3, 0)?;
-    f.checks.push("Actual managed child rejects same-PID override-redirect parent safely through managed/unmanaged transitions without wrong casts or key targets");
+    f.checks.push("Actual managed child rejects same-PID override-redirect parent safely through managed/unmanaged \
+        transitions without wrong casts or key targets");
 
     Ok(())
 }
@@ -110,7 +111,8 @@ pub(super) fn restore(f: &mut Fixture, owner: i64, partner: i64) -> Result<()> {
                 .then_some(()))
         },
     )?;
-    f.checks.push("Actual X11 primary pair admits a new same-process modal, routes exact input and restores/detaches its owner without stranding it");
+    f.checks.push("Actual X11 primary pair admits a new same-process modal, routes exact input and restores/detaches \
+        its owner without stranding it");
     Ok(())
 }
 
@@ -141,6 +143,7 @@ pub(super) fn repeat(f: &mut Fixture, owner: i64, partner: i64, owner_xid: i64) 
     }
     f.ipc(&format!("lumen_pair leave {owner}"))?;
     f.ipc(&format!("lumen_pair leave {partner}"))?;
-    f.checks.push("Sixteen acknowledged rapid override/unmap/remap cycles retain the exact managed modal and physical key recipient without a teardown wait");
+    f.checks.push("Sixteen acknowledged rapid override/unmap/remap cycles retain the exact managed modal and physical \
+        key recipient without a teardown wait");
     Ok(())
 }

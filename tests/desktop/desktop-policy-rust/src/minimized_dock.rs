@@ -75,7 +75,8 @@ fn minimized(ctx: &Context, id: &Value, wanted: bool) -> Result<Value> {
     })
 }
 fn launch(ctx: &mut Context) -> Result<PathBuf> {
-    ctx.checked("output HEADLESS-1 resolution 1280x900 position 0 0; output HEADLESS-2 resolution 1024x768 position 1280 0; focus output HEADLESS-1")?;
+    ctx.checked("output HEADLESS-1 resolution 1280x900 position 0 0; output HEADLESS-2 resolution 1024x768 position \
+        1280 0; focus output HEADLESS-1")?;
     ctx.pointer_start()?;
     ctx.pointer_command("m 0 0")?;
     ctx.launch("wtype", &["-s", "120000"], "keyboard.log", false)?;

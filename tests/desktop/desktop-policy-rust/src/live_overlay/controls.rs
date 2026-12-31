@@ -60,7 +60,8 @@ fn management(ctx: &Context, checks: &mut Vec<Value>) -> Result<()> {
         Ok((!has_assignment(&state(ctx)?)).then_some(()))
     })?;
     ctx.picture("overview-everyday.png")?;
-    checks.push(json!({"family":"overview","managementDisclosure":"Actual keyboard activation reveals and hides the existing assignment controls without invoking a management action"}));
+    checks.push(json!({"family":"overview","managementDisclosure":"Actual keyboard activation reveals and hides the \
+        existing assignment controls without invoking a management action"}));
     Ok(())
 }
 pub(super) fn close(ctx: &Context, family: &str, checks: &mut Vec<Value>) -> Result<()> {

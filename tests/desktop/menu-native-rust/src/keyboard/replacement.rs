@@ -17,7 +17,8 @@ pub(super) fn finish(
         "Stale exporter reference dispatched",
     )?;
     activate(f, replacement)?;
-    checks.push("Outside click and exporter/window replacement cancel stale intents; fresh assistive focus plus Return dispatches once to the exact new owner");
+    checks.push("Outside click and exporter/window replacement cancel stale intents; fresh assistive focus plus Return \
+        dispatches once to the exact new owner");
     f.call(
         "grim",
         &[f.options.output.join("accepted.png").to_str().unwrap()],
@@ -84,7 +85,8 @@ fn hide(f: &mut Fixture, checks: &mut Vec<&'static str>, exporter: usize) -> Res
         "Exporter died on window hide",
     )?;
     remap(f, exporter, old_token)?;
-    checks.push("Unmapping the invoking window cancels its menu even while the exporter stays alive; remapping requires a new native token");
+    checks.push("Unmapping the invoking window cancels its menu even while the exporter stays alive; remapping \
+        requires a new native token");
 
     Ok(())
 }

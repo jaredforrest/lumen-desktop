@@ -20,7 +20,8 @@ fn restore_history(rows: Vec<Value>, jobs: &mut Vec<Value>) {
         if ["running", "cancelling"].contains(&job["state"].as_str().unwrap_or("")) {
             job["state"] = json!("interrupted");
             if let Some(errors) = job["errors"].as_array_mut() {
-                errors.push(json!("Interrupted by a service or system exit. Check source and destination before retrying; no files were automatically changed during recovery."));
+                errors.push(json!("Interrupted by a service or system exit. Check source and destination before \
+                    retrying; no files were automatically changed during recovery."));
             }
         }
         jobs.push(job);

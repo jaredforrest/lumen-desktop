@@ -9,10 +9,12 @@ pub(super) fn check(
     pause_watcher(fixture, old_watcher, &second_log, &saved_layout)?;
     resume(fixture, ui_index, old_watcher, &second_log, old_lease)?;
     checks.push("Delayed owned action retains its captured expired lease even after a fresh transport lease arrives");
-    checks.push("Stopped transport becomes unavailable while other keyboard controls and layout stay usable; resume never replays its pending action");
+    checks.push("Stopped transport becomes unavailable while other keyboard controls and layout stay usable; resume \
+        never replays its pending action");
     let old_watcher = stop(fixture, ui_index, &second_log)?;
     reconnect(fixture, ui_index, old_watcher, &second_log)?;
-    checks.push("Stopped transport with queued action is killed; reconnect drops stale command and fresh action dispatches once");
+    checks.push("Stopped transport with queued action is killed; reconnect drops stale command and fresh action \
+        dispatches once");
     Ok(())
 }
 fn start(fixture: &mut Fixture, ui_index: usize) -> Result<(PathBuf, Value, i32)> {

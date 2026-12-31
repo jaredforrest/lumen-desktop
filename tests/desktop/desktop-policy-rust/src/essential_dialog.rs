@@ -128,7 +128,8 @@ cases.push(displays(ctx,&mut keyboard,mode)?);
     need(!["ReferenceError","TypeError","binding loop"].iter().any(|marker|log.contains(marker)),
         format!("Essential dialog QML diagnostic: {log}"))?;
     save(&ctx.opt.output.join("result.json"), &json!({"passed":true,"effects":ctx.opt.effects,"cases":cases,
-        "scope":"Production native Force, Pair and Display controls under both palettes with physical Return and private read-only providers"}))?;
+        "scope":"Production native Force, Pair and Display controls under both palettes with physical Return and \
+            private read-only providers"}))?;
     println!("PASS essential dialogs: {} native cases",cases.len());
     Ok(())
 }

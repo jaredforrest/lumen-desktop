@@ -1,7 +1,9 @@
 use super::*;
 #[test]
 fn accepted_speech_requires_queue_ack_and_keeps_lifecycle() {
-    let protocol = " 24:DATA:|SET self CLIENT_NAME unknown:Orca:default\n| (1)\n 24:DATA:|SPEAK\n| (1)\n 24:DATA:|Sentinel Alpha\n| (1)\n 24:DATA:|.\n| (1)\n 24:REPLY:|225-7\n225 OK MESSAGE QUEUED\n|\n 24:REPLY:|701-7\n701-1\n701 BEGIN\n|\n 24:REPLY:|702-7\n702-1\n702 END\n|\n";
+    let protocol = " 24:DATA:|SET self CLIENT_NAME unknown:Orca:default\n| (1)\n 24:DATA:|SPEAK\n| (1)\n \
+        24:DATA:|Sentinel Alpha\n| (1)\n 24:DATA:|.\n| (1)\n 24:REPLY:|225-7\n225 OK MESSAGE QUEUED\n|\n \
+        24:REPLY:|701-7\n701-1\n701 BEGIN\n|\n 24:REPLY:|702-7\n702-1\n702 END\n|\n";
     let rows = transport_messages(protocol).unwrap();
     assert_eq!(rows.len(), 1);
     assert_eq!(rows[0]["client"], "unknown:Orca:default");

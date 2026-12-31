@@ -106,6 +106,8 @@ pub(super) fn missing_capability(
     f.stop(owner)?;
     return save(
         &f.options.output.join("result.json"),
-        &json!({"passed":true,"missingCapability":true,"ownedPid":pid,"quickshell":quickshell,"scope":"Actual patched Quickshell connected to an older provider exposes empty optional identifiers for all owned windows; switcher fallback separately covered by actual command fixture"}),
+        &json!({"passed":true,"missingCapability":true,"ownedPid":pid,"quickshell":quickshell,"scope":"Actual patched \
+            Quickshell connected to an older provider exposes empty optional identifiers for all owned windows; \
+            switcher fallback separately covered by actual command fixture"}),
     );
 }

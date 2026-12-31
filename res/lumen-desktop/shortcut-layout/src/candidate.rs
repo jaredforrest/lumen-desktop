@@ -73,13 +73,15 @@ fn check_seat(seat: &Value) -> Result<(), String> {
         return Err("Candidate symbol is unreachable on a current seat keyboard layout".into());
     }
     if native["conflicts"].as_array().is_none_or(|a| !a.is_empty()) {
-        return Err("Candidate physically overlaps an actual native binding. Command identity is unverified, so existing bindings were not excluded; previous map retained".into());
+        return Err("Candidate physically overlaps an actual native binding. Command identity is unverified, so \
+            existing bindings were not excluded; previous map retained".into());
     }
     if seat["native"]
         .as_array()
         .is_some_and(|r| r.iter().any(unsupported))
     {
-        return Err("Candidate physical analysis is incomplete for multi-key or device-specific native bindings; previous map retained".into());
+        return Err("Candidate physical analysis is incomplete for multi-key or device-specific native bindings; \
+            previous map retained".into());
     }
     Ok(())
 }

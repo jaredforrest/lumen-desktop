@@ -109,7 +109,12 @@ pub fn run(options: Options) -> Result<()> {
     stale::check_shutdown(&mut f)?;
     save(
         &f.options.output.join("result.json"),
-        &json!({"passed":true,"checks":["three independent native app IDs and retained zero-window owner","preview and physical Escape preserve relative MRU","observer restart validates same identities and relative application order","whole shell restart restores observer journal order","physical Return activates and reopens exact retained process once","new native focus takes precedence","dead captured zero-window owner fails closed without replacement"],"scope":"Actual native application MRU restart and captured physical decisions; no injected activation order or host state"}),
+        &json!({"passed":true,"checks":["three independent native app IDs and retained zero-window owner","preview and \
+            physical Escape preserve relative MRU","observer restart validates same identities and relative \
+            application order","whole shell restart restores observer journal order","physical Return activates and \
+            reopens exact retained process once","new native focus takes precedence","dead captured zero-window owner \
+            fails closed without replacement"],"scope":"Actual native application MRU restart and captured physical \
+            decisions; no injected activation order or host state"}),
     )?;
     Ok(())
 }

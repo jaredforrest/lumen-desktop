@@ -78,7 +78,8 @@ pub(super) fn config(options: &Options, out: &Path, client: &PathBuf) -> Result<
     fs::write(
         &conf,
         format!(
-            "output HEADLESS-1 resolution 1920x1080\nxwayland disable\ninput * xkb_layout gb\nexec env FONTCONFIG_FILE={} {} --path {} >{} 2>&1\n",
+            "output HEADLESS-1 resolution 1920x1080\nxwayland disable\ninput * xkb_layout gb\nexec env \
+                FONTCONFIG_FILE={} {} --path {} >{} 2>&1\n",
             shell_quote(options.font_config.as_ref().unwrap()),
             shell_quote(client),
             shell_quote(&qml),

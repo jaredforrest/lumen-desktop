@@ -27,7 +27,8 @@ pub(super) fn root_moves(f: &mut Fixture, root: &Value) -> Result<String> {
     move_family(f, &original, false, "floating-return")?;
     f.checks.push("Actual floating X11 transfer and return preserve native PID/foreign/XID and visible workspace");
     inactive_split_origin(f, &original)?;
-    f.checks.push("Actual last tiled leaf leaves an inactive nonview split and retires its origin safely while unrelated visible focus/input stay unchanged");
+    f.checks.push("Actual last tiled leaf leaves an inactive nonview split and retires its origin safely while \
+        unrelated visible focus/input stay unchanged");
     Ok(original)
 }
 

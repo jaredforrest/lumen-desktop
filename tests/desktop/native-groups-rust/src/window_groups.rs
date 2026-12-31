@@ -30,7 +30,8 @@ pub fn run(ctx: &mut Context) -> Result<()> {
     let client_index = prepare(ctx)?;
     let mut checks = vec!["Native parent follows owner; independent roots receive distinct groups"];
     let before = exercise_selection(ctx, client_index)?;
-    checks.push("Atomic add/remove/select, stale revision/PID rejection; real keyboard recipients and hidden-window pointer exclusion");
+    checks.push("Atomic add/remove/select, stale revision/PID rejection; real keyboard recipients and hidden-window \
+        pointer exclusion");
     exercise_disable(ctx, &before)?;
     checks.push("Disabled mode preserves ordinary geometry and independent minimized/application-hidden reasons");
     disable::show_desktop(ctx)?;

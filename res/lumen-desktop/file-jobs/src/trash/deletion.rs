@@ -75,7 +75,8 @@ impl Trash {
             if let Some(operation) = inner.history.iter_mut().find(|entry| entry["id"] == token) {
                 operation["state"] = json!("interrupted");
                 operation["message"] = json!(
-                    "The operation result could not be saved; inspect Trash and recovery locations before any new confirmation"
+                    "The operation result could not be saved; inspect Trash and recovery locations before any new \
+                        confirmation"
                 );
             }
         }

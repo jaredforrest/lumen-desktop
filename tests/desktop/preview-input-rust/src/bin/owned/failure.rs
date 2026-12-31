@@ -34,7 +34,8 @@ pub(super) fn check_retired(t: &mut Test, quick_pid: u32) -> Result<()> {
         t.state("files")?["ready"] == true && t.state("quick")?["source"] == "",
         "Stopped preview affected folder or revived source",
     )?;
-    t.check("Actual SIGSTOP preview reaches bounded unavailable state without stopping folder controls or retrying stale reads");
+    t.check("Actual SIGSTOP preview reaches bounded unavailable state without stopping folder controls or retrying \
+        stale reads");
     Ok(())
 }
 

@@ -64,7 +64,9 @@ pub(super) fn sticky(f: &mut Fixture, first: &Value) -> Result<()> {
         "Legacy sticky compatibility changed identity",
     )?;
     f.ipc(&format!("[con_id={}] sticky disable", i(first, "id")?))?;
-    f.checks.push("Genuine legacy provider (absent capability or exact known-PID older native-view-required role) retains floating sticky movement and exact physical key recipient; raw version and role metadata remain recorded");
+    f.checks.push("Genuine legacy provider (absent capability or exact known-PID older native-view-required role) \
+        retains floating sticky movement and exact physical key recipient; raw version and role metadata remain \
+        recorded");
     Ok(())
 }
 
@@ -81,7 +83,8 @@ pub(super) fn unknown_pid(f: &mut Fixture) -> Result<()> {
         "unknown-xres-refusal",
     )?;
     f.type_only(0, 0, &[(1, 0)])?;
-    f.checks.push("Actual XRes-disabled native provider refuses projection without mutating topology while ordinary X11 focus and key input remain usable");
+    f.checks.push("Actual XRes-disabled native provider refuses projection without mutating topology while ordinary \
+        X11 focus and key input remain usable");
     Ok(())
 }
 

@@ -29,7 +29,8 @@ impl Driver {
         }
         save_json(
             &self.out.join("result.json"),
-            &json!({"passed":true,"checks":checks,"final":self.state()?,"scope":"Genuine isolated compositor and virtual keyboard/pointer; disposable settings adapter; no host device changes"}),
+            &json!({"passed":true,"checks":checks,"final":self.state()?,"scope":"Genuine isolated compositor and \
+                virtual keyboard/pointer; disposable settings adapter; no host device changes"}),
         )?;
         println!(
             "PASS native per-device input preference and reversal on disposable virtual keyboard"

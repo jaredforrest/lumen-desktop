@@ -8,7 +8,8 @@ pub(super) fn prepare(
 ) -> Result<()> {
     store(
         root.join("process-result.json"),
-        &json!({"passed":true,"cases":evidence,"groups":evidence.len(),"scope":"Real edit helper, actual validator and immutable module configurations; disposable deployment provider"}),
+        &json!({"passed":true,"cases":evidence,"groups":evidence.len(),"scope":"Real edit helper, actual validator and \
+            immutable module configurations; disposable deployment provider"}),
     )?;
     fs::write(root.join("mode"), "publish")?;
     let assets = root.join("assets");

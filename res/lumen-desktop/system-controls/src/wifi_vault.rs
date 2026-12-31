@@ -37,7 +37,8 @@ fn command(program: &str, args: &[&str], input: Option<&str>) -> Result<String> 
         .wait_with_output()
         .map_err(|_| "Wi-Fi password service did not finish")?;
     if !output.status.success() {
-        return Err("Wi-Fi password sync failed. Check vault unlock, internet access and network permissions; cached connections remain available.".into());
+        return Err("Wi-Fi password sync failed. Check vault unlock, internet access and network permissions; cached \
+            connections remain available.".into());
     }
     Ok(String::from_utf8_lossy(&output.stdout).into_owned())
 }

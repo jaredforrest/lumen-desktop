@@ -23,7 +23,8 @@ fn run(options: &Options) -> Result<()> {
     fs::write(
         out.join("result.json"),
         serde_json::to_vec_pretty(
-            &json!({"passed":true,"cases":records,"scope":"Actual offscreen Qt synthetic pointer/key events and painted owned tooltip; no compositor or reference parity claim"}),
+            &json!({"passed":true,"cases":records,"scope":"Actual offscreen Qt synthetic pointer/key events and \
+                painted owned tooltip; no compositor or reference parity claim"}),
         )?,
     )?;
     Ok(())

@@ -67,7 +67,8 @@ pub(super) fn compositor(opt: &Options, f: &mut Session) -> Result<usize> {
     let conf = f.out.join("sway.conf");
     fs::write(
         &conf,
-        "output HEADLESS-1 resolution 1200x900\nxwayland disable\nseat seat0 fallback true\nfocus_follows_mouse no\ndefault_border none\nfor_window [app_id=\"org.quickshell\"] floating enable, move position 0 0\n",
+        "output HEADLESS-1 resolution 1200x900\nxwayland disable\nseat seat0 fallback true\nfocus_follows_mouse \
+            no\ndefault_border none\nfor_window [app_id=\"org.quickshell\"] floating enable, move position 0 0\n",
     )?;
     f.launch(
         &s(&opt.sway),

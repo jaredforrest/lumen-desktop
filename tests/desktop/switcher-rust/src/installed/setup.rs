@@ -68,7 +68,8 @@ pub(super) fn compositor(ctx: &mut Context, out: &Path, action: &Path) -> Result
         ("Mod4+grave", "window-next"),
         ("Mod4+Shift+grave", "window-previous"),
     ];
-    let mut config="output HEADLESS-1 resolution 1280x900\nseat seat0 fallback true\nxwayland disable\nfocus_follows_mouse no\nfor_window [all] floating enable\n".to_owned();
+    let mut config="output HEADLESS-1 resolution 1280x900\nseat seat0 fallback true\nxwayland \
+        disable\nfocus_follows_mouse no\nfor_window [all] floating enable\n".to_owned();
     for (key, command) in binds {
         config.push_str(&format!(
             "bindsym {key} exec {} {command}\n",

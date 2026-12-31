@@ -26,7 +26,10 @@ impl Fixture {
         fs::write(&qml, include_str!("../fixture.qml"))?;
         let config = options.output.join("sway.conf");
         let mut text = format!(
-            "font sans 10\noutput * resolution 1920x1440\noutput HEADLESS-1 position 0 0 scale 1\noutput HEADLESS-2 resolution 1000x700 position 1920 0 scale 1.25\noutput * bg #29445b solid_color\ndefault_border pixel 0\ndefault_floating_border pixel 0\nfor_window [all] floating enable\nfor_window [title=\"^System Settings$\"] border {}\n",
+            "font sans 10\noutput * resolution 1920x1440\noutput HEADLESS-1 position 0 0 scale 1\noutput HEADLESS-2 \
+                resolution 1000x700 position 1920 0 scale 1.25\noutput * bg #29445b solid_color\ndefault_border pixel \
+                0\ndefault_floating_border pixel 0\nfor_window [all] floating enable\nfor_window [title=\"^System \
+                Settings$\"] border {}\n",
             if options.native_frame {
                 "normal 1"
             } else {

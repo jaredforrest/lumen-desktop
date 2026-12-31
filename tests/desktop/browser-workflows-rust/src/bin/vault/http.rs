@@ -52,7 +52,8 @@ pub(super) fn http(
     let mut stream = connect(config)?;
     let data = payload.unwrap_or_default();
     let header = format!(
-        "{method} {path} HTTP/1.1\r\nHost: 127.0.0.1:8237\r\nConnection: close\r\nContent-Type: application/json\r\nContent-Length: {}\r\n\r\n",
+        "{method} {path} HTTP/1.1\r\nHost: 127.0.0.1:8237\r\nConnection: close\r\nContent-Type: \
+            application/json\r\nContent-Length: {}\r\n\r\n",
         data.len()
     );
     stream.write_all(header.as_bytes())?;

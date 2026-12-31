@@ -33,7 +33,9 @@ fn wayland(f: &mut Harness) -> Result<()> {
     let config = f.out.join("remote-sway.conf");
     fs::write(
         &config,
-        "output HEADLESS-1 resolution 1280x720 position 0 0\nseat seat0 fallback true\nxwayland disable\nfocus_follows_mouse no\nfor_window [app_id=\"org.lumen.RemoteTarget\"] move to output HEADLESS-1, fullscreen enable\n",
+        "output HEADLESS-1 resolution 1280x720 position 0 0\nseat seat0 fallback true\nxwayland \
+            disable\nfocus_follows_mouse no\nfor_window [app_id=\"org.lumen.RemoteTarget\"] move to output HEADLESS-1, \
+            fullscreen enable\n",
     )?;
     let local_outputs = f.env.insert("WLR_HEADLESS_OUTPUTS".into(), "1".into());
     let launched = f.launch_s(

@@ -154,7 +154,8 @@ fn greeter_startup(options: &Options) -> Result<()> {
         &json!({"passed":true, "prompt_upper_ms":prompt_ms, "prompt_and_a11y_upper_ms":joint_ms,
         "observation_poll_ms":5, "compositor_offset_ms":compositor_offset_ms, "a11y_application_exposed":true,
         "quickshell":client, "assets":options.assets, "system_sway_fonts":options.system_sway_fonts,
-        "scope":"Private headless compositor through focused prompt plus real accessibility bus; excludes PAM, logind, physical scanout and greeter's outer launcher."}),
+        "scope":"Private headless compositor through focused prompt plus real accessibility bus; excludes PAM, logind, \
+            physical scanout and greeter's outer launcher."}),
     )?;
     f.stop(compositor)?;
     drop(f);

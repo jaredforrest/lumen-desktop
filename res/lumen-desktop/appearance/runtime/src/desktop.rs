@@ -75,7 +75,8 @@ fn set_desktop(args: &Args, data: &Value, mode: &str, warnings: &mut Vec<String>
         && !run(
             "swaymsg",
             &[
-                "[app_id=\"org.quickshell\" title=\"^(Files.*|System Settings|Calendar|Text Tools|Window Overview|Quick Look|File Info|Desktop Help|Session Options|Remote Desktop)$\"] border pixel 0",
+                "[app_id=\"org.quickshell\" title=\"^(Files.*|System Settings|Calendar|Text Tools|Window \
+                    Overview|Quick Look|File Info|Desktop Help|Session Options|Remote Desktop)$\"] border pixel 0",
             ],
         )
     {
@@ -120,7 +121,8 @@ fn effects(prefs: &Value, warnings: &mut Vec<String>) {
                     .into(),
                 "layer_effects \"lumen-window-layout\" \"blur enable; blur_ignore_transparent enable; corner_radius 0\""
                     .into(),
-                "layer_effects \"lumen-paired-windows\" \"blur enable; blur_ignore_transparent enable; corner_radius 0\"".into()];
+                "layer_effects \"lumen-paired-windows\" \"blur enable; blur_ignore_transparent enable; \
+                    corner_radius 0\"".into()];
     for command in commands {
         if !run("swaymsg", &[&command]) {
             warnings.push(format!(

@@ -45,7 +45,10 @@ pub(super) fn run(f: &mut Fixture, primary: u64) -> Result<()> {
     fullscreen::remove_output(f, id)?;
     save(
         &f.options.output.join("result.json"),
-        &json!({"passed":true,"checks":8,"origin":origin,"final":f.tree()?,"scope":"Real fixed-size role refusal; acknowledged background native fullscreen no/same/other-output requests; suspended modal-owner same-output refusal; foreground native and standard global fullscreen usable origin; explicit move/output removal and stale-origin refusal"}),
+        &json!({"passed":true,"checks":8,"origin":origin,"final":f.tree()?,"scope":"Real fixed-size role refusal; \
+            acknowledged background native fullscreen no/same/other-output requests; suspended modal-owner same-output \
+            refusal; foreground native and standard global fullscreen usable origin; explicit move/output removal and \
+            stale-origin refusal"}),
     )?;
     Ok(())
 }

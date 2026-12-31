@@ -6,7 +6,12 @@ fn main() {
     match args.as_slice() {
         [a] if a == "list" => println!(
             "{}",
-            json!({"schema":1,"destinations":[{"id":"fixture","label":"Synthetic available destination with a deliberately long presentation label","state":"ready","detail":"Select this synthetic endpoint to exercise explicit consent and inspectable results without sending user files or contacting any external service.","fingerprint":"a".repeat(64)},{"id":"offline","label":"Synthetic offline destination","state":"offline","detail":"Open the provider application, then refresh destinations.","fingerprint":"b".repeat(64)}]})
+            json!({"schema":1,"destinations":[{"id":"fixture","label":"Synthetic available destination with a \
+                deliberately long presentation label","state":"ready","detail":"Select this synthetic endpoint to \
+                exercise explicit consent and inspectable results without sending user files or contacting any \
+                external service.","fingerprint":"a".repeat(64)},{"id":"offline","label":"Synthetic offline \
+                destination","state":"offline","detail":"Open the provider application, then refresh \
+                destinations.","fingerprint":"b".repeat(64)}]})
         ),
         [a, data] if a == "invoke" => {
             let path = std::env::var_os("SHARE_FIXTURE_REQUEST_LOG").unwrap();

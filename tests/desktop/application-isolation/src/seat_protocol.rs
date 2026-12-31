@@ -54,19 +54,23 @@ mod tests {
     use super::*;
     #[test]
     fn independent_resources_are_complete() {
-        let trace = "wl_keyboard#24.enter(1, wl_surface#29)\nwl_keyboard#24.leave(2, wl_surface#29)\nwl_pointer#25.enter(3, wl_surface#29)\nwl_pointer#25.leave(4, wl_surface#29)\nwl_keyboard#30.enter(5, wl_surface#41)\nwl_keyboard#30.leave(6, wl_surface#41)";
+        let trace = "wl_keyboard#24.enter(1, wl_surface#29)\nwl_keyboard#24.leave(2, \
+            wl_surface#29)\nwl_pointer#25.enter(3, wl_surface#29)\nwl_pointer#25.leave(4, \
+            wl_surface#29)\nwl_keyboard#30.enter(5, wl_surface#41)\nwl_keyboard#30.leave(6, wl_surface#41)";
         assert!(require_ordered(trace).is_ok());
     }
     #[test]
     fn duplicate_and_mismatched_leaves_fail() {
-        let trace = "wl_keyboard#24.enter(1, wl_surface#29)\nwl_keyboard#30.enter(2, wl_surface#29)\nwl_keyboard#24.leave(3, wl_surface#29)\nwl_keyboard#24.leave(4, wl_surface#29)";
+        let trace = "wl_keyboard#24.enter(1, wl_surface#29)\nwl_keyboard#30.enter(2, \
+            wl_surface#29)\nwl_keyboard#24.leave(3, wl_surface#29)\nwl_keyboard#24.leave(4, wl_surface#29)";
         assert_eq!(inspect(trace)["errors"][0]["expected"], Value::Null);
         let mismatch = "wl_pointer#1.enter(1, wl_surface#2)\nwl_pointer#1.leave(2, wl_surface#3)";
         assert_eq!(inspect(mismatch)["errors"][0]["expected"], "2");
     }
     #[test]
     fn recreated_resource_and_incomplete_trace() {
-        let trace = "wl_keyboard#24.enter(1, wl_surface#29)\nwl_keyboard#24.leave(2, wl_surface#29)\nwl_keyboard#24.enter(3, wl_surface#41)\nwl_keyboard#24.leave(4, wl_surface#41)";
+        let trace = "wl_keyboard#24.enter(1, wl_surface#29)\nwl_keyboard#24.leave(2, \
+            wl_surface#29)\nwl_keyboard#24.enter(3, wl_surface#41)\nwl_keyboard#24.leave(4, wl_surface#41)";
         assert!(inspect(trace)["errors"].as_array().unwrap().is_empty());
         assert!(require_ordered("").is_err());
         assert!(require_ordered(trace).is_err());

@@ -111,7 +111,14 @@ fn finish(f: &mut Fixture) -> Result<()> {
 
     save(
         &f.options.output.join("result.json"),
-        &json!({"passed":true,"checks":["duplicate titles have distinct exact native conID/foreignID/ownedPID witnesses","preview and physical Escape preserve backing-window focus","observer restart preserves captured backing-window identity","whole shell restart restores exact second-window MRU","physical Return targets exact duplicate-title native MRU","closed captured target refuses sibling fallback","same-process replacement cannot inherit stale capture","overlapping begin preserves pending owner and source, dispatches once and permits fresh preview afterward","owned Calendar panel source commits exact application backing window once without external app registration"],"scope":"Native duplicate-title backing-window MRU and captured physical switcher decisions; no modal/space/reference parity claim"}),
+        &json!({"passed":true,"checks":["duplicate titles have distinct exact native conID/foreignID/ownedPID \
+            witnesses","preview and physical Escape preserve backing-window focus","observer restart preserves \
+            captured backing-window identity","whole shell restart restores exact second-window MRU","physical Return \
+            targets exact duplicate-title native MRU","closed captured target refuses sibling fallback","same-process \
+            replacement cannot inherit stale capture","overlapping begin preserves pending owner and source, \
+            dispatches once and permits fresh preview afterward","owned Calendar panel source commits exact \
+            application backing window once without external app registration"],"scope":"Native duplicate-title \
+            backing-window MRU and captured physical switcher decisions; no modal/space/reference parity claim"}),
     )?;
     for process in f.processes.iter_mut().rev() {
         process.stop()?;

@@ -65,7 +65,8 @@ pub(super) fn patch_menu(
     replace_once(
         &assets.join("shell/AppLaunch.qml"),
         "function run(command, workingDirectory) {",
-        "function run(command, workingDirectory) {\n        recordedCommands=recordedCommands.concat([command]);return;",
+        "function run(command, workingDirectory) {\n        \
+            recordedCommands=recordedCommands.concat([command]);return;",
         "Record without dispatch",
         seams,
     )?;

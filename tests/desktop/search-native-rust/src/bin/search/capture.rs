@@ -68,7 +68,8 @@ pub(super) fn open(t: &mut Test, fresh: String) -> Result<()> {
         "Fresh preview press opened wrong resource",
     )?;
     t.check(
-        "physical preview focus keeps Down in preview; held Open refuses removed selection and fresh press opens exact current resource",
+        "physical preview focus keeps Down in preview; held Open refuses removed selection and fresh press opens exact \
+            current resource",
     );
     Ok(())
 }

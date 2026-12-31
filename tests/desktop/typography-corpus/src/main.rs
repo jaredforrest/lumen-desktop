@@ -94,7 +94,8 @@ fn run() -> Result<()> {
     let report = json!({
         "passed": true,
         "renderer": "Qt Quick native text, software scene graph",
-        "scope": "Qt Quick text metrics, tabular widths, painted corpus and color emoji placement; glyph-run fallback identity and missing-glyph counts are not exposed by QML",
+        "scope": "Qt Quick text metrics, tabular widths, painted corpus and color emoji placement; glyph-run fallback \
+            identity and missing-glyph counts are not exposed by QML",
         "results": results,
     });
     fs::write(

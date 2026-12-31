@@ -55,7 +55,9 @@ fn start_bus(
     fs::write(
         bus_config,
         format!(
-            "<busconfig><type>session</type><listen>{address}</listen><auth>EXTERNAL</auth><policy context=\"default\"><allow own=\"*\"/><allow send_destination=\"*\"/><allow receive_sender=\"*\"/></policy></busconfig>"
+            "<busconfig><type>session</type><listen>{address}</listen><auth>EXTERNAL</auth><policy \
+                context=\"default\"><allow own=\"*\"/><allow send_destination=\"*\"/><allow \
+                receive_sender=\"*\"/></policy></busconfig>"
         ),
     )?;
     let bus = host.launch(

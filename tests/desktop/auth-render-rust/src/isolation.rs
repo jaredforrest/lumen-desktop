@@ -29,7 +29,8 @@ pub(super) fn session(options: &Options) -> Result<(TempDir, PathBuf)> {
     fs::write(
         &bus_config,
         format!(
-            "<busconfig><type>session</type><listen>unix:tmpdir={}</listen>{}<policy context=\"default\"><allow own=\"*\"/><allow send_destination=\"*\"/><allow receive_sender=\"*\"/></policy></busconfig>",
+            "<busconfig><type>session</type><listen>unix:tmpdir={}</listen>{}<policy context=\"default\"><allow \
+                own=\"*\"/><allow send_destination=\"*\"/><allow receive_sender=\"*\"/></policy></busconfig>",
             runtime.path().display(),
             if options.greeter_startup {
                 let services = fs::canonicalize(env::var("LUMEN_TEST_A11Y_SERVICES")?)?;

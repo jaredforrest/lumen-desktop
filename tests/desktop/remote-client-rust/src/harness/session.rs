@@ -64,7 +64,9 @@ fn start_bus(o: &Options, values: &BTreeMap<String, String>) -> Result<(Connecti
     fs::write(
         &bus_config,
         format!(
-            "<busconfig><type>session</type><listen>{address}</listen><auth>EXTERNAL</auth><policy context=\"default\"><allow send_destination=\"*\"/><allow receive_sender=\"*\"/><allow own=\"*\"/></policy></busconfig>"
+            "<busconfig><type>session</type><listen>{address}</listen><auth>EXTERNAL</auth><policy \
+                context=\"default\"><allow send_destination=\"*\"/><allow receive_sender=\"*\"/><allow \
+                own=\"*\"/></policy></busconfig>"
         ),
     )?;
     let bus_log = File::create(o.output.join("bus.log"))?;

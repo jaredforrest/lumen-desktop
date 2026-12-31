@@ -88,7 +88,8 @@ impl Fixture {
         let config = self.opt.output.join("sway.conf");
         fs::write(
             &config,
-            "output HEADLESS-1 resolution 1440x1000\noutput * bg #29445b solid_color\nxwayland disable\ndefault_border none\nfor_window [title=\"^Icon catalogue$\"] floating enable\n",
+            "output HEADLESS-1 resolution 1440x1000\noutput * bg #29445b solid_color\nxwayland disable\ndefault_border \
+                none\nfor_window [title=\"^Icon catalogue$\"] floating enable\n",
         )?;
         self.launch(
             &self.opt.sway.clone(),

@@ -6,7 +6,9 @@ pub(super) fn start(ctx: &mut Context, out: &Path) -> Result<(PathBuf, PathBuf)>
     fs::write(
         &config,
         format!(
-            "output HEADLESS-1 resolution 1000x700\nseat seat0 fallback true\nbindsym Mod4+Tab exec {binding} next\nbindsym --release Super_L exec {binding} commit\nbindsym --release Super_R exec {binding} commit\n"
+            "output HEADLESS-1 resolution 1000x700\nseat seat0 fallback true\nbindsym Mod4+Tab exec {binding} \
+                next\nbindsym --release Super_L exec {binding} commit\nbindsym --release Super_R exec {binding} \
+                commit\n"
         ),
     )?;
     let sway = ctx.opt.sway.clone();

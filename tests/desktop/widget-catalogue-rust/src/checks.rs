@@ -26,7 +26,8 @@ pub(super) fn run(options: Options) -> Result<()> {
     logs(&mut f)?;
     save(
         &f.options.output.join("result.json"),
-        &json!({"passed":true,"checks":checks,"final":f.state()?,"scope":"Two private native outputs, synthetic date, real pointer and keyboard; no live accounts/settings"}),
+        &json!({"passed":true,"checks":checks,"final":f.state()?,"scope":"Two private native outputs, synthetic date, \
+            real pointer and keyboard; no live accounts/settings"}),
     )?;
     let _ = (shell, document_process);
     Ok(())
@@ -147,7 +148,8 @@ fn recover(
     let shell = crash(f, shell, qml, &saved_before_crash)?;
     editable(f, document, identity)?;
     recovered(f)?;
-    checks.push("SIGKILL during held native movement preserves committed layout, surviving editable document identity, click-through and one fresh activation");
+    checks.push("SIGKILL during held native movement preserves committed layout, surviving editable document identity, \
+        click-through and one fresh activation");
     Ok(shell)
 }
 fn calendar_checks(

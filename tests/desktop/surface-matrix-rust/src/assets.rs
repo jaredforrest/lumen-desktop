@@ -95,10 +95,12 @@ pub(super) fn start(
     fixture: &Path,
 ) -> Result<Children> {
     let mut config = String::from(
-        "output HEADLESS-1 resolution 1280x900\nxwayland disable\ndefault_border none\nfor_window [app_id=\"org.quickshell\"] floating enable\n",
+        "output HEADLESS-1 resolution 1280x900\nxwayland disable\ndefault_border none\nfor_window \
+            [app_id=\"org.quickshell\"] floating enable\n",
     );
     if options.native_frame == "on" {
-        config.push_str("default_border normal 1\ndefault_floating_border normal 1\nfor_window [app_id=\"org.quickshell\"] border normal 1\n");
+        config.push_str("default_border normal 1\ndefault_floating_border normal 1\nfor_window \
+            [app_id=\"org.quickshell\"] border normal 1\n");
     }
     let config_path = out.join("sway.conf");
     fs::write(&config_path, config)?;

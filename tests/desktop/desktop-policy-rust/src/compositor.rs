@@ -10,7 +10,8 @@ fn start_bus(ctx: &mut Context, runtime: &Path) -> Result<()> {
     fs::write(
         &busconf,
         format!(
-            "<busconfig><type>session</type><listen>unix:tmpdir={}</listen><policy context=\"default\"><allow own=\"*\"/><allow send_destination=\"*\"/><allow receive_sender=\"*\"/></policy></busconfig>",
+            "<busconfig><type>session</type><listen>unix:tmpdir={}</listen><policy context=\"default\"><allow \
+                own=\"*\"/><allow send_destination=\"*\"/><allow receive_sender=\"*\"/></policy></busconfig>",
             runtime.display()
         ),
     )?;
@@ -42,18 +43,28 @@ fn start_bus(ctx: &mut Context, runtime: &Path) -> Result<()> {
 }
 fn sway_config(ctx: &Context) -> &'static str {
     if ctx.opt.scenario == "reduced-motion" {
-        return "output HEADLESS-1 resolution 1100x800\noutput * bg #29445b solid_color\nfocus_follows_mouse no\nbindsym Mod4+1 workspace number 1\nbindsym Mod4+2 workspace number 2\n";
+        return "output HEADLESS-1 resolution 1100x800\noutput * bg #29445b solid_color\nfocus_follows_mouse \
+            no\nbindsym Mod4+1 workspace number 1\nbindsym Mod4+2 workspace number 2\n";
     }
     if ctx.opt.scenario == "shared-control-typography" {
-        "output HEADLESS-1 resolution 900x700 position 0 0\noutput * bg #29445b solid_color\nxwayland disable\nseat seat0 fallback true\nfocus_follows_mouse no\nfor_window [all] floating enable, border normal 1\n"
+        "output HEADLESS-1 resolution 900x700 position 0 0\noutput * bg #29445b solid_color\nxwayland disable\nseat \
+            seat0 fallback true\nfocus_follows_mouse no\nfor_window [all] floating enable, border normal 1\n"
     } else if ctx.opt.scenario.starts_with("resize-hit-targets") {
-        "output HEADLESS-1 resolution 1600x1200 position 0 0 scale 1\noutput HEADLESS-2 resolution 1600x1200 position 1600 0 scale 1.5\nxwayland disable\nseat seat0 fallback true\nfocus_follows_mouse no\ndefault_floating_border normal 2\nfor_window [all] floating enable\n"
+        "output HEADLESS-1 resolution 1600x1200 position 0 0 scale 1\noutput HEADLESS-2 resolution 1600x1200 position \
+            1600 0 scale 1.5\nxwayland disable\nseat seat0 fallback true\nfocus_follows_mouse \
+            no\ndefault_floating_border normal 2\nfor_window [all] floating enable\n"
     } else if ctx.opt.scenario.starts_with("owned-") {
-        "output HEADLESS-1 resolution 1280x900 position 0 0\noutput HEADLESS-2 resolution 1000x800 position 1280 0\nseat seat0 fallback true\nxwayland disable\nfocus_follows_mouse no\nfloating_modifier Mod4 normal\nfor_window [all] floating enable, border normal 1\n"
+        "output HEADLESS-1 resolution 1280x900 position 0 0\noutput HEADLESS-2 resolution 1000x800 position 1280 \
+            0\nseat seat0 fallback true\nxwayland disable\nfocus_follows_mouse no\nfloating_modifier Mod4 \
+            normal\nfor_window [all] floating enable, border normal 1\n"
     } else if ctx.opt.scenario == "application" || ctx.opt.scenario.starts_with("display") {
-        "output HEADLESS-1 resolution 1280x900 position 0 0\noutput HEADLESS-2 resolution 1024x768 position 1280 0\nseat seat0 fallback true\nxwayland disable\nfocus_follows_mouse no\nfor_window [all] floating enable, border pixel 0\n"
+        "output HEADLESS-1 resolution 1280x900 position 0 0\noutput HEADLESS-2 resolution 1024x768 position 1280 \
+            0\nseat seat0 fallback true\nxwayland disable\nfocus_follows_mouse no\nfor_window [all] floating enable, \
+            border pixel 0\n"
     } else {
-        "output HEADLESS-1 resolution 1440x1000 position 0 0\noutput HEADLESS-2 resolution 1280x900 position 1440 0\nseat seat0 fallback true\nfocus_follows_mouse no\nxwayland disable\nfor_window [all] floating enable, border pixel 0\n"
+        "output HEADLESS-1 resolution 1440x1000 position 0 0\noutput HEADLESS-2 resolution 1280x900 position 1440 \
+            0\nseat seat0 fallback true\nfocus_follows_mouse no\nxwayland disable\nfor_window [all] floating enable, \
+            border pixel 0\n"
     }
 }
 fn start_sway(ctx: &mut Context, runtime: &Path) -> Result<()> {

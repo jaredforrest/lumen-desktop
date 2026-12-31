@@ -57,7 +57,8 @@ pub(super) fn configure(
     );
     fs::write(
         output.join("sway.conf"),
-        "output HEADLESS-1 resolution 1280x800\nseat seat0 fallback true\nfocus_follows_mouse no\nxwayland force\nfor_window [all] floating enable\nexec /artifacts/display-helper\n",
+        "output HEADLESS-1 resolution 1280x800\nseat seat0 fallback true\nfocus_follows_mouse no\nxwayland \
+            force\nfor_window [all] floating enable\nexec /artifacts/display-helper\n",
     )?;
     Ok(())
 }

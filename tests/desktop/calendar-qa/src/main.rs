@@ -89,7 +89,8 @@ fn parse_args() -> Result<Args> {
     }
     Ok(Args {
         mode: mode.ok_or(
-            "usage: calendar-qa card|window|popover|toggle --assets PATH --output NEW-DIRECTORY [--launcher PATH] [--font-config PATH]",
+            "usage: calendar-qa card|window|popover|toggle --assets PATH --output NEW-DIRECTORY [--launcher PATH] \
+                [--font-config PATH]",
         )?,
         assets: assets.ok_or("--assets is required")?,
         output: output.ok_or("--output is required")?,

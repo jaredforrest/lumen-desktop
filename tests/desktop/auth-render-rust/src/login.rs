@@ -11,7 +11,8 @@ pub(super) fn show_greeter(
     fs::write(
         &greeterfile,
         format!(
-            "{}IpcHandler {{target:\"fixture\";function passwordMasked():bool{{return !root.echoResponse && !root.responseReady;}}}}{}",
+            "{}IpcHandler {{target:\"fixture\";function passwordMasked():bool{{return !root.echoResponse && \
+                !root.responseReady;}}}}{}",
             &original[..end],
             &original[end..]
         ),

@@ -75,7 +75,12 @@ pub(super) fn patch_preview(path: &Path) -> Result<(String, String)> {
         original.matches(header).count() == 1,
         "FilePreview result field changed",
     )?;
-    let properties = "    property bool fixtureHold:true\n    property string fixturePinnedImage:\"\"\n    property string fixturePinnedMedia:\"\"\n    readonly property int fixtureImageStatus:fixtureImage.status\n    readonly property int fixtureDuration:player.duration\n    readonly property string fixtureSource:player.source.toString() || fixtureImage.source.toString()\n    readonly property bool fixturePlaying:player.playing\n    readonly property bool fixtureStopped:player.playbackState===MediaPlayer.StoppedState\n";
+    let properties = "    property bool fixtureHold:true\n    property string fixturePinnedImage:\"\"\n    property \
+        string fixturePinnedMedia:\"\"\n    readonly property int fixtureImageStatus:fixtureImage.status\n    readonly \
+        property int fixtureDuration:player.duration\n    readonly property string \
+        fixtureSource:player.source.toString() || fixtureImage.source.toString()\n    readonly property bool \
+        fixturePlaying:player.playing\n    readonly property bool \
+        fixtureStopped:player.playbackState===MediaPlayer.StoppedState\n";
     let mut modified = original.replacen(header, &format!("{properties}{header}"), 1);
     let had_id = modified.contains("id:previewImage");
     modified = expose_image(modified, had_id);

@@ -119,7 +119,8 @@ fn close_all(f: &mut Fixture, checks: &mut Vec<&'static str>) -> Result<()> {
         f.files_state()?["settingsVisible"] == true && titled(&f.state()?, "System Settings"),
         "Close All touched Settings",
     )?;
-    checks.push("Explicit Files association scopes Close All, replacement association epoch cancels held input, unknown Settings grouping stays disabled and Settings survives");
+    checks.push("Explicit Files association scopes Close All, replacement association epoch cancels held input, \
+        unknown Settings grouping stays disabled and Settings survives");
 
     Ok(())
 }

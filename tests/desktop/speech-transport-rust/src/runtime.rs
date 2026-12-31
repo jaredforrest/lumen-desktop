@@ -26,14 +26,17 @@ pub(super) fn configure(
     fs::write(
         config.join("modules/observer.conf"),
         format!(
-            "Debug 1\nGenericExecuteSynth \"{} '$DATA'\"\nAddVoice \"en\" \"MALE1\" \"observer\"\nDefaultVoice \"observer\"\nGenericDefaultCharset \"UTF-8\"\nGenericLanguage \"en\" \"en\" \"UTF-8\"\n",
+            "Debug 1\nGenericExecuteSynth \"{} '$DATA'\"\nAddVoice \"en\" \"MALE1\" \"observer\"\nDefaultVoice \
+                \"observer\"\nGenericDefaultCharset \"UTF-8\"\nGenericLanguage \"en\" \"en\" \"UTF-8\"\n",
             env!("LUMEN_TRUE")
         ),
     )?;
     fs::write(
         config.join("speechd.conf"),
         format!(
-            "CommunicationMethod \"unix_socket\"\nSocketPath \"{}\"\nLogLevel 5\nLogDir \"{}\"\nCustomLogFile \"protocol\" \"{}\"\nAddModule \"observer\" \"sd_generic\" \"observer.conf\"\nDefaultModule \"observer\"\nDefaultLanguage \"en\"\nDisableAutoSpawn\n",
+            "CommunicationMethod \"unix_socket\"\nSocketPath \"{}\"\nLogLevel 5\nLogDir \"{}\"\nCustomLogFile \
+                \"protocol\" \"{}\"\nAddModule \"observer\" \"sd_generic\" \"observer.conf\"\nDefaultModule \
+                \"observer\"\nDefaultLanguage \"en\"\nDisableAutoSpawn\n",
             socket.display(),
             logs.display(),
             protocol.display()

@@ -74,7 +74,8 @@ pub(super) fn dismiss(
     wait_true("migrated menu leave", || {
         Ok(f.row("HEADLESS-2")?["visible"] == false)
     })?;
-    checks.push("Removing the fullscreen output migrates the same client and its local reveal/menu behavior without orphaned chrome");
+    checks.push("Removing the fullscreen output migrates the same client and its local reveal/menu behavior without \
+        orphaned chrome");
     Ok(())
 }
 
@@ -133,7 +134,8 @@ pub(super) fn results(f: &mut Fixture, checks: &mut Vec<&'static str>) -> Result
     }
     save(
         &f.options.output.join("result.json"),
-        &json!({"passed":true,"checks":checks,"final":f.state()?,"client":f.observed()?,"scope":"Actual private fullscreen native client, production menu/provider, two outputs and physical pointer/keyboard"}),
+        &json!({"passed":true,"checks":checks,"final":f.state()?,"client":f.observed()?,"scope":"Actual private \
+            fullscreen native client, production menu/provider, two outputs and physical pointer/keyboard"}),
     )?;
     println!("PASS native fullscreen menu policy");
     Ok(())

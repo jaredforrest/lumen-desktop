@@ -143,7 +143,9 @@ impl Fixture {
         let config = out.join("sway.conf");
         fs::write(
             &config,
-            "font sans 10\noutput HEADLESS-1 resolution 1280x900 position 0 0\noutput HEADLESS-2 resolution 800x600 position 1280 0\noutput * bg #29445b solid_color\nfor_window [app_id=\"org.quickshell\"] floating enable\ndefault_floating_border normal 2\n",
+            "font sans 10\noutput HEADLESS-1 resolution 1280x900 position 0 0\noutput HEADLESS-2 resolution 800x600 \
+                position 1280 0\noutput * bg #29445b solid_color\nfor_window [app_id=\"org.quickshell\"] floating \
+                enable\ndefault_floating_border normal 2\n",
         )?;
         Ok(Self {
             opt: o,

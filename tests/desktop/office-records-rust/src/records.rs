@@ -48,7 +48,8 @@ pub(super) fn capability_record(
         "unsupported_actions": unsupported,
         "backend": {"kind": "installed_provider", "tool": tool, "sha256": digest,
             "scope": "Synthetic CLI and explicitly listed native scenarios only"},
-        "permission_set": {"files": "Disposable namespace artifact files only", "network": "Loopback only; no external routes", "devices": "No host display, audio, camera or render devices"},
+        "permission_set": {"files": "Disposable namespace artifact files only", "network": "Loopback only; no external \
+            routes", "devices": "No host display, audio, camera or render devices"},
         "offline_policy": {"tested": "All retained scenarios ran without external networking",
             "unassessed": "Provider network features and accounts"},
         "scenario_results": observations,

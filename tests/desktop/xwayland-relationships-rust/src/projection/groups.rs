@@ -172,6 +172,7 @@ pub(super) fn clear(
     apply(f, &remaining, false)?;
     let groups = f.tree()?["window_groups"].clone();
     f.ipc(&format!("lumen_window groups {} off", groups["revision"]))?;
-    f.checks.push("Managed tiled X11 projection retains exact tiled/native group structure and origin; one-at-a-time versus all-together masks remain independent, with real current-desktop key recipients in both modes");
+    f.checks.push("Managed tiled X11 projection retains exact tiled/native group structure and origin; one-at-a-time \
+        versus all-together masks remain independent, with real current-desktop key recipients in both modes");
     Ok(())
 }

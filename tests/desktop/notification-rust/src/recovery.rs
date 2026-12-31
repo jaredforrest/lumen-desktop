@@ -178,7 +178,8 @@ pub fn run(fixture: &mut Fixture) -> Result<()> {
     logs(fixture)?;
     save(
         &fixture.options.output.join("result.json"),
-        &json!({"passed":true,"checks":checks,"scope":"Private bus/compositor, synthetic producers and owned controls only; native widget drag/mask acceptance is separate widget-catalogue-rust fixture"}),
+        &json!({"passed":true,"checks":checks,"scope":"Private bus/compositor, synthetic producers and owned controls \
+            only; native widget drag/mask acceptance is separate widget-catalogue-rust fixture"}),
     )?;
     Ok(())
 }

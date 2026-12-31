@@ -55,7 +55,8 @@ impl Driver {
             mixed["events"][0]["allDay"] == true && mixed["events"][1]["calendar"] == "Travel",
             format!("Mixed data: {mixed}"),
         )?;
-        checks.push("Following-today month rollover clears stale prior-day rows while delayed read-only provider returns mixed all-day, overlapping and cross-timezone data");
+        checks.push("Following-today month rollover clears stale prior-day rows while delayed read-only provider \
+            returns mixed all-day, overlapping and cross-timezone data");
         Ok(())
     }
 }
@@ -108,7 +109,8 @@ impl Driver {
                 && state["following"] == false,
             format!("Explicit selection lost: {state}"),
         )?;
-        checks.push("Actual day pointer activation selects once without opening the app; explicit selection survives later clock/month rollover");
+        checks.push("Actual day pointer activation selects once without opening the app; explicit selection survives \
+            later clock/month rollover");
         Ok(())
     }
 }

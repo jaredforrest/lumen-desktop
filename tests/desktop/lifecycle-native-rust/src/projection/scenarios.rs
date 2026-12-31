@@ -50,7 +50,9 @@ pub(super) fn clear_readiness_probe(
 
     save(
         &f.options.output.join("result.json"),
-        &json!({"passed":true,"checks":2,"scope":"Controlled independently owned configure hold exposes pending-tree input gap; fresh exact live GTK pointer witness gates physical press. Original historical timeout remains separate evidence."}),
+        &json!({"passed":true,"checks":2,"scope":"Controlled independently owned configure hold exposes pending-tree \
+            input gap; fresh exact live GTK pointer witness gates physical press. Original historical timeout remains \
+            separate evidence."}),
     )
 }
 
@@ -87,7 +89,8 @@ pub(super) fn journey(
 
     save(
         &f.options.output.join("journey-result.json"),
-        &json!({"passed":true,"checks":8,"scope":"Group masks, exact typed witnesses, observed on/off ABA guard, usable foreground fullscreen origin transition and structural restoration"}),
+        &json!({"passed":true,"checks":8,"scope":"Group masks, exact typed witnesses, observed on/off ABA guard, \
+            usable foreground fullscreen origin transition and structural restoration"}),
     )?;
     Ok(())
 }
@@ -133,7 +136,9 @@ pub(super) fn interaction_journey(
 
     save(
         &f.options.output.join("interaction-result.json"),
-        &json!({"passed":true,"checks":12,"pointer":pointer,"scope":"Real GTK pointer recipients, shared stacking, exact production switcher identities, direct fullscreen away/back, assigned paired suspension global activation and saved fullscreen restoration"}),
+        &json!({"passed":true,"checks":12,"pointer":pointer,"scope":"Real GTK pointer recipients, shared stacking, \
+            exact production switcher identities, direct fullscreen away/back, assigned paired suspension global \
+            activation and saved fullscreen restoration"}),
     )?;
     Ok(())
 }
@@ -157,7 +162,9 @@ pub(super) fn focus_journey(f: &mut Fixture, id: u64, owned: &[Value]) -> Result
 
     save(
         &f.options.output.join("result.json"),
-        &json!({"passed":true,"checks":5,"scope":"Actual second-output unfocused hide/background restore and Show Desktop focus; focused projection destruction retains effective Space and ordinary current-Space focus without changing origin sibling"}),
+        &json!({"passed":true,"checks":5,"scope":"Actual second-output unfocused hide/background restore and Show \
+            Desktop focus; focused projection destruction retains effective Space and ordinary current-Space focus \
+            without changing origin sibling"}),
     )?;
     Ok(())
 }

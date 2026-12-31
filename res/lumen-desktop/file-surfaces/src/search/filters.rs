@@ -142,7 +142,8 @@ impl<'a> Filters<'a> {
             });
             params.push(SqlValue::Real(value));
         }
-        sql.push_str(" ORDER BY CASE WHEN basename=? THEN 0 WHEN substr(basename,1,?)=? THEN 1 ELSE 2 END, folder DESC, length(name), basename, path LIMIT 121");
+        sql.push_str(" ORDER BY CASE WHEN basename=? THEN 0 WHEN substr(basename,1,?)=? THEN 1 ELSE 2 END, folder \
+            DESC, length(name), basename, path LIMIT 121");
         let words = words.join(" ").trim().to_owned();
         params.extend([
             SqlValue::Text(words.clone()),

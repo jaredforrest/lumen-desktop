@@ -136,7 +136,9 @@ pub(super) fn register(
     evaluate(
         browser,
         session,
-        "(()=>{const e=document.querySelector('input[formcontrolname=checkForBreaches]');if(e&&e.checked)e.click();return true})()",
+        "(()=>{const \
+            e=document.querySelector('input[formcontrolname=checkForBreaches]');if(e&&e.checked)e.click();return \
+            true})()",
     )?;
     submit_registration(browser, session)
 }
@@ -152,7 +154,8 @@ fn submit_registration(browser: &mut PipeTransport, session: &str) -> Result<()>
         browser,
         session,
         &format!(
-            "(()=>{{const b=({button});if(b.disabled||!b.form)throw Error('Registration unavailable');b.form.requestSubmit(b);return true}})()"
+            "(()=>{{const b=({button});if(b.disabled||!b.form)throw Error('Registration \
+                unavailable');b.form.requestSubmit(b);return true}})()"
         ),
     )?;
     wait("Web registration completion", 15, || {

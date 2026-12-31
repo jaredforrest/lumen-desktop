@@ -129,7 +129,8 @@ fn requested_chord<'a>(request: &'a Value, row: &'a Value) -> Result<(&'a str, O
 }
 fn rollback(s: &Snapshot, next: Value, previous: Value) -> Result<Value> {
     if settings(&["read"])?["shortcuts"] != next || snapshot()?.generation != s.generation {
-        return Err("Shortcut settings or the effective map changed concurrently; rollback stopped to preserve the newer configuration. Inspect it before retrying.".into());
+        return Err("Shortcut settings or the effective map changed concurrently; rollback stopped to preserve the \
+            newer configuration. Inspect it before retrying.".into());
     }
     let rollback = settings(&[
         "compare-set",
@@ -138,14 +139,16 @@ fn rollback(s: &Snapshot, next: Value, previous: Value) -> Result<Value> {
         &previous.to_string(),
     ]);
     if rollback.is_err() {
-        return Err("The effective map did not confirm this edit, and settings rollback failed. Inspect configuration before retrying.".into());
+        return Err("The effective map did not confirm this edit, and settings rollback failed. Inspect configuration \
+            before retrying.".into());
     }
     if settings(&["read"])?["shortcuts"] != previous || snapshot()?.generation != s.generation {
         return Err(
             "Rollback could not confirm the previous settings and effective map. Inspect configuration before retrying."
                 .into());
     }
-    Err("The consumer did not publish the requested effective shortcut. Previous settings restored; the effective map remains unconfirmed. No successful apply is claimed.".into())
+    Err("The consumer did not publish the requested effective shortcut. Previous settings restored; the effective map \
+        remains unconfirmed. No successful apply is claimed.".into())
 }
 
 fn settings(args: &[&str]) -> Result<Value> {

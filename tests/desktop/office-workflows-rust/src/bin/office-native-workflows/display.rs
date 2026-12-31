@@ -3,7 +3,8 @@ impl Native {
     pub(super) fn compositor(&mut self) -> Result<()> {
         fs::write(
             self.out("sway.conf"),
-            "output HEADLESS-1 resolution 1440x1000\nxwayland disable\nfor_window [all] floating enable, border pixel 0\n",
+            "output HEADLESS-1 resolution 1440x1000\nxwayland disable\nfor_window [all] floating enable, border \
+                pixel 0\n",
         )?;
         let sway = self.options.sway.display().to_string();
         self.launch(

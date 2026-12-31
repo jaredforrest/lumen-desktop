@@ -48,18 +48,23 @@ pub fn run(ctx: &mut Context) -> Result<()> {
     modes::configure(ctx)?;
     let geometry = modes::arrange(ctx)?;
     modes::mask(ctx, &geometry)?;
-    checks.push("Default all mode preserves all members; live one mode selects one root per native application, not per PID, and owner dialogs follow that root without geometry mutation");
+    checks.push("Default all mode preserves all members; live one mode selects one root per native application, not \
+        per PID, and owner dialogs follow that root without geometry mutation");
     modal_and_fullscreen(ctx)?;
-    checks.push("Actual modal child receives redirected focus; fullscreen suspends masking and mode changes preserve fullscreen and independent minimized restoration");
+    checks.push("Actual modal child receives redirected focus; fullscreen suspends masking and mode changes preserve \
+        fullscreen and independent minimized restoration");
     modes::toggle(ctx)?;
-    checks.push("Actual native focus cycles same-application roots; focus observed in all and disabled modes remains available when presentation is enabled");
+    checks.push("Actual native focus cycles same-application roots; focus observed in all and disabled modes remains \
+        available when presentation is enabled");
     settings::stale(ctx)?;
     let li = settings::lock(ctx)?;
     settings::reject_locked(ctx, li)?;
-    checks.push("Stale revision and malformed mode reject without state changes; actual session lock blocks both native and live preference dispatch, and latest desired mode applies after unlock");
+    checks.push("Stale revision and malformed mode reject without state changes; actual session lock blocks both \
+        native and live preference dispatch, and latest desired mode applies after unlock");
     settings::open(ctx)?;
     settings::persist(ctx)?;
-    checks.push("Actual accessible Settings combo receives physical keyboard selection, dispatches only canonical preference enum, and retains the selected value on reopening");
+    checks.push("Actual accessible Settings combo receives physical keyboard selection, dispatches only canonical \
+        preference enum, and retains the selected value on reopening");
     save(
         &ctx.opt.output.join("final-native.json"),
         &ctx.native("get_tree")?,

@@ -27,7 +27,9 @@ pub(super) fn prepare(fixture: &mut Fixture) -> Result<()> {
         text.contains("stdout:SplitParser {onRead:line=>root.applyState(line)}"),
         "Notification watcher source changed",
     )?;
-    fs::write(&state_qml,text.replace("stdout:SplitParser {onRead:line=>root.applyState(line)}","stdout:SplitParser {onRead:line=>root.applyState(line)}\n        stderr:SplitParser {onRead:line=>console.log(\"WATCHER_STDERR:\"+line)}"))?;
+    fs::write(&state_qml,text.replace("stdout:SplitParser {onRead:line=>root.applyState(line)}","stdout:SplitParser \
+        {onRead:line=>root.applyState(line)}\n        stderr:SplitParser \
+        {onRead:line=>console.log(\"WATCHER_STDERR:\"+line)}"))?;
     fixture.start("keyboard.log", "wtype", &["-s", "60000"], false)?;
     Ok(())
 }

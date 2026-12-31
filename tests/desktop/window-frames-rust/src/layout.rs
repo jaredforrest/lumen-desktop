@@ -6,7 +6,11 @@ pub(super) fn launch(f: &mut Fixture) -> Result<(PathBuf, usize)> {
     fs::write(
         &menu,
         format!(
-            "import QtQuick\nimport Quickshell\nimport Quickshell.Io\nimport \"file:{}\" as D\nShellRoot {{\n QtObject {{id:stub;property string popupOwner:\"\";signal dismissPopups(string owner);function claimPopup(owner){{popupOwner=owner;dismissPopups(owner);}}}}\n D.WindowLayoutMenu {{id:menu;shell:stub}}\n IpcHandler {{target:\"fixture\";function status():string{{return JSON.stringify({{visible:menu.visible,target:menu.target,supported:menu.supported}});}}}}\n}}\n",
+            "import QtQuick\nimport Quickshell\nimport Quickshell.Io\nimport \"file:{}\" as D\nShellRoot {{\n QtObject \
+                {{id:stub;property string popupOwner:\"\";signal dismissPopups(string owner);function \
+                claimPopup(owner){{popupOwner=owner;dismissPopups(owner);}}}}\n D.WindowLayoutMenu \
+                {{id:menu;shell:stub}}\n IpcHandler {{target:\"fixture\";function status():string{{return \
+                JSON.stringify({{visible:menu.visible,target:menu.target,supported:menu.supported}});}}}}\n}}\n",
             assets.display()
         ),
     )?;

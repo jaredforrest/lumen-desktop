@@ -44,7 +44,8 @@ impl Fixture {
         let config = self.options.output.join("sway.conf");
         fs::write(
             &config,
-            "output HEADLESS-1 resolution 1280x900 position 0 0\noutput HEADLESS-2 resolution 1280x900 position 1280 0\nxwayland disable\nfocus_follows_mouse no\nfor_window [all] floating enable, border pixel 0\n",
+            "output HEADLESS-1 resolution 1280x900 position 0 0\noutput HEADLESS-2 resolution 1280x900 position 1280 \
+                0\nxwayland disable\nfocus_follows_mouse no\nfor_window [all] floating enable, border pixel 0\n",
         )?;
         let sway = self.options.sway.display().to_string();
         self.launch(

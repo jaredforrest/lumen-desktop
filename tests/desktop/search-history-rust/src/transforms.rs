@@ -30,7 +30,10 @@ fn package_share() -> Result<PathBuf> {
 }
 pub(super) fn shell(source: &Path) -> Result<Vec<Value>> {
     let mut transforms = Vec::new();
-    transforms.push(transform(&source.join("MenuBar.qml"),"function launcherStatus() {return lazyLauncher.get()?.status() || null;}","function launcherStatus() {return lazyLauncher.get()?.status() || null;}\n    function historyAuditLauncher() {return launcherPanel;}","Read-only accessor to the actual nested popup launcher")?);
+    transforms.push(transform(&source.join("MenuBar.qml"),"function launcherStatus() {return \
+        lazyLauncher.get()?.status() || null;}","function launcherStatus() {return lazyLauncher.get()?.status() || \
+        null;}\n    function historyAuditLauncher() {return launcherPanel;}","Read-only accessor to the actual nested \
+        popup launcher")?);
     let shell_path = source.join("shell.qml");
     let original = fs::read_to_string(&shell_path)?;
     let (head, tail) = original.rsplit_once('}').ok_or("Shell root missing")?;

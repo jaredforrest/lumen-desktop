@@ -62,7 +62,8 @@ pub(super) fn write(f: &mut Fixture, qml: &std::path::Path, ledger: &Ledger) -> 
     )?;
     f.screenshot("final.png", false)?;
     println!(
-        "PASS four Files views native URI Copy offers and incoming Copy/rejected Move/Link with real file-job/source checks"
+        "PASS four Files views native URI Copy offers and incoming Copy/rejected Move/Link with real \
+            file-job/source checks"
     );
     Ok(())
 }

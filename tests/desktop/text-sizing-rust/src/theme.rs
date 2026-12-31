@@ -108,7 +108,8 @@ impl Driver {
             &self.out.join("result.json"),
             &json!({
                 "passed":true,"checks":checks,"final":self.state()?,
-                "scope":"Actual owned Settings with disposable preference backend, genuine nested keyboard and pointer; no live changes"
+                "scope":"Actual owned Settings with disposable preference backend, genuine nested keyboard and \
+                    pointer; no live changes"
             }),
         )?;
         println!("PASS native enlarged Settings focus, scroll and pointer reachability");

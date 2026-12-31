@@ -55,7 +55,8 @@ fn compositor(
     fs::write(
         &config,
         format!(
-            "output HEADLESS-1 resolution 1280x900\nxwayland disable\nseat seat0 fallback true\nfocus_follows_mouse no\ndefault_border none\nfor_window [all] floating enable\nbindsym Mod4+space exec {} >{} 2>&1\n",
+            "output HEADLESS-1 resolution 1280x900\nxwayland disable\nseat seat0 fallback true\nfocus_follows_mouse \
+                no\ndefault_border none\nfor_window [all] floating enable\nbindsym Mod4+space exec {} >{} 2>&1\n",
             entry.display(),
             out.join("invocation.log").display()
         ),

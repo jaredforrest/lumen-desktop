@@ -8,7 +8,8 @@ impl Driver {
         ];
         self.paint()?;
         self.keyboard()?;
-        checks.push("Default-off decorative preview paints; first key is consumed, next key reaches restored application focus");
+        checks.push("Default-off decorative preview paints; first key is consumed, next key reaches restored \
+            application focus");
         self.pointer()?;
         checks.push(
             "Dismissing pointer press/release does not trigger underlying application action",
@@ -22,9 +23,11 @@ impl Driver {
         self.idle()?;
         checks.push("Actual idle-notify activation after inhibitor removal dismisses on input");
         let mut locker = self.lock()?;
-        checks.push("Real session-lock protocol takes precedence; saver dismissal/start cannot unlock or bypass authentication");
+        checks.push("Real session-lock protocol takes precedence; saver dismissal/start cannot unlock or bypass \
+            authentication");
         self.unlock(&mut locker)?;
-        checks.push("After protocol-authorized unlock decoration can be previewed again independently of disabled automatic saver");
+        checks.push("After protocol-authorized unlock decoration can be previewed again independently of disabled \
+            automatic saver");
         require(
             read_json(&self.out.join("settings.json"))?["screenSaver"]
                 == json!({"enabled":false,"idleSeconds":15,"motion":true}),
@@ -33,7 +36,8 @@ impl Driver {
         self.logs()?;
         save_json(
             &self.out.join("result.json"),
-            &json!({"passed":true,"checks":checks,"scope":"Private compositor, real idle inhibitor/input/session-lock protocol; no host policy, credentials or live settings"}),
+            &json!({"passed":true,"checks":checks,"scope":"Private compositor, real idle inhibitor/input/session-lock \
+                protocol; no host policy, credentials or live settings"}),
         )?;
         println!(
             "PASS native decorative saver, inhibitors, consumed dismissal and secure lock precedence"

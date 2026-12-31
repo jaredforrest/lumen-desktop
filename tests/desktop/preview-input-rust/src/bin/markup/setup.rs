@@ -45,7 +45,8 @@ pub(super) fn instrument(f: &mut Session) -> Result<PathBuf> {
     let (quick_original, quick_modified) = patch(
         &quick,
         "    id:root\n",
-        "    id:root\n    readonly property var fixtureMenu:previewActions\n    readonly property var fixtureMarkup:markup\n",
+        "    id:root\n    readonly property var fixtureMenu:previewActions\n    readonly property var \
+            fixtureMarkup:markup\n",
     )?;
     let markup = assets.join("shell/ImageMarkupDialog.qml");
     let (markup_original, _) = patch(
@@ -96,7 +97,8 @@ pub(super) fn launch(
     let config = f.out.join("sway.conf");
     fs::write(
         &config,
-        "output HEADLESS-1 resolution 1200x900\nseat seat0 fallback true\nxwayland disable\nfocus_follows_mouse no\nfor_window [all] floating enable\n",
+        "output HEADLESS-1 resolution 1200x900\nseat seat0 fallback true\nxwayland disable\nfocus_follows_mouse \
+            no\nfor_window [all] floating enable\n",
     )?;
     f.launch(
         &s(&o.sway),

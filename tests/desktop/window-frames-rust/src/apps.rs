@@ -32,7 +32,10 @@ pub(super) fn qt(f: &mut Fixture) -> Result<()> {
     let qt = f.out.join("qt.qml");
     fs::write(
         &qt,
-        "import QtQuick\nimport Quickshell\nimport Quickshell.Wayland\nShellRoot { PanelWindow { anchors {top:true;bottom:true;left:true;right:true} exclusionMode:ExclusionMode.Ignore; WlrLayershell.layer:WlrLayer.Background;color:\"#808080\" } FloatingWindow { title:\"Qt Frame Test\"; visible:true; implicitWidth:600; implicitHeight:400; Rectangle {anchors.fill:parent;color:\"#f2f2f4\"} } }",
+        "import QtQuick\nimport Quickshell\nimport Quickshell.Wayland\nShellRoot { PanelWindow { anchors \
+            {top:true;bottom:true;left:true;right:true} exclusionMode:ExclusionMode.Ignore; \
+            WlrLayershell.layer:WlrLayer.Background;color:\"#808080\" } FloatingWindow { title:\"Qt Frame Test\"; \
+            visible:true; implicitWidth:600; implicitHeight:400; Rectangle {anchors.fill:parent;color:\"#f2f2f4\"} } }",
     )?;
     use std::fs::OpenOptions;
     OpenOptions::new().append(true).open(f.out.join("test.conf"))?.write_all(b"for_window [title=\"^Qt Frame Test$\"] floating enable, resize set width 600 px height 400 px, move position center\n")?;

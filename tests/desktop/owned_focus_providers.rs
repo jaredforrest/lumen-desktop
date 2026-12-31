@@ -53,7 +53,8 @@ pub fn reap_providers(
                 if !std::path::Path::new(&format!("/proc/{pid}")).exists() {
                     break;
                 }
-                return Err(format!("Recorded provider {pid} still exists but is not an adopted child; refusing to signal it. {diagnostics}").into());
+                return Err(format!("Recorded provider {pid} still exists but is not an adopted child; refusing to \
+                    signal it. {diagnostics}").into());
             }
             verify_identity(&stat, group, start, &diagnostics)?;
             if !signalled {

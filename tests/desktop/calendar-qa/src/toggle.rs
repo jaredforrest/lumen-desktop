@@ -25,7 +25,8 @@ pub(super) fn toggle(args: &Args) -> Result<()> {
         "passed": true,
         "cases": cases,
         "sourceSha256": format!("{:x}", Sha256::digest(source)),
-        "scope": "Actual CalendarWindow visibility marks, all five tints in light/dark with both contrast preferences; genuine Qt software frames and unchecked state, not physical-input or reference-exact typography"
+        "scope": "Actual CalendarWindow visibility marks, all five tints in light/dark with both contrast preferences; \
+            genuine Qt software frames and unchecked state, not physical-input or reference-exact typography"
     });
     fs::write(
         session.output.join("result.json"),

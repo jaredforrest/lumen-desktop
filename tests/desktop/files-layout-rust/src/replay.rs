@@ -91,7 +91,8 @@ impl SelectionFixture {
                 &json!({"expectedMembership":expected,"committed":committed}),
             )?,
         )?;
-        self.record(checks, "columns: replayed actual ancestor facts preserve held native band identity, scroll, focus and preview until exact physical commit".into())?;
+        self.record(checks, "columns: replayed actual ancestor facts preserve held native band identity, scroll, focus \
+            and preview until exact physical commit".into())?;
         Ok(())
     }
 }

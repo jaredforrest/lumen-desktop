@@ -133,7 +133,8 @@ fn patch(
     replace_once(
         &assets.join("shell/AppLaunch.qml"),
         "function run(command, workingDirectory) {",
-        "function run(command, workingDirectory) {\n        recordedCommands=recordedCommands.concat([command]);return;",
+        "function run(command, workingDirectory) {\n        \
+            recordedCommands=recordedCommands.concat([command]);return;",
         "Never dispatch user data",
         seams,
     )?;

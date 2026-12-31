@@ -147,7 +147,8 @@ pub(super) fn report(
         "bounded client limits constrain physical and command ratios",
         "group reveal and child activation preserve pair",
         "hidden pair management normalizes group before actions",
-        "paired minimize rejects with full native state unchanged while ordinary minimize and restore remain functional",
+        "paired minimize rejects with full native state unchanged while ordinary minimize and restore remain \
+            functional",
         "nonfinite and out-of-open-interval ratios reject without native state changes",
         "survivor minimize rejects without native state changes",
         "unrelated no-focus window maps outside the pair without stealing focus",

@@ -114,7 +114,8 @@ fn report(
             if action.starts_with("session_") {
                 session.fail("Session confirmation failed. The session remains open; cancel and start again.");
             }
-            let result = json!({"requested":false,"error":"Cooperative Quit is unavailable or the application changed. Use its own Quit command; Force Quit is a separate action."});
+            let result = json!({"requested":false,"error":"Cooperative Quit is unavailable or the application changed. \
+                Use its own Quit command; Force Quit is a separate action."});
             emit(true, lifecycle, session, store, last, "", Some(result));
         }
     }

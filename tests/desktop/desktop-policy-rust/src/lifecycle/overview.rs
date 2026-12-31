@@ -7,7 +7,11 @@ pub(super) fn instrument(ctx: &Context) -> Result<()> {
             && source.contains("stdout:StdioCollector {onStreamFinished:{try{"),
         "Overview worker source changed",
     )?;
-    fs::write(&probe,source.replace("Process {id:worker;stdinEnabled:true","Process {id:worker;stdinEnabled:true\n        stderr:StdioCollector {onStreamFinished:console.log(\"WORKER_STDERR:\"+text)}").replace("stdout:StdioCollector {onStreamFinished:{try{","stdout:StdioCollector {onStreamFinished:{console.log(\"WORKER_STDOUT:\"+text);try{"))?;
+    fs::write(&probe,source.replace("Process {id:worker;stdinEnabled:true","Process \
+        {id:worker;stdinEnabled:true\n        stderr:StdioCollector \
+        {onStreamFinished:console.log(\"WORKER_STDERR:\"+text)}").replace("stdout:StdioCollector \
+        {onStreamFinished:{try{","stdout:StdioCollector \
+        {onStreamFinished:{console.log(\"WORKER_STDOUT:\"+text);try{"))?;
     Ok(())
 }
 pub(super) fn open(ctx: &mut Context, first: &Value) -> Result<()> {

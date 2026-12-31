@@ -116,10 +116,12 @@ pub(super) fn instrument(
     )?;
     let menu_file = assets.join("shell/MenuBar.qml");
     let menu = fs::read_to_string(&menu_file)?;
-    fs::write(menu_file, menu.replace("    id: bar", "    id: bar\n    function pointerAudit(){return {hovered:barHover.hovered,brand:brandButton.pointerAudit()};}"))?;
+    fs::write(menu_file, menu.replace("    id: bar", "    id: bar\n    function pointerAudit(){return \
+        {hovered:barHover.hovered,brand:brandButton.pointerAudit()};}"))?;
     let button_file = assets.join("shell/MenuButton.qml");
     let button = fs::read_to_string(&button_file)?;
-    fs::write(button_file, button.replace("    id: button", "    id: button\n    function pointerAudit(){return {inside:mouse.containsMouse,x:mouse.mouseX,y:mouse.mouseY};}"))?;
+    fs::write(button_file, button.replace("    id: button", "    id: button\n    function pointerAudit(){return \
+        {inside:mouse.containsMouse,x:mouse.mouseX,y:mouse.mouseY};}"))?;
     let client = options.output.join("client.qml");
     fs::write(&client, include_str!("../client.qml"))?;
     Ok((qml, client))

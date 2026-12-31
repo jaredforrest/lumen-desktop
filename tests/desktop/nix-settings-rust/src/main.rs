@@ -46,7 +46,8 @@ fn run(runtime: &Path, schema: &Path, nixpkgs: &Path, root: &Path) -> Result<()>
     fs::write(
         &builder,
         format!(
-            "{{ source }}: let pkgs = import {} {{ }}; in pkgs.writeTextDir \"settings.json\" (builtins.toJSON (import {} {{ inherit (pkgs) lib; values = import (builtins.toPath source); }}))\n",
+            "{{ source }}: let pkgs = import {} {{ }}; in pkgs.writeTextDir \"settings.json\" (builtins.toJSON (import \
+                {} {{ inherit (pkgs) lib; values = import (builtins.toPath source); }}))\n",
             nixpkgs.display(),
             schema.display()
         ),

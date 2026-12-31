@@ -35,7 +35,8 @@ impl Native {
                     "profileWrapperPid":self.processes[reopened].0.id(),"controlPort":self.port,"source":self.source},
                     "persisted":rows,"controlFrames":self.control.as_ref().ok_or("Reopened controller unavailable")?
                     .frames}));
-        self.checks.push("Independent native provider process reopens original source and browses persistent captured and pre-restore versions".into());
+        self.checks.push("Independent native provider process reopens original source and browses persistent captured \
+            and pre-restore versions".into());
         Ok(())
     }
     fn discard_provider(&mut self, previous: &Value, source_hash: &str) -> Result<()> {

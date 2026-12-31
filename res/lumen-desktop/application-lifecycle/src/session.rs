@@ -78,7 +78,9 @@ impl SessionEnd{
             self.tick(nodes,lifecycle,protocol);
             Ok(())
         })();
-        if result.is_err(){self.fail("Cooperative Quit is unavailable or ownership is ambiguous for an open application. No further applications will be asked to quit. Use application-owned Quit controls, then try again.");}
+        if result.is_err(){self.fail("Cooperative Quit is unavailable or ownership is ambiguous for an open \
+            application. No further applications will be asked to quit. Use application-owned Quit controls, then try \
+            again.");}
         Ok(self.state())
     }
     fn validate(&self,nodes:&[Value],lifecycle:&Lifecycle)->Result<()>{
@@ -122,7 +124,8 @@ impl SessionEnd{
             }
             self.phase="ready".into();Ok(())
         })();
-        if result.is_err(){self.fail("Applications or their windows changed, or a cooperative Quit failed. The session action was stopped. Resolve applications and start again.");}
+        if result.is_err(){self.fail("Applications or their windows changed, or a cooperative Quit failed. The session \
+            action was stopped. Resolve applications and start again.");}
     }
     pub fn authorize(&mut self,token:&str,nodes:&[Value],lifecycle:&mut Lifecycle,
         protocol:&impl QuitProtocol)->Result<Value>{

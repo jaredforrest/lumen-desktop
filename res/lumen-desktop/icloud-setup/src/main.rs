@@ -93,7 +93,12 @@ fn configuration(root: &Path, settings: &Path, username: &str, secret_tool: &str
             "account",
             username
         ]);
-        output.push_str(&format!("\n[pair icloud_{kind}]\na = \"icloud_{kind}_local\"\nb = \"icloud_{kind}_remote\"\ncollections = [\"from b\"]\nconflict_resolution = \"b wins\"\nmetadata = [\"displayname\"]\n\n[storage icloud_{kind}_local]\ntype = \"filesystem\"\npath = {}\nfileext = \"{suffix}\"\n\n[storage icloud_{kind}_remote]\ntype = \"{storage}\"\nurl = \"{url}\"\nusername = {}\npassword.fetch = {fetch}\nread_only = true\n", json!(target.to_string_lossy().to_string()), json!(username)));
+        output.push_str(&format!("\n[pair icloud_{kind}]\na = \"icloud_{kind}_local\"\nb = \
+            \"icloud_{kind}_remote\"\ncollections = [\"from b\"]\nconflict_resolution = \"b wins\"\nmetadata = \
+            [\"displayname\"]\n\n[storage icloud_{kind}_local]\ntype = \"filesystem\"\npath = {}\nfileext = \
+            \"{suffix}\"\n\n[storage icloud_{kind}_remote]\ntype = \"{storage}\"\nurl = \"{url}\"\nusername = \
+            {}\npassword.fetch = {fetch}\nread_only = \
+            true\n", json!(target.to_string_lossy().to_string()), json!(username)));
     }
     output
 }

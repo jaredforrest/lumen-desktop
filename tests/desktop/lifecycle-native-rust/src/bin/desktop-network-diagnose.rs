@@ -4,7 +4,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         return Err("Lifecycle network fixture supports cached status only".into());
     }
     println!(
-        "{{\"status\":\"unknown\",\"reason\":\"fixture-unavailable\",\"message\":\"Network monitoring is unavailable in this disposable fixture.\"}}"
+        "{{\"status\":\"unknown\",\"reason\":\"fixture-unavailable\",\"message\":\"Network monitoring is unavailable \
+            in this disposable fixture.\"}}"
     );
     Ok(())
 }

@@ -29,7 +29,8 @@ impl Fixture {
         let sway_config = self.output.join("sway.conf");
         fs::write(
             &sway_config,
-            "output HEADLESS-1 resolution 1280x900\nxwayland disable\nfor_window [all] floating enable, border pixel 0\n",
+            "output HEADLESS-1 resolution 1280x900\nxwayland disable\nfor_window [all] floating enable, border \
+                pixel 0\n",
         )?;
         self.launch(
             sway,
@@ -119,7 +120,9 @@ fn private_bus(private: &PrivateRoot, values: &mut Environment, output: &Path) -
     fs::write(
         &config,
         format!(
-            "<busconfig><type>session</type><listen>unix:tmpdir={}</listen><auth>EXTERNAL</auth><policy context=\"default\"><allow send_destination=\"*\"/><allow receive_sender=\"*\"/><allow own=\"*\"/></policy></busconfig>",
+            "<busconfig><type>session</type><listen>unix:tmpdir={}</listen><auth>EXTERNAL</auth><policy \
+                context=\"default\"><allow send_destination=\"*\"/><allow receive_sender=\"*\"/><allow \
+                own=\"*\"/></policy></busconfig>",
             private.0.display()
         ),
     )?;

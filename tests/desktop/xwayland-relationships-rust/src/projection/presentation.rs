@@ -34,7 +34,8 @@ pub(super) fn verify(f: &mut Fixture, origin: &Value, retained: &Value) -> Resul
     require(current(f)? == "2", "Projected X11 focus jumped to origin")?;
     f.type_only(0, 0, &[(1, 0)])?;
     save("projection-effective.json", &projected)?;
-    f.checks.push("Managed X11 XRes PID, XID and foreign identity retain structural frame/origin while effective workspace changes; actual focus and physical input stay on current desktop");
+    f.checks.push("Managed X11 XRes PID, XID and foreign identity retain structural frame/origin while effective \
+        workspace changes; actual focus and physical input stay on current desktop");
     Ok(())
 }
 
@@ -86,6 +87,8 @@ pub(super) fn check_background(f: &mut Fixture, before: &Value, after: &Value) -
         "Background X11 fullscreen refusal mutated topology or focus",
     )?;
     f.type_only(1, 0, &[(0, 0)])?;
-    f.checks.push("Real acknowledged EWMH fullscreen enters retained origin only for focused projected X11; suspension keeps usable input, exit restores eligibility, background request reasserts false property with full tree unchanged");
+    f.checks.push("Real acknowledged EWMH fullscreen enters retained origin only for focused projected X11; suspension \
+        keeps usable input, exit restores eligibility, background request reasserts false property with full tree \
+        unchanged");
     Ok(())
 }

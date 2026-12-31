@@ -47,7 +47,9 @@ impl Fixture {
     pub(super) fn start_sway(&mut self) -> Result<()> {
         let config = self.options.output.join("sway.conf");
         let config_text = format!(
-            "output HEADLESS-1 resolution 800x600 position 0 0\noutput HEADLESS-2 resolution 640x480 position 800 0\nxwayland disable\nfor_window [title=\"Fullscreen Input Probe\"] floating enable, move container to output HEADLESS-1\nbindsym Mod4+m exec quickshell -p '{}' ipc call fullscreenMenuAudit keyboardMenu\n",
+            "output HEADLESS-1 resolution 800x600 position 0 0\noutput HEADLESS-2 resolution 640x480 position 800 \
+                0\nxwayland disable\nfor_window [title=\"Fullscreen Input Probe\"] floating enable, move container to \
+                output HEADLESS-1\nbindsym Mod4+m exec quickshell -p '{}' ipc call fullscreenMenuAudit keyboardMenu\n",
             self.qml.display().to_string().replace('\'', "'\\''")
         );
         fs::write(&config, config_text)?;

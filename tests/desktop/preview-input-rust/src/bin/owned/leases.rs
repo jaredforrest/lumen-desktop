@@ -48,7 +48,8 @@ pub(super) fn retire_image(
     })?;
     let image_retirement = json!({"before":pinned,"held":held,"after":t.state("quick")?,"retiredUri":s(old),
             "retiredFileExists":old.exists()});
-    t.check("Held actual Image source keeps old URI pinned and blocks replacement allocation until acknowledged retirement");
+    t.check("Held actual Image source keeps old URI pinned and blocks replacement allocation until acknowledged \
+        retirement");
     Ok(image_retirement)
 }
 
@@ -123,7 +124,8 @@ pub(super) fn retire_media(
         out.join("retirement-leases.json"),
         serde_json::to_vec_pretty(&json!({"image":image_retirement,"media":media_retirement}))?,
     )?;
-    t.check("Actual playing MediaPlayer source is retained until source-cleared and stopped acknowledgement before replacement");
+    t.check("Actual playing MediaPlayer source is retained until source-cleared and stopped acknowledgement before \
+        replacement");
     Ok(())
 }
 

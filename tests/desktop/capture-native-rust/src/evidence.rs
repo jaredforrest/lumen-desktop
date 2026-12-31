@@ -24,7 +24,8 @@ pub(super) fn write(o: &Options, f: &mut Session, checks: &mut Vec<&'static str>
             "sourceRevision":o.source_revision,
             "fixtureSha256":sha_file(&o.source.join("tests/desktop/capture-native-rust/src/main.rs"))?,
             "packages":{"launcher":s(&o.launcher),"compositor":s(&o.sway),"pointer":s(&o.pointer)},
-            "scope":"Actual full shell, private real generated audio graph; no hardware, host graph, permission or global idle claim"
+            "scope":"Actual full shell, private real generated audio graph; no hardware, host graph, permission or \
+                global idle claim"
         }),
     )?;
     save(

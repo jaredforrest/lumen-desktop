@@ -25,7 +25,8 @@ pub(super) fn unknown_parent(f: &mut Fixture) -> Result<()> {
     )?;
     f.focus(0, 0, None)?;
     f.type_only(0, 0, &[(0, 1), (1, 0)])?;
-    f.checks.push("Actual XRes-disabled server leaves unknown-PID ancestry/modal unavailable and preserves explicit key recipient");
+    f.checks.push("Actual XRes-disabled server leaves unknown-PID ancestry/modal unavailable and preserves explicit \
+        key recipient");
     Ok(())
 }
 
@@ -53,7 +54,8 @@ pub(super) fn shutdown(f: &mut Fixture) -> Result<()> {
         !Path::new(f.env.get("SWAYSOCK").ok_or("Missing compositor socket")?).exists(),
         "Private Sway socket leaked",
     )?;
-    f.checks.push("Actual compositor SIGTERM exit with live X11 parent/modal clients detaches listeners cleanly and removes private socket");
+    f.checks.push("Actual compositor SIGTERM exit with live X11 parent/modal clients detaches listeners cleanly and \
+        removes private socket");
     Ok(())
 }
 
@@ -102,7 +104,8 @@ pub(super) fn receipt(options: &Options, f: &mut Fixture) -> Result<()> {
         else{None},
         "fixtureSha256":file_hash(Path::new("/source/tests/desktop/xwayland-relationships-rust/src/main.rs"))?,
         "packages":packages,
-        "scope":"Private actual Xwayland server/XRes/WM hints and physical key recipients; hints are not authenticated application or document identity",
+        "scope":"Private actual Xwayland server/XRes/WM hints and physical key recipients; hints are not authenticated \
+            application or document identity",
     });
     fs::write(
         "/artifacts/result.json",

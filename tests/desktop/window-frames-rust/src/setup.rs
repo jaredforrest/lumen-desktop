@@ -79,10 +79,13 @@ pub(super) fn appearance(
 
 pub(super) fn configuration(options: &Options, out: &std::path::Path) -> Result<()> {
     let mut config = String::from(
-        "title_align center\nfont Interlude Variable Medium 10\noutput * resolution 1280x900\ndefault_border normal 1\ndefault_floating_border normal 1\nclient.focused #b8b8bd #f5f5f7 #202024 #b8b8bd #b8b8bd\nfor_window [all] border normal 1\n",
+        "title_align center\nfont Interlude Variable Medium 10\noutput * resolution 1280x900\ndefault_border normal \
+            1\ndefault_floating_border normal 1\nclient.focused #b8b8bd #f5f5f7 #202024 #b8b8bd #b8b8bd\nfor_window \
+            [all] border normal 1\n",
     );
     if options.effects {
-        config.push_str("corner_radius 12\nshadows enable\nshadow_blur_radius 24\nshadow_color #00000050\nanimation_duration_ms 0\n");
+        config.push_str("corner_radius 12\nshadows enable\nshadow_blur_radius 24\nshadow_color \
+            #00000050\nanimation_duration_ms 0\n");
     }
     fs::write(out.join("test.conf"), config)?;
     Ok(())

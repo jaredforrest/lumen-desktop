@@ -21,7 +21,9 @@ impl Native {
             "The actual provider browser exposes the pre-restore unsaved content with visible decision controls"
                 .into());
         self.provider_history_reopen(&original, &source_hash, &saved, &versions[0])?;
-        self.set_fact("providerHistoryScope",json!("Physical owned controls and independent native process reopen for the existing disposable corpus. Full embedded payload representation is separately covered by provider unit tests; no external cloud or visual reference parity claim."));
+        self.set_fact("providerHistoryScope",json!("Physical owned controls and independent native process reopen for \
+            the existing disposable corpus. Full embedded payload representation is separately covered by provider \
+            unit tests; no external cloud or visual reference parity claim."));
         Ok(())
     }
     fn provider_capture(&mut self, original: &Value, source_hash: &str) -> Result<Value> {
@@ -124,7 +126,8 @@ impl Native {
             versions[0]["label"] == "Before restore",
             "Provider Before restore snapshot missing",
         )?;
-        self.checks.push("Fresh physical Restore replaces captured working content, preserves source and publishes Before restore recovery".into());
+        self.checks.push("Fresh physical Restore replaces captured working content, preserves source and publishes \
+            Before restore recovery".into());
         Ok(versions)
     }
 }

@@ -18,7 +18,8 @@ pub(super) fn check(
     )?;
     probe(fixture, &saved_layout)?;
     action(fixture, &fourth_log)?;
-    checks.push("Owned shell SIGKILL preserves widget layout, service history and producer identity; fresh keyboard control and action each dispatch once");
+    checks.push("Owned shell SIGKILL preserves widget layout, service history and producer identity; fresh keyboard \
+        control and action each dispatch once");
     Ok(())
 }
 fn restart(fixture: &mut Fixture, ui_index: usize) -> Result<(PathBuf, PathBuf, Vec<u8>)> {

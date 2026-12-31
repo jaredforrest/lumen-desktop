@@ -8,7 +8,9 @@ pub(super) fn baseline_restart(
 ) -> Result<()> {
     save(
         &f.options.output.join("baseline-expectation.json"),
-        &json!({"expectedFailure":true,"scope":"Old title-only switcher dispatch baseline; independent exact conID assertion, not final native-window API acceptance","expectedSecondConId":second,"otherConId":other,"before":f.tree()?}),
+        &json!({"expectedFailure":true,"scope":"Old title-only switcher dispatch baseline; independent exact conID \
+            assertion, not final native-window API \
+            acceptance","expectedSecondConId":second,"otherConId":other,"before":f.tree()?}),
     )?;
     f.stop(desktop)?;
     let qml = f.qml.clone();

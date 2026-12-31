@@ -74,7 +74,9 @@ impl Index {
         let conn = Connection::open(&database).map_err(|e| e.to_string())?;
         conn.busy_timeout(Duration::from_secs(3))
             .map_err(|e| e.to_string())?;
-        conn.execute_batch("PRAGMA journal_mode=WAL; CREATE TABLE IF NOT EXISTS files(path TEXT PRIMARY KEY, name TEXT, norm TEXT, basename TEXT, folder INTEGER, size INTEGER, mtime REAL, generation INTEGER); CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY, value TEXT);").map_err(|e|e.to_string())?;
+        conn.execute_batch("PRAGMA journal_mode=WAL; CREATE TABLE IF NOT EXISTS files(path TEXT PRIMARY KEY, name \
+            TEXT, norm TEXT, basename TEXT, folder INTEGER, size INTEGER, mtime REAL, generation INTEGER); CREATE \
+            TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY, value TEXT);").map_err(|e|e.to_string())?;
         let mut columns = conn
             .prepare("PRAGMA table_info(files)")
             .map_err(|e| e.to_string())?;

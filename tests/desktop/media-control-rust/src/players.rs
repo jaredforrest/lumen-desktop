@@ -83,7 +83,8 @@ impl Driver {
             let (_, deviation) = screenshot_moments(&supported, [30, 30, 350, bottom])?;
             Ok(deviation.into_iter().fold(0., f64::max) > 10.)
         })?;
-        checks.push("Actual MPRIS properties supply title/artist/status and keyboard source selection/play target the second player");
+        checks.push("Actual MPRIS properties supply title/artist/status and keyboard source selection/play target the \
+            second player");
         Ok(())
     }
 }

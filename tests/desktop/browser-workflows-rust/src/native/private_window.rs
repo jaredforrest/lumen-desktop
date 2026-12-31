@@ -66,7 +66,8 @@ impl Native {
             "private independent storage",
             Duration::from_secs(15),
             || {
-                Ok((self.evaluate_session("document.cookie.includes('fixture_marker=private') && localStorage.getItem('fixture_marker')==='private'",&session)?==true).then_some(()))
+                Ok((self.evaluate_session("document.cookie.includes('fixture_marker=private') && \
+                    localStorage.getItem('fixture_marker')==='private'",&session)?==true).then_some(()))
             },
         )?;
         self.wait_capture(
@@ -88,7 +89,8 @@ impl Native {
                 .all(|row| row["id"] != private["id"])
                 .then_some(()))
         })?;
-        ensure(self.evaluate("document.cookie.includes('fixture_marker=normal') && localStorage.getItem('fixture_marker')==='normal'")?==true,"Normal storage marker changed")?;
+        ensure(self.evaluate("document.cookie.includes('fixture_marker=normal') && \
+            localStorage.getItem('fixture_marker')==='normal'")?==true,"Normal storage marker changed")?;
         self.checks.push("Native private window has distinct browser context and isolated real cookies/local storage"
                 .into());
         Ok(())

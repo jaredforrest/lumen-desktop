@@ -51,7 +51,8 @@ fn download_observer_is_read_only() {
     let path = default.join("History");
     {
         let conn = rusqlite::Connection::open(&path).unwrap();
-        conn.execute_batch("CREATE TABLE downloads (id INTEGER,guid TEXT,current_path TEXT,target_path TEXT,received_bytes INTEGER,total_bytes INTEGER,state INTEGER,interrupt_reason INTEGER);").unwrap();
+        conn.execute_batch("CREATE TABLE downloads (id INTEGER,guid TEXT,current_path TEXT,target_path \
+            TEXT,received_bytes INTEGER,total_bytes INTEGER,state INTEGER,interrupt_reason INTEGER);").unwrap();
         conn.execute(
             "INSERT INTO downloads VALUES (1,?1,?2,?3,12,24,0,0)",
             rusqlite::params![

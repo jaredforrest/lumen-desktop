@@ -47,7 +47,10 @@ pub(super) fn prepare(
     let qml = f.out.join("shell.qml");
     fs::write(&qml, include_str!("../../../mixed.qml"))?;
     let mut config = String::from(
-        "font sans 10\noutput * resolution 1600x1200\noutput HEADLESS-1 position 0 0 scale 1\noutput HEADLESS-2 position 1600 0 scale 1.25\noutput * bg #29445b solid_color\ndefault_border pixel 0\ndefault_floating_border pixel 0\nfor_window [all] floating enable\nfor_window [title=\"^Scale specimen$\"] border normal 1\n",
+        "font sans 10\noutput * resolution 1600x1200\noutput HEADLESS-1 position 0 0 scale 1\noutput HEADLESS-2 \
+            position 1600 0 scale 1.25\noutput * bg #29445b solid_color\ndefault_border pixel \
+            0\ndefault_floating_border pixel 0\nfor_window [all] floating enable\nfor_window [title=\"^Scale \
+            specimen$\"] border normal 1\n",
     );
     if opt.effects {
         config.push_str("corner_radius 12\nshadows enable\nanimation_duration_ms 0\n");

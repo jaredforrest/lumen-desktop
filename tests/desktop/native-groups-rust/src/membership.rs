@@ -147,7 +147,8 @@ fn interruptions(
 
     interrupt::lock(ctx, original)?;
 
-    checks.push("Visible-workspace change and actual session lock cancel; native atomic guard rejects hidden-desktop membership");
+    checks.push("Visible-workspace change and actual session lock cancel; native atomic guard rejects hidden-desktop \
+        membership");
     interrupt::remove_output(ctx, original)?;
 
     checks.push("Output disconnect cancels and all original native window/PID identities survive every operation");

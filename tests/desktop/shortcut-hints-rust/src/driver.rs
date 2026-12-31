@@ -38,7 +38,8 @@ pub(super) fn install(
     fs::write(
         config,
         format!(
-            "output HEADLESS-1 resolution 1280x900\nseat seat0 fallback true\nxwayland disable\nfocus_follows_mouse no\nfor_window [all] floating enable\nbindsym {chord} {dispatch}\nexec_always --no-startup-id {}\n",
+            "output HEADLESS-1 resolution 1280x900\nseat seat0 fallback true\nxwayland disable\nfocus_follows_mouse \
+                no\nfor_window [all] floating enable\nbindsym {chord} {dispatch}\nexec_always --no-startup-id {}\n",
             bundle["runtimeCommand"]
                 .as_str()
                 .ok_or("Module runtime witness command missing")?

@@ -36,7 +36,9 @@ pub(super) fn finish(bridge: &Bridge, proposed: Value, status: i32) -> ProfileRe
         bridge.project(&bridge.policies)?;
         alert(
             "Private configuration needs review",
-            "Command and environment preferences may contain secrets. They were not copied into the public Nix store. State and credentials were preserved. A private draft was saved for review; these fields need secret handling before they can be applied.",
+            "Command and environment preferences may contain secrets. They were not copied into the public Nix store. \
+                State and credentials were preserved. A private draft was saved for review; these fields need secret \
+                handling before they can be applied.",
         );
         return Ok(status);
     }
@@ -49,7 +51,8 @@ pub(super) fn finish(bridge: &Bridge, proposed: Value, status: i32) -> ProfileRe
         bridge.project(&current)?;
         alert(
             "Preferences changed elsewhere",
-            "Nix preferences changed while the app was open. Your working state and a private preference draft were saved; the newer Nix configuration was preserved.",
+            "Nix preferences changed while the app was open. Your working state and a private preference draft were \
+                saved; the newer Nix configuration was preserved.",
         );
         return Ok(status);
     }
@@ -62,7 +65,8 @@ pub(super) fn finish(bridge: &Bridge, proposed: Value, status: i32) -> ProfileRe
 
 fn request_application(bridge: &Bridge, proposed: &Value) -> ProfileResult<()> {
     let question = format!(
-        "Save the preference changes from {} to NixOS?\n\nThis rebuilds the system and requests authentication. Recent documents and window state are already saved. The preferences will take effect on the next launch.",
+        "Save the preference changes from {} to NixOS?\n\nThis rebuilds the system and requests authentication. Recent \
+            documents and window state are already saved. The preferences will take effect on the next launch.",
         bridge.app
     );
     let accepted = Command::new("zenity")
@@ -83,7 +87,8 @@ fn request_application(bridge: &Bridge, proposed: &Value) -> ProfileResult<()> {
         if !result.is_ok_and(|output| output.status.success()) {
             alert(
                 "NixOS preferences not applied",
-                "The rebuild or authentication failed. Your working state was saved; previous configured preferences remain active.",
+                "The rebuild or authentication failed. Your working state was saved; previous configured preferences \
+                    remain active.",
             );
         }
     }

@@ -96,7 +96,8 @@ pub(super) fn launch(
     let conf = out.join("sway.conf");
     fs::write(
         &conf,
-        "output HEADLESS-1 resolution 1280x1000\nseat seat0 fallback true\nxwayland disable\nfocus_follows_mouse no\nfor_window [all] floating enable, border pixel 0\n",
+        "output HEADLESS-1 resolution 1280x1000\nseat seat0 fallback true\nxwayland disable\nfocus_follows_mouse \
+            no\nfor_window [all] floating enable, border pixel 0\n",
     )?;
     f.launch(
         &s(&o.sway),

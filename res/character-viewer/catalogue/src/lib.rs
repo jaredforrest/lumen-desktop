@@ -154,7 +154,8 @@ mod tests {
     }
     #[test]
     fn sections_preserve_recent_favorites_search_and_tones() {
-        let data=catalogue("# group: Smileys & Emotion\n1F44B ; fully-qualified # 👋 E1.0 waving hand\n1F44B 1F3FD ; fully-qualified # 👋🏽 E1.0 waving hand: medium skin tone\n");
+        let data=catalogue("# group: Smileys & Emotion\n1F44B ; fully-qualified # 👋 E1.0 waving hand\n1F44B 1F3FD ; \
+            fully-qualified # 👋🏽 E1.0 waving hand: medium skin tone\n");
         let state=json!({"recent":["👋"],"favorites":["👋"],"tones":{"👋":"👋🏽"}});
         assert_eq!(render_sections(&data,&state,"Recent","",false)[0]["items"][0]["text"],"👋");
         assert_eq!(render_sections(&data,&state,"Recent","",false)[1]["items"][0]["text"],"👋🏽");

@@ -161,7 +161,8 @@ impl Native {
             &json!({"target":target,"beforeSha256":original,"afterSha256":hash(&bytes),"bytes":bytes.len(),
                     "download":complete,"portal":self.portal_facts}),
         )?;
-        self.checks.push("Explicit native portal Replace commits exact captured target and completed provider record after confirmation".into());
+        self.checks.push("Explicit native portal Replace commits exact captured target and completed provider record \
+            after confirmation".into());
         self.finish_result()
     }
 }

@@ -136,7 +136,8 @@ pub(super) fn asynchronous_contract(
     replacement(&source, &baseline, &call)?;
 
     println!(
-        "PASS asynchronous saves queue without rebuilding, remain readable across processes and retain successive edits ({:?})",
+        "PASS asynchronous saves queue without rebuilding, remain readable across processes and retain successive \
+            edits ({:?})",
         start.elapsed()
     );
     Ok(())

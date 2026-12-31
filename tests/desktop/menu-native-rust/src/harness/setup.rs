@@ -160,7 +160,8 @@ fn compositor(fixture: &mut Fixture) -> Result<()> {
     fs::write(
         &config,
         format!(
-            "output HEADLESS-1 resolution 1280x1000\nseat seat0 fallback true\nxwayland {}\nfocus_follows_mouse no\nfor_window [all] floating enable\n",
+            "output HEADLESS-1 resolution 1280x1000\nseat seat0 fallback true\nxwayland {}\nfocus_follows_mouse \
+                no\nfor_window [all] floating enable\n",
             if fixture.options.scenario == "keyboard" {
                 "enable"
             } else {

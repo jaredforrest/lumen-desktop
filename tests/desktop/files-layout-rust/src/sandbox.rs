@@ -6,7 +6,8 @@ pub(super) fn bus() -> Result<(tempfile::TempDir, PathBuf)> {
     fs::write(
         &config,
         format!(
-            "<busconfig><type>session</type><listen>unix:tmpdir={}</listen><policy user=\"{}\"><allow own=\"*\"/><allow send_destination=\"*\"/><allow receive_sender=\"*\"/></policy></busconfig>",
+            "<busconfig><type>session</type><listen>unix:tmpdir={}</listen><policy user=\"{}\"><allow \
+                own=\"*\"/><allow send_destination=\"*\"/><allow receive_sender=\"*\"/></policy></busconfig>",
             private.path().display(),
             unsafe { libc::getuid() }
         ),

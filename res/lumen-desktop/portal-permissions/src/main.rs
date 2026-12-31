@@ -6,7 +6,8 @@ use zbus::zvariant::OwnedValue;
 
 const NAME: &str = "org.freedesktop.impl.portal.PermissionStore";
 const PATH: &str = "/org/freedesktop/impl/portal/PermissionStore";
-const SCOPE: &str = "These are saved portal decisions, not a list of active capture. Native apps can have access outside portals. Microphone access is not managed here.";
+const SCOPE: &str = "These are saved portal decisions, not a list of active capture. Native apps can have access \
+    outside portals. Microphone access is not managed here.";
 const CATALOGUE: &[(&str, Option<&str>, &str)] = &[
     ("devices", Some("camera"), "Camera"),
     ("screenshot", Some("screenshot"), "Screenshots"),

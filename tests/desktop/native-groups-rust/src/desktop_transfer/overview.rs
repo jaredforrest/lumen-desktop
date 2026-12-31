@@ -78,9 +78,11 @@ pub(super) fn cancel_cards(
     ready(ctx)?;
     crate::desktop_card::escape_cancel(ctx, id)?;
     crate::desktop_card::disabled_press_cancel(ctx, id)?;
-    checks.push("Actual card Escape and a physically pressed card disabled by observed owner refresh retire without transfer or deferred click replay");
+    checks.push("Actual card Escape and a physically pressed card disabled by observed owner refresh retire without \
+        transfer or deferred click replay");
     crate::desktop_card::outside_cancel(ctx, id)?;
-    checks.push("Physical ordinary card drag released outside Overview cancels without moving, activating or committing the source");
+    checks.push("Physical ordinary card drag released outside Overview cancels without moving, activating or \
+        committing the source");
     Ok(())
 }
 

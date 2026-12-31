@@ -31,7 +31,8 @@ impl Driver {
         let config = self.out.join("sway.conf");
         fs::write(
             &config,
-            "output HEADLESS-1 resolution 1280x900 position 0 0\noutput HEADLESS-2 resolution 1000x800 position 1280 0 scale 1.25\nxwayland disable\nfor_window [all] floating enable, border pixel 0\n",
+            "output HEADLESS-1 resolution 1280x900 position 0 0\noutput HEADLESS-2 resolution 1000x800 position 1280 0 \
+                scale 1.25\nxwayland disable\nfor_window [all] floating enable, border pixel 0\n",
         )?;
         let sway = resolve_command(
             &self.opt.sway,

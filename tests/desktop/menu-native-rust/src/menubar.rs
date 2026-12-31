@@ -33,7 +33,8 @@ pub fn run(options: Options) -> Result<(Vec<&'static str>, Value)> {
     initial(&mut f)?;
     let mut checks = vec![
         "Installed bridge imports the shared runtime and watches actual native focus",
-        "Physical Return closes the captured original window despite mutable selectedWindow replacement; bystander remains",
+        "Physical Return closes the captured original window despite mutable selectedWindow replacement; bystander \
+            remains",
     ];
     window::run(&mut f, &mut checks)?;
     session::run(&mut f, &mut checks)?;

@@ -59,7 +59,8 @@ pub(super) fn reject_focus(f: &mut Fixture) -> Result<()> {
         "Parentless modal pairing was not rejected",
     )?;
     f.command(0, "modal", 2, 0)?;
-    f.checks.push("Actual parentless modal is ineligible for paired primary membership and create fails without changing partner");
+    f.checks.push("Actual parentless modal is ineligible for paired primary membership and create fails without \
+        changing partner");
 
     Ok(())
 }
@@ -86,7 +87,8 @@ pub(super) fn cross_client(f: &mut Fixture) -> Result<()> {
     f.focus(1, 0, None)?;
     f.type_only(1, 0, &[(0, 0), (0, 1), (0, 2)])?;
     f.command(0, "property", 1, 0)?;
-    f.checks.push("Cross-process parent and forged _NET_WM_PID cannot change XRes PID, confer ancestry or steal unrelated keyboard input");
+    f.checks.push("Cross-process parent and forged _NET_WM_PID cannot change XRes PID, confer ancestry or steal \
+        unrelated keyboard input");
 
     Ok(())
 }

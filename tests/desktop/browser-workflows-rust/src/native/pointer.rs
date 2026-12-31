@@ -50,7 +50,8 @@ impl Native {
         window: Option<&Value>,
     ) -> Result<()> {
         let script = format!(
-            "(()=>{{const element={expression};if(!element)return null;const r=element.getBoundingClientRect();return {{x:r.x+r.width/2,y:r.y+r.height/2,width:r.width,height:r.height,innerWidth,innerHeight}};}})()"
+            "(()=>{{const element={expression};if(!element)return null;const r=element.getBoundingClientRect();return \
+                {{x:r.x+r.width/2,y:r.y+r.height/2,width:r.width,height:r.height,innerWidth,innerHeight}};}})()"
         );
         let geometry = if let Some(session) = session {
             self.evaluate_session(&script, session)?

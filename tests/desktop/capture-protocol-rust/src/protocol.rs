@@ -78,7 +78,9 @@ pub(super) fn nodes(options: &Options, output: &Path) -> Result<()> {
         &[
             "create-node",
             "adapter",
-            "{ factory.name = audiotestsrc node.name = synthetic-source media.class = Audio/Source audio.position = [ MONO ] adapter.auto-port-config = { mode = dsp monitor = false position = preserve } object.linger = true }",
+            "{ factory.name = audiotestsrc node.name = synthetic-source media.class = Audio/Source audio.position = [ \
+                MONO ] adapter.auto-port-config = { mode = dsp monitor = false position = preserve } object.linger \
+                = true }",
         ],
     )?;
     tool(
@@ -87,7 +89,9 @@ pub(super) fn nodes(options: &Options, output: &Path) -> Result<()> {
         &[
             "create-node",
             "adapter",
-            "{ factory.name = support.null-audio-sink node.name = synthetic-capture media.class = Stream/Input/Audio audio.position = [ MONO ] adapter.auto-port-config = { mode = dsp monitor = false position = preserve } object.linger = true }",
+            "{ factory.name = support.null-audio-sink node.name = synthetic-capture media.class = Stream/Input/Audio \
+                audio.position = [ MONO ] adapter.auto-port-config = { mode = dsp monitor = false position = preserve \
+                } object.linger = true }",
         ],
     )?;
     let nodes = graph(options)?;
@@ -111,7 +115,8 @@ pub(super) fn nodes(options: &Options, output: &Path) -> Result<()> {
             "set-param",
             &source_id.to_string(),
             "PortConfig",
-            "{ direction = Output mode = dsp format = { mediaType = audio mediaSubtype = raw format = F32 rate = 48000 channels = 1 position = [ MONO ] } }",
+            "{ direction = Output mode = dsp format = { mediaType = audio mediaSubtype = raw format = F32 rate = 48000 \
+                channels = 1 position = [ MONO ] } }",
         ],
     )?;
     Ok(())

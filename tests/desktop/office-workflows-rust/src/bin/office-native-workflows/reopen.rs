@@ -31,7 +31,8 @@ impl Native {
             "Reopen modified saved file",
         )?;
         self.screenshot("reopened.png")?;
-        self.checks.push("Native app clears then reopens exact saved file; full text/structured provider projection and independent file facts agree".into());
+        self.checks.push("Native app clears then reopens exact saved file; full text/structured provider projection \
+            and independent file facts agree".into());
         Ok(())
     }
     pub(super) fn pointer_start(&mut self) -> Result<()> {

@@ -10,7 +10,8 @@ pub(super) fn run(options: &Options) -> Result<()> {
     checks.push("Utility, document and other application receive their own actual keyboard input");
 
     adapter(&fixture, initial, parent, panel, other)?;
-    checks.push("Independent adapter document association survives utility key focus without inventing an external main document");
+    checks.push("Independent adapter document association survives utility key focus without inventing an external \
+        main document");
 
     modal(&mut fixture)?;
     checks.push(

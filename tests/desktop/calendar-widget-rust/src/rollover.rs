@@ -15,7 +15,8 @@ impl Driver {
             let state = self.state()?;
             Ok(state["selected"] == "2026-04-10" && state["ready"] == true)
         })?;
-        checks.push("Month rollover during a held day press preserves the pressed date identity instead of activating the replacement month cell");
+        checks.push("Month rollover during a held day press preserves the pressed date identity instead of activating \
+            the replacement month cell");
         Ok(())
     }
 }
@@ -43,7 +44,8 @@ impl Driver {
                 && state["selected"] == "2026-04-11",
             format!("Related link press date changed: {state}"),
         )?;
-        checks.push("Related-app press captures its date across a clock tick rather than opening a different release-time date");
+        checks.push("Related-app press captures its date across a clock tick rather than opening a different \
+            release-time date");
         Ok(())
     }
 }
@@ -99,7 +101,8 @@ impl Driver {
             &json!({
                 "passed":true,"checks":checks,"final":self.state()?,
                 "requests":requests,
-                "scope":"Private compositor, actual desktop calendar widget and pointer/keyboard; synthetic local ICS mirror only"
+                "scope":"Private compositor, actual desktop calendar widget and pointer/keyboard; synthetic local ICS \
+                    mirror only"
             }),
         )?;
         println!(

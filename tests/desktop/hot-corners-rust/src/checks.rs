@@ -7,7 +7,8 @@ pub(super) fn inner(options: &Options) -> Result<()> {
     let config = options.output.join("sway.conf");
     fs::write(
         &config,
-        "output HEADLESS-1 resolution 1280x720 position 0 0\noutput HEADLESS-2 resolution 1280x720 position 1280 0\nseat seat0 fallback true\n",
+        "output HEADLESS-1 resolution 1280x720 position 0 0\noutput HEADLESS-2 resolution 1280x720 position 1280 \
+            0\nseat seat0 fallback true\n",
     )?;
     let mut children = Children(Vec::new());
     let (socket, version) = compositor(options, &root, &config, &mut children, &mut envs)?;

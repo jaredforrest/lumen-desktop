@@ -32,7 +32,8 @@ impl Fixture {
         let executable = root.join("receiver");
         symlink(env::current_exe().unwrap(), &executable).unwrap();
         fs::write(applications.join("lumen-drop-fixture.desktop"), format!(
-            "[Desktop Entry]\nType=Application\nName=Drop Fixture\nExec={} {} %U\nMimeType=text/plain;\nTerminal=false\n",
+            "[Desktop Entry]\nType=Application\nName=Drop Fixture\nExec={} {} \
+                %U\nMimeType=text/plain;\nTerminal=false\n",
             executable.display(), log.display())).unwrap();
         Self { root, text, image, log }
     }

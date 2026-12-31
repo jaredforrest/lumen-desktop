@@ -32,14 +32,17 @@ pub fn run(ctx: &mut Context) -> Result<()> {
     let out = ctx.opt.output.clone();
     let (initial, initial_h2) = initialize(ctx)?;
     let mut checks = vec![
-        "Mode off has no selector; enabled mode starts concealed; pointer edge reveal/leave changes no native membership and is output/visible-desktop scoped",
+        "Mode off has no selector; enabled mode starts concealed; pointer edge reveal/leave changes no native \
+            membership and is output/visible-desktop scoped",
     ];
     keyboard_selection(ctx, &initial, &initial_h2)?;
-    checks.push("Real configured keyboard shortcut previews, Escape cancels and Return selects an exact group without touching another output");
+    checks.push("Real configured keyboard shortcut previews, Escape cancels and Return selects an exact group without \
+        touching another output");
     pointer_selection(ctx)?;
     checks.push("Real held row press/Escape cancels; pointer release commits captured group only");
     workspace_changes(ctx, &initial_h2)?;
-    checks.push("Visible-workspace change cancels and native scope guard rejects stale cross-desktop activation; output disconnect removes its keyboard surface");
+    checks.push("Visible-workspace change cancels and native scope guard rejects stale cross-desktop activation; \
+        output disconnect removes its keyboard surface");
     interruptions(ctx)?;
     checks.push(
         "Actual native lock and observer disconnect close panels and release keyboard; unlock remains concealed");

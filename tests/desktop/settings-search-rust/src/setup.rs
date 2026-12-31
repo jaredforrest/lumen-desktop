@@ -141,7 +141,8 @@ fn configuration(out: &Path) -> Result<(String, PathBuf)> {
     fs::write(
         &config,
         format!(
-            "output HEADLESS-1 resolution 1280x900\nseat seat0 fallback true\nfocus_follows_mouse no\nfor_window [all] floating enable\n{header_rule}\n"
+            "output HEADLESS-1 resolution 1280x900\nseat seat0 fallback true\nfocus_follows_mouse no\nfor_window [all] \
+                floating enable\n{header_rule}\n"
         ),
     )?;
     Ok((header_rule, config))

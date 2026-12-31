@@ -5,10 +5,12 @@ pub(super) fn check(
     saved_layout: &Value,
 ) -> Result<()> {
     let third_log = pause_service(fixture, &saved_layout)?;
-    checks.push("Stopped server times out without freezing owned controls; queued expired action is rejected after resume and transport reconnects");
+    checks.push("Stopped server times out without freezing owned controls; queued expired action is rejected after \
+        resume and transport reconnects");
     restart(fixture, &saved_layout)?;
     history(fixture, &third_log)?;
-    checks.push("Service SIGKILL recovers retained history with fresh service identity and no revived producer action authority");
+    checks.push("Service SIGKILL recovers retained history with fresh service identity and no revived producer action \
+        authority");
     Ok(())
 }
 fn pause_service(fixture: &mut Fixture, saved_layout: &Value) -> Result<PathBuf> {
