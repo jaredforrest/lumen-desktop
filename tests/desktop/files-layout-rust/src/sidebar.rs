@@ -48,7 +48,7 @@ pub(super) fn resize(
         .as_f64()
         .ok_or("Sidebar width missing")?;
     let pos = fixture.point("files-sidebar-resize", 0.5, 0.5)?;
-    fixture.drag(children, pointer, pos, 90.0, 0.0, false)?;
+    fixture.drag(children, pointer, pos, (90.0, 0.0), false)?;
     wait("pointer resize", || {
         Ok(fixture
             .state()
@@ -87,7 +87,7 @@ pub(super) fn escape(
         .as_f64()
         .ok_or("Saved width missing")?;
     let pos = fixture.point("files-sidebar-resize", 0.5, 0.5)?;
-    fixture.drag(children, pointer, pos, 40.0, 0.0, true)?;
+    fixture.drag(children, pointer, pos, (40.0, 0.0), true)?;
     require(
         fixture.state()?["savedWidth"].as_f64() == Some(saved),
         "Escape committed sidebar resize",

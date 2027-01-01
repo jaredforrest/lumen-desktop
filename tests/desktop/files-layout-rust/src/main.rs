@@ -119,8 +119,10 @@ fn selection_inner(options: &Options) -> Result<()> {
         &fixture,
         &mut children,
         &mut checks,
-        &files_window,
-        pointer,
+        selection_cases::SelectionTarget {
+            window: &files_window,
+            pointer,
+        },
     )?;
     result::check_log(&fixture)?;
     result::selection(options, &assets, &fixture, &mut checks)

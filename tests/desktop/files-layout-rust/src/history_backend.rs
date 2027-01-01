@@ -5,8 +5,7 @@ pub(super) fn race(
     children: &mut Children,
     checks: &mut Vec<String>,
     shell: usize,
-    second: &str,
-    third: &str,
+    (second, third): (&str, &str),
 ) -> Result<()> {
     history_select(fixture)?;
     let before_race = fixture.state()?;

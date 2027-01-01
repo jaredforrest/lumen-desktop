@@ -51,7 +51,8 @@ pub(super) fn outer(options: &Options) -> Result<()> {
         .arg(format!("--config-file={}", config.display()))
         .arg("--")
         .arg(env::current_exe()?)
-        .arg("--inside")
+        .arg("--inside");
+    command
         .arg("--output")
         .arg(&options.output)
         .arg("--launcher")
@@ -59,7 +60,8 @@ pub(super) fn outer(options: &Options) -> Result<()> {
         .arg("--sway")
         .arg(&options.sway)
         .arg("--pointer-tool")
-        .arg(&options.pointer)
+        .arg(&options.pointer);
+    command
         .env_clear()
         .envs(private_environment(private.path()));
     if options.effects {

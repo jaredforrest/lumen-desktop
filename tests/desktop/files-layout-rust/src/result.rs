@@ -76,9 +76,13 @@ pub(super) fn selection(
     asset_hashes(assets, assets, &mut assets_sha)?;
     fs::write(
         fixture.0.out.join("result.json"),
-        serde_json::to_vec_pretty(
-            &json!({"passed":true,"checks":checks,"source":source,"launcher":options.launcher,"sway":options.sway,"effects":options.effects,"fixtureSha256":fixture_sha,"assetsSha256":assets_sha,"scope":"Installed Files viewport band selection with private file jobs, native pointer and keyboard, session lock and no host files"}),
-        )?,
+        serde_json::to_vec_pretty(&json!({
+            "passed":true,"checks":checks,"source":source,
+            "launcher":options.launcher,"sway":options.sway,"effects":options.effects,
+            "fixtureSha256":fixture_sha,"assetsSha256":assets_sha,
+            "scope":"Installed Files viewport band selection with private file jobs, native pointer and keyboard, \
+                session lock and no host files"
+        }))?,
     )?;
     println!("PASS native Files viewport band selection regression");
     Ok(())

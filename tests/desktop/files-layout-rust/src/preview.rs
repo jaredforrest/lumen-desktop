@@ -33,7 +33,7 @@ pub(super) fn resize(fixture: &Fixture, children: &mut Children, pointer: usize)
         .as_i64()
         .ok_or("Preview preference missing")?;
     let point = fixture.point("files-preview-resize", 0.5, 0.5)?;
-    fixture.drag(children, pointer, point, -70.0, 0.0, false)?;
+    fixture.drag(children, pointer, point, (-70.0, 0.0), false)?;
     wait("pointer preview width", || {
         Ok(split_state(fixture)
             .ok()
@@ -84,7 +84,7 @@ pub(super) fn escape(
 ) -> Result<()> {
     let original = fs::read(pref)?;
     let point = fixture.point("files-preview-resize", 0.5, 0.5)?;
-    fixture.drag(children, pointer, point, -40.0, 0.0, true)?;
+    fixture.drag(children, pointer, point, (-40.0, 0.0), true)?;
     require(
         split_state(fixture)?["preferredPreview"] == saved_preview && fs::read(pref)? == original,
         "Canceled preview resize changed saved preference",

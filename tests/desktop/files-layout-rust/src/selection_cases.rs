@@ -1,5 +1,11 @@
 use super::*;
 
+#[derive(Clone, Copy)]
+pub(super) struct SelectionTarget<'a> {
+    pub window: &'a Value,
+    pub pointer: usize,
+}
+
 pub(super) fn band(
     fixture: &SelectionFixture,
     children: &mut Children,
@@ -8,12 +14,12 @@ pub(super) fn band(
     mode: &str,
 ) -> Result<()> {
     let box_geometry = band::open(fixture, mode)?;
-    band::commit(fixture, children, checks, pointer, mode, &box_geometry)?;
-    band::escape(fixture, children, checks, pointer, mode, &box_geometry)?;
-    band::control(fixture, children, checks, pointer, mode, &box_geometry)?;
-    band::shift(fixture, children, checks, pointer, mode, &box_geometry)?;
-    band::delegate(fixture, children, checks, pointer, mode, &box_geometry)?;
-    band::sort(fixture, children, checks, pointer, mode, &box_geometry)?;
+    band::commit(fixture, children, checks, pointer, (mode, &box_geometry))?;
+    band::escape(fixture, children, checks, pointer, (mode, &box_geometry))?;
+    band::control(fixture, children, checks, pointer, (mode, &box_geometry))?;
+    band::shift(fixture, children, checks, pointer, (mode, &box_geometry))?;
+    band::delegate(fixture, children, checks, pointer, (mode, &box_geometry))?;
+    band::sort(fixture, children, checks, pointer, (mode, &box_geometry))?;
     Ok(())
 }
 
@@ -21,10 +27,13 @@ pub(super) fn range(
     fixture: &SelectionFixture,
     children: &mut Children,
     checks: &mut Vec<String>,
-    files_window: &Value,
-    pointer: usize,
+    target: SelectionTarget<'_>,
     mode: &str,
 ) -> Result<()> {
+    let SelectionTarget {
+        window: files_window,
+        pointer,
+    } = target;
     range::anchored(fixture, children, checks, pointer, mode)?;
     range::wheel(fixture, children, checks, pointer, mode)?;
     range::focus_loss(fixture, children, pointer)?;
@@ -33,16 +42,18 @@ pub(super) fn range(
 }
 
 pub(super) fn lock(
-    options: &Options,
-    fixture: &SelectionFixture,
+    (options, fixture): (&Options, &SelectionFixture),
     children: &mut Children,
     checks: &mut Vec<String>,
-    files_window: &Value,
-    pointer: usize,
+    target: SelectionTarget<'_>,
     mode: &str,
 ) -> Result<()> {
+    let SelectionTarget {
+        window: files_window,
+        pointer,
+    } = target;
     let locker = cancellation::lock(options, fixture, children, pointer, mode)?;
-    cancellation::unlock(fixture, children, checks, files_window, mode, locker)?;
+    cancellation::unlock(fixture, children, checks, (files_window, mode), locker)?;
     Ok(())
 }
 
@@ -65,9 +76,9 @@ pub(super) fn exercise(
     fixture: &SelectionFixture,
     children: &mut Children,
     checks: &mut Vec<String>,
-    files_window: &Value,
-    pointer: usize,
+    target: SelectionTarget<'_>,
 ) -> Result<()> {
+    let pointer = target.pointer;
     let views = if options.views.is_empty() {
         vec![
             "list".to_owned(),
@@ -83,16 +94,8 @@ pub(super) fn exercise(
     }
     for mode in &views {
         selection_cases::band(fixture, children, checks, pointer, mode)?;
-        selection_cases::range(fixture, children, checks, files_window, pointer, mode)?;
-        selection_cases::lock(
-            options,
-            fixture,
-            children,
-            checks,
-            files_window,
-            pointer,
-            mode,
-        )?;
+        selection_cases::range(fixture, children, checks, target, mode)?;
+        selection_cases::lock((options, fixture), children, checks, target, mode)?;
         selection_cases::drag(fixture, children, checks, pointer, mode)?;
     }
     Ok(())

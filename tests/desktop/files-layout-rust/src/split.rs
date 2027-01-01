@@ -22,14 +22,19 @@ pub(super) fn split_panes_inner(
     columns::escape(fixture, children, pointer, &pref, saved_column)?;
     let saved_column = columns::limits(fixture, &pref, &mut checks)?;
     let original = scale::scale(fixture, &pref, &node, saved_column)?;
-    scale::unscale(fixture, &pref, &mut checks, &original, &node, saved_column)?;
+    scale::unscale(
+        fixture,
+        (&pref, &original),
+        &mut checks,
+        &node,
+        saved_column,
+    )?;
     reopen(
         fixture,
         children,
         shell,
         &mut checks,
-        saved_preview,
-        saved_column,
+        (saved_preview, saved_column),
     )?;
     split_report(fixture, &mut checks)
 }
@@ -39,8 +44,7 @@ fn reopen(
     children: &mut Children,
     shell: usize,
     checks: &mut Vec<&'static str>,
-    saved_preview: i64,
-    saved_column: i64,
+    (saved_preview, saved_column): (i64, i64),
 ) -> Result<()> {
     fixture.screenshot("files-split-enlarged.png")?;
     fixture.invariant()?;

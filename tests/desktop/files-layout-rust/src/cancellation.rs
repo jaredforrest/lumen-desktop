@@ -38,8 +38,7 @@ pub(super) fn unlock(
     fixture: &SelectionFixture,
     children: &mut Children,
     checks: &mut Vec<String>,
-    files_window: &Value,
-    mode: &str,
+    (files_window, mode): (&Value, &str),
     locker: usize,
 ) -> Result<()> {
     let stdin = children.0[locker]

@@ -19,8 +19,7 @@ pub(super) fn commit(
     children: &mut Children,
     checks: &mut Vec<String>,
     pointer: usize,
-    mode: &str,
-    box_geometry: &Value,
+    (mode, box_geometry): (&str, &Value),
 ) -> Result<()> {
     let before = fixture.state()?["selection"].clone();
     fixture.begin(box_geometry, children, pointer)?;
@@ -50,8 +49,7 @@ pub(super) fn escape(
     children: &mut Children,
     checks: &mut Vec<String>,
     pointer: usize,
-    mode: &str,
-    box_geometry: &Value,
+    (mode, box_geometry): (&str, &Value),
 ) -> Result<()> {
     let before = fixture.state()?["selection"].clone();
     fixture.begin(box_geometry, children, pointer)?;
@@ -74,8 +72,7 @@ pub(super) fn control(
     children: &mut Children,
     checks: &mut Vec<String>,
     pointer: usize,
-    mode: &str,
-    box_geometry: &Value,
+    (mode, box_geometry): (&str, &Value),
 ) -> Result<()> {
     fixture.0.key(&["-M", "ctrl"])?;
     fixture.begin(box_geometry, children, pointer)?;
@@ -100,8 +97,7 @@ pub(super) fn shift(
     children: &mut Children,
     checks: &mut Vec<String>,
     pointer: usize,
-    mode: &str,
-    box_geometry: &Value,
+    (mode, box_geometry): (&str, &Value),
 ) -> Result<()> {
     fixture.0.key(&["-M", "shift"])?;
     fixture.begin(box_geometry, children, pointer)?;
@@ -125,8 +121,7 @@ pub(super) fn delegate(
     children: &mut Children,
     checks: &mut Vec<String>,
     pointer: usize,
-    mode: &str,
-    box_geometry: &Value,
+    (mode, box_geometry): (&str, &Value),
 ) -> Result<()> {
     fixture.point(&box_geometry["row"], children, pointer)?;
     fixture.button(children, pointer, "p")?;
@@ -146,8 +141,7 @@ pub(super) fn sort(
     children: &mut Children,
     checks: &mut Vec<String>,
     pointer: usize,
-    mode: &str,
-    box_geometry: &Value,
+    (mode, box_geometry): (&str, &Value),
 ) -> Result<()> {
     let before = fixture.state()?["selection"].clone();
     fixture.begin(box_geometry, children, pointer)?;
