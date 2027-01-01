@@ -1,23 +1,10 @@
 use super::*;
 
+#[path = "../../fixture-support/controls/child_group.rs"]
+mod child_group;
 impl Drop for Managed {
     fn drop(&mut self) {
-        if self.0.try_wait().ok().flatten().is_none() {
-            unsafe {
-                libc::killpg(self.0.id() as i32, libc::SIGTERM);
-            }
-            let end = Instant::now() + Duration::from_secs(3);
-            while self.0.try_wait().ok().flatten().is_none() {
-                if Instant::now() > end {
-                    unsafe {
-                        libc::killpg(self.0.id() as i32, libc::SIGKILL);
-                    }
-                    let _ = self.0.wait();
-                    break;
-                }
-                pause(30);
-            }
-        }
+        child_group::stop(&mut self.0, Duration::from_secs(3));
     }
 }
 impl Managed {
@@ -50,22 +37,9 @@ impl Managed {
     }
     pub(super) fn stop(&mut self) -> Result<()> {
         if self.0.try_wait()?.is_none() {
-            unsafe {
-                libc::killpg(self.0.id() as i32, libc::SIGTERM);
-            }
-            let until = Instant::now() + Duration::from_secs(5);
-            loop {
-                if self.0.try_wait()?.is_some() {
-                    break;
-                }
-                if Instant::now() > until {
-                    unsafe {
-                        libc::killpg(self.0.id() as i32, libc::SIGKILL);
-                    }
-                    self.0.wait()?;
-                    break;
-                }
-                pause(30);
+            child_group::stop(&mut self.0, Duration::from_secs(5));
+            if self.0.try_wait()?.is_none() {
+                return Err(fail("Search history fixture did not exit"));
             }
         }
         Ok(())

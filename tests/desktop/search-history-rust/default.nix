@@ -5,6 +5,7 @@
   src = pkgs.lib.fileset.toSource {
     root = ../.;
     fileset = pkgs.lib.fileset.unions [
+      ../fixture-support/controls/child_group.rs
       ./. ../fixture-support/managed_launch.rs
       ../fixture-support/owned_process.rs ../fixture-support/owned_session.rs
     ];
