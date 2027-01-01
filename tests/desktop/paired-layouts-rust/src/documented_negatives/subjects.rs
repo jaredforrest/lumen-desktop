@@ -1,6 +1,13 @@
 use super::*;
 
-pub(super) fn launch(fixture: &mut Fixture<'_>) -> Result<(usize, u32, i64, i64, i64)> {
+pub(super) struct Subject {
+    pub(super) client: usize,
+    pub(super) pid: u32,
+    old_owner: i64,
+    new_owner: i64,
+    initial_dialog: i64,
+}
+pub(super) fn launch(fixture: &mut Fixture<'_>) -> Result<Subject> {
     let client = fixture.children.launch(
         Path::new(env!("LUMEN_PAIR_RELATIONSHIP_CLIENT")),
         &[],
@@ -29,17 +36,25 @@ pub(super) fn launch(fixture: &mut Fixture<'_>) -> Result<(usize, u32, i64, i64,
     wait("close initial relationship dialog", || {
         Ok(fixture.find(initial_dialog)?.is_none().then_some(()))
     })?;
-    Ok((client, pid, old_owner, new_owner, initial_dialog))
+    Ok(Subject {
+        client,
+        pid,
+        old_owner,
+        new_owner,
+        initial_dialog,
+    })
 }
 
 pub(super) fn open(
     fixture: &mut Fixture<'_>,
     anchor: i64,
-    client: usize,
-    pid: u32,
-    old_owner: i64,
-    new_owner: i64,
-    initial_dialog: i64,
+    &Subject {
+        client,
+        pid,
+        old_owner,
+        new_owner,
+        initial_dialog,
+    }: &Subject,
 ) -> Result<(String, i64, Value)> {
     fixture.yes(&format!("lumen_pair create {anchor} {old_owner}"))?;
     let pair_workspace = fixture.workspace(anchor)?;
@@ -60,9 +75,12 @@ pub(super) fn open(
 
 pub(super) fn reparent(
     fixture: &mut Fixture<'_>,
-    client: usize,
-    old_owner: i64,
-    new_owner: i64,
+    &Subject {
+        client,
+        old_owner,
+        new_owner,
+        ..
+    }: &Subject,
     pair_workspace: &str,
     dialog: i64,
 ) -> Result<Value> {
@@ -84,11 +102,13 @@ pub(super) fn reparent(
 pub(super) fn verify(
     fixture: &mut Fixture<'_>,
     anchor: i64,
-    old_owner: i64,
-    new_owner: i64,
+    &Subject {
+        old_owner,
+        new_owner,
+        ..
+    }: &Subject,
     dialog: i64,
-    original: &Value,
-    reparented: &Value,
+    (original, reparented): (&Value, &Value),
 ) -> Result<()> {
     fixture.yes(&format!(
         "[con_id={old_owner}] move container to workspace paired-old-owner"

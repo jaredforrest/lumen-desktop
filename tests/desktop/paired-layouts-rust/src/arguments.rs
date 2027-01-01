@@ -19,21 +19,14 @@ impl Arguments {
         arg: std::ffi::OsString,
         args: &mut impl Iterator<Item = std::ffi::OsString>,
     ) -> Result<()> {
-        match arg.to_str() {
-            Some("--sway") => self.sway = Some(PathBuf::from(args.next().ok_or("Missing Sway")?)),
-            Some("--pointer") => {
-                self.pointer = Some(PathBuf::from(args.next().ok_or("Missing pointer")?))
-            }
-            Some("--keyboard") => {
-                self.keyboard = Some(PathBuf::from(args.next().ok_or("Missing keyboard")?))
-            }
-            Some("--constraint-client") => {
-                self.constraint = Some(PathBuf::from(
-                    args.next().ok_or("Missing constraint client")?,
-                ))
-            }
-            _ => self.switch(arg, args)?,
-        }
+        let (field, missing) = match arg.to_str() {
+            Some("--sway") => (&mut self.sway, "Missing Sway"),
+            Some("--pointer") => (&mut self.pointer, "Missing pointer"),
+            Some("--keyboard") => (&mut self.keyboard, "Missing keyboard"),
+            Some("--constraint-client") => (&mut self.constraint, "Missing constraint client"),
+            _ => return self.switch(arg, args),
+        };
+        *field = Some(PathBuf::from(args.next().ok_or(missing)?));
         Ok(())
     }
     fn switch(

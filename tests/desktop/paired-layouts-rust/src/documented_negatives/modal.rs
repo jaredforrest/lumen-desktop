@@ -47,9 +47,7 @@ pub(super) fn clear(
     anchor: i64,
     client: usize,
     dialog: i64,
-    before: &Value,
-    command: &Value,
-    after: &Value,
+    (before, command, after): (Value, Value, Value),
 ) -> Result<()> {
     fixture.client(client, "unmodal")?;
     wait(

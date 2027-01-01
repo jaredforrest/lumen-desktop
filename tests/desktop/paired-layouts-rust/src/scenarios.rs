@@ -32,13 +32,11 @@ pub(super) fn divider(
 
 pub(super) fn placement(
     fixture: &mut Fixture<'_>,
-    aa: i64,
-    bb: i64,
-    cc: i64,
+    [aa, bb, cc]: [i64; 3],
     original: &BTreeMap<i64, Value>,
     original_ws: &BTreeMap<i64, String>,
 ) -> Result<()> {
-    placement::leave(fixture, aa, bb, cc, original, original_ws)?;
+    placement::leave(fixture, [aa, bb, cc], original, original_ws)?;
     placement::restore(fixture, aa, cc, original, original_ws)?;
     placement::replace(fixture, cc, original, original_ws)?;
     placement::close(fixture, aa, bb, original)?;
@@ -57,7 +55,13 @@ pub(super) fn bounds(fixture: &mut Fixture<'_>, aa: i64) -> Result<()> {
 
 pub(super) fn transient(fixture: &mut Fixture<'_>, aa: i64, cc: i64) -> Result<()> {
     let (parent_client, parent_id, dialog_id, before_a) = transient::launch(fixture, aa)?;
-    transient::reject(fixture, aa, parent_id, &before_a, parent_client, dialog_id)?;
+    transient::reject(
+        fixture,
+        aa,
+        &before_a,
+        (parent_client, parent_id),
+        dialog_id,
+    )?;
     let dialog_id = transient::paired(fixture, aa, parent_id, parent_client)?;
     transient::follow(fixture, aa, parent_id, dialog_id)?;
     transient::replace(fixture, aa, cc, parent_id, dialog_id)?;

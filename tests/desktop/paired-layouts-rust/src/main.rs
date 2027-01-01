@@ -2,9 +2,6 @@
 mod documented_negatives;
 mod scratchpad_preflight;
 use serde_json::{Value, json};
-use std::collections::BTreeMap;
-use std::env;
-use std::error::Error;
 use std::fs::{self, File};
 use std::io::Write;
 use std::os::unix::fs::PermissionsExt;
@@ -13,6 +10,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::thread;
 use std::time::{Duration, Instant};
+use std::{collections::BTreeMap, env, error::Error};
 type Result<T> = std::result::Result<T, Box<dyn Error>>;
 fn fail(message: impl Into<String>) -> Box<dyn Error> {
     message.into().into()
@@ -111,12 +109,12 @@ fn run(options: &Options) -> Result<()> {
         return Ok(());
     }
     scenarios::creation(fixture, x, aa, bb, &original_ws)?;
-    let (elapsed, after_repress, after_second_drag) = scenarios::divider(options, fixture, aa, cc)?;
+    let observation = scenarios::divider(options, fixture, aa, cc)?;
     if options.divider_only {
-        divider::report(fixture, x, aa, after_repress, elapsed, after_second_drag)?;
+        divider::report(fixture, x, aa, observation)?;
         return Ok(());
     }
-    scenarios::placement(fixture, aa, bb, cc, &original, &original_ws)?;
+    scenarios::placement(fixture, ids, &original, &original_ws)?;
     scenarios::bounds(fixture, aa)?;
     scenarios::transient(fixture, aa, cc)?;
     scenarios::survivors(fixture, aa)?;

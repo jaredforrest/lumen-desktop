@@ -2,9 +2,7 @@ use super::*;
 
 pub(super) fn leave(
     fixture: &mut Fixture<'_>,
-    aa: i64,
-    bb: i64,
-    cc: i64,
+    [aa, bb, cc]: [i64; 3],
     original: &BTreeMap<i64, Value>,
     original_ws: &BTreeMap<i64, String>,
 ) -> Result<()> {

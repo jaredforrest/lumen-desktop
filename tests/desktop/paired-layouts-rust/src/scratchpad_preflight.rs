@@ -35,7 +35,11 @@ pub fn run(fixture: &mut Fixture<'_>, first: i64, second: i64) -> Result<()> {
     let (ordinary, before, workspace, rectangle) = ordinary(fixture)?;
     let (hidden, restored) = round_trip(fixture, ordinary)?;
     verify(
-        fixture, ordinary, &before, &workspace, &rectangle, &restored,
+        fixture,
+        ordinary,
+        &before,
+        (&workspace, &rectangle),
+        &restored,
     )?;
     fs::write(
         fixture
@@ -43,7 +47,11 @@ pub fn run(fixture: &mut Fixture<'_>, first: i64, second: i64) -> Result<()> {
             .output
             .join("scratchpad-preflight-result.json"),
         serde_json::to_vec_pretty(
-            &json!({"passed":true,"checks":4,"effects":fixture.options.effects,"parent":parent,"ordinaryBefore":before,"ordinaryHidden":hidden,"ordinaryRestored":restored,"dedicatedClientClosed":true,"scope":"Exact parent/member/survivor CMD_INVALID with whole-tree and focus unchanged; dedicated ordinary raw scratchpad/show positive and owned client closure"}),
+            &json!({"passed":true,"checks":4,"effects":fixture.options.effects ,
+ "parent":parent,"ordinaryBefore":before,"ordinaryHidden":hidden,"ordinaryRestored":restored ,
+ "dedicatedClientClosed":true,
+ "scope":"Exact parent/member/survivor CMD_INVALID with whole-tree and focus unchanged; \
+                dedicated ordinary raw scratchpad/show positive and owned client closure"}),
         )?,
     )?;
     println!("PASS paired raw scratchpad preflight and ordinary positive");
@@ -106,8 +114,7 @@ fn verify(
     fixture: &mut Fixture<'_>,
     ordinary: i64,
     before: &Value,
-    workspace: &str,
-    rectangle: &Value,
+    (workspace, rectangle): (&str, &Value),
     restored: &Value,
 ) -> Result<()> {
     require(

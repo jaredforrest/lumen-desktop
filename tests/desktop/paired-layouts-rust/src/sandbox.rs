@@ -34,10 +34,15 @@ fn environment(root: &Path, effects: bool) -> BTreeMap<String, String> {
     }
     values.insert("HOME".into(), root.display().to_string());
     values.insert("XDG_RUNTIME_DIR".into(), root.display().to_string());
-    for key in ["CONFIG", "STATE", "CACHE", "DATA"] {
+    for (key, dir) in [
+        ("CONFIG", "config"),
+        ("STATE", "state"),
+        ("CACHE", "cache"),
+        ("DATA", "data"),
+    ] {
         values.insert(
             format!("XDG_{key}_HOME"),
-            root.join(key.to_lowercase()).display().to_string(),
+            root.join(dir).display().to_string(),
         );
     }
     for (key, value) in [
@@ -77,13 +82,15 @@ pub(super) fn outer(options: &Options) -> Result<()> {
         .arg(program("dbus-run-session", &values)?)
         .arg(format!("--config-file={}", config.display()))
         .arg("--")
-        .arg(env::current_exe()?)
+        .arg(env::current_exe()?);
+    command
         .arg("--sway")
         .arg(fs::canonicalize(&options.sway)?)
         .arg("--pointer")
         .arg(fs::canonicalize(&options.pointer)?)
         .arg("--keyboard")
-        .arg(keyboard)
+        .arg(keyboard);
+    command
         .arg("--constraint-client")
         .arg(fs::canonicalize(&options.constraint)?)
         .arg("--state-bin")
@@ -91,9 +98,8 @@ pub(super) fn outer(options: &Options) -> Result<()> {
         .arg("--output")
         .arg(output)
         .arg("--private")
-        .arg(private.path())
-        .env_clear()
-        .envs(values);
+        .arg(private.path());
+    command.env_clear().envs(values);
     if options.effects {
         command.arg("--effects");
     }
