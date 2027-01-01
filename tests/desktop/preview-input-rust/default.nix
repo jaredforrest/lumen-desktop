@@ -5,7 +5,7 @@
   src = pkgs.lib.fileset.toSource {
     root = ../.;
     fileset = pkgs.lib.fileset.unions [
-      ./. ../browser-workflows-rust/src/keyboard/keys.rs
+      ./. ../browser-workflows-rust/src/keyboard
       ../native-input-rust/src ../fixture-support/display ../fixture-support/controls/tree.rs
       ../fixture-support/private_bus.rs ../fixture-support/session_bus.rs
     ];
