@@ -53,7 +53,7 @@
         ./outputs/launcher-checks.nix
         ./outputs/greeter-checks.nix
         ./outputs/lock-checks.nix
-        ./outputs/project-checks.nix
+        ./outputs/project-checks.nix ./outputs/unattended.nix
         ./outputs/settings-and-recovery.nix
       ];
       devShells.${system}.default = import ./packages/development-shell.nix {
