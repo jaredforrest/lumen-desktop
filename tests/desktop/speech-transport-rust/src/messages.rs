@@ -42,9 +42,7 @@ pub(super) fn transport_messages(protocol: &str) -> Result<Vec<Value>> {
     let frames = Regex::new(r"(?s)\s(\d+):(DATA|REPLY):\|(.*?)\|(?: \(\d+\))?\n")?;
     let queued = Regex::new(r"225-(\d+)")?;
     let lifecycle = Regex::new(r"(?s)70[123]-(\d+).*?70[123] (BEGIN|END|CANCELED)")?;
-    let mut clients = BTreeMap::<String, String>::new();
-    let mut collecting = BTreeMap::<String, Vec<String>>::new();
-    let mut pending = BTreeMap::<String, Value>::new();
+    let mut streams = Streams::default();
     let mut messages = Vec::<Value>::new();
     let mut by_id = BTreeMap::<u64, usize>::new();
     for frame in frames.captures_iter(protocol) {
@@ -55,18 +53,16 @@ pub(super) fn transport_messages(protocol: &str) -> Result<Vec<Value>> {
             .trim_end_matches('\n')
             .to_owned();
         if kind == "DATA" {
-            data(
-                &frame,
-                descriptor,
-                value,
-                &mut clients,
-                &mut collecting,
-                &mut pending,
-            );
-        } else if value.contains("225 OK MESSAGE QUEUED") && pending.contains_key(descriptor) {
+            data(&frame, descriptor, value, &mut streams);
+        } else if value.contains("225 OK MESSAGE QUEUED")
+            && streams.pending.contains_key(descriptor)
+        {
             if let Some(found) = queued.captures(&value) {
                 let id: u64 = found[1].parse()?;
-                let mut message = pending.remove(descriptor).ok_or("Missing queued speech")?;
+                let mut message = streams
+                    .pending
+                    .remove(descriptor)
+                    .ok_or("Missing queued speech")?;
                 message["id"] = json!(id);
                 by_id.insert(id, messages.len());
                 messages.push(message);
@@ -89,22 +85,29 @@ fn reference(value: quick_xml::events::BytesRef<'_>) -> Option<String> {
     let decoded = value.decode().ok()?;
     quick_xml::escape::resolve_predefined_entity(&decoded).map(str::to_owned)
 }
-fn data(
-    frame: &regex::Captures,
-    descriptor: &str,
-    value: String,
-    clients: &mut BTreeMap<String, String>,
-    collecting: &mut BTreeMap<String, Vec<String>>,
-    pending: &mut BTreeMap<String, Value>,
-) {
+#[derive(Default)]
+struct Streams {
+    clients: BTreeMap<String, String>,
+    collecting: BTreeMap<String, Vec<String>>,
+    pending: BTreeMap<String, Value>,
+}
+fn data(frame: &regex::Captures, descriptor: &str, value: String, streams: &mut Streams) {
+    let Streams {
+        clients,
+        collecting,
+        pending,
+    } = streams;
     if let Some(client) = value.strip_prefix("SET self CLIENT_NAME ") {
         clients.insert(descriptor.to_owned(), client.to_owned());
     } else if collecting.contains_key(descriptor) {
         if value == "." {
             let body = collecting.remove(descriptor).unwrap_or_default().join("\n");
-            pending.insert(descriptor.to_owned(), json!({"client":clients.get(descriptor).cloned().unwrap_or_default(),
+            pending.insert(
+                descriptor.to_owned(),
+                json!({"client":clients.get(descriptor).cloned().unwrap_or_default(),
                         "text":body,"plainText":plain_text(&body),"offset":frame.get(0).map_or(0,
-                        |value| value.start()),"events":[]}));
+                        |value| value.start()),"events":[]}),
+            );
         } else if let Some(lines) = collecting.get_mut(descriptor) {
             lines.push(unstuff(value));
         }

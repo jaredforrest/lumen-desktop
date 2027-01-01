@@ -31,13 +31,19 @@ fn private_bus(output: &Path) -> Result<i32> {
     Ok(status.code().unwrap_or(1))
 }
 
-pub(super) fn closures(output: &Path, inside: bool, serve: bool) -> Result<i32> {
-    if serve {
-        closure_server(&output.join("owner"))?;
-        return Ok(0);
-    }
-    if !inside {
-        return private_bus(output);
+pub(super) enum Mode {
+    Serve,
+    Inside,
+    PrivateBus,
+}
+pub(super) fn closures(output: &Path, mode: Mode) -> Result<i32> {
+    match mode {
+        Mode::Serve => {
+            closure_server(&output.join("owner"))?;
+            return Ok(0);
+        }
+        Mode::PrivateBus => return private_bus(output),
+        Mode::Inside => {}
     }
     let owner_file = output.join("owner");
     let log = File::create(output.join("server.log"))?;

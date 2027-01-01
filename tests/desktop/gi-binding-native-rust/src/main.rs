@@ -21,7 +21,7 @@ fn ensure(ok: bool, label: &str) -> Result<()> {
     if ok { Ok(()) } else { Err(fail(label)) }
 }
 use callbacks::method_callback;
-use closures::closures;
+use closures::{Mode, closures};
 use gio::{closure_calls, closure_server};
 use python::{assert_deprecated_alias, configure_python, find_action};
 fn save(path: &Path, value: &Value) -> Result<()> {
@@ -137,7 +137,14 @@ fn run() -> Result<i32> {
             .ok_or("closures --output required")?;
         let inside = args.iter().any(|arg| arg == "--inside");
         let serve = args.iter().any(|arg| arg == "--serve");
-        return closures(&output, inside, serve);
+        let mode = if serve {
+            Mode::Serve
+        } else if inside {
+            Mode::Inside
+        } else {
+            Mode::PrivateBus
+        };
+        return closures(&output, mode);
     }
     let opt = Opt::parse()?;
     if !opt.inside {

@@ -52,7 +52,15 @@ fn run() -> Result<()> {
         return Err(error.into());
     }
     let _file = buffer::allocate(&mut state, &qh)?;
-    state.window(&qh, 0, fixed, false, "org.example.ProjectionProtocol")?;
+    state.window(
+        &qh,
+        0,
+        WindowOptions {
+            fixed,
+            modal: false,
+        },
+        "org.example.ProjectionProtocol",
+    )?;
     queue.roundtrip(&mut state)?;
     queue.roundtrip(&mut state)?;
     println!(
@@ -71,5 +79,10 @@ fn main() {
 }
 mod buffer;
 mod commands;
+#[derive(Default)]
+struct WindowOptions {
+    fixed: bool,
+    modal: bool,
+}
 mod dispatch;
 mod events;
