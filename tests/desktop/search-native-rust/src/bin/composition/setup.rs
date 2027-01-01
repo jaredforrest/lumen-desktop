@@ -8,35 +8,8 @@ pub(super) struct Options {
     pub font: Option<PathBuf>,
     pub effects: bool,
 }
-pub(super) fn options() -> Result<Options> {
-    let mut args = env::args_os().skip(1);
-    let mut launcher = None;
-    let mut sway = None;
-    let mut keyboard = None;
-    let mut output = None;
-    let mut driver = None;
-    let mut font = None;
-    let mut effects = false;
-    while let Some(arg) = args.next() {
-        match arg.to_str() {
-            Some("--launcher") => launcher = Some(PathBuf::from(args.next().ok_or("launcher")?)),
-            Some("--sway") => sway = Some(PathBuf::from(args.next().ok_or("sway")?)),
-            Some("--keyboard") => keyboard = Some(PathBuf::from(args.next().ok_or("keyboard")?)),
-            Some("--output") => output = Some(PathBuf::from(args.next().ok_or("output")?)),
-            Some("--software-driver") => driver = Some(canonical(args.next(), "driver")?),
-            Some("--font-config") => font = Some(canonical(args.next(), "font")?),
-            Some("--effects") => effects = true,
-            _ => return Err("Unknown composition fixture option".into()),
-        }
-    }
-    resolve(launcher, sway, keyboard, output, driver, font, effects)
-}
-fn canonical(value: Option<std::ffi::OsString>, key: &str) -> Result<PathBuf> {
-    Ok(fs::canonicalize(PathBuf::from(
-        value.ok_or_else(|| key.to_owned())?,
-    ))?)
-}
-fn resolve(
+#[derive(Default)]
+struct Parsed {
     launcher: Option<PathBuf>,
     sway: Option<PathBuf>,
     keyboard: Option<PathBuf>,
@@ -44,10 +17,37 @@ fn resolve(
     driver: Option<PathBuf>,
     font: Option<PathBuf>,
     effects: bool,
-) -> Result<Options> {
-    let launcher = fs::canonicalize(launcher.ok_or("--launcher")?)?;
-    let sway = fs::canonicalize(sway.ok_or("--sway")?)?;
-    let keyboard = fs::canonicalize(keyboard.ok_or("--keyboard")?)?;
+}
+pub(super) fn options() -> Result<Options> {
+    let mut args = env::args_os().skip(1);
+    let mut parsed = Parsed::default();
+    while let Some(arg) = args.next() {
+        match arg.to_str() {
+            Some("--launcher") => {
+                parsed.launcher = Some(PathBuf::from(args.next().ok_or("launcher")?))
+            }
+            Some("--sway") => parsed.sway = Some(PathBuf::from(args.next().ok_or("sway")?)),
+            Some("--keyboard") => {
+                parsed.keyboard = Some(PathBuf::from(args.next().ok_or("keyboard")?))
+            }
+            Some("--output") => parsed.output = Some(PathBuf::from(args.next().ok_or("output")?)),
+            Some("--software-driver") => parsed.driver = Some(canonical(args.next(), "driver")?),
+            Some("--font-config") => parsed.font = Some(canonical(args.next(), "font")?),
+            Some("--effects") => parsed.effects = true,
+            _ => return Err("Unknown composition fixture option".into()),
+        }
+    }
+    resolve(parsed)
+}
+fn canonical(value: Option<std::ffi::OsString>, key: &str) -> Result<PathBuf> {
+    Ok(fs::canonicalize(PathBuf::from(
+        value.ok_or_else(|| key.to_owned())?,
+    ))?)
+}
+fn resolve(parsed: Parsed) -> Result<Options> {
+    let launcher = fs::canonicalize(parsed.launcher.ok_or("--launcher")?)?;
+    let sway = fs::canonicalize(parsed.sway.ok_or("--sway")?)?;
+    let keyboard = fs::canonicalize(parsed.keyboard.ok_or("--keyboard")?)?;
     for path in [&launcher, &sway, &keyboard] {
         ensure(
             path.starts_with("/nix/store"),
@@ -58,10 +58,10 @@ fn resolve(
         launcher,
         sway,
         keyboard,
-        output: output.ok_or("--output")?,
-        driver,
-        font,
-        effects,
+        output: parsed.output.ok_or("--output")?,
+        driver: parsed.driver,
+        font: parsed.font,
+        effects: parsed.effects,
     })
 }
 pub(super) fn configure(

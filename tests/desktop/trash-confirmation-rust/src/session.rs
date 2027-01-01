@@ -1,37 +1,44 @@
 use super::*;
-pub(super) fn options() -> Result<Options> {
-    let mut output = None;
-    let mut launcher = None;
-    let mut sway = None;
-    let mut pointer = None;
-    let mut effects = false;
-    let mut inside = false;
-    let mut args = env::args_os().skip(1);
-    while let Some(arg) = args.next() {
-        match arg.to_str() {
-            Some("--output") => output = Some(PathBuf::from(args.next().ok_or("Missing output")?)),
-            Some("--launcher") => {
-                launcher = Some(PathBuf::from(args.next().ok_or("Missing launcher")?))
-            }
-            Some("--sway") => sway = Some(PathBuf::from(args.next().ok_or("Missing Sway")?)),
-            Some("--pointer-tool") => {
-                pointer = Some(PathBuf::from(args.next().ok_or("Missing pointer")?))
-            }
-            Some("--effects") => effects = true,
-            Some("--inside") => inside = true,
-            _ => return Err(fail("Unknown Trash fixture option")),
-        }
-    }
-    resolve_options(output, launcher, sway, pointer, effects, inside)
-}
-fn resolve_options(
+#[derive(Default)]
+struct Parsed {
     output: Option<PathBuf>,
     launcher: Option<PathBuf>,
     sway: Option<PathBuf>,
     pointer: Option<PathBuf>,
     effects: bool,
     inside: bool,
-) -> Result<Options> {
+}
+pub(super) fn options() -> Result<Options> {
+    let mut parsed = Parsed::default();
+    let mut args = env::args_os().skip(1);
+    while let Some(arg) = args.next() {
+        match arg.to_str() {
+            Some("--output") => {
+                parsed.output = Some(PathBuf::from(args.next().ok_or("Missing output")?))
+            }
+            Some("--launcher") => {
+                parsed.launcher = Some(PathBuf::from(args.next().ok_or("Missing launcher")?))
+            }
+            Some("--sway") => parsed.sway = Some(PathBuf::from(args.next().ok_or("Missing Sway")?)),
+            Some("--pointer-tool") => {
+                parsed.pointer = Some(PathBuf::from(args.next().ok_or("Missing pointer")?))
+            }
+            Some("--effects") => parsed.effects = true,
+            Some("--inside") => parsed.inside = true,
+            _ => return Err(fail("Unknown Trash fixture option")),
+        }
+    }
+    resolve_options(parsed)
+}
+fn resolve_options(parsed: Parsed) -> Result<Options> {
+    let Parsed {
+        output,
+        launcher,
+        sway,
+        pointer,
+        effects,
+        inside,
+    } = parsed;
     Ok(Options {
         output: output.ok_or("--output required")?,
         launcher: launcher.ok_or("--launcher required")?,

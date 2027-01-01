@@ -1,36 +1,6 @@
 use super::*;
-pub(super) fn options() -> Result<Options> {
-    let mut sway = None;
-    let mut client = None;
-    let mut keyboard = None;
-    let mut state = None;
-    let mut output = None;
-    let mut private = None;
-    let mut effects = false;
-    let mut args = env::args_os().skip(1);
-    while let Some(arg) = args.next() {
-        match arg.to_str() {
-            Some("--sway") => sway = Some(PathBuf::from(args.next().ok_or("Missing Sway")?)),
-            Some("--client") => client = Some(PathBuf::from(args.next().ok_or("Missing client")?)),
-            Some("--keyboard") => {
-                keyboard = Some(PathBuf::from(args.next().ok_or("Missing keyboard")?))
-            }
-            Some("--state-bin") => {
-                state = Some(PathBuf::from(
-                    args.next().ok_or("Missing desktop-state command")?,
-                ))
-            }
-            Some("--output") => output = Some(PathBuf::from(args.next().ok_or("Missing output")?)),
-            Some("--private") => {
-                private = Some(PathBuf::from(args.next().ok_or("Missing private runtime")?))
-            }
-            Some("--effects") => effects = true,
-            _ => return Err(fail("Unknown window relationships option")),
-        }
-    }
-    resolve(sway, client, keyboard, state, output, private, effects)
-}
-fn resolve(
+#[derive(Default)]
+struct Parsed {
     sway: Option<PathBuf>,
     client: Option<PathBuf>,
     keyboard: Option<PathBuf>,
@@ -38,7 +8,46 @@ fn resolve(
     output: Option<PathBuf>,
     private: Option<PathBuf>,
     effects: bool,
-) -> Result<Options> {
+}
+pub(super) fn options() -> Result<Options> {
+    let mut parsed = Parsed::default();
+    let mut args = env::args_os().skip(1);
+    while let Some(arg) = args.next() {
+        match arg.to_str() {
+            Some("--sway") => parsed.sway = Some(PathBuf::from(args.next().ok_or("Missing Sway")?)),
+            Some("--client") => {
+                parsed.client = Some(PathBuf::from(args.next().ok_or("Missing client")?))
+            }
+            Some("--keyboard") => {
+                parsed.keyboard = Some(PathBuf::from(args.next().ok_or("Missing keyboard")?))
+            }
+            Some("--state-bin") => {
+                parsed.state = Some(PathBuf::from(
+                    args.next().ok_or("Missing desktop-state command")?,
+                ))
+            }
+            Some("--output") => {
+                parsed.output = Some(PathBuf::from(args.next().ok_or("Missing output")?))
+            }
+            Some("--private") => {
+                parsed.private = Some(PathBuf::from(args.next().ok_or("Missing private runtime")?))
+            }
+            Some("--effects") => parsed.effects = true,
+            _ => return Err(fail("Unknown window relationships option")),
+        }
+    }
+    resolve(parsed)
+}
+fn resolve(parsed: Parsed) -> Result<Options> {
+    let Parsed {
+        sway,
+        client,
+        keyboard,
+        state,
+        output,
+        private,
+        effects,
+    } = parsed;
     Ok(Options {
         sway: sway.ok_or("--sway required")?,
         client: client.ok_or("--client required")?,

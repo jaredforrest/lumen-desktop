@@ -1,42 +1,6 @@
 use super::*;
-pub(super) fn options() -> Result<Options> {
-    let mut launcher = None;
-    let mut app_launcher = None;
-    let mut sway = None;
-    let mut pointer_tool = None;
-    let mut output = None;
-    let mut effects = false;
-    let mut inside = false;
-    let mut args = env::args_os().skip(1);
-    while let Some(arg) = args.next() {
-        match arg.to_str() {
-            Some("--launcher") => {
-                launcher = Some(PathBuf::from(args.next().ok_or("Missing launcher")?))
-            }
-            Some("--app-launcher") => {
-                app_launcher = Some(PathBuf::from(args.next().ok_or("Missing app launcher")?))
-            }
-            Some("--sway") => sway = Some(PathBuf::from(args.next().ok_or("Missing sway")?)),
-            Some("--pointer-tool") => {
-                pointer_tool = Some(PathBuf::from(args.next().ok_or("Missing pointer tool")?))
-            }
-            Some("--output") => output = Some(PathBuf::from(args.next().ok_or("Missing output")?)),
-            Some("--effects") => effects = true,
-            Some("--inside") => inside = true,
-            _ => return Err(fail("Unknown search-history fixture option")),
-        }
-    }
-    resolve_options(
-        launcher,
-        app_launcher,
-        sway,
-        pointer_tool,
-        output,
-        effects,
-        inside,
-    )
-}
-fn resolve_options(
+#[derive(Default)]
+struct Parsed {
     launcher: Option<PathBuf>,
     app_launcher: Option<PathBuf>,
     sway: Option<PathBuf>,
@@ -44,7 +8,44 @@ fn resolve_options(
     output: Option<PathBuf>,
     effects: bool,
     inside: bool,
-) -> Result<Options> {
+}
+pub(super) fn options() -> Result<Options> {
+    let mut parsed = Parsed::default();
+    let mut args = env::args_os().skip(1);
+    while let Some(arg) = args.next() {
+        match arg.to_str() {
+            Some("--launcher") => {
+                parsed.launcher = Some(PathBuf::from(args.next().ok_or("Missing launcher")?))
+            }
+            Some("--app-launcher") => {
+                parsed.app_launcher =
+                    Some(PathBuf::from(args.next().ok_or("Missing app launcher")?))
+            }
+            Some("--sway") => parsed.sway = Some(PathBuf::from(args.next().ok_or("Missing sway")?)),
+            Some("--pointer-tool") => {
+                parsed.pointer_tool =
+                    Some(PathBuf::from(args.next().ok_or("Missing pointer tool")?))
+            }
+            Some("--output") => {
+                parsed.output = Some(PathBuf::from(args.next().ok_or("Missing output")?))
+            }
+            Some("--effects") => parsed.effects = true,
+            Some("--inside") => parsed.inside = true,
+            _ => return Err(fail("Unknown search-history fixture option")),
+        }
+    }
+    resolve_options(parsed)
+}
+fn resolve_options(parsed: Parsed) -> Result<Options> {
+    let Parsed {
+        launcher,
+        app_launcher,
+        sway,
+        pointer_tool,
+        output,
+        effects,
+        inside,
+    } = parsed;
     let output = output.ok_or("--output required")?;
     let output = if output.is_absolute() {
         output

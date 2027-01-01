@@ -1,39 +1,48 @@
 use super::*;
-pub(super) fn options() -> Result<Options> {
-    let mut launcher = None;
-    let mut sway = None;
-    let mut keyboard = None;
-    let mut assets = None;
-    let mut output = None;
-    let mut private = None;
-    let mut args = env::args_os().skip(1);
-    while let Some(arg) = args.next() {
-        match arg.to_str() {
-            Some("--launcher") => {
-                launcher = Some(PathBuf::from(args.next().ok_or("Missing launcher")?))
-            }
-            Some("--sway") => sway = Some(PathBuf::from(args.next().ok_or("Missing Sway")?)),
-            Some("--keyboard") => {
-                keyboard = Some(PathBuf::from(args.next().ok_or("Missing keyboard")?))
-            }
-            Some("--assets") => assets = Some(PathBuf::from(args.next().ok_or("Missing assets")?)),
-            Some("--output") => output = Some(PathBuf::from(args.next().ok_or("Missing output")?)),
-            Some("--private") => {
-                private = Some(PathBuf::from(args.next().ok_or("Missing private home")?))
-            }
-            _ => return Err(fail("Unknown paired picker fixture option")),
-        }
-    }
-    resolve_options(launcher, sway, keyboard, assets, output, private)
-}
-fn resolve_options(
+#[derive(Default)]
+struct Parsed {
     launcher: Option<PathBuf>,
     sway: Option<PathBuf>,
     keyboard: Option<PathBuf>,
     assets: Option<PathBuf>,
     output: Option<PathBuf>,
     private: Option<PathBuf>,
-) -> Result<Options> {
+}
+pub(super) fn options() -> Result<Options> {
+    let mut parsed = Parsed::default();
+    let mut args = env::args_os().skip(1);
+    while let Some(arg) = args.next() {
+        match arg.to_str() {
+            Some("--launcher") => {
+                parsed.launcher = Some(PathBuf::from(args.next().ok_or("Missing launcher")?))
+            }
+            Some("--sway") => parsed.sway = Some(PathBuf::from(args.next().ok_or("Missing Sway")?)),
+            Some("--keyboard") => {
+                parsed.keyboard = Some(PathBuf::from(args.next().ok_or("Missing keyboard")?))
+            }
+            Some("--assets") => {
+                parsed.assets = Some(PathBuf::from(args.next().ok_or("Missing assets")?))
+            }
+            Some("--output") => {
+                parsed.output = Some(PathBuf::from(args.next().ok_or("Missing output")?))
+            }
+            Some("--private") => {
+                parsed.private = Some(PathBuf::from(args.next().ok_or("Missing private home")?))
+            }
+            _ => return Err(fail("Unknown paired picker fixture option")),
+        }
+    }
+    resolve_options(parsed)
+}
+fn resolve_options(parsed: Parsed) -> Result<Options> {
+    let Parsed {
+        launcher,
+        sway,
+        keyboard,
+        assets,
+        output,
+        private,
+    } = parsed;
     Ok(Options {
         launcher: launcher.ok_or("--launcher required")?,
         sway: sway.ok_or("--sway required")?,
