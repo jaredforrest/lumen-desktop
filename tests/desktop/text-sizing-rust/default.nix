@@ -4,7 +4,7 @@
   version = "0.1.0";
   src = pkgs.lib.fileset.toSource {
     root = ../.;
-    fileset = pkgs.lib.fileset.unions [ ./. ../fixture-support/widgets ];
+    fileset = pkgs.lib.fileset.unions [ ./. ../fixture-support/controls ../fixture-support/widgets ];
   };
   sourceRoot = "source/text-sizing-rust";
   cargoLock.lockFile = ./Cargo.lock;
