@@ -8,7 +8,6 @@ use std::error::Error;
 use std::fs::{self, File};
 use std::io::BufReader;
 use std::os::unix::fs::{PermissionsExt, symlink};
-use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command};
 use std::thread;
@@ -102,25 +101,15 @@ struct Opt {
     inside: bool,
     revision: String,
 }
+#[path = "../../fixture-support/controls/child_group.rs"]
+mod child_group;
+#[path = "../../fixture-support/new_session.rs"]
+mod new_session;
+
 struct Managed(Child);
 impl Drop for Managed {
     fn drop(&mut self) {
-        if self.0.try_wait().ok().flatten().is_none() {
-            unsafe {
-                libc::killpg(self.0.id() as i32, libc::SIGTERM);
-            }
-            let end = Instant::now() + Duration::from_secs(5);
-            while self.0.try_wait().ok().flatten().is_none() {
-                if Instant::now() > end {
-                    unsafe {
-                        libc::killpg(self.0.id() as i32, libc::SIGKILL);
-                    }
-                    break;
-                }
-                thread::sleep(Duration::from_millis(30));
-            }
-            let _ = self.0.wait();
-        }
+        child_group::stop(&mut self.0, Duration::from_secs(5));
     }
 }
 struct Fixture {

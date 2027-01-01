@@ -16,22 +16,7 @@ impl Private {
 pub(super) struct ChildProcess(pub(super) Child);
 impl ChildProcess {
     pub(super) fn stop(&mut self, signal: i32) -> Result<()> {
-        if self.0.try_wait()?.is_none() {
-            unsafe {
-                libc::killpg(self.0.id() as i32, signal);
-            }
-        }
-        let end = Instant::now() + Duration::from_secs(5);
-        while self.0.try_wait()?.is_none() {
-            if Instant::now() > end {
-                unsafe {
-                    libc::killpg(self.0.id() as i32, libc::SIGKILL);
-                }
-                self.0.wait()?;
-                break;
-            }
-            pause(25)
-        }
+        crate::checked_group::stop(&mut self.0, signal, Duration::from_secs(5))?;
         Ok(())
     }
 }
@@ -44,4 +29,13 @@ impl Drop for ChildProcess {
     fn drop(&mut self) {
         let _ = self.stop(libc::SIGTERM);
     }
+}
+
+
+pub(super) fn alive(pid: i64) -> bool {
+    let Ok(pid) = i32::try_from(pid) else {
+        return false;
+    };
+    // SAFETY: Signal zero probes one positive process ID without signalling.
+    pid > 1 && unsafe { libc::kill(pid, 0) == 0 }
 }

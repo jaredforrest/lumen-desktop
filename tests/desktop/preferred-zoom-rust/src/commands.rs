@@ -30,15 +30,7 @@ impl Fixture {
         if pipe {
             c.stdin(Stdio::piped());
         }
-        unsafe {
-            c.pre_exec(|| {
-                if libc::setsid() < 0 {
-                    Err(std::io::Error::last_os_error())
-                } else {
-                    Ok(())
-                }
-            });
-        }
+        new_session::configure(&mut c);
         self.processes.push(Managed(c.spawn()?));
         Ok(self.processes.len() - 1)
     }

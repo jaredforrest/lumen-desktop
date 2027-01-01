@@ -29,15 +29,7 @@ impl Fixture {
         if pipe {
             c.stdin(Stdio::piped());
         }
-        unsafe {
-            c.pre_exec(|| {
-                if libc::setsid() < 0 {
-                    Err(std::io::Error::last_os_error())
-                } else {
-                    Ok(())
-                }
-            });
-        }
+        new_session::configure(&mut c);
         let argv = std::iter::once(program.to_owned())
             .chain(args.iter().map(|s| s.to_string()))
             .collect();
@@ -71,15 +63,7 @@ impl Fixture {
             ],
         );
         command.stdout(Stdio::piped()).stderr(log);
-        unsafe {
-            command.pre_exec(|| {
-                if libc::setsid() < 0 {
-                    Err(std::io::Error::last_os_error())
-                } else {
-                    Ok(())
-                }
-            });
-        }
+        new_session::configure(&mut command);
         let mut child = command.spawn()?;
         let mut address = String::new();
         BufReader::new(child.stdout.as_mut().ok_or("Bus stdout")?).read_line(&mut address)?;

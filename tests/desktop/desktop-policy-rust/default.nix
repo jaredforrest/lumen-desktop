@@ -4,7 +4,12 @@
   version = "0.1.0";
   src = pkgs.lib.fileset.toSource {
     root = ../.;
-    fileset = pkgs.lib.fileset.unions [ ./. ../file_transfer_portal.rs ];
+    fileset = pkgs.lib.fileset.unions [
+      ./.
+      ../fixture-support/private_runtime.rs
+      ../fixture-support/checked_group.rs
+      ../file_transfer_portal.rs
+    ];
   };
   sourceRoot = "source/desktop-policy-rust";
   cargoLock.lockFile = ./Cargo.lock;

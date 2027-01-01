@@ -56,7 +56,7 @@ pub(super) fn processes(
     for node in &nodes {
         need(
             native_id(ctx, &node["id"])?["pid"] == node["pid"]
-                && unsafe { libc::kill(number(&node["pid"])? as i32, 0) } == 0,
+                && crate::process::alive(number(&node["pid"])?),
             "Window identity/process changed",
         )?;
     }

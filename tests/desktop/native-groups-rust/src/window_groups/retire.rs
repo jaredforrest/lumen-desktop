@@ -96,9 +96,10 @@ pub(super) fn selected(ctx: &mut Context, new_window: &Value) -> Result<()> {
 }
 
 pub(super) fn exit(ctx: &mut Context, incoming: usize, new_window: &Value) -> Result<()> {
-    unsafe {
-        libc::killpg(ctx.procs[incoming].0.id() as i32, libc::SIGTERM);
-    }
+    ensure(
+        crate::child_group::signal(&mut ctx.procs[incoming].0, libc::SIGTERM),
+        "Could not stop owned process group",
+    )?;
     wait("incoming process exit", || {
         Ok(ctx.procs[incoming].0.try_wait()?.map(|_| ()))
     })?;
@@ -118,9 +119,10 @@ pub(super) fn exit(ctx: &mut Context, incoming: usize, new_window: &Value) -> Re
 
 pub(super) fn shutdown(ctx: &mut Context) -> Result<()> {
     act(ctx, "off", "", true, None)?;
-    unsafe {
-        libc::killpg(ctx.procs[1].0.id() as i32, libc::SIGTERM);
-    }
+    ensure(
+        crate::child_group::signal(&mut ctx.procs[1].0, libc::SIGTERM),
+        "Could not stop owned process group",
+    )?;
     let status = wait("clean compositor shutdown", || {
         Ok(ctx.procs[1].0.try_wait()?)
     })?;

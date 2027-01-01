@@ -1,4 +1,6 @@
 //! Shared native compositor, Overview, pointer, keyboard, and backend harness.
+#[path = "../../fixture-support/checked_group.rs"]
+mod checked_group;
 mod application;
 mod calendar_detail_typography;
 mod desktop_typography;

@@ -2,14 +2,14 @@
 use std::process::Child;
 use std::time::{Duration, Instant};
 
-fn signal(child: &mut Child, signal: libc::c_int) -> bool {
+pub(crate) fn signal(child: &mut Child, signal: libc::c_int) -> bool {
     let Ok(group) = libc::pid_t::try_from(child.id()) else {
         return false;
     };
     if group <= 1 || !matches!(child.try_wait(), Ok(None)) {
         return false;
     }
-    // SAFETY: Managed::launch uses process_group(0), so the unreaped child
+    // SAFETY: Launch uses process_group(0) or setsid, so the unreaped child
     // identifies its own group. Only SIGTERM and SIGKILL are passed here.
     unsafe { libc::killpg(group, signal) == 0 }
 }

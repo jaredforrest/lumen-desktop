@@ -1,7 +1,7 @@
 //! Actual switcher function routing with real QObjects; no compositor required.
 #[path = "coverage/arguments.rs"]
 mod arguments;
-#[path = "../private_runtime.rs"]
+#[path = "../../../fixture-support/private_runtime.rs"]
 mod private_runtime;
 use serde_json::json;
 use sha2::{Digest, Sha256};

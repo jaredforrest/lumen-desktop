@@ -1,4 +1,6 @@
 //! Real keyboard switcher acceptance against isolated and installed shells.
+#[path = "../../fixture-support/checked_group.rs"]
+mod checked_group;
 mod held_keyboard;
 mod installed;
 mod layout;
@@ -127,18 +129,7 @@ impl Drop for PrivateRoot {
 struct Managed(Child);
 impl Managed {
     fn stop(&mut self) -> Result<()> {
-        if self.0.try_wait()?.is_none() {
-            unsafe { libc::killpg(self.0.id() as i32, libc::SIGTERM) };
-            let deadline = Instant::now() + Duration::from_secs(4);
-            while self.0.try_wait()?.is_none() {
-                if Instant::now() >= deadline {
-                    unsafe { libc::killpg(self.0.id() as i32, libc::SIGKILL) };
-                    self.0.wait()?;
-                    break;
-                }
-                pause(30);
-            }
-        }
+        crate::checked_group::stop(&mut self.0, libc::SIGTERM, Duration::from_secs(4))?;
         Ok(())
     }
 }

@@ -13,7 +13,7 @@ pub(super) fn probe_inside(sentinel: &Path, pty: bool) -> Result<()> {
     }
     fs::write(
         "/artifacts/result.json",
-        json!({"passed":true,"uid":unsafe{libc::getuid()},"pid":process::id(),
+        json!({"passed":true,"uid":real_uid(),"pid":process::id(),
                 "network":fs::read_to_string("/proc/net/dev")?,"privatePty":pty})
         .to_string(),
     )?;
@@ -22,7 +22,7 @@ pub(super) fn probe_inside(sentinel: &Path, pty: bool) -> Result<()> {
 
 fn check_identity(sentinel: &Path) -> Result<()> {
     if process::id() != 1
-        || unsafe { libc::geteuid() } == 0
+        || effective_uid() == 0
         || env::var_os("FIXTURE_SECRET").is_some()
         || env::var_os("LD_PRELOAD").is_some()
     {

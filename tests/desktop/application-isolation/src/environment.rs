@@ -71,7 +71,8 @@ fn allowed_environment(
     values
 }
 pub(super) fn write_etc(root: &Path, ssh: bool) -> Result<()> {
-    let uid = unsafe { libc::getuid() };
+    let uid = real_uid();
+    // SAFETY: getgid reads the real group ID without pointer arguments.
     let gid = unsafe { libc::getgid() };
     for (name, content) in [
         (

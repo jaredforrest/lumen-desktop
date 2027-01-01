@@ -19,6 +19,7 @@ fn line(fd: i32, budget: Duration) -> Result<String> {
             events: libc::POLLIN,
             revents: 0,
         };
+        // SAFETY: One writable pollfd refers to the live acknowledgement pipe.
         let ready = unsafe {
             libc::poll(
                 &mut entry,
@@ -37,6 +38,7 @@ fn line(fd: i32, budget: Duration) -> Result<String> {
             continue;
         }
         let mut byte = 0_u8;
+        // SAFETY: The read is bounded by the size of the local byte.
         let read = unsafe { libc::read(fd, (&raw mut byte).cast(), 1) };
         if read < 0 && std::io::Error::last_os_error().kind() == std::io::ErrorKind::Interrupted {
             continue;

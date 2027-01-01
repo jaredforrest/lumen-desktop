@@ -1,5 +1,5 @@
 //! Software rendered production MenuCard text at every supported text scale.
-#[path = "../private_runtime.rs"]
+#[path = "../../../fixture-support/private_runtime.rs"]
 mod private_runtime;
 use serde_json::{Value, json};
 use std::collections::BTreeMap;

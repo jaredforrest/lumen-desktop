@@ -4,7 +4,7 @@ pub(super) fn commands(f: &mut Fixture, before: &Value) -> Result<()> {
     let mut trace = Vec::new();
     for command in ["zoom", "fill", "restore"] {
         f.ipc(&format!("{}lumen_window {command}", f.identity))?;
-        trace.push(json!({"command":command,"timeNs":monotonic_ns(),"native":f.node()?}));
+        trace.push(json!({"command":command,"timeNs":monotonic_ns()?,"native":f.node()?}));
         save(
             &f.opt.output.join("rapid-transcript.json"),
             &json!({"original":before,"steps":trace}),
@@ -24,19 +24,22 @@ pub(super) fn commands(f: &mut Fixture, before: &Value) -> Result<()> {
     Ok(())
 }
 
+fn signal_owner(f: &mut Fixture, signal: i32) -> Result<()> {
+    let owner = &mut f.processes[f.owner_index.ok_or("Owner missing")?].0;
+    let pid = i32::try_from(owner.id())?;
+    ensure(pid > 1 && i64::from(pid) == f.owner_pid && owner.try_wait()?.is_none(), "Owner exited")?;
+    // SAFETY: The positive PID belongs to our unreaped subject, checked
+    // immediately before each STOP and CONT without another waiter.
+    if unsafe { libc::kill(pid, signal) } != 0 {
+        return Err(std::io::Error::last_os_error().into());
+    }
+    Ok(())
+}
+
 pub(super) fn paused_owner(f: &mut Fixture) -> Result<()> {
     f.action("fill")?;
-    ensure(
-        f.node()?["pid"] == f.owner_pid
-            && f.processes[f.owner_index.ok_or("Owner missing")?]
-                .0
-                .try_wait()?
-                .is_none(),
-        "Owner exited",
-    )?;
-    unsafe {
-        libc::kill(f.owner_pid as i32, libc::SIGSTOP);
-    }
+    ensure(f.node()?["pid"] == f.owner_pid, "Owner changed")?;
+    signal_owner(f, libc::SIGSTOP)?;
     let target = (|| -> Result<(Value, Value)> {
         f.ipc(&format!("{}lumen_window restore", f.identity))?;
         let restore = f.node()?;
@@ -46,9 +49,7 @@ pub(super) fn paused_owner(f: &mut Fixture) -> Result<()> {
         ))?;
         Ok((restore, Fixture::saved(&f.node()?)))
     })();
-    unsafe {
-        libc::kill(f.owner_pid as i32, libc::SIGCONT);
-    }
+    signal_owner(f, libc::SIGCONT)?;
     let (restore, latest) = target?;
     wait(
         "latest native target survives older restore acknowledgement",

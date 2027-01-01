@@ -20,7 +20,7 @@ fn ssh_fixture_is_explicit_and_requires_private_pty() {
     let ssh = tempfile::tempdir().unwrap();
     write_etc(ssh.path(), true).unwrap();
     let accounts = fs::read_to_string(ssh.path().join("passwd")).unwrap();
-    let uid = unsafe { libc::getuid() };
+    let uid = real_uid();
     assert_eq!(accounts.lines().count(), 2);
     assert!(
         accounts

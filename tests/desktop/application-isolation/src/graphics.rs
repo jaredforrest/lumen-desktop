@@ -25,6 +25,7 @@ pub(super) fn software_device() -> Result<(File, DeviceIdentity)> {
         return Err(malformed("Software allocator must be a character device"));
     }
     let cpath = CString::new("/dev/udmabuf")?;
+    // SAFETY: The CString owns a live NUL-terminated device path throughout access.
     if unsafe { libc::access(cpath.as_ptr(), libc::R_OK | libc::W_OK) } != 0 {
         return Err(std::io::Error::last_os_error().into());
     }
@@ -41,10 +42,13 @@ pub(super) fn software_device() -> Result<(File, DeviceIdentity)> {
             "Software allocator identity does not match sysfs",
         ));
     }
+    // SAFETY: The pathname remains live. O_PATH without creation requires
+    // no mode argument. The sandbox mounts this inherited fd via /proc/self/fd.
     let fd = unsafe { libc::open(cpath.as_ptr(), libc::O_PATH | libc::O_NOFOLLOW) };
     if fd < 0 {
         return Err(std::io::Error::last_os_error().into());
     }
+    // SAFETY: Successful open returned a new descriptor owned only here.
     let file = unsafe { File::from_raw_fd(fd) };
     let pinned = file.metadata()?;
     let identity = DeviceIdentity {

@@ -10,7 +10,6 @@ use std::error::Error;
 use std::fs::{self, File};
 use std::io::{BufRead, BufReader, Write};
 use std::os::unix::fs::PermissionsExt;
-use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::thread;
@@ -120,28 +119,18 @@ struct Options {
     native_frame: bool,
     backend: String,
 }
+#[path = "../../fixture-support/controls/child_group.rs"]
+mod child_group;
+#[path = "../../fixture-support/new_session.rs"]
+mod new_session;
+
 struct Managed {
     child: Child,
     argv: Vec<String>,
 }
 impl Managed {
     fn stop(&mut self) {
-        if self.child.try_wait().ok().flatten().is_none() {
-            unsafe {
-                libc::killpg(self.child.id() as i32, libc::SIGTERM);
-            }
-            let end = Instant::now() + Duration::from_secs(5);
-            while self.child.try_wait().ok().flatten().is_none() {
-                if Instant::now() >= end {
-                    unsafe {
-                        libc::killpg(self.child.id() as i32, libc::SIGKILL);
-                    }
-                    break;
-                }
-                pause(30);
-            }
-            let _ = self.child.wait();
-        }
+        child_group::stop(&mut self.child, Duration::from_secs(5));
     }
 }
 struct Fixture {

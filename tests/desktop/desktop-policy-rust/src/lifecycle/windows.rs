@@ -97,7 +97,7 @@ pub(super) fn verify(
     )?;
     for pid in [visible_pid, mini_pid, hidden_pid] {
         need(
-            unsafe { libc::kill(pid as i32, 0) } == 0,
+            crate::process::alive(pid),
             "Native window process died",
         )?;
     }
