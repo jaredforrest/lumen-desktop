@@ -35,8 +35,7 @@ fn capture_tree(
     item: &str,
     mount: u64,
     budget: &mut Budget,
-    prefix: &mut Vec<String>,
-    result: &mut Vec<TreeRow>,
+    (prefix, result): (&mut Vec<String>, &mut Vec<TreeRow>),
 ) -> JobResult<()> {
     if Instant::now() > budget.deadline {
         return Err("Trash preparation exceeded its time limit; nothing was changed".into());
@@ -58,7 +57,7 @@ fn capture_tree(
             budget.deadline,
         )? {
             prefix.push(name.clone());
-            capture_tree(&child, &name, mount, budget, prefix, result)?;
+            capture_tree(&child, &name, mount, budget, (prefix, result))?;
             prefix.pop();
         }
         if Facts::from_stat(&stat_fd(&child)?) != facts {
@@ -130,8 +129,7 @@ fn label(raw: &[u8], item: &str) -> JobResult<String> {
     Ok(label)
 }
 pub(super) fn capture(
-    files: &File,
-    info: &File,
+    (files, info): (&File, &File),
     item: &str,
     mount: u64,
     budget: &mut Budget,
@@ -144,7 +142,7 @@ pub(super) fn capture(
     let (raw, meta) = read_metadata(info, &metadata, mount, budget)?;
     let label = label(&raw, item)?;
     let mut tree = Vec::new();
-    capture_tree(files, item, mount, budget, &mut Vec::new(), &mut tree)?;
+    capture_tree(files, item, mount, budget, (&mut Vec::new(), &mut tree))?;
     if expected.is_some_and(|(dev, ino)| tree[0].facts.dev != dev || tree[0].facts.ino != ino) {
         return Err("The selected Trash item changed".into());
     }

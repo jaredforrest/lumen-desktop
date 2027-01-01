@@ -18,7 +18,7 @@ impl Jobs {
             return Err("Source changed while copying".into());
         }
         if info.is_dir() {
-            self.copy_directory(id, source, destination, observed, &info, original)?;
+            self.copy_directory(id, source, destination, observed, (&info, original))?;
         } else if info.file_type().is_symlink() {
             symlink(
                 fs::read_link(source).map_err(|error| error.to_string())?,
@@ -39,8 +39,7 @@ impl Jobs {
         source: &Path,
         destination: &Path,
         observed: &BTreeMap<PathBuf, fs::Metadata>,
-        info: &fs::Metadata,
-        original: &fs::Metadata,
+        (info, original): (&fs::Metadata, &fs::Metadata),
     ) -> JobResult<()> {
         fs::create_dir(destination).map_err(|error| error.to_string())?;
         fs::set_permissions(destination, fs::Permissions::from_mode(0o700))

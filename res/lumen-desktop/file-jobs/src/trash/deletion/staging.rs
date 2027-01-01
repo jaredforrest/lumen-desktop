@@ -21,7 +21,7 @@ impl Deletion<'_> {
             manifest_bytes: 0,
             deadline: *deadline,
         };
-        let current = capture(&files, &info, &captured.name, self.mount, &mut budget, None)?;
+        let current = capture((files, info), &captured.name, self.mount, &mut budget, None)?;
         if current != **captured {
             return Err("Trash contents changed after confirmation; review them again".into());
         }

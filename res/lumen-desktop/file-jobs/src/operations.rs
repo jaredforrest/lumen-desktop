@@ -1,3 +1,4 @@
+use super::transfer::TransferMode;
 use super::{
     JobResult, Jobs, OpenOptions, OpenOptionsExt, Path, PathBuf,
     UndoEntry, UndoRecord, Value, Write, archive, env, fs, json, local_path,
@@ -50,9 +51,12 @@ impl Jobs {
             id,
             &path,
             &destination,
-            action == "move",
+            match action {
+                "move" => TransferMode::Move,
+                "copy" => TransferMode::CopyWithUndo,
+                _ => return Err("Unknown file operation".into()),
+            },
             data["conflict"].as_str().unwrap_or("skip"),
-            action == "copy",
         )?;
         let target = transfer.destination;
         if let Some(record) = transfer.undo {

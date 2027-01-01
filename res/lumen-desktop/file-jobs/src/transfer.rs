@@ -1,10 +1,26 @@
 use super::{
-    BTreeMap, JobResult, Jobs, MetadataExt, Path, PathBuf, PermissionsExt,
-    Signature, Transfer, copy_undo, fs, make_writable, move_exact, preserve_times, signature,
-    snapshot, snapshot_metadata, sync_directory, sync_tree, uuid,
+    BTreeMap, JobResult, Jobs, MetadataExt, Path, PathBuf, PermissionsExt, Signature, Transfer,
+    copy_undo, fs, make_writable, move_exact, preserve_times, signature, snapshot,
+    snapshot_metadata, sync_directory, sync_tree, uuid,
 };
 mod destination;
 use destination::destination_for;
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum TransferMode {
+    Move,
+    Copy,
+    CopyWithUndo,
+}
+
+struct Staging<'a> {
+    source: &'a Path,
+    dst: &'a Path,
+    parent: &'a Path,
+    staging: &'a Path,
+    before: &'a BTreeMap<PathBuf, Signature>,
+    observed: &'a BTreeMap<PathBuf, fs::Metadata>,
+}
+
 impl Jobs {
     pub(super) fn transfer(
         &self,
@@ -14,7 +30,12 @@ impl Jobs {
         moving: bool,
         conflict: &str,
     ) -> JobResult<PathBuf> {
-        self.transfer_captured(id, source, destination, moving, conflict, false)
+        let mode = if moving {
+            TransferMode::Move
+        } else {
+            TransferMode::Copy
+        };
+        self.transfer_captured(id, source, destination, mode, conflict)
             .map(|value| value.destination)
     }
     pub(super) fn transfer_captured(
@@ -22,10 +43,10 @@ impl Jobs {
         id: &str,
         source: &Path,
         destination: &Path,
-        moving: bool,
+        mode: TransferMode,
         conflict: &str,
-        capture_undo: bool,
     ) -> JobResult<Transfer> {
+        let moving = mode == TransferMode::Move;
         let (parent, dst) = destination_for(source, destination, moving, conflict)?;
         let (before, observed) =
             snapshot_metadata(source).map_err(|error| format!("source snapshot: {error}"))?;
@@ -48,34 +69,30 @@ impl Jobs {
         }
         let staging = parent.join(format!(".lumen-copy-{}", uuid()?));
         fs::create_dir(&staging).map_err(|error| error.to_string())?;
-        let result = self.stage_copy(
-            id,
+        let plan = Staging {
             source,
-            &dst,
-            &parent,
-            &staging,
-            &before,
-            &observed,
-            moving,
-            capture_undo,
-        );
+            dst: &dst,
+            parent: &parent,
+            staging: &staging,
+            before: &before,
+            observed: &observed,
+        };
+        let result = self.stage_copy(id, plan, mode);
         make_writable(&staging);
         let _ = fs::remove_dir_all(staging);
         result
     }
 
-    fn stage_copy(
-        &self,
-        id: &str,
-        source: &Path,
-        dst: &Path,
-        parent: &Path,
-        staging: &Path,
-        before: &BTreeMap<PathBuf, Signature>,
-        observed: &BTreeMap<PathBuf, fs::Metadata>,
-        moving: bool,
-        capture_undo: bool,
-    ) -> JobResult<Transfer> {
+    fn stage_copy(&self, id: &str, plan: Staging<'_>, mode: TransferMode) -> JobResult<Transfer> {
+        let Staging {
+            source,
+            dst,
+            parent,
+            staging,
+            before,
+            observed,
+        } = plan;
+        let moving = mode == TransferMode::Move;
         let mut undo_record = None;
         let mut undo_warning = None;
         let partial = staging.join("item");
@@ -83,7 +100,7 @@ impl Jobs {
             .map_err(|error| format!("copy: {error}"))?;
         self.check(id)?;
         check_copy(source, before, moving, &partial)?;
-        if capture_undo {
+        if mode == TransferMode::CopyWithUndo {
             match copy_undo::Record::for_publication(&partial, &dst) {
                 Ok(record) => undo_record = Some(record),
                 Err(error) => {
