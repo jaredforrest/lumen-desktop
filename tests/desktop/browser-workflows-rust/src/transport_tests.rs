@@ -4,7 +4,7 @@ use sha2::Digest;
 use std::fs::{self, File};
 use std::io::{Read, Write};
 use std::net::TcpStream;
-use std::os::fd::{FromRawFd, IntoRawFd};
+use std::os::fd::OwnedFd;
 use std::os::unix::net::UnixStream;
 use std::thread;
 use std::time::Duration;
@@ -113,8 +113,8 @@ fn gated_loopback_download_has_exact_bytes() {
 fn fragmented_frames_and_events() {
     let (client_writer, mut peer_reader) = UnixStream::pair().unwrap();
     let (mut peer_writer, client_reader) = UnixStream::pair().unwrap();
-    let read = unsafe { File::from_raw_fd(client_reader.into_raw_fd()) };
-    let write = unsafe { File::from_raw_fd(client_writer.into_raw_fd()) };
+    let read = File::from(OwnedFd::from(client_reader));
+    let write = File::from(OwnedFd::from(client_writer));
     let worker = thread::spawn(move || {
         let mut bytes = Vec::new();
         loop {

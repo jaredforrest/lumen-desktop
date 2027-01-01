@@ -157,7 +157,7 @@ fn verified_request(cert: &Path) -> Result<String> {
 fn inside(o: Options) -> Result<()> {
     if env::var("HOME")? != "/home/fixture"
         || Path::new("/.old-root").exists()
-        || unsafe { libc::getuid() } == 0
+        || lumen_browser_workflows_fixture::session::real_uid() == 0
     {
         return Err(fail("Private transport boundary missing"));
     }

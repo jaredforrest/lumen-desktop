@@ -1,21 +1,18 @@
 use super::*;
 use std::collections::BTreeMap;
-use std::os::fd::FromRawFd;
+use std::os::fd::OwnedFd;
 use std::os::unix::process::CommandExt;
 use std::path::Path;
 use std::process::{Child, Command, Stdio};
 fn pipe() -> Result<(File, File)> {
-    let mut fds = [0; 2];
-    if unsafe { libc::pipe2(fds.as_mut_ptr(), libc::O_CLOEXEC) } < 0 {
-        return Err(std::io::Error::last_os_error().into());
-    }
-    Ok((unsafe { File::from_raw_fd(fds[0]) }, unsafe {
-        File::from_raw_fd(fds[1])
-    }))
+    let (read, write) = std::io::pipe()?;
+    Ok((File::from(OwnedFd::from(read)), File::from(OwnedFd::from(write))))
 }
 fn nonblocking(file: &File) -> Result<()> {
+    // SAFETY: F_GETFL borrows the live pipe descriptor with no variadic argument.
     let flags = unsafe { libc::fcntl(file.as_raw_fd(), libc::F_GETFL) };
     if flags < 0
+        // SAFETY: F_SETFL takes the existing integer flags plus O_NONBLOCK.
         || unsafe { libc::fcntl(file.as_raw_fd(), libc::F_SETFL, flags | libc::O_NONBLOCK) } < 0
     {
         return Err(std::io::Error::last_os_error().into());
@@ -48,6 +45,8 @@ impl PipeTransport {
             .envs(environment)
             .stdout(Stdio::from(logfile.try_clone()?))
             .stderr(Stdio::from(logfile));
+        // SAFETY: The two pipe owners remain live through spawn. The child
+        // only clears CLOEXEC via fcntl and reads errno without allocating.
         unsafe {
             cmd.pre_exec(move || {
                 for fd in [child_input, child_output] {
@@ -55,10 +54,10 @@ impl PipeTransport {
                         return Err(std::io::Error::last_os_error());
                     }
                 }
-                libc::setsid();
                 Ok(())
             });
         }
+        crate::session::isolate(&mut cmd);
         let process = cmd.spawn()?;
         drop(incoming);
         drop(outgoing);
@@ -89,17 +88,13 @@ impl PipeTransport {
                 std::thread::sleep(Duration::from_millis(20));
             }
             if self.process.try_wait()?.is_none() {
-                unsafe {
-                    libc::killpg(self.process.id() as i32, libc::SIGTERM);
-                }
+                crate::session::signal(&mut self.process, libc::SIGTERM)?;
                 let term_end = Instant::now() + Duration::from_secs(3);
                 while self.process.try_wait()?.is_none() && Instant::now() < term_end {
                     std::thread::sleep(Duration::from_millis(20));
                 }
                 if self.process.try_wait()?.is_none() {
-                    unsafe {
-                        libc::killpg(self.process.id() as i32, libc::SIGKILL);
-                    }
+                    crate::session::signal(&mut self.process, libc::SIGKILL)?;
                 }
             }
         }

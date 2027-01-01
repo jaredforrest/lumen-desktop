@@ -41,12 +41,7 @@ impl Native {
         proc.args(&command[1..])
             .stdout(Stdio::from(file.try_clone()?))
             .stderr(Stdio::from(file));
-        unsafe {
-            proc.pre_exec(|| {
-                libc::setsid();
-                Ok(())
-            });
-        }
+        crate::session::isolate(&mut proc);
         let child = proc.spawn()?;
         let pid = child.id();
         self.processes.push(Managed(child));

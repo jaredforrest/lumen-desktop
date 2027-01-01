@@ -32,7 +32,7 @@ pub fn validate_inside(output: &Path) -> Result<()> {
         || output != Path::new("/artifacts")
         || env::var("HOME").ok().as_deref() != Some("/home/fixture")
         || env::var("XDG_RUNTIME_DIR").ok().as_deref() != Some("/run/fixture")
-        || unsafe { libc::getuid() } == 0
+        || crate::session::real_uid() == 0
     {
         return Err(fail(
             "Private application boundary required before internal entry",
@@ -40,7 +40,7 @@ pub fn validate_inside(output: &Path) -> Result<()> {
     }
     let init = fs::metadata("/proc/1/status")?;
     use std::os::unix::fs::MetadataExt;
-    if init.uid() != unsafe { libc::getuid() } {
+    if init.uid() != crate::session::real_uid() {
         return Err(fail(
             "Private application boundary required before internal entry",
         ));

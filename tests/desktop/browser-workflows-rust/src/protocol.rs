@@ -24,6 +24,7 @@ fn ready(fd: i32, flags: i16, deadline: Instant) -> Result<()> {
             events: flags,
             revents: 0,
         };
+        // SAFETY: The initialized pollfd remains exclusively borrowed through poll.
         let result = unsafe {
             libc::poll(
                 &mut poll,

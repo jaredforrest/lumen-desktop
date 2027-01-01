@@ -138,12 +138,7 @@ impl Native {
             .stdin(Stdio::piped())
             .stdout(Stdio::null())
             .stderr(Stdio::null());
-        unsafe {
-            pointer.pre_exec(|| {
-                libc::setsid();
-                Ok(())
-            });
-        }
+        crate::session::isolate(&mut pointer);
         self.pointer = Some(Managed(pointer.spawn()?));
         thread::sleep(Duration::from_millis(200));
         Ok(())
