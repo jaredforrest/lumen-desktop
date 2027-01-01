@@ -22,7 +22,7 @@ type Node = (i32, HashMap<String, OwnedValue>, Vec<OwnedValue>);
 
 #[link(name = "gdk-3")]
 unsafe extern "C" {
-    fn gdk_x11_window_get_xid(window: *mut std::ffi::c_void) -> u32;
+    fn gdk_x11_window_get_xid(window: *mut gdk::ffi::GdkWindow) -> std::os::raw::c_ulong;
 }
 
 #[derive(Default)]
@@ -134,8 +134,12 @@ fn main() -> Result<()> {
     window.connect_destroy(|_| gtk::main_quit());
     window.show_all();
     let gdk_window = window.window().ok_or("window not realized")?;
-    let pointer: *mut gdk::ffi::GdkWindow = gdk_window.to_glib_none().0;
-    let xid = unsafe { gdk_x11_window_get_xid(pointer.cast()) };
+    if gdk_window.display().type_().name() != "GdkX11Display" {
+        return Err("Menu exporter requires an X11 window".into());
+    }
+    // SAFETY: GTK retains this realized X11 window on the GTK thread while GDK reads its native ID.
+    let native = unsafe { gdk_x11_window_get_xid(gdk_window.to_glib_none().0) };
+    let xid = u32::try_from(native)?;
     state.lock().unwrap().xid = xid;
     let (sender, receiver) = mpsc::channel();
     let controlled_window = window.clone();

@@ -179,3 +179,6 @@ mod preferences;
 mod private;
 mod startup;
 mod support;
+
+#[path = "../../fixture-support/new_session.rs"]
+mod new_session;

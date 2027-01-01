@@ -136,8 +136,12 @@ fn check_recovery(
     let child_pid = facts["pid"].as_i64().ok_or("Held child PID missing")?;
     let start = facts["start"].as_str().ok_or("Held child start missing")?;
     let shell_pid = f.child_pid(f.child_count() - 2); // Shell precedes the return client.
+    let held = pinned::Process::pin(u32::try_from(child_pid)?)?;
     recovery::verify_parent(&facts, child_pid, start, shell_pid)?;
-    recovery::expire(f, shell, checks, child_pid, start)?;
+    recovery::expire(f, shell, checks, (child_pid, start, held))?;
     recovery::recover(f, graph, shell, checks)?;
     Ok(())
 }
+
+#[path = "../../fixture-support/display/pinned.rs"]
+mod pinned;

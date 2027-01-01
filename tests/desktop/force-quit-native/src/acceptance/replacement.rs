@@ -16,9 +16,7 @@ pub(super) fn replace(
         mapped(&envs, &options.sway, retired.id())
     })?;
     open(&qml, &envs, &retired_node)?;
-    unsafe {
-        libc::kill(retired.id() as i32, libc::SIGKILL);
-    }
+    retired.kill()?;
     retired.wait()?;
     wait("retired window gone", || {
         Ok(mapped(&envs, &options.sway, retired.id())?
@@ -133,12 +131,7 @@ pub(super) fn finish(
             "target":target_state,"retired":retired_state,"bystander":bystander_state}))?,
     )?;
     for child in [replacement, bystander] {
-        if child.try_wait()?.is_none() {
-            unsafe {
-                libc::kill(-(child.id() as i32), libc::SIGTERM);
-            }
-        }
-        child.wait()?;
+        crate::checked_group::stop(child, libc::SIGTERM, std::time::Duration::from_secs(3))?;
     }
     println!("PASS production Force Quit broker and confirmation lifecycle");
     Ok(())

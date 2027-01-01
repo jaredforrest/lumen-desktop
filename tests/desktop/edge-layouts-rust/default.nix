@@ -5,8 +5,11 @@
   src = pkgs.lib.fileset.toSource {
     root = ../.;
     fileset = pkgs.lib.fileset.unions [
-      ./. ../application-isolation ../fixture-support/input_children.rs
+      ./.
+      ../application-isolation
+      ../fixture-support/input_children.rs
       ../fixture-support/group_cleanup.rs
+      ../fixture-support/new_session.rs
     ];
   };
   sourceRoot = "source/edge-layouts-rust";

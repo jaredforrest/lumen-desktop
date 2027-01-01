@@ -1,5 +1,15 @@
 use super::*;
 
+fn private_fifo(path: &Path) -> Result<()> {
+    use std::os::unix::ffi::OsStrExt;
+    let name = std::ffi::CString::new(path.as_os_str().as_bytes())?;
+    // SAFETY: The owned path stays terminated through creation. Only the fixture user gets access.
+    if unsafe { libc::mkfifo(name.as_ptr(), 0o600) } != 0 {
+        return Err(std::io::Error::last_os_error().into());
+    }
+    Ok(())
+}
+
 pub(super) fn unreadable(editor: &Editor, evidence: &mut Vec<Value>) -> Result<()> {
     // Descriptor-level broken-file cases must return without waiting for a FIFO
     // peer or allocating the complete oversized declaration.
@@ -8,12 +18,7 @@ pub(super) fn unreadable(editor: &Editor, evidence: &mut Vec<Value>) -> Result<(
             let path = editor.config.join(name);
             fs::remove_file(&path)?;
             if fifo {
-                use std::os::unix::ffi::OsStrExt;
-                let c = std::ffi::CString::new(path.as_os_str().as_bytes())?;
-                require(
-                    unsafe { libc::mkfifo(c.as_ptr(), 0o600) } == 0,
-                    "FIFO setup",
-                )?;
+                private_fifo(&path)?;
             } else {
                 fs::write(&path, vec![b' '; 700 * 1024])?;
             }
@@ -64,12 +69,7 @@ pub(super) fn witness(
 ) -> Result<()> {
     let backup = record.with_extension("safe");
     fs::rename(record, &backup)?;
-    use std::os::unix::ffi::OsStrExt;
-    let c = std::ffi::CString::new(record.as_os_str().as_bytes())?;
-    require(
-        unsafe { libc::mkfifo(c.as_ptr(), 0o600) } == 0,
-        "Witness FIFO setup",
-    )?;
+    private_fifo(record)?;
     let response = invoke(editor.helper, &json!({"action":"status"}), editor.values)?;
     require(
         response["runtimeConfirmed"] == false && response["editable"] == false,
@@ -84,10 +84,9 @@ pub(super) fn witness(
 pub(super) fn contention(editor: &Editor, evidence: &mut Vec<Value>) -> Result<(PathBuf, PathBuf)> {
     let transaction = editor.root.join("runtime/lumen-shortcut-settings");
     let lock = transaction.join("transaction.lock");
-    use std::os::fd::AsRawFd;
     let held = fs::OpenOptions::new().read(true).write(true).open(&lock)?;
     require(
-        unsafe { libc::flock(held.as_raw_fd(), libc::LOCK_EX | libc::LOCK_NB) } == 0,
+        held.try_lock().is_ok(),
         "Fixture lock contention setup",
     )?;
     let response = invoke(editor.helper, &json!({"action":"status"}), editor.values)?;

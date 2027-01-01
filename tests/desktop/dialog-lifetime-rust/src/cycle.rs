@@ -92,7 +92,7 @@ pub(super) fn shutdown(
         wayland,
     }: Compositor<'_>,
 ) -> Result<()> {
-    unsafe { libc::kill(children.0[compositor].id() as i32, libc::SIGTERM) };
+    crate::pinned::Process::pin(children.0[compositor].id())?.send(libc::SIGTERM)?;
     let status = children.wait(compositor, 8)?;
     let socket_remains = socket.exists();
     let wayland_remains = wayland.exists();

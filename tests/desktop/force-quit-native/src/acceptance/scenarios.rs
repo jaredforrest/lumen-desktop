@@ -43,9 +43,7 @@ pub(super) fn target(
             .filter(|v| v["ticks"].as_u64().is_some_and(|n| n > 1))
             .map(|_| ()))
     })?;
-    unsafe {
-        libc::kill(target.id() as i32, libc::SIGSTOP);
-    }
+    crate::pinned::Process::pin(target.id())?.send(libc::SIGSTOP)?;
     Ok((target, target_state, target_node))
 }
 pub(super) fn cancel(

@@ -95,9 +95,13 @@ impl Harness {
         orca_pid: u32,
         checks: &mut Vec<String>,
     ) -> Result<()> {
-        unsafe {
-            libc::killpg(orca_pid as i32, libc::SIGTERM);
-        }
+        let orca = self.processes.iter_mut()
+            .find(|child| child.0.id() == orca_pid)
+            .ok_or_else(|| fail("Orca child missing"))?;
+        ensure(
+            crate::child_group::signal(&mut orca.0, libc::SIGTERM),
+            "Cannot stop the owned Orca session",
+        )?;
         let ReaderRun {
             tool,
             fixture,

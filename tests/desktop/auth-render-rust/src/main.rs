@@ -7,7 +7,6 @@ use std::fs::{self, File};
 use std::io::{Read, Write};
 use std::os::unix::fs::PermissionsExt;
 use std::os::unix::net::UnixListener;
-use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::sync::{Arc, Mutex};
@@ -191,3 +190,8 @@ struct PamFiles<'a> {
     pam: &'a Path,
     lockfile: &'a Path,
 }
+
+#[path = "../../fixture-support/new_session.rs"]
+mod new_session;
+#[path = "../../fixture-support/checked_group.rs"]
+mod checked_group;

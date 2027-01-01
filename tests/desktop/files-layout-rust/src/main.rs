@@ -147,3 +147,8 @@ mod support;
 mod tabs;
 mod viewport;
 mod window;
+
+#[path = "../../fixture-support/display/pinned.rs"]
+mod pinned;
+#[path = "../../fixture-support/checked_group.rs"]
+mod checked_group;

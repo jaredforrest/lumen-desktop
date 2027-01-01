@@ -5,8 +5,11 @@
   src = pkgs.lib.fileset.toSource {
     root = ../.;
     fileset = pkgs.lib.fileset.unions [
-      ./. ../fixture-support/files_session.rs
+      ./.
+      ../fixture-support/files_session.rs
       ../fixture-support/group_cleanup.rs
+      ../fixture-support/display/pinned.rs
+      ../fixture-support/checked_group.rs
     ];
   };
   sourceRoot = "source/files-layout-rust";

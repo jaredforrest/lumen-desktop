@@ -7,7 +7,12 @@ in (import ../../../packages/owned-rust.nix { inherit pkgs; }) {
   version = "0.1.0";
   src = pkgs.lib.fileset.toSource {
     root = ../.;
-    fileset = pkgs.lib.fileset.unions [ ./. ../fixture-support/accessibility ];
+    fileset = pkgs.lib.fileset.unions [
+      ./.
+      ../fixture-support/accessibility
+      ../fixture-support/new_session.rs
+      ../fixture-support/controls/child_group.rs
+    ];
   };
   sourceRoot = "source/gi-binding-native-rust";
   cargoLock.lockFile = ./Cargo.lock;

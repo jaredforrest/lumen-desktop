@@ -69,8 +69,7 @@ pub(super) fn expire(
     f: &mut Session,
     shell: &std::path::Path,
     checks: &mut Vec<&'static str>,
-    child_pid: i64,
-    start: &str,
+    (child_pid, start, held): (i64, &str, crate::pinned::Process),
 ) -> Result<()> {
     wait("natural observation expiry", 15, || {
         let value = state(f, shell)?;
@@ -89,9 +88,7 @@ pub(super) fn expire(
             == Some(start),
         "Held child reused",
     )?;
-    unsafe {
-        libc::kill(child_pid as i32, libc::SIGKILL);
-    }
+    held.send(libc::SIGKILL)?;
     Ok(())
 }
 

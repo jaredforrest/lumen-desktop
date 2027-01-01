@@ -1,8 +1,13 @@
 use super::*;
 
+fn fixture_uid() -> libc::uid_t {
+    // SAFETY: getuid reads the real user ID of this process by value.
+    unsafe { libc::getuid() }
+}
+
 fn check_boundary() -> Result<()> {
     require(
-        unsafe { libc::getuid() } != 0,
+        fixture_uid() != 0,
         "Private fixture must not run as root",
     )?;
     require(
@@ -83,7 +88,7 @@ pub fn inner_with_timeout(options: &Options, seconds: u64) -> Result<()> {
         format!(
             "<busconfig><type>session</type><listen>unix:tmpdir=/run/fixture</listen><policy user=\"{}\"><allow \
                 own=\"*\"/><allow send_destination=\"*\"/><allow receive_sender=\"*\"/></policy></busconfig>",
-            unsafe { libc::getuid() }
+            fixture_uid()
         ),
     )?;
     command

@@ -86,22 +86,7 @@ struct Processes(Vec<Child>);
 impl Drop for Processes {
     fn drop(&mut self) {
         for child in self.0.iter_mut().rev() {
-            if child.try_wait().ok().flatten().is_none() {
-                // Each fixture child starts a new process group; descendants must stop too.
-                unsafe {
-                    libc::killpg(child.id() as i32, libc::SIGTERM);
-                }
-                let deadline = Instant::now() + Duration::from_secs(5);
-                while child.try_wait().ok().flatten().is_none() && Instant::now() < deadline {
-                    thread::sleep(Duration::from_millis(40));
-                }
-                if child.try_wait().ok().flatten().is_none() {
-                    unsafe {
-                        libc::killpg(child.id() as i32, libc::SIGKILL);
-                    }
-                }
-                let _ = child.wait();
-            }
+            child_group::stop(child, Duration::from_secs(5));
         }
     }
 }
@@ -135,3 +120,6 @@ fn main() {
 mod desktop;
 mod pixels;
 mod session;
+
+#[path = "../../fixture-support/controls/child_group.rs"]
+mod child_group;

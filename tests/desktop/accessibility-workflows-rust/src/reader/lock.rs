@@ -11,12 +11,7 @@ impl Harness {
             .stdin(Stdio::piped())
             .stdout(Stdio::from(log.try_clone()?))
             .stderr(Stdio::from(log));
-        unsafe {
-            process.pre_exec(|| {
-                libc::setsid();
-                Ok(())
-            });
-        }
+        crate::new_session::configure(&mut process);
         let child = process.spawn()?;
         let lock_pid = child.id();
         self.processes.push(ChildProcess(child));

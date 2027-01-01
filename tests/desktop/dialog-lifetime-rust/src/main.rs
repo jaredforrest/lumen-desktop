@@ -174,3 +174,6 @@ struct Compositor<'a> {
     socket: &'a std::path::Path,
     wayland: &'a std::path::Path,
 }
+
+#[path = "../../fixture-support/display/pinned.rs"]
+mod pinned;

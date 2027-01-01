@@ -108,29 +108,7 @@ fn status(fixture: &Path, envs: &BTreeMap<String, String>) -> Result<Value> {
 }
 
 fn stop(children: &mut [Child]) {
-    for child in children.iter_mut().rev() {
-        if child.try_wait().ok().flatten().is_none() {
-            unsafe {
-                libc::kill(-(child.id() as i32), libc::SIGTERM);
-            }
-        }
-    }
-    for child in children.iter_mut() {
-        let deadline = Instant::now() + Duration::from_secs(3);
-        loop {
-            if child.try_wait().ok().flatten().is_some() {
-                break;
-            }
-            if Instant::now() >= deadline {
-                unsafe {
-                    libc::kill(-(child.id() as i32), libc::SIGKILL);
-                }
-                let _ = child.wait();
-                break;
-            }
-            thread::sleep(Duration::from_millis(20));
-        }
-    }
+    group_cleanup::stop(children, Duration::from_secs(3));
 }
 
 fn main_inner() -> Result<i32> {
@@ -182,3 +160,10 @@ fn main() {
 
 #[cfg(test)]
 mod bus_tests;
+
+#[path = "../../fixture-support/group_cleanup.rs"]
+mod group_cleanup;
+#[path = "../../fixture-support/display/pinned.rs"]
+mod pinned;
+#[path = "../../fixture-support/checked_group.rs"]
+mod checked_group;

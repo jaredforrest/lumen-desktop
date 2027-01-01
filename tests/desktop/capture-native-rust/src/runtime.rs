@@ -2,6 +2,7 @@ use super::*;
 
 pub(super) fn check_sandbox(o: &Options) -> Result<()> {
     ensure(
+        // SAFETY: This credential query takes no arguments and returns the user ID by value.
         unsafe { libc::geteuid() } != 0,
         "Capture boundary unexpectedly root",
     )?;

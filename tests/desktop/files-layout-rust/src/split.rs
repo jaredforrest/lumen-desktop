@@ -49,8 +49,7 @@ fn reopen(
     fixture.screenshot("files-split-enlarged.png")?;
     fixture.invariant()?;
     let shell = &mut children.0[shell];
-    unsafe { libc::killpg(shell.id() as i32, libc::SIGTERM) };
-    let _ = shell.wait()?;
+    crate::checked_group::stop(shell, libc::SIGTERM, Duration::from_secs(5))?;
     children.launch(
         "quickshell",
         &["-p", fixture.qml.to_str().ok_or("QML path invalid")?],

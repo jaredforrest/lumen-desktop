@@ -5,7 +5,6 @@ use std::env;
 use std::error::Error;
 use std::fs::{self, File};
 use std::os::unix::fs::PermissionsExt;
-use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command};
 use std::thread;
@@ -74,22 +73,7 @@ impl Process {
         Ok(self.0.try_wait()?.is_none())
     }
     fn stop(&mut self) {
-        if self.0.try_wait().ok().flatten().is_none() {
-            unsafe {
-                libc::killpg(self.0.id() as i32, libc::SIGTERM);
-            }
-        }
-        let until = Instant::now() + Duration::from_secs(4);
-        while self.0.try_wait().ok().flatten().is_none() {
-            if Instant::now() >= until {
-                unsafe {
-                    libc::killpg(self.0.id() as i32, libc::SIGKILL);
-                }
-                break;
-            }
-            pause(30);
-        }
-        let _ = self.0.wait();
+        child_group::stop(&mut self.0, Duration::from_secs(4));
     }
 }
 struct Fixture {
@@ -169,3 +153,8 @@ fn inspect(docs: &std::path::Path, fixture: &Fixture) -> Result<()> {
     views::scale(fixture)?;
     Ok(())
 }
+
+#[path = "../../fixture-support/new_session.rs"]
+mod new_session;
+#[path = "../../fixture-support/controls/child_group.rs"]
+mod child_group;

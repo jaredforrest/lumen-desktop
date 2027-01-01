@@ -88,6 +88,7 @@ pub(super) fn outer(options: &Options) -> Result<()> {
 
 pub(super) fn isolation(options: &Options) -> Result<()> {
     require(
+        // SAFETY: This credential query takes no arguments and returns the user ID by value.
         unsafe { libc::getuid() } != 0,
         "Capture fixture ran as root",
     )?;

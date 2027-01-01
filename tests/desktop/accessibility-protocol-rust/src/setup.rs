@@ -45,12 +45,7 @@ impl Fixture {
             .envs(&self.env)
             .stdout(Stdio::from(file.try_clone()?))
             .stderr(Stdio::from(file));
-        unsafe {
-            cmd.pre_exec(|| {
-                libc::setsid();
-                Ok(())
-            });
-        }
+        crate::new_session::configure(&mut cmd);
         self.children.push(ChildProcess(cmd.spawn()?));
         Ok(())
     }

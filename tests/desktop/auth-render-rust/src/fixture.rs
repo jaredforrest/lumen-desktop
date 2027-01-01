@@ -10,15 +10,7 @@ impl Fixture {
             .envs(&self.env)
             .stdout(Stdio::from(log.try_clone()?))
             .stderr(Stdio::from(log));
-        unsafe {
-            command.pre_exec(|| {
-                if libc::setsid() < 0 {
-                    Err(std::io::Error::last_os_error())
-                } else {
-                    Ok(())
-                }
-            });
-        }
+        crate::new_session::configure(&mut command);
         let child = command.spawn()?;
         self.children.push(child);
         Ok(self.children.len() - 1)
@@ -66,37 +58,14 @@ impl Fixture {
         ])
     }
     pub(super) fn stop(&mut self, index: usize) -> Result<()> {
-        let child = &mut self.children[index];
-        if child.try_wait()?.is_none() {
-            unsafe {
-                libc::kill(-(child.id() as i32), libc::SIGTERM);
-            }
-            for _ in 0..30 {
-                if child.try_wait()?.is_some() {
-                    return Ok(());
-                }
-                thread::sleep(Duration::from_millis(100));
-            }
-            unsafe {
-                libc::kill(-(child.id() as i32), libc::SIGKILL);
-            }
-            child.wait()?;
-        }
+        checked_group::stop(&mut self.children[index], libc::SIGTERM, Duration::from_secs(3))?;
         Ok(())
     }
 }
 impl Drop for Fixture {
     fn drop(&mut self) {
         for child in self.children.iter_mut().rev() {
-            if child.try_wait().ok().flatten().is_none() {
-                unsafe {
-                    libc::kill(-(child.id() as i32), libc::SIGTERM);
-                }
-                if child.try_wait().ok().flatten().is_none() {
-                    let _ = child.kill();
-                }
-            }
-            let _ = child.wait();
+            let _ = checked_group::stop(child, libc::SIGTERM, Duration::from_secs(3));
         }
     }
 }

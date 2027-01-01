@@ -23,6 +23,8 @@ impl Children {
                 Stdio::null()
             })
             .process_group(0);
+        // SAFETY: The post-fork hook captures nothing, builds the limit on its stack and
+        // returns the raw OS error without logging, allocating or borrowing parent state.
         unsafe {
             command.pre_exec(|| {
                 let limit = libc::rlimit {

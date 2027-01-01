@@ -91,12 +91,15 @@ impl DerefMut for Managed {
 }
 impl Drop for Managed {
     fn drop(&mut self) {
-        if self.0.try_wait().ok().flatten().is_none() {
-            unsafe {
-                libc::kill(-(self.0.id() as i32), libc::SIGCONT);
-                libc::kill(-(self.0.id() as i32), libc::SIGTERM);
-            }
-            let _ = self.0.wait();
+        let Ok(group) = libc::pid_t::try_from(self.0.id()) else {
+            return;
+        };
+        if group > 1 && matches!(self.0.try_wait(), Ok(None)) {
+            // SAFETY: This unreaped process-group leader must resume before it can handle SIGTERM.
+            unsafe { libc::killpg(group, libc::SIGCONT) };
+            let _ = crate::checked_group::stop(
+                &mut self.0, libc::SIGTERM, std::time::Duration::from_secs(3),
+            );
         }
     }
 }

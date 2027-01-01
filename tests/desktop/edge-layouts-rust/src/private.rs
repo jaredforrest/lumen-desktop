@@ -3,6 +3,7 @@ use super::*;
 pub(super) fn check_identity() -> Result<()> {
     require(
         std::process::id() == 1
+            // SAFETY: This credential query takes no arguments and returns the user ID by value.
             && unsafe { libc::getuid() } != 0
             && env::current_dir()? == Path::new("/source")
             && env::var("HOME")? == "/home/fixture"

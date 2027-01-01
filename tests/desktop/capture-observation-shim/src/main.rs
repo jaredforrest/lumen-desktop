@@ -31,7 +31,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             "start": start_time()?,
         });
         fs::write(artifacts.join("held-child.json"), facts.to_string())?;
-        let result = unsafe { libc::kill(libc::getpid(), libc::SIGSTOP) };
+        // SAFETY: The single-threaded shim suspends only itself after publishing its identity.
+        let result = unsafe { libc::raise(libc::SIGSTOP) };
         if result != 0 {
             return Err(std::io::Error::last_os_error().into());
         }

@@ -7,6 +7,7 @@ pub(super) fn verify_boundary(options: &Options) -> Result<()> {
         options.output == Path::new("/artifacts")
             && namespaces()? == boundary["current"]
             && fs::read_to_string("/proc/sys/kernel/hostname")?.trim() == "fixture"
+            // SAFETY: This credential query takes no arguments and returns the user ID by value.
             && unsafe { libc::getuid() } != 0,
         "Native children require the observed private boundary",
     )?;

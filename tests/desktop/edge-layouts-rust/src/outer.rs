@@ -143,14 +143,7 @@ pub(super) fn isolate(
     extras(pinned, &mut command);
     command.env("PATH", env!("LUMEN_EDGE_HELPER_PATH"));
     // Drop any inherited controlling terminal before entering the new PTY mount.
-    unsafe {
-        command.pre_exec(|| {
-            if libc::setsid() < 0 {
-                return Err(std::io::Error::last_os_error());
-            }
-            Ok(())
-        });
-    }
+    crate::new_session::configure(&mut command);
     Ok(command)
 }
 

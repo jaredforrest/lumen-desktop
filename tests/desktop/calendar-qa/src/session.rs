@@ -28,20 +28,9 @@ impl Session {
     }
 
     pub(super) fn stop_last(&mut self) -> Result<()> {
-        let mut child = self.children.pop().ok_or("No child to stop")?;
-        unsafe {
-            libc::kill(-(child.id() as i32), libc::SIGTERM);
-        }
-        let start = Instant::now();
-        while child.try_wait()?.is_none() && start.elapsed() < Duration::from_secs(5) {
-            thread::sleep(Duration::from_millis(50));
-        }
-        if child.try_wait()?.is_none() {
-            unsafe {
-                libc::kill(-(child.id() as i32), libc::SIGKILL);
-            }
-        }
-        let _ = child.wait();
+        let child = self.children.last_mut().ok_or("No child to stop")?;
+        checked_group::stop(child, libc::SIGTERM, Duration::from_secs(5))?;
+        self.children.pop();
         Ok(())
     }
 
@@ -118,23 +107,7 @@ impl Session {
 impl Drop for Session {
     fn drop(&mut self) {
         for child in self.children.iter_mut().rev() {
-            if child.try_wait().ok().flatten().is_none() {
-                unsafe {
-                    libc::kill(-(child.id() as i32), libc::SIGTERM);
-                }
-                for _ in 0..50 {
-                    if child.try_wait().ok().flatten().is_some() {
-                        break;
-                    }
-                    thread::sleep(Duration::from_millis(100));
-                }
-                if child.try_wait().ok().flatten().is_none() {
-                    unsafe {
-                        libc::kill(-(child.id() as i32), libc::SIGKILL);
-                    }
-                }
-            }
-            let _ = child.wait();
+            let _ = checked_group::stop(child, libc::SIGTERM, Duration::from_secs(5));
         }
     }
 }

@@ -60,19 +60,7 @@ fn wait_for<T>(description: &str, mut attempt: impl FnMut() -> Result<Option<T>>
 struct Server(Child);
 impl Drop for Server {
     fn drop(&mut self) {
-        unsafe { libc::killpg(self.0.id() as i32, libc::SIGTERM) };
-        let deadline = Instant::now() + Duration::from_secs(3);
-        loop {
-            if self.0.try_wait().ok().flatten().is_some() {
-                break;
-            }
-            if Instant::now() >= deadline {
-                let _ = self.0.kill();
-                break;
-            }
-            thread::sleep(Duration::from_millis(25));
-        }
-        let _ = self.0.wait();
+        child_group::stop(&mut self.0, Duration::from_secs(3));
     }
 }
 fn inner(options: &Options) -> Result<()> {
@@ -151,3 +139,6 @@ fn observe(options: &Options) -> Result<(Value, Value)> {
     let cleared = protocol::unlink(options, source, target)?;
     Ok((active, cleared))
 }
+
+#[path = "../../fixture-support/controls/child_group.rs"]
+mod child_group;

@@ -1,5 +1,15 @@
 use super::*;
 
+fn pin_backend(fixture: &Fixture, shell: &mut Child) -> Result<(i32, crate::pinned::Process)> {
+    let pid = history_backend_pid(fixture, shell.id())?;
+    let backend = crate::pinned::Process::pin(u32::try_from(pid)?)?;
+    require(
+        shell.try_wait()?.is_none() && history_backend_pid(fixture, shell.id())? == pid,
+        "Files backend changed during lookup",
+    )?;
+    Ok((pid, backend))
+}
+
 pub(super) fn race(
     fixture: &Fixture,
     children: &mut Children,
@@ -9,9 +19,9 @@ pub(super) fn race(
 ) -> Result<()> {
     history_select(fixture)?;
     let before_race = fixture.state()?;
-    let backend = history_backend_pid(fixture, children.0[shell].id())?;
+    let (_, held) = pin_backend(fixture, &mut children.0[shell])?;
     require(
-        unsafe { libc::kill(backend, libc::SIGSTOP) } == 0,
+        held.send(libc::SIGSTOP).is_ok(),
         "Cannot pause Files backend",
     )?;
     let race_requests = (|| -> Result<()> {
@@ -19,7 +29,7 @@ pub(super) fn race(
         history_navigate(fixture, third)?;
         Ok(())
     })();
-    unsafe { libc::kill(backend, libc::SIGCONT) };
+    held.send(libc::SIGCONT)?;
     race_requests?;
     history_path(fixture, third)?;
     let race = fixture.state()?;
@@ -37,9 +47,9 @@ pub(super) fn race(
 
 pub(super) fn stop(fixture: &Fixture, children: &mut Children, shell: usize) -> Result<Value> {
     let committed = fixture.state()?;
-    let backend = history_backend_pid(fixture, children.0[shell].id())?;
+    let (backend, held) = pin_backend(fixture, &mut children.0[shell])?;
     require(
-        unsafe { libc::kill(backend, libc::SIGKILL) } == 0,
+        held.send(libc::SIGKILL).is_ok(),
         "Cannot terminate Files backend",
     )?;
     wait("backend process termination", || {

@@ -7,6 +7,7 @@
     fileset = pkgs.lib.fileset.unions [
       ./.
       ../fixture-support/group_cleanup.rs
+      ../fixture-support/display/pinned.rs
     ];
   };
   sourceRoot = "source/dialog-lifetime-rust";

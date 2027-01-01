@@ -135,3 +135,6 @@ fn main() -> Result<()> {
         }
     }
 }
+
+#[path = "../../fixture-support/checked_group.rs"]
+mod checked_group;

@@ -6,7 +6,6 @@ use serde_json::{Value, json};
 use std::collections::BTreeMap;
 use std::env;
 use std::fs::{self, File};
-use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::thread;
@@ -29,13 +28,7 @@ include!("../../fixture-support/accessibility/harness.rs");
 mod assets;
 impl Drop for ChildProcess {
     fn drop(&mut self) {
-        if self.0.try_wait().ok().flatten().is_none() {
-            let signalled = unsafe { libc::killpg(self.0.id() as i32, libc::SIGTERM) == 0 };
-            if !signalled {
-                let _ = self.0.kill();
-            }
-        }
-        let _ = self.0.wait();
+        child_group::stop(&mut self.0, Duration::from_secs(5));
     }
 }
 use isolation::outer;
@@ -92,3 +85,8 @@ mod session;
 mod shell;
 #[path = "../../fixture-support/accessibility/startup.rs"]
 mod startup;
+
+#[path = "../../fixture-support/new_session.rs"]
+mod new_session;
+#[path = "../../fixture-support/controls/child_group.rs"]
+mod child_group;

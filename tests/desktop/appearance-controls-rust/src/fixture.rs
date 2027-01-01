@@ -21,15 +21,7 @@ impl Fixture {
         let log = File::create(self.options.output.join(format!("{name}.log")))?;
         let mut command = self.command(program, args);
         command.stdout(log.try_clone()?).stderr(log);
-        unsafe {
-            command.pre_exec(|| {
-                if libc::setsid() < 0 {
-                    Err(std::io::Error::last_os_error())
-                } else {
-                    Ok(())
-                }
-            });
-        }
+        crate::new_session::configure(&mut command);
         self.procs.push(Process(command.spawn()?));
         Ok(self.procs.len() - 1)
     }
