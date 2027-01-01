@@ -63,7 +63,7 @@ fn inside(o: &Options) -> Result<()> {
     let service = Proxy::new(&session, "org.a11y.Bus", "/org/a11y/bus", "org.a11y.Bus")?;
     let accessibility = runtime::registry(o, &mut f, &service)?;
     let shell = prepare_shell(o, &mut f)?;
-    let (client_pid, con_id, pointer, mut checks, row) =
+    let (routes, mut checks, row) =
         open_controls(o, &mut f, &mut graph, &accessibility, &shell)?;
     let component = Proxy::new(
         &accessibility,
@@ -71,16 +71,8 @@ fn inside(o: &Options) -> Result<()> {
         row.1.as_str(),
         "org.a11y.atspi.Component",
     )?;
-    check_routes(
-        &mut f,
-        &accessibility,
-        &shell,
-        pointer,
-        client_pid,
-        con_id,
-        &mut checks,
-        &component,
-    )?;
+    routing::focus(&mut f, &routes, &mut checks, &component)?;
+    routing::narrow(&mut f, &routes, &mut checks)?;
     check_recovery(&mut f, &mut graph, &shell, &mut checks)?;
     evidence::write(o, &mut f, &mut checks)
 }
@@ -107,58 +99,30 @@ fn prepare_shell(o: &Options, f: &mut Session) -> Result<PathBuf> {
     Ok(shell)
 }
 
-fn open_controls(
-    o: &Options,
-    f: &mut Session,
-    graph: &mut Graph,
-    accessibility: &Connection,
-    shell: &std::path::Path,
-) -> Result<(
-    u32,
-    u64,
-    usize,
-    Vec<&'static str>,
-    (String, OwnedObjectPath),
-)> {
-    let pointer = desktop::compositor(o, f)?;
-    let (client_pid, con_id) = desktop::launch_client(f, shell)?;
-    let mut checks = Vec::new();
-    desktop::empty_bar(f, shell, &mut checks)?;
-    desktop::link(f, graph, shell, &mut checks)?;
-    routing::indicator(
-        f,
-        accessibility,
-        shell,
-        pointer,
-        client_pid,
-        con_id,
-        &mut checks,
-    )?;
-    let row = routing::control_center(f, accessibility, shell, pointer)?;
-    Ok((client_pid, con_id, pointer, checks, row))
-}
-
-fn check_routes(
-    f: &mut Session,
-    accessibility: &Connection,
-    shell: &std::path::Path,
+struct Routes<'a> {
+    accessibility: &'a Connection,
+    shell: &'a std::path::Path,
     pointer: usize,
     client_pid: u32,
     con_id: u64,
-    checks: &mut Vec<&'static str>,
-    component: &Proxy<'_>,
-) -> Result<()> {
-    routing::focus(
-        f,
-        accessibility,
-        shell,
-        client_pid,
-        con_id,
-        checks,
-        component,
-    )?;
-    routing::narrow(f, accessibility, shell, pointer, client_pid, con_id, checks)?;
-    Ok(())
+}
+
+fn open_controls<'a>(
+    o: &Options,
+    f: &mut Session,
+    graph: &mut Graph,
+    accessibility: &'a Connection,
+    shell: &'a std::path::Path,
+) -> Result<(Routes<'a>, Vec<&'static str>, (String, OwnedObjectPath))> {
+    let pointer = desktop::compositor(o, f)?;
+    let (client_pid, con_id) = desktop::launch_client(f, shell)?;
+    let routes = Routes { accessibility, shell, pointer, client_pid, con_id };
+    let mut checks = Vec::new();
+    desktop::empty_bar(f, shell, &mut checks)?;
+    desktop::link(f, graph, shell, &mut checks)?;
+    routing::indicator(f, &routes, &mut checks)?;
+    let row = routing::control_center(f, accessibility, shell, pointer)?;
+    Ok((routes, checks, row))
 }
 
 fn check_recovery(
