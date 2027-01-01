@@ -101,6 +101,7 @@ pub(super) fn outer(o: Opt) -> Result<()> {
 
 pub(super) fn isolation(o: &Opt) -> Result<()> {
     ensure(
+        // SAFETY: geteuid takes no arguments and returns the effective UID by value.
         unsafe { libc::geteuid() } != 0,
         "Clock isolation must be non-root",
     )?;

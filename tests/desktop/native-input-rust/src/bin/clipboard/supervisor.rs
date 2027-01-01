@@ -55,14 +55,24 @@ fn watch(out: &std::path::Path, pidfile: &std::path::Path) -> Result<()> {
         .stderr(Stdio::from(log))
         .process_group(0)
         .spawn()?;
+    fs::write(
+        pidfile.with_extension("start"),
+        proc_start(child.id().try_into()?)?,
+    )?;
     fs::write(pidfile, child.id().to_string())?;
     Ok(())
 }
 
 fn stop(pidfile: &std::path::Path) -> Result<()> {
     let pid: i32 = fs::read_to_string(pidfile)?.trim().parse()?;
-    unsafe {
-        libc::killpg(pid, libc::SIGTERM);
+    if !proc_zombie(pid) {
+        let task = Process::pin(pid.try_into()?)?;
+        let start = fs::read_to_string(pidfile.with_extension("start"))?;
+        ensure(
+            start == proc_start(pid)?,
+            "Watcher identity changed before shutdown",
+        )?;
+        task.send_scoped(libc::SIGTERM, libc::PIDFD_SIGNAL_PROCESS_GROUP)?;
     }
     let deadline = std::time::Instant::now() + std::time::Duration::from_secs(3);
     while !proc_zombie(pid) {
@@ -73,5 +83,6 @@ fn stop(pidfile: &std::path::Path) -> Result<()> {
         pause(20)
     }
     fs::remove_file(pidfile)?;
+    fs::remove_file(pidfile.with_extension("start"))?;
     Ok(())
 }

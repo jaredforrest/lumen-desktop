@@ -49,10 +49,10 @@ fn setup(o: Opt) -> Result<Test> {
     })?;
     Ok(t)
 }
-struct Paused(i32);
+struct Paused(Process);
 impl Drop for Paused {
     fn drop(&mut self) {
-        unsafe { libc::kill(self.0, libc::SIGCONT) };
+        let _ = self.0.send(libc::SIGCONT);
     }
 }
 fn test(t: &mut Test) -> Result<()> {
@@ -151,3 +151,7 @@ fn files_actions(
 
     Ok(())
 }
+
+#[path = "../../../fixture-support/display/pinned.rs"]
+mod pinned;
+use pinned::Process;

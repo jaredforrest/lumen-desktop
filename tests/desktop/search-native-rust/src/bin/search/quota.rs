@@ -52,12 +52,12 @@ pub(super) fn select(t: &mut Test, i: usize) -> Result<()> {
 }
 pub(super) fn live_files(t: &mut Test) -> Result<Vec<PathBuf>> {
     let pid = t.provider_pid()?;
+    // SAFETY: getuid reads the real UID without pointers or input arguments.
+    let uid = unsafe { libc::getuid() };
     let base =
         t.f.root
             .path()
-            .join(format!("lumen-preview-snapshots-{}", unsafe {
-                libc::getuid()
-            }));
+            .join(format!("lumen-preview-snapshots-{uid}"));
     let mut live = Vec::<PathBuf>::new();
     if base.exists() {
         for entry in fs::read_dir(&base)? {

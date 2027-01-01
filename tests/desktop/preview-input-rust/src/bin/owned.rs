@@ -51,7 +51,7 @@ struct Test {
     docs: PathBuf,
     qml: PathBuf,
     shell: u32,
-    paused: HashMap<u32, String>,
+    paused: HashMap<u32, Process>,
     results: Vec<Value>,
     checks: Vec<&'static str>,
 }
@@ -89,7 +89,8 @@ fn run(t: &mut Test) -> Result<()> {
             t.results.push(json!({"surface":surface,"kind":kind,"oldIdentity":[old.dev(),old.ino()],
                         "newIdentity":[new.dev(),new.ino()],"before":before,"after":after,"pixels":pixels}));
             if let Some(pid) = paused {
-                unsafe { libc::kill(pid as i32, libc::SIGCONT) };
+                let process = t.paused.get(&pid).ok_or("Missing paused provider")?;
+                process.send(libc::SIGCONT)?;
                 t.paused.remove(&pid);
             }
         }
@@ -190,3 +191,7 @@ mod probe;
 mod samples;
 #[path = "owned/setup.rs"]
 mod setup;
+
+#[path = "../../../fixture-support/display/pinned.rs"]
+mod pinned;
+use pinned::Process;

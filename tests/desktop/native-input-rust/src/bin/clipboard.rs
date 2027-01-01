@@ -163,3 +163,7 @@ mod outcome;
 mod recovery;
 #[path = "clipboard/retention.rs"]
 mod retention;
+
+#[path = "../../../fixture-support/display/pinned.rs"]
+mod pinned;
+use pinned::Process;
