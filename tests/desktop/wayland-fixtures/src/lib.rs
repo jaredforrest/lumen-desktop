@@ -6,7 +6,7 @@ use std::{
     os::fd::AsFd,
 };
 use wayland_client::{
-    Connection, Dispatch, QueueHandle, WEnum, delegate_noop,
+    Connection, QueueHandle, WEnum, delegate_noop,
     protocol::{
         wl_buffer, wl_compositor, wl_keyboard, wl_pointer, wl_registry, wl_seat, wl_shm,
         wl_shm_pool, wl_surface,
@@ -27,6 +27,7 @@ type Handle = QueueHandle<State>;
 type Queue = wayland_client::EventQueue<State>;
 mod commands;
 mod dispatch;
+mod globals;
 mod input;
 mod windows;
 struct Window {
@@ -128,3 +129,6 @@ pub fn run(relationships: bool) {
         std::process::exit(1);
     }
 }
+
+type ClientState = State;
+use dispatch::FixtureEvent;

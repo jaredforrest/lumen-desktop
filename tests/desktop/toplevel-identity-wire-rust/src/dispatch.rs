@@ -1,13 +1,12 @@
 use super::*;
 
-impl Dispatch<wl_registry::WlRegistry, ()> for State {
-    fn event(
-        state: &mut Self,
+impl FixtureEvent<()> for wl_registry::WlRegistry {
+    fn apply(
+        state: &mut State,
         registry: &wl_registry::WlRegistry,
         event: wl_registry::Event,
         _: &(),
-        _: &Connection,
-        qh: &QueueHandle<Self>,
+        qh: &QueueHandle<State>,
     ) {
         if let wl_registry::Event::Global {
             name,
@@ -29,14 +28,13 @@ impl Dispatch<wl_registry::WlRegistry, ()> for State {
         }
     }
 }
-impl Dispatch<foreign::ZwlrForeignToplevelManagerV1, ()> for State {
-    fn event(
-        state: &mut Self,
+impl FixtureEvent<()> for foreign::ZwlrForeignToplevelManagerV1 {
+    fn apply(
+        state: &mut State,
         _: &foreign::ZwlrForeignToplevelManagerV1,
         event: foreign::Event,
         _: &(),
-        _: &Connection,
-        qh: &QueueHandle<Self>,
+        qh: &QueueHandle<State>,
     ) {
         if let foreign::Event::Toplevel { toplevel } = event {
             state.rows.push(Row {
@@ -50,14 +48,13 @@ impl Dispatch<foreign::ZwlrForeignToplevelManagerV1, ()> for State {
     wayland_client::event_created_child!(State, foreign::ZwlrForeignToplevelManagerV1,
         [0 => (handle::ZwlrForeignToplevelHandleV1, ())]);
 }
-impl Dispatch<handle::ZwlrForeignToplevelHandleV1, ()> for State {
-    fn event(
-        state: &mut Self,
+impl FixtureEvent<()> for handle::ZwlrForeignToplevelHandleV1 {
+    fn apply(
+        state: &mut State,
         proxy: &handle::ZwlrForeignToplevelHandleV1,
         event: handle::Event,
         _: &(),
-        _: &Connection,
-        qh: &QueueHandle<Self>,
+        qh: &QueueHandle<State>,
     ) {
         if let handle::Event::Closed = event {
             let exact = state.rows.iter().any(|row| {
@@ -81,25 +78,23 @@ impl Dispatch<handle::ZwlrForeignToplevelHandleV1, ()> for State {
         }
     }
 }
-impl Dispatch<bridge::LumenToplevelIdentityManagerV1, ()> for State {
-    fn event(
-        _: &mut Self,
+impl FixtureEvent<()> for bridge::LumenToplevelIdentityManagerV1 {
+    fn apply(
+        _: &mut State,
         _: &bridge::LumenToplevelIdentityManagerV1,
         _: bridge::Event,
         _: &(),
-        _: &Connection,
-        _: &QueueHandle<Self>,
+        _: &QueueHandle<State>,
     ) {
     }
 }
-impl Dispatch<reply::LumenToplevelIdentityReplyV1, Request> for State {
-    fn event(
-        state: &mut Self,
+impl FixtureEvent<Request> for reply::LumenToplevelIdentityReplyV1 {
+    fn apply(
+        state: &mut State,
         _: &reply::LumenToplevelIdentityReplyV1,
         event: reply::Event,
         request: &Request,
-        _: &Connection,
-        _: &QueueHandle<Self>,
+        _: &QueueHandle<State>,
     ) {
         let reply::Event::Result { status, identifier } = event;
         if request.inert {

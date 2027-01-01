@@ -1,13 +1,12 @@
 use super::*;
 
-impl Dispatch<wl_registry::WlRegistry, ()> for State {
-    fn event(
-        state: &mut Self,
+impl FixtureEvent<()> for wl_registry::WlRegistry {
+    fn apply(
+        state: &mut State,
         registry: &wl_registry::WlRegistry,
         event: wl_registry::Event,
         _: &(),
-        _: &Connection,
-        qh: &QueueHandle<Self>,
+        qh: &QueueHandle<State>,
     ) {
         match event {
             wl_registry::Event::Global {
@@ -38,14 +37,13 @@ impl Dispatch<wl_registry::WlRegistry, ()> for State {
         }
     }
 }
-impl Dispatch<wl_output::WlOutput, u32> for State {
-    fn event(
-        state: &mut Self,
+impl FixtureEvent<u32> for wl_output::WlOutput {
+    fn apply(
+        state: &mut State,
         _: &wl_output::WlOutput,
         event: wl_output::Event,
         id: &u32,
-        _: &Connection,
-        _: &QueueHandle<Self>,
+        _: &QueueHandle<State>,
     ) {
         if let wl_output::Event::Name { name } = event {
             if name.len() > 4096 {
@@ -56,28 +54,26 @@ impl Dispatch<wl_output::WlOutput, u32> for State {
         }
     }
 }
-impl Dispatch<xdg_wm_base::XdgWmBase, ()> for State {
-    fn event(
-        _: &mut Self,
+impl FixtureEvent<()> for xdg_wm_base::XdgWmBase {
+    fn apply(
+        _: &mut State,
         wm: &xdg_wm_base::XdgWmBase,
         event: xdg_wm_base::Event,
         _: &(),
-        _: &Connection,
-        _: &QueueHandle<Self>,
+        _: &QueueHandle<State>,
     ) {
         if let xdg_wm_base::Event::Ping { serial } = event {
             wm.pong(serial);
         }
     }
 }
-impl Dispatch<xdg_surface::XdgSurface, usize> for State {
-    fn event(
-        state: &mut Self,
+impl FixtureEvent<usize> for xdg_surface::XdgSurface {
+    fn apply(
+        state: &mut State,
         surface: &xdg_surface::XdgSurface,
         event: xdg_surface::Event,
         id: &usize,
-        _: &Connection,
-        _: &QueueHandle<Self>,
+        _: &QueueHandle<State>,
     ) {
         if let xdg_surface::Event::Configure { serial } = event {
             surface.ack_configure(serial);
@@ -89,14 +85,13 @@ impl Dispatch<xdg_surface::XdgSurface, usize> for State {
         }
     }
 }
-impl Dispatch<xdg_toplevel::XdgToplevel, usize> for State {
-    fn event(
-        state: &mut Self,
+impl FixtureEvent<usize> for xdg_toplevel::XdgToplevel {
+    fn apply(
+        state: &mut State,
         _: &xdg_toplevel::XdgToplevel,
         event: xdg_toplevel::Event,
         id: &usize,
-        _: &Connection,
-        _: &QueueHandle<Self>,
+        _: &QueueHandle<State>,
     ) {
         if let xdg_toplevel::Event::Configure {
             width,

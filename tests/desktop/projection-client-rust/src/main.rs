@@ -8,7 +8,7 @@ use std::{
     time::{Duration, Instant},
 };
 use wayland_client::{
-    Connection, Dispatch, QueueHandle, delegate_noop,
+    Connection, QueueHandle, delegate_noop,
     protocol::{wl_buffer, wl_compositor, wl_output, wl_registry, wl_shm, wl_shm_pool, wl_surface},
 };
 use wayland_protocols::xdg::{
@@ -86,3 +86,8 @@ struct WindowOptions {
 }
 mod dispatch;
 mod events;
+
+type ClientState = State;
+#[path = "../../wayland-fixtures/src/dispatch.rs"]
+mod event_dispatch;
+use event_dispatch::FixtureEvent;

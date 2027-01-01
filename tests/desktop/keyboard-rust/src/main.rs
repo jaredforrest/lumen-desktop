@@ -7,7 +7,7 @@ use std::{
     process::{Command, ExitCode},
 };
 use wayland_client::{
-    Connection, Dispatch, QueueHandle, delegate_noop,
+    Connection, QueueHandle, delegate_noop,
     protocol::{wl_registry, wl_seat},
 };
 mod protocol {
@@ -32,14 +32,13 @@ struct State {
 }
 delegate_noop!(State: ignore Manager);
 delegate_noop!(State: ignore Keyboard);
-impl Dispatch<wl_registry::WlRegistry, ()> for State {
-    fn event(
-        state: &mut Self,
+impl FixtureEvent<()> for wl_registry::WlRegistry {
+    fn apply(
+        state: &mut State,
         registry: &wl_registry::WlRegistry,
         event: wl_registry::Event,
         _: &(),
-        _: &Connection,
-        q: &QueueHandle<Self>,
+        q: &QueueHandle<State>,
     ) {
         let wl_registry::Event::Global {
             name,
@@ -69,14 +68,13 @@ impl Dispatch<wl_registry::WlRegistry, ()> for State {
         }
     }
 }
-impl Dispatch<wl_seat::WlSeat, ()> for State {
-    fn event(
-        state: &mut Self,
+impl FixtureEvent<()> for wl_seat::WlSeat {
+    fn apply(
+        state: &mut State,
         seat: &wl_seat::WlSeat,
         event: wl_seat::Event,
         _: &(),
-        _: &Connection,
-        _: &QueueHandle<Self>,
+        _: &QueueHandle<State>,
     ) {
         if let wl_seat::Event::Name { name } = event
             && Some(name) == state.requested
@@ -153,3 +151,8 @@ fn main() -> ExitCode {
         }
     }
 }
+
+type ClientState = State;
+#[path = "../../wayland-fixtures/src/dispatch.rs"]
+mod event_dispatch;
+use event_dispatch::FixtureEvent;
