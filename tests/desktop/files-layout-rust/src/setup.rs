@@ -93,44 +93,6 @@ pub(super) fn assets(
     Ok(qml)
 }
 
-pub(super) fn compositor(
-    options: &Options,
-    runtime: &std::path::Path,
-    fixture: &mut Fixture,
-    children: &mut Children,
-) -> Result<()> {
-    let config = fixture.out.join("sway.conf");
-    fs::write(
-        &config,
-        "output HEADLESS-1 resolution 1280x900\nxwayland disable\nfor_window [all] floating enable, border pixel 0\n",
-    )?;
-    children.launch(
-        options.sway.to_str().ok_or("Sway path invalid")?,
-        &[
-            "--unsupported-gpu",
-            "-c",
-            config.to_str().ok_or("Config path invalid")?,
-        ],
-        &fixture.envs,
-        &fixture.out.join("sway.log"),
-        false,
-    )?;
-    let socket = wait("Sway socket", || first_match(runtime, "sway-ipc"))?;
-    let display = wait("Wayland display", || first_wayland(runtime))?;
-    fixture
-        .envs
-        .insert("SWAYSOCK".into(), socket.display().to_string());
-    fixture.envs.insert(
-        "WAYLAND_DISPLAY".into(),
-        display
-            .file_name()
-            .ok_or("Display missing")?
-            .to_string_lossy()
-            .into_owned(),
-    );
-    Ok(())
-}
-
 pub(super) fn launch(
     options: &Options,
     fixture: &Fixture,
@@ -175,4 +137,29 @@ pub(super) fn install_assets(options: &Options, envs: &mut BTreeMap<String, Stri
         &options.output.join("assets"),
     )?;
     Ok(())
+}
+
+pub(super) fn start(
+    options: &Options,
+    runtime: PathBuf,
+    envs: BTreeMap<String, String>,
+    qml: PathBuf,
+    folders: BTreeMap<String, String>,
+) -> Result<(Fixture, Children)> {
+    let mut fixture = Fixture {
+        envs,
+        qml,
+        out: options.output.clone(),
+        folders,
+    };
+    let mut children = Children(Vec::new());
+    files_session::jobs("Files operations socket", &runtime, &fixture, &mut children)?;
+    files_session::compositor(
+        "Display missing",
+        options,
+        &runtime,
+        &mut fixture,
+        &mut children,
+    )?;
+    Ok((fixture, children))
 }

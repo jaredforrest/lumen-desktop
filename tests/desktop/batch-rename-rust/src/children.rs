@@ -10,21 +10,7 @@ impl Children {
         interactive: bool,
     ) -> Result<usize> {
         let stream = File::create(log)?;
-        let child = Command::new(program)
-            .args(args)
-            .env_clear()
-            .envs(envs)
-            .process_group(0)
-            .stdin(if interactive {
-                Stdio::piped()
-            } else {
-                Stdio::null()
-            })
-            .stdout(Stdio::from(stream.try_clone()?))
-            .stderr(Stdio::from(stream))
-            .spawn()?;
-        self.0.push(child);
-        Ok(self.0.len() - 1)
+        self.spawn_logged(program, args, envs, stream, interactive)
     }
 }
 impl Drop for Children {

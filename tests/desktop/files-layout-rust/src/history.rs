@@ -75,16 +75,8 @@ pub(super) fn history_inner(options: &Options) -> Result<()> {
     let runtime = PathBuf::from(envs.get("XDG_RUNTIME_DIR").ok_or("Runtime missing")?);
     let folders = history_setup::seed(&envs)?;
     let qml = history_setup::assets(options, &mut envs, &folders)?;
-    let mut fixture = Fixture {
-        envs,
-        qml,
-        out: options.output.clone(),
-        folders,
-    };
-    let mut children = Children(Vec::new());
+    let (fixture, mut children) = setup::start(options, runtime, envs, qml, folders)?;
     let mut checks = Vec::new();
-    services::jobs(&runtime, &fixture, &mut children)?;
-    setup::compositor(options, &runtime, &mut fixture, &mut children)?;
     let (shell, pointer) = history_setup::launch(options, &fixture, &mut children)?;
     let first = fixture.folders["First"].clone();
     history::views(&fixture, &mut children, &mut checks, pointer)?;

@@ -3,21 +3,15 @@ use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use std::collections::BTreeMap;
 use std::env;
-use std::error::Error;
 use std::fs::{self, File};
 use std::io::Write;
-use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
-use std::process::{Child, Command, Stdio};
+use std::process::{Child, Command};
 use std::thread;
 use std::time::{Duration, Instant};
-type Result<T> = std::result::Result<T, Box<dyn Error>>;
-fn fail(message: impl Into<String>) -> Box<dyn Error> {
-    message.into().into()
-}
-fn require(ok: bool, message: &str) -> Result<()> {
-    if ok { Ok(()) } else { Err(fail(message)) }
-}
+#[path = "../../fixture-support/files_session.rs"]
+mod files_session;
+use files_session::{Result, fail, nodes, require};
 struct Options {
     output: PathBuf,
     launcher: PathBuf,
@@ -35,7 +29,7 @@ use arguments::options;
 use process::{call, copy_tree, launcher_environment};
 use sandbox::outer;
 struct Children(Vec<Child>);
-use support::{first_match, first_wayland, nodes, wait};
+use support::wait;
 struct Fixture {
     envs: BTreeMap<String, String>,
     qml: PathBuf,
@@ -48,16 +42,8 @@ fn inner(options: &Options) -> Result<()> {
     let runtime = PathBuf::from(envs.get("XDG_RUNTIME_DIR").ok_or("Runtime missing")?);
     let folders = setup::seed(&envs)?;
     let qml = setup::assets(options, &mut envs, &folders)?;
-    let mut fixture = Fixture {
-        envs,
-        qml,
-        out: options.output.clone(),
-        folders,
-    };
-    let mut children = Children(Vec::new());
+    let (fixture, mut children) = setup::start(options, runtime, envs, qml, folders)?;
     let mut checks = Vec::new();
-    services::jobs(&runtime, &fixture, &mut children)?;
-    setup::compositor(options, &runtime, &mut fixture, &mut children)?;
     let (shell, pointer) = setup::launch(options, &fixture, &mut children)?;
     if options.split_panes {
         return split_panes_inner(&fixture, &mut children, shell, pointer);
@@ -109,7 +95,12 @@ fn selection_inner(options: &Options) -> Result<()> {
     });
     let mut children = Children(Vec::new());
     let mut checks = Vec::new();
-    services::jobs(&runtime, &fixture.0, &mut children)?;
+    files_session::jobs(
+        "Files operations socket",
+        &runtime,
+        &fixture.0,
+        &mut children,
+    )?;
     let (socket, display) = services::compositor(options, &runtime, &fixture, &mut children)?;
     let mut fixture = fixture;
     let files_window = services::shell(&mut fixture, &mut children, &socket, &display)?;
