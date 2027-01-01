@@ -1,6 +1,5 @@
 use super::{
-    Deserialize, Duration, Provider, Result, Serialize, Value, exchange, hash,
-    json, valid_text,
+    Deserialize, Duration, Provider, Result, Serialize, Value, exchange, hash, json, valid_text,
 };
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -86,7 +85,8 @@ pub(super) fn describe(p: &Provider) -> Result<Destination> {
         generation: Some(generation),
         fingerprint: String::new(),
     };
-    row.fingerprint = hash(&serde_json::to_vec(&(p, &row)).unwrap());
+    row.fingerprint =
+        hash(&serde_json::to_vec(&(p, &row)).map_err(|_| "Invalid provider description")?);
     Ok(row)
 }
 pub(super) fn listing(providers: &[Provider]) -> Value {

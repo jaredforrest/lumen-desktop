@@ -46,7 +46,7 @@ impl Owner {
                 owner = Some((cred.pid, unsafe { OwnedFd::from_raw_fd(fd) }));
             }
         }
-        let (pid, handle) = owner.unwrap();
+        let (pid, handle) = owner.ok_or(io::ErrorKind::InvalidData)?;
         if fs::read_to_string(format!("/proc/{pid}/comm"))?.trim() != "sway" {
             return Err(io::ErrorKind::InvalidData.into());
         }

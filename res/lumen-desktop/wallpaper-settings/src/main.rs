@@ -127,10 +127,11 @@ fn change(request: &Value) -> Result<Value> {
             );
         }
         let key = key_for(target);
+        let displays = value["displays"].as_object_mut().ok_or("Invalid wallpaper display settings")?;
         if image.is_null() {
-            value["displays"].as_object_mut().unwrap().remove(&key);
+            displays.remove(&key);
         } else {
-            value["displays"][key] = json!({"identity":target,"image":image});
+            displays.insert(key, json!({"identity":target,"image":image}));
         }
     }
     save(&value)?;

@@ -50,12 +50,11 @@ pub(super) async fn report(interface: Option<&str>) -> Result<Option<Value>, Str
     if paths.len() > 128 {
         return Ok(None);
     }
-    let mut candidates = wireless_devices(&conn, &owner, paths, interface).await?;
-    if candidates.len() != 1 {
+    let candidates = wireless_devices(&conn, &owner, paths, interface).await?;
+    let [(name, device)] = candidates.as_slice() else {
         return Ok(None);
-    }
-    let (name, device) = candidates.pop().unwrap();
-    let Some(mut normalized) = normalize(&manager, &device) else {
+    };
+    let Some(mut normalized) = normalize(&manager, device) else {
         return Ok(None);
     };
     let current: String = bus

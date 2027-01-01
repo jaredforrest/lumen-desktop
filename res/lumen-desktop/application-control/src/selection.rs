@@ -79,6 +79,7 @@ impl Control {
         self.store(receipt)
     }
     fn store(&self, receipt: Value) -> Result<Value> {
+        let (windows, processes) = receipt_rows(&receipt)?;
         self.locked(||{
             for item in fs::read_dir(&self.directory).map_err(|error|error.to_string())? {
                 let item=item.map_err(|error|error.to_string())?;
@@ -93,8 +94,8 @@ impl Control {
                 libc::O_NOFOLLOW).open(path).map_err(|error|error.to_string())?;
             serde_json::to_writer(&mut file,&receipt).map_err(|error|error.to_string())?;
             file.flush().map_err(|error|error.to_string())?;
-            Ok(json!({"token":name,"processCount":receipt["processes"].as_array().unwrap().len(),
-                        "windowCount":receipt["windows"].as_array().unwrap().len(),"expiresIn":LIFETIME as u64}))
+            Ok(json!({"token":name,"processCount":processes.len(),
+                        "windowCount":windows.len(),"expiresIn":LIFETIME as u64}))
         })
     }
     pub(super) fn confirm(&self, value: &str) -> Result<Value> {
@@ -105,12 +106,11 @@ impl Control {
             if receipt["epoch"] != epoch {
                 return Err("The desktop session changed; select the application again".into());
             }
-            let windows = receipt["windows"].as_array().unwrap();
-            let processes = receipt["processes"].as_array().unwrap();
+            let (windows, processes) = receipt_rows(&receipt)?;
             verify_windows(windows, processes, &nodes)?;
             let mut handles = Vec::new();
             for process in processes {
-                let pid = process["pid"].as_u64().unwrap();
+                let pid = process["pid"].as_u64().ok_or("Invalid process record")?;
                 let handle = pidfd(pid)?;
                 handles.push(handle);
                 if identity(pid)? != *process {
@@ -131,6 +131,12 @@ impl Control {
             Ok(json!({"terminationRequested":terminated,"alreadyExited":exited}))
         })
     }
+}
+
+fn receipt_rows(receipt: &Value) -> Result<(&[Value], &[Value])> {
+    let windows = receipt["windows"].as_array().ok_or("Missing window records")?;
+    let processes = receipt["processes"].as_array().ok_or("Missing process records")?;
+    Ok((windows, processes))
 }
 
 fn verify_windows(windows: &[Value], processes: &[Value], nodes: &[Value]) -> Result<()> {

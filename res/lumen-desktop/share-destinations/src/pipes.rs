@@ -1,6 +1,4 @@
-use super::{
-    AsRawFd, Duration, INTERRUPTED, Instant, LIMIT, Ordering, Read, Result, Write,
-};
+use super::{AsRawFd, Duration, INTERRUPTED, Instant, LIMIT, Ordering, Read, Result, Write};
 
 use std::process::{Child, ChildStdin};
 pub(super) fn pump(
@@ -9,19 +7,17 @@ pub(super) fn pump(
     request: Option<&[u8]>,
     timeout: Duration,
 ) -> Result<Vec<u8>> {
-    let mut input = child.stdin.take();
+    let input = child.stdin.take().ok_or("Missing input")?;
     let mut output = child.stdout.take().ok_or("Missing output")?;
     let mut diagnostic = child.stderr.take().ok_or("Missing diagnostic")?;
     nonblocking([
-        input.as_ref().unwrap().as_raw_fd(),
+        input.as_raw_fd(),
         output.as_raw_fd(),
         diagnostic.as_raw_fd(),
     ])?;
     let bytes = request.unwrap_or(&[]);
     let mut written = 0;
-    if bytes.is_empty() {
-        input.take();
-    }
+    let mut input = (!bytes.is_empty()).then_some(input);
     let deadline = Instant::now() + timeout;
     let mut out = vec![];
     let mut out_open = true;
@@ -80,7 +76,9 @@ fn poll(
     fds
 }
 fn write_input(input: &mut Option<ChildStdin>, bytes: &[u8], written: &mut usize) -> Result<()> {
-    match input.as_mut().unwrap().write(&bytes[*written..]) {
+    let stream = input.as_mut().ok_or("Share provider input closed")?;
+    match stream.write(&bytes[*written..]) {
+        Ok(0) => return Err("Share provider refused request".into()),
         Ok(n) => {
             *written += n;
             if *written == bytes.len() {
