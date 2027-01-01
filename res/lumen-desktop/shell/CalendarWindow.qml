@@ -58,7 +58,9 @@ FloatingWindow {
     function key(event){return event.provider+" / "+event.calendar;}
     function tint(event){return CalendarLogic.tint(event,Theme.dark);}
 
-    function events(d){const source=d.getMonth()===root.month.getMonth()?calendar:d<root.month?previousMonth:nextMonth;return source.dayEvents(d).filter(e=>!hiddenCalendars.includes(key(e)) && (!search.text || (e.title+" "+e.location+" "+e.notes).toLowerCase().includes(search.text.toLowerCase())));}
+    function events(d){const source=d.getMonth()===root.month.getMonth()?calendar:d<root.month?previousMonth:nextMonth;
+        return source.dayEvents(d).filter(e=>!hiddenCalendars.includes(key(e)) && (!toolbar.searchField.text || (
+            e.title+" "+e.location+" "+e.notes).toLowerCase().includes(toolbar.searchField.text.toLowerCase())));}
     function layout(events,day) {
         const key=calendar.iso(day), minutes=t=>Number(t.slice(0,2))*60+Number(t.slice(3,5));
         let rows=events.map(e=>({event:e,lo:e.date<key?0:minutes(e.startTime),hi:e.endDate>key?1440:minutes(e.endTime),
@@ -66,14 +68,18 @@ FloatingWindow {
         rows.sort((a,b)=>a.lo-b.lo || b.hi-a.hi);
         let group=[],ends=[],end=-1;
         const finish=()=>{for(const row of group)row.columns=ends.length;group=[];ends=[];end=-1;};
-        for(const row of rows){row.hi=Math.max(row.lo+15,row.hi);if(row.lo>=end)finish();let slot=ends.findIndex(v=>v<=row.lo);if(slot<0)slot=ends.length;ends[slot]=row.hi;row.column=slot;group.push(row);end=Math.max(end,row.hi);}
+        for(const row of rows){row.hi=Math.max(row.lo+15,row.hi);if(row.lo>=end)finish();
+            let slot=ends.findIndex(v=>v<=row.lo);if(slot<0)slot=ends.length;
+            ends[slot]=row.hi;row.column=slot;group.push(row);end=Math.max(end,row.hi);}
         finish();return rows;
     }
     property int dayFocusRequest:0
     onViewChanged:dayFocusRequest++
     onVisibleChanged:dayFocusRequest++
     function chooseAndFocusDay(value){
-        const day=new Date(value),key=calendar.iso(day),owner=content.Window.window,origin=owner?owner.activeFocusItem:null,originWasCell=!!(origin && origin.day!==undefined && origin.inMonth!==undefined),request=++dayFocusRequest;
+        const day=new Date(value),key=calendar.iso(day),
+            owner=content.Window.window,origin=owner?owner.activeFocusItem:null,
+            originWasCell=!!(origin && origin.day!==undefined && origin.inMonth!==undefined),request=++dayFocusRequest;
         choose(day);
         Qt.callLater(() => {
             if (request !== dayFocusRequest || !visible || view !== "Month") return;
@@ -91,7 +97,9 @@ FloatingWindow {
         if (cell) cell.forceActiveFocus();
     }
     function choose(d){calendar.selectDate(d);}
-    function step(delta){choose(view==="Year"?new Date(selected.getFullYear()+delta,selected.getMonth(),selected.getDate()):view==="Month"?new Date(month.getFullYear(),month.getMonth()+delta,1):new Date(selected.getFullYear(),selected.getMonth(),selected.getDate()+delta*(view==="Week"?7:1)));}
+    function step(delta){choose(view==="Year"?new Date(selected.getFullYear()+delta,selected.getMonth(),
+            selected.getDate()):view==="Month"?new Date(month.getFullYear(),month.getMonth()+delta,
+            1):new Date(selected.getFullYear(),selected.getMonth(),selected.getDate()+delta*(view==="Week"?7:1)));}
     WindowGeometry {id:windowGeometry;ownerWindow:root;persistenceKey:"calendar.main"}
     function fitScreen() {
         if(!visible || !screen || !Quickshell.env("SWAYSOCK"))return;
@@ -103,55 +111,34 @@ FloatingWindow {
         function onHeightChanged(){Qt.callLater(root.fitScreen);}}
     function openAt(day,event){open();calendar.selectDate(day);if(event){calendar.detail=event;calendar.editing=false;
             inspector=true;}}
-    function open(){shell.claimPopup("");if(minimized && Quickshell.env("SWAYSOCK")){Quickshell.execDetached(["swaymsg",'[app_id="org.quickshell" title="^Calendar$"] move workspace current, focus']);minimized=false;}visible=true;if(!calendar.loaded && !calendar.busy)calendar.refresh();Qt.callLater(root.fitScreen);Qt.callLater(()=>{content.forceActiveFocus();if(content.Window.window)content.Window.window.requestActivate();});shell.focusOwnedWindow("Calendar");}
+    function open(){shell.claimPopup("");if(minimized && Quickshell.env("SWAYSOCK")){Quickshell.execDetached(["swaymsg",
+            '[app_id="org.quickshell" title="^Calendar$"] move workspace current, focus']);
+            minimized=false;}visible=true;if(!calendar.loaded && !calendar.busy)calendar.refresh();
+        Qt.callLater(root.fitScreen);Qt.callLater(()=>{content.forceActiveFocus();
+            if(content.Window.window)content.Window.window.requestActivate();});shell.focusOwnedWindow("Calendar");}
     function eventDetails(event,day){if(day)choose(day);calendar.editing=false;calendar.detail=event;inspector=true;}
     function create(d,hour){choose(d);calendar.startEdit(null);if(hour!==undefined){calendar.setStartHour(hour);}
         inspector=true;}
 
     Rectangle {id:windowMask;width:root.width;height:root.height;radius:Theme.nativeWindowFrame?0:12;
         layer.enabled:!Theme.nativeWindowFrame && GraphicsInfo.api !== GraphicsInfo.Software;visible:false}
-    CalendarCard {id:previousMonth;followingToday:false;visible:false;today:root.shell.currentDate;month:new Date(root.month.getFullYear(),root.month.getMonth()-1,1);selected:month;active:root.visible && root.view==="Week" && root.weekStart<root.month;onMonthChanged:if(active)Qt.callLater(refresh)}
-    CalendarCard {id:nextMonth;followingToday:false;visible:false;today:root.shell.currentDate;month:new Date(root.month.getFullYear(),root.month.getMonth()+1,1);selected:month;active:root.visible && root.view==="Week" && new Date(root.weekStart.getFullYear(),root.weekStart.getMonth(),root.weekStart.getDate()+6)>=month;onMonthChanged:if(active)Qt.callLater(refresh)}
+    CalendarCard {id:previousMonth;followingToday:false;visible:false;today:root.shell.currentDate;
+        month:new Date(root.month.getFullYear(),root.month.getMonth()-1,1);selected:month;
+        active:root.visible && root.view==="Week" && root.weekStart<root.month;
+        onMonthChanged:if(active)Qt.callLater(refresh)}
+    CalendarCard {id:nextMonth;followingToday:false;visible:false;today:root.shell.currentDate;
+        month:new Date(root.month.getFullYear(),root.month.getMonth()+1,1);selected:month;
+        active:root.visible && root.view==="Week" && new Date(root.weekStart.getFullYear(),
+            root.weekStart.getMonth(),root.weekStart.getDate()+6)>=month;onMonthChanged:if(active)Qt.callLater(refresh)}
     Item {
         id:content;anchors.fill:parent;focus:true
         layer.enabled:!Theme.nativeWindowFrame && GraphicsInfo.api !== GraphicsInfo.Software;
         layer.effect:MultiEffect {maskEnabled:true;maskSource:windowMask}
         Rectangle {anchors.fill:parent;color:root.canvasColor}
-        Keys.onPressed:event=>{
-            if(InputOwnership.textOwns(event,content.Window.window)){event.accepted=false;return;}
-            if(event.key===Qt.Key_Escape){root.inspector=false;calendar.editing=false;event.accepted=true;return;}
-            if (!(event.modifiers & Qt.ControlModifier)) return;
-            switch (event.key) {
-            case Qt.Key_T: root.choose(new Date()); break;
-            case Qt.Key_1:
-            case Qt.Key_2:
-            case Qt.Key_3:
-            case Qt.Key_4: root.view = ["Day", "Week", "Month", "Year"][event.key - Qt.Key_1]; break;
-            case Qt.Key_N: root.create(root.selected); break;
-            case Qt.Key_R: calendar.send({action:"sync"}); break;
-            case Qt.Key_F: search.forceActiveFocus(); break;
-            case Qt.Key_W: root.visible = false; break;
-            default: return;
-            }
-            event.accepted = true;
-        }
+        Keys.onPressed:event=>toolbar.handleKey(event)
         Rectangle {width:root.sidebarWidth;height:parent.height;
             color:Theme.black?"#08080a":Theme.dark?"#2b2b2e":"#f0f0f2"}
-        Rectangle {x:root.sidebarWidth;width:parent.width-x;height:root.toolbarHeight;
-            color:Theme.black?"#000000":Theme.dark?"#29292c":"#f7f7f8"}
-        MouseArea {x:0;y:0;width:parent.width;height:root.toolbarHeight;
-            onPressed:if(content.Window.window)content.Window.window.startSystemMove()}
-        WindowControls {windowName:"Calendar";windowActive:content.Window.window?content.Window.window.active:false;onTriggered:action=>{const w=content.Window.window;if(action===0){root.visible=false;return;}if(!w)return;if(action===1){if(Quickshell.env("SWAYSOCK")){root.minimized=true;Quickshell.execDetached(["swaymsg",'[app_id="org.quickshell" title="^Calendar$"] move scratchpad']);}else w.showMinimized();}else {if(w.visibility===Window.FullScreen)w.showNormal();else w.showFullScreen();}}}
-        CalendarTool {x:94;y:12;label:"☷";Accessible.name:"Show or hide calendars";onClicked:root.sidebar=!root.sidebar}
-        CalendarTool {x:134;y:12;label:"+";Accessible.name:"New event";Accessible.description:calendar.busy?"Loading calendars":calendar.writableCalendars.length?"Create an event":"Connect an editable Google calendar to create events";enabled:calendar.writableCalendars.length>0 && !calendar.busy;onClicked:root.create(root.selected)}
-        Row {
-            id:viewTabs;x:root.compactToolbar?(parent.width-width)/2:root.sidebarWidth+
-                (parent.width-root.sidebarWidth-width)/2;y:root.compactToolbar?52:12;spacing:1
-            Repeater {model:["Day","Week","Month","Year"]
-                delegate:CalendarTool {required property string modelData;label:modelData;width:Math.max(60,implicitWidth);background:Rectangle {radius:6;color:root.view===parent.modelData?(Theme.dark?"#555559":"#dedee1"):parent.hovered?Theme.colors.hover:"transparent"}onClicked:root.view=modelData}
-            }
-        }
-        DesktopTextField {id:search;width:root.width<900?100+(Theme.textRole("label")-12)*5:155;height:Math.max(28,Theme.textRole("label")+14);anchors.right:parent.right;anchors.rightMargin:16;y:12;placeholderText:"Search";font.family:Theme.font;font.pixelSize:Theme.textRole("label");color:Theme.colors.text;placeholderTextColor:Theme.colors.muted;selectByMouse:true;Accessible.name:"Search this month's events";background:Rectangle {radius:6;color:Theme.colors.field;border.color:parent.activeFocus?Theme.colors.accent:Theme.hairline}}
+        CalendarToolbar {id:toolbar;controller:root}
         CalendarSidebar { controller: root; statusHeight: geometryStatus.height }
         ScrollView {
             id:calendarViewport;objectName:"calendar-content-viewport";x:root.sidebarWidth+20;y:root.toolbarHeight+12;
@@ -169,8 +156,10 @@ FloatingWindow {
                 flick.contentY=ScrollGeometry.reveal(flick.contentY,availableHeight,main.height,
                     {start:at.y,length:item.height,margin:0});
             }
-            Connections {target:content.Window.window;function onActiveFocusItemChanged(){Qt.callLater(calendarViewport.revealFocus);}}
-            Connections {target:content.Window.window?content.Window.window.activeFocusItem:null;ignoreUnknownSignals:true
+            Connections {target:content.Window.window;
+                function onActiveFocusItemChanged(){Qt.callLater(calendarViewport.revealFocus);}}
+            Connections {target:content.Window.window?content.Window.window.activeFocusItem:null;
+                ignoreUnknownSignals:true
                 function onXChanged(){Qt.callLater(calendarViewport.revealFocus);}
                 function onYChanged(){Qt.callLater(calendarViewport.revealFocus);}
                 function onWidthChanged(){Qt.callLater(calendarViewport.revealFocus);}
@@ -181,18 +170,28 @@ FloatingWindow {
             onContentWidthChanged:Qt.callLater(revealFocus)
             onContentHeightChanged:Qt.callLater(revealFocus)
             Item {
-            id:main;width:Math.max(calendarViewport.availableWidth,(root.view==="Day"?160:420)*Theme.textScale);height:Math.max(calendarViewport.availableHeight,root.view==="Year"?root.viewStart+4*(root.yearTitleHeight+6*root.yearDayHeight)+36:400*Theme.textScale)
-            PanelLabel {width:parent.width;text:root.view==="Year"?root.selected.getFullYear():Qt.formatDateTime(root.month,"MMMM yyyy");font.pixelSize:Theme.textRole("display");font.weight:Font.Light}
-            Row {anchors.right:parent.right;y:root.navigationY;spacing:3;CalendarTool {label:"‹";Accessible.name:"Previous "+root.view.toLowerCase();onClicked:root.step(-1)}CalendarTool {label:"Today";onClicked:root.choose(new Date())}CalendarTool {label:"›";Accessible.name:"Next "+root.view.toLowerCase();onClicked:root.step(1)}}
+            id:main;width:Math.max(calendarViewport.availableWidth,(root.view==="Day"?160:420)*Theme.textScale);
+            height:Math.max(calendarViewport.availableHeight,
+                root.view==="Year"?root.viewStart+4*(root.yearTitleHeight+6*root.yearDayHeight)+36:400*Theme.textScale)
+            PanelLabel {width:parent.width;
+                text:root.view==="Year"?root.selected.getFullYear():Qt.formatDateTime(root.month,"MMMM yyyy");
+                font.pixelSize:Theme.textRole("display");font.weight:Font.Light}
+            CalendarNavigation { controller: root }
             CalendarMonthView { id: monthView; controller: root }
             CalendarYearView { controller: root; viewport: calendarViewport }
             CalendarTimeView { controller: root; metricHeight: timeTextMetrics.height }
         }
         }
-        Rectangle {visible:root.inspector;anchors.fill:parent;color:"#30000000";MouseArea {anchors.fill:parent;onClicked:{root.inspector=false;calendar.editing=false;}}}
-        ScrollView {id:inspectorScroll;visible:root.inspector;anchors.right:parent.right;anchors.rightMargin:18;y:root.toolbarHeight+6;width:Math.min(350*Theme.textScale,parent.width-36);height:Math.min(parent.height-y-18-geometryStatus.height,calendar.implicitHeight);clip:true
-            FocusFlickable {objectName:"calendar-inspector-content";width:inspectorScroll.availableWidth;height:inspectorScroll.availableHeight;contentWidth:width;contentHeight:calendar.implicitHeight
-            CalendarCard {id:calendar;width:inspectorScroll.availableWidth;today:root.shell.currentDate;detailsOnly:true;active:root.visible;onOpenCalendar:root.inspector=false;onAccountsRequested:root.shell.openSettings("Internet Accounts")}
+        Rectangle {visible:root.inspector;anchors.fill:parent;color:"#30000000";
+            MouseArea {anchors.fill:parent;onClicked:{root.inspector=false;calendar.editing=false;}}}
+        ScrollView {id:inspectorScroll;visible:root.inspector;anchors.right:parent.right;
+            anchors.rightMargin:18;y:root.toolbarHeight+6;width:Math.min(350*Theme.textScale,parent.width-36);
+            height:Math.min(parent.height-y-18-geometryStatus.height,calendar.implicitHeight);clip:true
+            FocusFlickable {objectName:"calendar-inspector-content";width:inspectorScroll.availableWidth;
+                height:inspectorScroll.availableHeight;contentWidth:width;contentHeight:calendar.implicitHeight
+            CalendarCard {id:calendar;width:inspectorScroll.availableWidth;
+                today:root.shell.currentDate;detailsOnly:true;active:root.visible;
+                onOpenCalendar:root.inspector=false;onAccountsRequested:root.shell.openSettings("Internet Accounts")}
             }
         }
         WindowGeometryStatus {id:geometryStatus;text:windowGeometry.persistenceStatus}

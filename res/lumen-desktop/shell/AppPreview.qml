@@ -142,7 +142,8 @@ PanelSurface {
                 font.pixelSize:11;color:root.selectedFile===index?Theme.colors.selectedText:Theme.colors.muted}
             MouseArea {anchors.fill:parent;onClicked:root.selectedFile=index}
         }
-    }    PreviewSettings { preview: root }
+    }
+    PreviewSettings { preview: root }
     Item {
         x:root.contentX;y:parent.height-34;width:parent.width-x-22;height:24
         Rectangle {width:parent.width;height:1;color:Theme.hairline}

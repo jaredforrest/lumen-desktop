@@ -27,8 +27,14 @@ PanelSurface 1.0 PanelSurface.qml
 PanelLabel 1.0 PanelLabel.qml
 WifiPane 1.0 WifiPane.qml
 SoundControl 1.0 SoundControl.qml
+CalendarDateGrid 1.0 CalendarDateGrid.qml
+CalendarEventEditor 1.0 CalendarEventEditor.qml
+CalendarRequest 1.0 CalendarRequest.qml
+CalendarBackgroundLoad 1.0 CalendarBackgroundLoad.qml
+CalendarToolbar 1.0 CalendarToolbar.qml
 CalendarCard 1.0 CalendarCard.qml
 CalendarCardContent 1.0 CalendarCardContent.qml
+CalendarNavigation 1.0 CalendarNavigation.qml
 CalendarWindow 1.0 CalendarWindow.qml
 CalendarTool 1.0 CalendarTool.qml
 CalendarMonthView 1.0 CalendarMonthView.qml

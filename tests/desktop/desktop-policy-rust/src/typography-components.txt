@@ -16,6 +16,8 @@ DesktopFiles.qml
 DesktopFileTile.qml
 DesktopFilesStage.qml
 CalendarWindow.qml
+CalendarNavigation.qml
+CalendarToolbar.qml
 CalendarSidebar.qml
 CalendarMonthView.qml
 CalendarTimeView.qml

@@ -171,7 +171,8 @@ FloatingWindow {
                 TextArea {readOnly:true;text:root.definition;color:Theme.colors.text;font.family:Theme.font;
                     font.pixelSize:Theme.textRole("body");wrapMode:TextEdit.Wrap;selectByMouse:true;
                     Accessible.name:"Dictionary definition";background:Rectangle {color:"transparent"}}
-            }            TextShortcutEditor { tools: root }
+            }
+            TextShortcutEditor { tools: root }
             StatusMessage {width:parent.width;text:root.error;severity:root.severity}
         }
         }
