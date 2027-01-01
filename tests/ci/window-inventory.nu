@@ -3,34 +3,14 @@ use inventory-diagnostics.nu check-diagnostics
 use native-fixture.nu [build-fixture binary run-fixture]
 
 def main [launcher: string, basic: string, effects: string] {
-    let root = $env.PWD
-    build-fixture window-inventory-environment
-    let environment = (binary window-inventory-environment env)
-    let boundary = (binary application-isolation-package lumen-application-isolation)
-    let fixture = (binary lifecycle-native-fixture lumen-lifecycle-native-fixture)
-    let font = (($root | path join artifacts owned-font-config) | path expand)
-    let driver = (($root | path join artifacts software-driver) | path expand)
-    let assignments = [
-        $'PATH=($environment | path dirname)'
-        $'FONTCONFIG_FILE=($font)'
-        $'__EGL_VENDOR_LIBRARY_FILENAMES=($driver)/share/glvnd/egl_vendor.d/50_mesa.json'
-        $'LIBGL_DRIVERS_PATH=($driver)/lib/dri'
-        'GALLIUM_DRIVER=llvmpipe'
-        # Use local compose input in this private seat without an input method.
-        'QT_IM_MODULE=compose'
-    ]
-    let seat = {
-        font: $font, driver: $driver
-        environment: $environment, assignments: $assignments, boundary: $boundary
-        fixture: $fixture, launcher: ($launcher | path expand)
-    }
+    let seat = (prepare-seat $launcher)
     for case in [
         {name: basic, scenario: window-mru-inventory, provider: ($basic | path expand), flags: []}
         {name: effects, scenario: window-mru-inventory, provider: ($effects | path expand), flags: [--effects]}
         {name: window-mru-basic, scenario: window-mru, provider: ($basic | path expand), flags: []}
         {name: window-mru-effects, scenario: window-mru, provider: ($effects | path expand), flags: [--effects]}
     ] {
-        let output = ($root | path join artifacts $'native-window-inventory-($case.name)')
+        let output = ($env.PWD | path join artifacts $'native-window-inventory-($case.name)')
         mkdir $output
         run-fixture $'window_inventory_($case.name)' $seat $case $output
         check-result $output $case
@@ -60,4 +40,28 @@ def save-pins [output: string, case: record, seat: record] {
         font: $seat.font
         softwareDriver: $seat.driver
     } | to json | save -f ($output | path join exact-pins.json)
+}
+
+def prepare-seat [launcher: string] {
+    let root = $env.PWD
+    build-fixture window-inventory-environment
+    let environment = (binary window-inventory-environment env)
+    let boundary = (binary application-isolation-package lumen-application-isolation)
+    let fixture = (binary lifecycle-native-fixture lumen-lifecycle-native-fixture)
+    let font = (($root | path join artifacts owned-font-config) | path expand)
+    let driver = (($root | path join artifacts software-driver) | path expand)
+    let assignments = [
+        $'PATH=($environment | path dirname)'
+        $'FONTCONFIG_FILE=($font)'
+        $'__EGL_VENDOR_LIBRARY_FILENAMES=($driver)/share/glvnd/egl_vendor.d/50_mesa.json'
+        $'LIBGL_DRIVERS_PATH=($driver)/lib/dri'
+        'GALLIUM_DRIVER=llvmpipe'
+        # Use local compose input in this private seat without an input method.
+        'QT_IM_MODULE=compose'
+    ]
+    {
+        font: $font, driver: $driver
+        environment: $environment, assignments: $assignments, boundary: $boundary
+        fixture: $fixture, launcher: ($launcher | path expand)
+    }
 }

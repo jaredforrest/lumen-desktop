@@ -17,9 +17,7 @@ def build [attribute: string, output: string] {
 }
 def executable [path: string] { ^realpath -- (artifact $path) | str trim }
 def main [--run-id: string, --backend: string = 'all'] {
-    let id = ($run_id | default (random chars --length 8))
-    if not ($id =~ '^[a-zA-Z0-9_-]{1,48}$') { error make {msg: 'Use a short alphanumeric evidence run ID'} }
-    if $backend not-in [all basic effects] { error make {msg: 'Backend must be all, basic or effects'} }
+    let id = (evidence-id ($run_id | default (random chars --length 8)) $backend)
     build-fixtures
     let source = (^realpath -- $env.PWD | str trim)
     let launcher = (executable 'files-native-drop-shell/bin/lumen-desktop-shell')
@@ -46,4 +44,10 @@ def main [--run-id: string, --backend: string = 'all'] {
             ]
         }
     }
+}
+
+def evidence-id [id: string, backend: string] {
+    if not ($id =~ '^[a-zA-Z0-9_-]{1,48}$') { error make {msg: 'Use a short alphanumeric evidence run ID'} }
+    if $backend not-in [all basic effects] { error make {msg: 'Backend must be all, basic or effects'} }
+    $id
 }

@@ -6,24 +6,7 @@ def main [launcher: string, basic: string, effects: string, --only: string = 'al
     ]
     if $only != 'all' and $only not-in $scenarios {error make {msg:'Unknown projection acceptance scenario'}}
     if $run_id != '' and ($run_id !~ '^[a-z0-9][a-z0-9-]{0,63}$') {error make {msg:'Invalid projection run identifier'}}
-    let root = $env.PWD
-    ^nix build .#test-projection-environment --out-link artifacts/projection-environment ...[
-        '--option' 'abort-on-warn' 'true'
-    ]
-    if $env.LAST_EXIT_CODE != 0 {error make {msg:'Projection environment build failed'}}
-    let environment = (($root | path join artifacts projection-environment) | path expand)
-    let fixture = (($root
-        | path join artifacts lifecycle-native-fixture bin lumen-lifecycle-native-fixture) | path expand)
-    let boundary = (($root
-        | path join artifacts application-isolation-package bin lumen-application-isolation) | path expand)
-    let font = (($root | path join artifacts owned-font-config) | path expand)
-    let driver = (($root | path join artifacts software-driver) | path expand)
-    let shell = ($launcher | path expand)
-    let context = {
-        root: $root, shell: $shell, fixture: $fixture
-        boundary: $boundary, environment: $environment, font: $font
-        driver: $driver
-    }
+    let context = (prepare-context $launcher)
     for backend in [
         {name: basic, provider: ($basic | path expand), flags: []}
         {name: effects, provider: ($effects | path expand), flags: [--effects]}
@@ -75,4 +58,23 @@ def run-scenario [context: record, backend: record, scenario: string, run_id: st
     let result = (open ($output | path join result result.json))
     if $result.passed != true {error make {msg:'Projection acceptance did not pass'}}
     save-pins $scenario $backend $context $result $output
+}
+
+def prepare-context [launcher: string] {
+    let root = $env.PWD
+    ^nix build .#test-projection-environment --out-link artifacts/projection-environment ...[
+        '--option' 'abort-on-warn' 'true'
+    ]
+    if $env.LAST_EXIT_CODE != 0 {error make {msg:'Projection environment build failed'}}
+    let environment = (($root | path join artifacts projection-environment) | path expand)
+    let fixture = (($root
+        | path join artifacts lifecycle-native-fixture bin lumen-lifecycle-native-fixture) | path expand)
+    let boundary = (($root
+        | path join artifacts application-isolation-package bin lumen-application-isolation) | path expand)
+    let font = (($root | path join artifacts owned-font-config) | path expand)
+    let driver = (($root | path join artifacts software-driver) | path expand)
+    {
+        root: $root, shell: ($launcher | path expand), fixture: $fixture
+        boundary: $boundary, environment: $environment, font: $font, driver: $driver
+    }
 }
