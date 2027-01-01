@@ -1,4 +1,9 @@
 //! Native two-output fullscreen menu and input fixture.
+#[path = "../../fixture-support/controls/child_group.rs"]
+mod child_group;
+#[path = "../../fixture-support/logged_process.rs"]
+mod logged_process;
+
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
 use std::env;
@@ -6,9 +11,8 @@ use std::error::Error;
 use std::fs::{self, File};
 use std::io::Write;
 use std::os::unix::fs::PermissionsExt;
-use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
-use std::process::{Child, Command, Stdio};
+use std::process::{Child, Command};
 use std::thread;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use two_output::*;
@@ -45,22 +49,7 @@ const POLL_MS: u64 = 100;
 struct Managed(Child);
 impl Managed {
     fn stop(&mut self) {
-        if self.0.try_wait().ok().flatten().is_none() {
-            unsafe {
-                libc::killpg(self.0.id() as i32, libc::SIGTERM);
-            }
-        }
-        let end = Instant::now() + Duration::from_secs(3);
-        while self.0.try_wait().ok().flatten().is_none() {
-            if Instant::now() >= end {
-                unsafe {
-                    libc::killpg(self.0.id() as i32, libc::SIGKILL);
-                }
-                break;
-            }
-            pause(25);
-        }
-        let _ = self.0.wait();
+        child_group::stop(&mut self.0, Duration::from_secs(3));
     }
 }
 struct Fixture {
