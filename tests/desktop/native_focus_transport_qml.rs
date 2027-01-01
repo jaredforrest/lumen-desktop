@@ -2,15 +2,13 @@
 mod focus_transport_checks;
 use focus_transport_checks::{save_artifacts, verify_status};
 mod private_qml_root;
+#[path = "offscreen_transport.rs"]
+mod transport;
 use std::{
     env, fs,
     io::Read,
-    os::unix::{
-        fs::{PermissionsExt, symlink},
-        process::CommandExt,
-    },
+    os::unix::fs::{PermissionsExt, symlink},
     path::PathBuf,
-    process::{Command, Stdio},
     thread,
     time::{Duration, Instant},
 };
@@ -53,23 +51,11 @@ fn prepare(root: &Path, component: &Path) -> Result<()> {
     Ok(())
 }
 fn spawn(root: &Path, mode: &str) -> Result<std::process::Child> {
-    let child = Command::new("quickshell")
-        .arg("-p")
-        .arg(&root)
-        .process_group(0)
-        .env("HOME", root.join("home"))
-        .env("XDG_RUNTIME_DIR", root.join("runtime"))
-        .env("QT_QPA_PLATFORM", "offscreen")
-        .env("QT_QPA_PLATFORMTHEME", "")
-        .env("QT_QUICK_BACKEND", "software")
-        .env("XDG_DATA_HOME", root.join("data"))
-        .env("XDG_CONFIG_HOME", root.join("config"))
-        .env("XDG_CACHE_HOME", root.join("cache"))
+    let mut command = transport::quickshell(root);
+    command
+        .args(["-p".as_ref(), root.as_os_str()])
         .env("XDG_STATE_HOME", root.join("state"))
-        .env("QT_ACCESSIBILITY", "0")
         .env("QT_LINUX_ACCESSIBILITY_ALWAYS_ON", "0")
-        .env("NO_AT_BRIDGE", "1")
-        .env("GTK_A11Y", "none")
         .env(
             "DBUS_SYSTEM_BUS_ADDRESS",
             format!("unix:path={}/no-system", root.display()),
@@ -79,18 +65,14 @@ fn spawn(root: &Path, mode: &str) -> Result<std::process::Child> {
             format!("unix:path={}/no-session", root.display()),
         )
         .env("PULSE_SERVER", format!("unix:{}/no-audio", root.display()))
-        .env("PIPEWIRE_REMOTE", "no-pipewire")
+        .env("PIPEWIRE_REMOTE", "no-pipewire");
+    let child = command
         .env(
             "PATH",
             format!("{}:{}", root.join("bin").display(), env::var("PATH")?),
         )
         .env("LUMEN_NATIVE_FOCUS_ROOT", &root)
         .env("LUMEN_NATIVE_FOCUS_MODE", mode)
-        .env_remove("WAYLAND_DISPLAY")
-        .env_remove("DISPLAY")
-        .env_remove("AT_SPI_BUS_ADDRESS")
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
         .spawn()?;
     Ok(child)
 }

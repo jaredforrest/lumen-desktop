@@ -1,7 +1,9 @@
 //! Shared process isolation for standalone offscreen fixtures.
-use std::os::unix::{fs::PermissionsExt, process::CommandExt};
+#[path = "offscreen_defaults.rs"]
+mod defaults;
+use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
-use std::process::{Command, Stdio};
+use std::process::Command;
 use std::{fs, io};
 
 pub fn configure(
@@ -14,23 +16,7 @@ pub fn configure(
     fs::set_permissions(&runtime, fs::Permissions::from_mode(0o700))?;
     let home = root.join("home");
     fs::create_dir(&home)?;
-    command
-        .process_group(0)
-        .envs([
-            ("HOME", home),
-            ("XDG_RUNTIME_DIR", runtime),
-            ("XDG_DATA_HOME", root.join("data")),
-            ("XDG_CONFIG_HOME", root.join("config")),
-            ("XDG_CACHE_HOME", root.join("cache")),
-        ])
-        .envs([
-            ("QT_QPA_PLATFORM", "offscreen"),
-            ("QT_QPA_PLATFORMTHEME", ""),
-            ("QT_QUICK_BACKEND", "software"),
-        ])
-        .env_remove("WAYLAND_DISPLAY")
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped());
+    defaults::configure(command, root);
     if disable_accessibility {
         command
             .env("QT_ACCESSIBILITY", "0")

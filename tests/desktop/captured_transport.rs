@@ -1,11 +1,9 @@
+#[path = "offscreen_transport.rs"]
+mod transport;
 use std::{
     env, fs,
-    os::unix::{
-        fs::{PermissionsExt, symlink},
-        process::CommandExt,
-    },
+    os::unix::fs::{PermissionsExt, symlink},
     path::Path,
-    process::{Command, Stdio},
     thread,
     time::{Duration, Instant},
 };
@@ -43,26 +41,16 @@ pub fn run(
     log_key: &str,
 ) -> Result<std::process::Output> {
     prepare(root, fixture, provider, bin)?;
-    let child = Command::new("quickshell")
+    let mut command = transport::quickshell(root);
+    command
         .args(["-p", root.to_str().unwrap()])
-        .process_group(0)
-        .env("HOME", root.join("home"))
-        .env("XDG_RUNTIME_DIR", root.join("runtime"))
         .env(
             "PATH",
             format!("{}:{}", root.join("bin").display(), env::var("PATH")?),
         )
         .env(log_key, log)
-        .env("FONTCONFIG_FILE", env::var("LUMEN_TEST_FONTCONFIG")?)
-        .env("QT_QPA_PLATFORM", "offscreen")
-        .env("QT_QPA_PLATFORMTHEME", "")
-        .env("QT_QUICK_BACKEND", "software")
-        .env("XDG_DATA_HOME", root.join("data"))
-        .env("XDG_CONFIG_HOME", root.join("config"))
-        .env("XDG_CACHE_HOME", root.join("cache"))
-        .env("QT_ACCESSIBILITY", "0")
-        .env("NO_AT_BRIDGE", "1")
-        .env("GTK_A11Y", "none")
+        .env("FONTCONFIG_FILE", env::var("LUMEN_TEST_FONTCONFIG")?);
+    let child = command
         .env(
             "DBUS_SESSION_BUS_ADDRESS",
             format!("unix:path={}/inert-session", root.display()),
@@ -76,11 +64,6 @@ pub fn run(
             format!("unix:{}/inert-audio", root.display()),
         )
         .env("PIPEWIRE_REMOTE", "inert")
-        .env_remove("AT_SPI_BUS_ADDRESS")
-        .env_remove("WAYLAND_DISPLAY")
-        .env_remove("DISPLAY")
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
         .spawn()?;
     wait(child)
 }
