@@ -32,23 +32,21 @@ pub(super) fn open_destination(f: &mut Fixture, qml: &Path, folder: &Path) -> Re
 
 pub(super) fn send(
     f: &mut Fixture,
-    qml: &Path,
-    peer: &Path,
+    (qml, peer): (&Path, &Path),
     original: &std::path::Path,
     output: &std::path::Path,
     payload: &[u8; 46],
 ) -> Result<Value> {
     let receipt = offer(
         f,
-        qml,
-        peer,
+        (qml, peer),
         "copy-undo",
-        &file_uri(original),
-        "text/uri-list",
-        1,
-        None,
-        false,
-        None,
+        crate::files_drag::Transfer {
+            payload: &file_uri(original),
+            mime: "text/uri-list",
+            action: 1,
+        },
+        crate::files_drag::DropPlan::default(),
     )?;
     wait_true("native Copy completed with exact named Undo", || {
         let current = state(f, qml)?;

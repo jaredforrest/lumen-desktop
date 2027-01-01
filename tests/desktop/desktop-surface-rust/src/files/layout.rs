@@ -75,10 +75,8 @@ pub(super) fn move_selection(f: &mut Fixture, qml: &std::path::Path) -> Result<V
 pub(super) fn verify_delta(
     folder: &std::path::Path,
     one: &std::path::Path,
-    a: &Value,
-    a_old: &Value,
-    b: &Value,
-    b_old: &Value,
+    (a, a_old): (&Value, &Value),
+    (b, b_old): (&Value, &Value),
 ) -> Result<()> {
     let dx = number(&a["x"])? - number(&a_old["x"])?;
     let dy = number(&a["y"])? - number(&a_old["y"])?;
@@ -107,7 +105,7 @@ pub(super) fn verify_selection(
     let a_old = at(&old["items"], 0)?;
     let b = at(&moved["items"], 1)?;
     let b_old = at(&old["items"], 1)?;
-    layout::verify_delta(folder, one, a, a_old, b, b_old)?;
+    layout::verify_delta(folder, one, (a, a_old), (b, b_old))?;
 
     let dragged = b.clone();
     f.screenshot("multi-dragged.png", false)?;

@@ -123,10 +123,8 @@ pub(super) fn verify_source(
 
 pub(super) fn outbound(
     f: &mut Fixture,
-    source: &std::path::Path,
-    second: &std::path::Path,
-    qml: &std::path::Path,
-    peer_qml: &std::path::Path,
+    (source, second): (&std::path::Path, &std::path::Path),
+    (qml, peer_qml): (&std::path::Path, &std::path::Path),
     expected: &[String],
     ledger: &mut Ledger,
 ) -> Result<()> {

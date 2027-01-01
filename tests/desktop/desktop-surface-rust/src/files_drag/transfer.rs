@@ -2,11 +2,12 @@ use super::*;
 
 pub(super) fn prepare(
     f: &mut Fixture,
-    qml: &Path,
-    peer_path: &Path,
-    payload: &str,
-    mime: &str,
-    action: u32,
+    (qml, peer_path): (&Path, &Path),
+    crate::files_drag::Transfer {
+        payload,
+        mime,
+        action,
+    }: crate::files_drag::Transfer<'_>,
     target: Option<&Path>,
 ) -> Result<u64> {
     f.ipc(qml, "filesDragTest", "clearError", &[])?;
@@ -52,12 +53,9 @@ pub(super) fn target_point(target: Option<&Path>, current: &Value) -> Result<(i6
 
 pub(super) fn hover(
     f: &mut Fixture,
-    files_x: i64,
-    files_y: i64,
-    peer_x: i64,
-    peer_y: i64,
-    dx: i64,
-    dy: i64,
+    (files_x, files_y): (i64, i64),
+    (peer_x, peer_y): (i64, i64),
+    (dx, dy): (i64, i64),
 ) -> Result<()> {
     let x = peer_x + 170;
     let y = peer_y + 110;
@@ -80,8 +78,7 @@ pub(super) fn hover(
 
 pub(super) fn release(
     f: &mut Fixture,
-    qml: &Path,
-    peer_path: &Path,
+    (qml, peer_path): (&Path, &Path),
     cancel: bool,
     spring: Option<&Path>,
     previous: u64,
@@ -129,4 +126,26 @@ pub(super) fn gesture(f: &mut Fixture, x: i64, y: i64, target_x: i64, target_y: 
         pause(delay);
     }
     Ok(())
+}
+
+pub(crate) struct Transfer<'a> {
+    pub payload: &'a str,
+    pub mime: &'a str,
+    pub action: u32,
+}
+
+#[derive(Default)]
+pub(crate) struct DropPlan<'a> {
+    pub target: Option<&'a Path>,
+    pub cancel: bool,
+    pub spring: Option<&'a Path>,
+}
+impl<'a> Transfer<'a> {
+    pub fn copy(payload: &'a str, mime: &'a str) -> Self {
+        Self {
+            payload,
+            mime,
+            action: 1,
+        }
+    }
 }

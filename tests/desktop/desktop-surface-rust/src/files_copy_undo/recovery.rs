@@ -68,8 +68,7 @@ pub(super) fn verify_message(
     f: &mut Fixture,
     after: &Value,
     undo: &Value,
-    recovery: &std::path::Path,
-    info: &std::path::Path,
+    (recovery, info): (&std::path::Path, &std::path::Path),
     record: &str,
 ) -> Result<()> {
     require(
@@ -136,13 +135,9 @@ pub(super) fn restore(f: &mut Fixture, qml: &Path, output: &std::path::Path) -> 
 pub(super) fn verify_restored(
     f: &mut Fixture,
     folder: &Path,
-    original: &std::path::Path,
-    output: &std::path::Path,
-    payload: &[u8; 46],
-    receipt: &Value,
-    recovery: &std::path::Path,
-    info: &std::path::Path,
-    restored: &Value,
+    (original, output, payload): (&std::path::Path, &std::path::Path, &[u8; 46]),
+    (recovery, info): (&std::path::Path, &std::path::Path),
+    (receipt, restored): (&Value, &Value),
 ) -> Result<()> {
     require(
         fs::read(original)? == payload
@@ -158,7 +153,27 @@ pub(super) fn verify_restored(
     )?;
     save(
         &f.options.output.join("acceptance.json"),
-        &json!({"passed":true,"cases":["native Copy accepted","target-specific Undo label","source/output bytes","physical Ctrl+Z with native Files focus","single Undo job","standard Trash payload and record","exact selected Trash token","existing Put Back service restores bytes","unrelated outputs preserved"],"nativeCopy":receipt,"files":restored,"backend":f.options.sway,"effects":f.options.effects,"assets":f.assets,"scope":"Real Qt native URI offer into actual FilesState/FilesWindow, physical compositor Ctrl+Z through production key handler, existing Put Back service route. No physical context-menu click or power-loss claim."}),
+        &json!({
+            "passed":true,
+            "cases":[
+                "native Copy accepted",
+                "target-specific Undo label",
+                "source/output bytes",
+                "physical Ctrl+Z with native Files focus",
+                "single Undo job",
+                "standard Trash payload and record",
+                "exact selected Trash token",
+                "existing Put Back service restores bytes",
+                "unrelated outputs preserved",
+            ],
+            "nativeCopy":receipt, "files":restored,"backend":f.options.sway,
+            "effects":f.options.effects,"assets":f.assets,
+            "scope":concat!(
+                "Real Qt native URI offer into actual FilesState/FilesWindow, physical compositor",
+                " Ctrl+Z through production key handler, existing Put Back service route. No phys",
+                "ical context-menu click or power-loss claim."
+            )
+        }),
     )?;
     f.screenshot("put-back-complete.png", false)?;
     Ok(())
