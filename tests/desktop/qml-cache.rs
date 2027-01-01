@@ -5,16 +5,19 @@ fn run(qs: &str, root: &Path, source: &Path, expected: i32) -> Result<()> {
     run_with_cache(qs, root, source, expected, &root.join("cache"))
 }
 fn run_with_cache(qs: &str, root: &Path, source: &Path, expected: i32, cache: &Path) -> Result<()> {
-    let output = Command::new("timeout").args(["15", qs, "--no-duplicate", "--path"])
-        .arg(source).env("HOME", root.join("home")).env("XDG_RUNTIME_DIR", root.join("runtime"))
+    let mut launch = Command::new("timeout");
+    launch.args(["15", qs, "--no-duplicate", "--path"])
+        .arg(source);
+    launch.env("HOME", root.join("home")).env("XDG_RUNTIME_DIR", root.join("runtime"))
         .env("XDG_CACHE_HOME", root.join("cache")).env("QML_DISK_CACHE_PATH", cache)
         .env("XDG_CONFIG_HOME", root.join("config")).env("XDG_DATA_HOME", root.join("data"))
-        .env("XDG_STATE_HOME", root.join("state")).env("QT_QPA_PLATFORM", "offscreen")
+        .env("XDG_STATE_HOME", root.join("state"));
+    launch.env("QT_QPA_PLATFORM", "offscreen")
         .env("QT_QPA_PLATFORMTHEME", "").env("QT_QUICK_BACKEND", "software")
         .env("DBUS_SESSION_BUS_ADDRESS", "unix:path=/no-session-bus")
         .env("DBUS_SYSTEM_BUS_ADDRESS", "unix:path=/no-system-bus")
-        .env_remove("QML_DISABLE_DISK_CACHE").env_remove("QML_FORCE_DISK_CACHE")
-        .output()?;
+        .env_remove("QML_DISABLE_DISK_CACHE").env_remove("QML_FORCE_DISK_CACHE");
+    let output = launch.output()?;
     let text = format!("{}{}", String::from_utf8_lossy(&output.stdout), String::from_utf8_lossy(&output.stderr));
     if !output.status.success() || !text.lines().any(|s| s.trim_end().ends_with(&format!("CACHE_VALUE={expected}"))) {
         return Err(format!("Cache fixture failed for {expected}: {:?}\n{text}", output.status).into());

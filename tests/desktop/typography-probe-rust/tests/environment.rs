@@ -26,17 +26,18 @@ fn packaged_probe_renders_without_ambient_qt_search_paths() {
         .to_string(),
     )
     .unwrap();
-    let output = Command::new(env!("CARGO_BIN_EXE_typography-probe"))
+    let mut launch = Command::new(env!("CARGO_BIN_EXE_typography-probe"));
+    launch
         .args([&input, &picture])
         .env_clear()
         .env("LANG", "C.UTF-8")
         .env("XDG_RUNTIME_DIR", &root.0)
-        .env("XDG_CACHE_HOME", root.0.join("cache"))
+        .env("XDG_CACHE_HOME", root.0.join("cache"));
+    launch
         .env("QML_IMPORT_PATH", "/nonexistent/ambient-qml")
         .env("QML2_IMPORT_PATH", "/nonexistent/ambient-qml2")
-        .env("QT_PLUGIN_PATH", "/nonexistent/ambient-plugins")
-        .output()
-        .unwrap();
+        .env("QT_PLUGIN_PATH", "/nonexistent/ambient-plugins");
+    let output = launch.output().unwrap();
     assert!(
         output.status.success(),
         "{}",

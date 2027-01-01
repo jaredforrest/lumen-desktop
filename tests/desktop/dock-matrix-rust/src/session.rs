@@ -40,21 +40,24 @@ pub(super) fn outer(options: &Options) -> Result<()> {
     require(assets.is_dir(), "Existing shell assets required")?;
     fs::create_dir_all(&options.output)?;
     let output = fs::canonicalize(&options.output)?;
-    let status = Command::new(program("timeout")?)
+    let mut launch = Command::new(program("timeout")?);
+    launch
         .arg("90s")
         .arg(program("dbus-run-session")?)
         .arg("--")
-        .arg(env::current_exe()?)
+        .arg(env::current_exe()?);
+    launch
         .arg("--inside")
         .arg("--sway")
         .arg(fs::canonicalize(&options.sway)?)
         .arg("--pointer")
-        .arg(fs::canonicalize(&options.pointer)?)
+        .arg(fs::canonicalize(&options.pointer)?);
+    launch
         .arg("--assets")
         .arg(assets)
         .arg("--output")
-        .arg(output)
-        .status()?;
+        .arg(output);
+    let status = launch.status()?;
     require(
         status.success(),
         format!("Private Dock matrix exited {status}"),

@@ -75,18 +75,20 @@ fn sign(
     extensions: &Path,
     cert: &Path,
 ) -> Result<()> {
-    let signed = Command::new(&o.tls_tool)
+    let mut launch = Command::new(&o.tls_tool);
+    launch
         .args(["x509", "-req", "-days", "1", "-CAcreateserial", "-in"])
         .arg(&request)
         .arg("-CA")
         .arg(&ca)
         .arg("-CAkey")
-        .arg(&ca_key)
+        .arg(&ca_key);
+    launch
         .arg("-extfile")
         .arg(&extensions)
         .arg("-out")
-        .arg(&cert)
-        .output()?;
+        .arg(&cert);
+    let signed = launch.output()?;
     if !signed.status.success() {
         return Err(fail("Disposable leaf signing failed"));
     }

@@ -117,7 +117,8 @@ fn execute(
     command
         .args(["-p"])
         .arg(output.join("shell.qml"))
-        .env_clear()
+        .env_clear();
+    command
         .env("LANG", "C.UTF-8")
         .env("HOME", output.join("home"))
         .env("XDG_RUNTIME_DIR", runtime.path())

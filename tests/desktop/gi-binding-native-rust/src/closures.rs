@@ -12,20 +12,22 @@ fn private_bus(output: &Path) -> Result<i32> {
             private.path().display()
         ),
     )?;
-    let status = Command::new("dbus-run-session")
+    let mut launch = Command::new("dbus-run-session");
+    launch
         .arg(format!("--config-file={}", bus.display()))
         .arg("--")
         .arg(env::current_exe()?)
         .args(["closures", "--output"])
         .arg(output)
-        .arg("--inside")
+        .arg("--inside");
+    launch
         .env("HOME", private.path())
         .env("XDG_RUNTIME_DIR", private.path())
         .env(
             "DBUS_SYSTEM_BUS_ADDRESS",
             format!("unix:path={}/no-system-bus", private.path().display()),
-        )
-        .status()?;
+        );
+    let status = launch.status()?;
     Ok(status.code().unwrap_or(1))
 }
 

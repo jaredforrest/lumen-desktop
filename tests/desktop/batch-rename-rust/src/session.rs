@@ -40,9 +40,8 @@ pub(super) fn outer(options: &Options) -> Result<()> {
         .arg("--sway")
         .arg(&options.sway)
         .arg("--pointer-tool")
-        .arg(&options.pointer)
-        .arg("--output")
-        .arg(&options.output);
+        .arg(&options.pointer);
+    command.arg("--output").arg(&options.output);
     command
         .env_clear()
         .envs(private_environment(private.path()));

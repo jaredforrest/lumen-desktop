@@ -15,28 +15,38 @@ fn run(input: &Path, picture: &Path) -> Result<(), String> {
     }
     let mut qml = include_str!("../probe.qml").to_owned();
     qml = qml.replace("CONFIG_JSON", &config.to_string());
-    qml = qml.replace("OUTPUT_JSON", &Value::String(picture.to_string_lossy().into_owned()).to_string());
-    qml = qml.replace("QT_VERSION", &Value::String(env!("LUMEN_TYPOGRAPHY_QT_VERSION").to_owned()).to_string());
+    qml = qml.replace(
+        "OUTPUT_JSON",
+        &Value::String(picture.to_string_lossy().into_owned()).to_string(),
+    );
+    qml = qml.replace(
+        "QT_VERSION",
+        &Value::String(env!("LUMEN_TYPOGRAPHY_QT_VERSION").to_owned()).to_string(),
+    );
     let source_path = picture.with_extension("qml");
     fs::write(&source_path, qml).map_err(|error| error.to_string())?;
-    let output = Command::new(env!("LUMEN_TYPOGRAPHY_QML"))
+    let mut launch = Command::new(env!("LUMEN_TYPOGRAPHY_QML"));
+    launch
         .arg("--software")
         .arg(&source_path)
         .env("QML_IMPORT_PATH", env!("LUMEN_TYPOGRAPHY_QML_IMPORT_PATH"))
         .env("QML2_IMPORT_PATH", env!("LUMEN_TYPOGRAPHY_QML_IMPORT_PATH"))
         .env("QT_PLUGIN_PATH", env!("LUMEN_TYPOGRAPHY_QT_PLUGIN_PATH"))
-        .env("FONTCONFIG_FILE", env!("LUMEN_TYPOGRAPHY_FONTCONFIG"))
+        .env("FONTCONFIG_FILE", env!("LUMEN_TYPOGRAPHY_FONTCONFIG"));
+    launch
         .env("QT_QPA_PLATFORM", "offscreen")
         .env("QT_QPA_PLATFORMTHEME", "generic")
         .env("QT_FORCE_STDERR_LOGGING", "1")
         .env("QT_ACCESSIBILITY", "0")
         .env("QT_LINUX_ACCESSIBILITY_ALWAYS_ON", "0")
-        .env("NO_AT_BRIDGE", "1")
-        .output()
-        .map_err(|error| error.to_string())?;
+        .env("NO_AT_BRIDGE", "1");
+    let output = launch.output().map_err(|error| error.to_string())?;
     let _ = fs::remove_file(&source_path);
     let diagnostics = String::from_utf8_lossy(&output.stderr);
-    let result = diagnostics.lines().find_map(|line| line.split_once("LUMEN_TYPOGRAPHY_RESULT ").map(|(_, json)| json));
+    let result = diagnostics.lines().find_map(|line| {
+        line.split_once("LUMEN_TYPOGRAPHY_RESULT ")
+            .map(|(_, json)| json)
+    });
     if !output.status.success() || !picture.is_file() || result.is_none() {
         return Err(format!("Qt Quick specimen failed: {diagnostics}"));
     }

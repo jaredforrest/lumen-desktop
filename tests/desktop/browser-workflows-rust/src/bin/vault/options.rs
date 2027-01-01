@@ -94,10 +94,8 @@ pub(super) fn outer(mut o: Options) -> Result<()> {
         .arg("--output")
         .arg(&o.output)
         .arg("--")
-        .arg(executable)
-        .arg("--inside")
-        .arg("--output")
-        .arg("/artifacts");
+        .arg(executable);
+    command.arg("--inside").arg("--output").arg("/artifacts");
     for (name, path) in o.tools() {
         command.arg(name).arg(path);
     }

@@ -70,16 +70,18 @@ pub(super) fn command_json(
     input: &Value,
     values: &BTreeMap<String, String>,
 ) -> Result<Value> {
-    let mut child = Command::new("timeout")
+    let mut launch = Command::new("timeout");
+    launch
         .arg("5s")
         .arg(program)
         .arg(action)
         .env_clear()
-        .envs(values)
+        .envs(values);
+    launch
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()?;
+        .stderr(Stdio::piped());
+    let mut child = launch.spawn()?;
     child
         .stdin
         .take()

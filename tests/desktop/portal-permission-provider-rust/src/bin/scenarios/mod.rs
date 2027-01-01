@@ -116,20 +116,22 @@ pub(super) fn run_outer(options: &Options) -> Result<()> {
             root.display()
         ),
     )?;
-    let output = Command::new("timeout")
+    let mut launch = Command::new("timeout");
+    launch
         .arg("35s")
         .arg("dbus-run-session")
         .arg(format!("--config-file={}", config.display()))
         .arg("--")
-        .arg(env::current_exe()?)
+        .arg(env::current_exe()?);
+    launch
         .arg("--inner")
         .arg("--provider")
         .arg(&options.provider)
         .arg("--client")
         .arg(&options.client)
         .env_clear()
-        .envs(private_environment(root))
-        .output()?;
+        .envs(private_environment(root));
+    let output = launch.output()?;
     if !output.status.success() {
         return Err(fail(format!(
             "Private portal protocol failed: {}{}",

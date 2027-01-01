@@ -59,20 +59,22 @@ fn outer(mut o: Options) -> Result<()> {
     } else {
         exe
     };
-    let status = Command::new("lumen-application-isolation")
+    let mut launch = Command::new("lumen-application-isolation");
+    launch
         .arg("run")
         .arg("--source")
         .arg(source)
         .arg("--output")
         .arg(&o.output)
         .arg("--")
-        .arg(executable)
+        .arg(executable);
+    launch
         .arg("--inside")
         .arg("--tls-tool")
         .arg(o.tls_tool)
         .arg("--output")
-        .arg("/artifacts")
-        .status()?;
+        .arg("/artifacts");
+    let status = launch.status()?;
     if !status.success() {
         return Err(fail(format!("Vault transport failed: {status}")));
     }
@@ -173,10 +175,8 @@ fn inside(o: Options) -> Result<()> {
         o.output.join("result.json"),
         format!(
             "{}\n",
-            serde_json::to_string_pretty(
-                &json!({"passed":true,"receipts":records,
-                        "scope":"Private loopback backend and verified Rust TLS front end"})
-            )?
+            serde_json::to_string_pretty(&json!({"passed":true,"receipts":records,
+                        "scope":"Private loopback backend and verified Rust TLS front end"}))?
         ),
     )?;
     Ok(())

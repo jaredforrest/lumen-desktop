@@ -59,12 +59,14 @@ pub(super) fn outer(options: &Options) -> Result<()> {
     } else {
         fs::canonicalize(&options.keyboard)?
     };
-    let status = Command::new(program("timeout", &values)?)
+    let mut launch = Command::new(program("timeout", &values)?);
+    launch
         .arg("90s")
         .arg(program("dbus-run-session", &values)?)
         .arg(format!("--config-file={}", config.display()))
         .arg("--")
-        .arg(env::current_exe()?)
+        .arg(env::current_exe()?);
+    launch
         .arg("--launcher")
         .arg(fs::canonicalize(&options.launcher)?)
         .arg("--sway")
@@ -72,14 +74,15 @@ pub(super) fn outer(options: &Options) -> Result<()> {
         .arg("--keyboard")
         .arg(keyboard)
         .arg("--assets")
-        .arg(fs::canonicalize(&options.assets)?)
+        .arg(fs::canonicalize(&options.assets)?);
+    launch
         .arg("--output")
         .arg(output)
         .arg("--private")
         .arg(private.path())
         .env_clear()
-        .envs(&values)
-        .status()?;
+        .envs(&values);
+    let status = launch.status()?;
     require(
         status.success(),
         format!("Private paired picker exited {status}"),

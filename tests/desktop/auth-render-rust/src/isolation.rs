@@ -67,9 +67,8 @@ pub(super) fn command(
         .arg("--launcher")
         .arg(fs::canonicalize(options.launcher.as_ref().unwrap())?)
         .arg("--sway")
-        .arg(fs::canonicalize(options.sway.as_ref().unwrap())?)
-        .arg("--output")
-        .arg(out);
+        .arg(fs::canonicalize(options.sway.as_ref().unwrap())?);
+    command.arg("--output").arg(out);
     command
         .env("HOME", runtime.path())
         .env("XDG_RUNTIME_DIR", runtime.path());

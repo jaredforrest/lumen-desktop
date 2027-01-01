@@ -120,6 +120,7 @@ fn inside(uri: &str, client: &Path) -> Result<()> {
     let _ = reader.join();
     result
 }
+mod bus;
 fn outer(args: &Args) -> Result<()> {
     let provider = args
         .provider
@@ -129,36 +130,31 @@ fn outer(args: &Args) -> Result<()> {
         .prefix("lumen-network-provider-")
         .tempdir()?;
     let server = DavServer::start()?;
-    let config = private.path().join("bus.conf");
-    fs::write(
-        &config,
-        format!(
-            "<busconfig><type>session</type><listen>unix:tmpdir={}</listen><auth>EXTERNAL</auth><servicedir>{}/share/dbus-1/services</servicedir><policy context=\"default\"><allow send_destination=\"*\"/><allow receive_sender=\"*\"/><allow own=\"*\"/></policy></busconfig>",
-            private.path().display(),
-            provider.display()
-        ),
-    )?;
+    let config = bus::config(private.path(), provider)?;
     let root = private.path().to_str().ok_or("Non-UTF8 private path")?;
-    let mut child = Command::new("dbus-run-session")
+    let mut launch = Command::new("dbus-run-session");
+    launch
         .arg(format!("--config-file={}", config.display()))
         .arg("--")
         .arg(env::current_exe()?)
         .arg("--inside")
         .arg(format!("dav://127.0.0.1:{}/", server.port))
         .arg("--client")
-        .arg(&args.client)
+        .arg(&args.client);
+    launch
         .env("HOME", root)
         .env("XDG_CONFIG_HOME", root)
         .env("XDG_DATA_HOME", root)
         .env("XDG_CACHE_HOME", root)
         .env("XDG_STATE_HOME", root)
-        .env("XDG_RUNTIME_DIR", root)
+        .env("XDG_RUNTIME_DIR", root);
+    launch
         .env("GIO_EXTRA_MODULES", provider.join("lib/gio/modules"))
         .env("GVFS_DISABLE_FUSE", "1")
         .env("XDG_DATA_DIRS", provider.join("share"))
         .env("GIO_USE_VFS", "gvfs")
-        .process_group(0)
-        .spawn()?;
+        .process_group(0);
+    let mut child = launch.spawn()?;
     let deadline = Instant::now() + Duration::from_secs(30);
     loop {
         if let Some(status) = child.try_wait()? {

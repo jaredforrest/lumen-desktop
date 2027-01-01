@@ -145,17 +145,20 @@ pub(super) fn outer(options: &Options) -> Result<()> {
             root.path().display()
         ),
     )?;
-    let status = Command::new("dbus-run-session")
+    let mut launch = Command::new("dbus-run-session");
+    launch
         .arg(format!("--config-file={}", bus_config.display()))
         .arg("--")
-        .arg(env::current_exe()?)
+        .arg(env::current_exe()?);
+    launch
         .arg("--inside")
         .arg("--output")
         .arg(&options.output)
         .arg("--launcher")
         .arg(&options.launcher)
         .arg("--sway")
-        .arg(&options.sway)
+        .arg(&options.sway);
+    launch
         .arg("--source")
         .arg(&options.source)
         .arg("--theme")
@@ -163,8 +166,8 @@ pub(super) fn outer(options: &Options) -> Result<()> {
         .arg("--native-frame")
         .arg(&options.native_frame)
         .env_clear()
-        .envs(env)
-        .status()?;
+        .envs(env);
+    let status = launch.status()?;
     require(
         status.success(),
         format!("Surface matrix private session exited {status}"),
