@@ -1,6 +1,7 @@
 #!/usr/bin/env nu
 let repository = ($env.FILE_PWD | path join .. .. | path expand)
-let fixture_package = (^nix build ($repository + '#test-desktop-policy-fixture') --no-link --print-out-paths | lines | last)
+let fixture_package = (^nix build ($repository + '#test-desktop-policy-fixture') --no-link --print-out-paths
+    | lines | last)
 let fixture_binary = ($fixture_package | path join bin lumen-desktop-policy-fixture)
 let files_package = (^nix build ($repository + '#file-surfaces-rust-wip') --no-link --print-out-paths | lines | last)
 let files_binary = ($files_package | path join bin lumen-files-rust-wip)
@@ -19,7 +20,11 @@ mv $target ($sandbox | path join retired)
 mkdir $target
 'replacement' | save ($target | path join replacement.txt)
 let template = (open --raw ($repository | path join tests desktop captured_directory_qml.qml))
-($template | str replace '__INITIAL__' ($initial | to json --raw) | str replace '__TARGET__' ($target | to json --raw) | str replace '__FACTS__' ($facts | to json --raw)) | save ($sandbox | path join shell.qml)
+($template
+    | str replace '__INITIAL__' ($initial | to json --raw)
+    | str replace '__TARGET__' ($target | to json --raw)
+    | str replace '__FACTS__' ($facts | to json --raw))
+    | save ($sandbox | path join shell.qml)
 for directory in [home runtime state config cache data] {
     let path = ($sandbox | path join $directory)
     mkdir $path
@@ -47,7 +52,9 @@ let run = (with-env {
     LUMEN_APPEARANCE_STATE: $appearance
 } { ^timeout 15s quickshell -p ($sandbox | path join shell.qml) | complete })
 let log = ($run.stdout + $run.stderr)
-if $run.exit_code != 0 or not ($log | str contains 'PASS actual Files expected-directory') or ($log | str contains 'FAIL ') {
+if ($run.exit_code != 0 or
+    not ($log | str contains 'PASS actual Files expected-directory') or
+    ($log | str contains 'FAIL ')) {
     error make {msg: $'Captured directory QML failed: ($log)'}
 }
 rm --recursive --force $sandbox

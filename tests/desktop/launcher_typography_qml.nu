@@ -16,9 +16,18 @@ for mode in [light dark] {
     for scale in [1.0 1.15 1.3 1.5] {
         let output = ($sandbox | path join $'($mode)-($scale)')
         mkdir $output
-        let cases = ([false true] | each {|small| [list grid preview] | each {|layout| {mode: $mode, scale: $scale, small: $small, layout: $layout} }} | flatten)
-        (open --raw ($repository | path join tests desktop typography_fixture launcher.qml) | str replace 'CASES' ($cases | to json --raw) | str replace 'PALETTES' ($palette | to json --raw) | str replace 'OUTPUT' $output) | save --force ($sandbox | path join fixture.qml)
-        {font: $palette.font, palette: ($palette | get $mode), preferences: {reduceMotion: true}} | to json | save --force ($sandbox | path join appearance.json)
+        let cases = ([false true] | each {|small|
+            [list grid preview] | each {|layout|
+                {mode: $mode, scale: $scale, small: $small, layout: $layout}
+            }
+        } | flatten)
+        (open --raw ($repository | path join tests desktop typography_fixture launcher.qml)
+            | str replace 'CASES' ($cases | to json --raw)
+            | str replace 'PALETTES' ($palette | to json --raw)
+            | str replace 'OUTPUT' $output)
+            | save --force ($sandbox | path join fixture.qml)
+        {font: $palette.font, palette: ($palette | get $mode), preferences: {reduceMotion: true}}
+            | to json | save --force ($sandbox | path join appearance.json)
         let run = (with-env {
             HOME: ($sandbox | path join home)
             XDG_RUNTIME_DIR: ($sandbox | path join runtime)
@@ -37,7 +46,8 @@ for mode in [light dark] {
             FONTCONFIG_FILE: $font_config
         } { ^timeout 25s quickshell -p ($sandbox | path join fixture.qml) | complete })
         let log = ($run.stdout + $run.stderr)
-        if $run.exit_code != 0 or ($log | str contains LAUNCHER_TEXT_FAILURE) or ($log | str contains ReferenceError) or ($log | str contains TypeError) or ($log | str contains 'binding loop') {
+        let markers = [LAUNCHER_TEXT_FAILURE ReferenceError TypeError 'binding loop']
+        if $run.exit_code != 0 or ($markers | any {|marker| $log | str contains $marker }) {
             error make {msg: $'Launcher typography QML failed ($mode) ($scale): ($log)'}
         }
         let receipt = ($log | lines | where {|line| $line | str contains 'LAUNCHER_TEXT_RESULT '})
@@ -47,7 +57,9 @@ for mode in [light dark] {
         for index in 0..17 {
             let row = ($rows | get $index)
             let entry = $row.entry
-            if $entry.mode != $mode or $entry.scale != $scale or $row.resolvedFamily != $palette.font or $row.pixelSize <= 0 or ($row.roleMetrics | is-empty) {
+            if ($entry.mode != $mode or $entry.scale != $scale or
+                $row.resolvedFamily != $palette.font or $row.pixelSize <= 0 or
+                ($row.roleMetrics | is-empty)) {
                 error make {msg: $'Launcher text metrics wrong: ($entry) ($row.phase)'}
             }
             let identity = $'($entry.mode):($entry.scale):($entry.small):($entry.layout):($row.phase)'

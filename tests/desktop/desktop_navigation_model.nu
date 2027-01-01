@@ -1,7 +1,8 @@
 #!/usr/bin/env nu
 let repository = ($env.FILE_PWD | path join .. .. | path expand)
 let sandbox = (^mktemp -d -t lumen-navigation-model.XXXXXX | str trim)
-cp ($repository | path join res lumen-desktop shell DesktopNavigationModel.js) ($sandbox | path join DesktopNavigationModel.js)
+let model = 'DesktopNavigationModel.js'
+cp ($repository | path join res lumen-desktop shell $model) ($sandbox | path join $model)
 cp ($repository | path join tests desktop desktop_navigation_model.qml) ($sandbox | path join shell.qml)
 for directory in [home runtime state config cache data] {
     let target = ($sandbox | path join $directory)

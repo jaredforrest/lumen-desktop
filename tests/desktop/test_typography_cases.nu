@@ -10,9 +10,13 @@ for batch in $batches {
     $rows = ($rows | append $segment)
 }
 let actual = ($rows | each {|row| identity $row })
-if ($actual | length) != 128 or ($actual | uniq | length) != 128 { error make {msg: 'Typography corpus has omitted or duplicate cases'} }
+if ($actual | length) != 128 or ($actual | uniq | length) != 128 {
+    error make {msg: 'Typography corpus has omitted or duplicate cases'}
+}
 let selected = (segments Calendar 1060 dark)
-if $selected != [{consumer: Calendar, width: 1060, mode: dark}] { error make {msg: 'Selected typography segment is wrong'} }
+if $selected != [{consumer: Calendar, width: 1060, mode: dark}] {
+    error make {msg: 'Selected typography segment is wrong'}
+}
 for filter in [
     {consumer: Other, width: 480, mode: light}
     {consumer: Files, width: 999, mode: light}
