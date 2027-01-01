@@ -77,7 +77,7 @@ impl FixtureServer {
                         let fixed = server_fixed.clone();
                         let cancel = server_cancel.clone();
                         clients.push(thread::spawn(move || {
-                            let _ = handle(stream, port, req, stop, fixed, cancel);
+                            let _ = handle(stream, port, req, stop, (fixed, cancel));
                         }));
                     }
                     Err(error) if error.kind() == std::io::ErrorKind::WouldBlock => {

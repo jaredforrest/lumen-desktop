@@ -109,12 +109,10 @@ impl Harness {
 impl Harness {
     pub(super) fn restore_caret(
         &mut self,
-        tool: &std::path::Path,
-        protocol: &std::path::Path,
+        (tool, protocol): (&std::path::Path, &std::path::Path),
         a11y: &Connection,
         checks: &mut Vec<String>,
-        query: &(String, String),
-        caret: i32,
+        (query, caret): (&(String, String), i32),
     ) -> Result<()> {
         ensure(
             self.set_caret(query, caret)?,
@@ -139,21 +137,22 @@ impl Harness {
 impl Harness {
     pub(super) fn test_commands(
         &mut self,
-        tool: &std::path::Path,
-        reader_command: &Option<PathBuf>,
-        lock_client: &Option<PathBuf>,
-        protocol: &std::path::Path,
+        CommandTools {
+            tool,
+            reader_command,
+            lock_client,
+            protocol,
+        }: CommandTools<'_>,
         a11y: &Connection,
         checks: &mut Vec<String>,
-        query: &(String, String),
-        caret: i32,
+        (query, caret): (&(String, String), i32),
     ) -> Result<()> {
         if let Some(command) = reader_command {
             self.shortcut(tool, lock_client, protocol)?;
             self.focus_query(tool, protocol, query)?;
             self.read_all(command, tool, protocol)?;
             self.cancel(command, protocol)?;
-            self.restore_caret(tool, protocol, a11y, checks, query, caret)?;
+            self.restore_caret((tool, protocol), a11y, checks, (query, caret))?;
         }
         Ok(())
     }

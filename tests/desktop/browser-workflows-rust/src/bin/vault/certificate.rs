@@ -9,7 +9,7 @@ pub(super) fn generate_certificate(o: &Options) -> Result<(PathBuf, PathBuf, Pat
     let extensions = PathBuf::from("/home/fixture/fixture.ext");
     create_root(o, &ca_key, &ca)?;
     create_request(o, &key, &request, &extensions)?;
-    sign(o, &request, &ca, &ca_key, &extensions, &cert)?;
+    sign(o, &request, (&ca, &ca_key), &extensions, &cert)?;
     trust(o)?;
     Ok((cert, key, ca))
 }
@@ -70,8 +70,7 @@ fn create_request(o: &Options, key: &Path, request: &Path, extensions: &Path) ->
 fn sign(
     o: &Options,
     request: &Path,
-    ca: &Path,
-    ca_key: &Path,
+    (ca, ca_key): (&Path, &Path),
     extensions: &Path,
     cert: &Path,
 ) -> Result<()> {

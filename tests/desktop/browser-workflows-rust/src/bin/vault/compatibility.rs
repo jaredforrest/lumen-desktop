@@ -12,7 +12,7 @@ pub(super) fn check(
 ) -> Result<()> {
     let token = login(o, environment, guard, email)?;
     let (id, replacement) = edit_item(o, environment, guard, &token)?;
-    verify_sync(o, environment, guard, token, id, replacement)
+    verify_sync(o, environment, guard, token, (id, replacement))
 }
 
 fn login(
@@ -87,8 +87,7 @@ fn verify_sync(
     environment: &BTreeMap<String, String>,
     guard: &mut ArtifactSecrets,
     mut session_token: String,
-    id: String,
-    replacement: String,
+    (id, replacement): (String, String),
 ) -> Result<()> {
     cli(o, environment, &["sync"], Some(&session_token), true)?;
     cli(o, environment, &["lock"], Some(&session_token), true)?;

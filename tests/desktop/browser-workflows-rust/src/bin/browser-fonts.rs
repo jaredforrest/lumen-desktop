@@ -85,7 +85,7 @@ fn run() -> Result<()> {
     ];
     let environment: BTreeMap<String, String> = env::vars().collect();
     let mut transport = PipeTransport::start(&command, &environment, &output.join("browser.log"))?;
-    let result = audit(&mut transport, rows, &html, &browser, &output, &command);
+    let result = audit(&mut transport, rows, &html, (&browser, &output), &command);
     let cleanup = transport.close();
     result?;
     cleanup
@@ -95,8 +95,7 @@ fn audit(
     transport: &mut PipeTransport,
     rows: &[Value],
     html: &str,
-    browser: &Path,
-    output: &Path,
+    (browser, output): (&Path, &Path),
     command: &[String],
 ) -> Result<()> {
     let version = request(transport, None, "Browser.getVersion", json!({}))?;

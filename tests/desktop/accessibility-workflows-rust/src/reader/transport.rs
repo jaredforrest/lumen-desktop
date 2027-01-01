@@ -105,10 +105,13 @@ impl Harness {
 impl Harness {
     pub(super) fn manifest(
         &mut self,
-        orca: &std::path::Path,
-        dispatcher: &std::path::Path,
-        reader_command: &Option<PathBuf>,
-        lock_client: &Option<PathBuf>,
+        ReaderTools {
+            orca,
+            dispatcher,
+            reader_command,
+            lock_client,
+            ..
+        }: &ReaderTools,
         source: &std::path::Path,
         modal: &std::path::Path,
         fixture: &std::path::Path,

@@ -37,7 +37,7 @@ impl Native {
         let Some(reference) = self.viewport_reference(&active, &info, scale)? else {
             return Ok(false);
         };
-        self.check_reference(name, stem, &native, &info, scale, &reference)
+        self.check_reference((name, stem), &native, &info, scale, &reference)
     }
     pub(super) fn viewport_reference(
         &mut self,
@@ -67,8 +67,7 @@ impl Native {
     }
     pub(super) fn check_reference(
         &mut self,
-        name: &str,
-        stem: &str,
+        (name, stem): (&str, &str),
         native: &Value,
         info: &Value,
         scale: f64,
