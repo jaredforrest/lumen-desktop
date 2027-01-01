@@ -145,6 +145,9 @@ fn main() {
 mod action;
 mod isolation;
 mod options;
+#[path = "../../fixture-support/accessibility/session.rs"]
 mod session;
+#[path = "../../fixture-support/accessibility/shell.rs"]
 mod shell;
+#[path = "../../fixture-support/accessibility/startup.rs"]
 mod startup;

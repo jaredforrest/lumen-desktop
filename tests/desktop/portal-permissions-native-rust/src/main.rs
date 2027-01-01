@@ -164,6 +164,7 @@ struct Driver {
 type Environment = BTreeMap<String, String>;
 mod checks;
 mod driver;
+#[path = "../../fixture-support/settings/pixels.rs"]
 mod pixels;
 mod session;
 mod setup;

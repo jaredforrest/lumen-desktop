@@ -163,6 +163,7 @@ type Environment = BTreeMap<String, String>;
 mod checks;
 mod devices;
 mod driver;
+#[path = "../../fixture-support/settings/pixels.rs"]
 mod pixels;
 mod session;
 mod setup;

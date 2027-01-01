@@ -163,6 +163,7 @@ fn call_with_env(
     )?;
     Ok(result.stdout)
 }
+#[path = "../../fixture-support/display/raster.rs"]
 mod raster;
 mod session;
 pub use raster::Raster;

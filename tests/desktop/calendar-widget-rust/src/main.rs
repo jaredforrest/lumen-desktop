@@ -141,6 +141,7 @@ mod rollover;
 mod session;
 mod setup;
 mod startup;
+#[path = "../../fixture-support/widgets/support.rs"]
 mod support;
 
 fn forward(root: &std::path::Path, real: &std::path::Path, request: Value) -> Result<()> {

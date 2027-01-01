@@ -166,6 +166,7 @@ mod activation;
 mod checks;
 mod driver;
 mod locking;
+#[path = "../../fixture-support/settings/pixels.rs"]
 mod pixels;
 mod session;
 mod setup;

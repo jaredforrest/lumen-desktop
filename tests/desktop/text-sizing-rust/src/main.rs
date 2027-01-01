@@ -111,5 +111,6 @@ mod paint;
 mod session;
 mod setup;
 mod startup;
+#[path = "../../fixture-support/widgets/support.rs"]
 mod support;
 mod theme;

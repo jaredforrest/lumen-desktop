@@ -166,6 +166,9 @@ mod gio;
 mod isolation;
 mod options;
 mod python;
+#[path = "../../fixture-support/accessibility/session.rs"]
 mod session;
+#[path = "../../fixture-support/accessibility/shell.rs"]
 mod shell;
+#[path = "../../fixture-support/accessibility/startup.rs"]
 mod startup;
