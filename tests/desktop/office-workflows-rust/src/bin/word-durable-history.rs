@@ -35,6 +35,7 @@ struct Options {
     capacity: bool,
 }
 struct Provider {
+    tool: &'static str,
     child: Child,
     serial: u64,
     index: usize,
@@ -53,6 +54,8 @@ mod capacity;
 mod process;
 #[path = "word_history/protocol.rs"]
 mod protocol;
+#[path = "shared_history/checks.rs"]
+mod shared;
 #[path = "word_history/snapshots.rs"]
 mod snapshots;
 fn text(p: &mut Provider) -> Result<String> {
@@ -95,8 +98,14 @@ fn lifecycle(
     second.close()?;
     facts.append(&mut second.facts);
     checks.push("Protected capture encrypts earlier snapshots and labels");
-    archive::reopen(o, source, archive, original_id, facts, &mut checks)?;
-    archive::verify(source, archive, &source_hash, &mut checks)?;
+    archive::reopen(o, (source, archive), original_id, facts, &mut checks)?;
+    shared::verify(
+        source,
+        archive,
+        &source_hash,
+        "Source/private permissions changed",
+    )?;
+    checks.push("All sessions retain source bytes, private permissions and no abandoned staging");
     Ok(checks)
 }
 fn main() -> Result<()> {
@@ -118,8 +127,12 @@ fn main() -> Result<()> {
     } else {
         lifecycle(&o, &source, &archive, &mut facts)?
     };
-    boundary::verify_logs(&o)?;
-    let value = json!({"passed":true,"checks":checks,"transactions":facts,"sourceSha256":digest(&source)?,"scope":if o.capacity{"Actual installed history byte capacity"}else{"Actual installed headless provider lifecycle; no native browser/physical restore button or other provider capability claim"}});
+    shared::verify_logs(&o)?;
+    let value = json!({"passed":true,"checks":checks,"transactions":facts,
+          "sourceSha256":digest(&source)?,
+          "scope":if o.capacity{"Actual installed history byte capacity"}else{
+          "Actual installed headless provider lifecycle; no native browser/physical restore button \
+           or other provider capability claim"}});
     fs::write(
         o.output.join("result.json"),
         format!("{}\n", serde_json::to_string_pretty(&value)?),

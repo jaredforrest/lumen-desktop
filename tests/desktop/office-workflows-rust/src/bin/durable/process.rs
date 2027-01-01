@@ -20,47 +20,10 @@ impl Provider {
             facts: Vec::new(),
             closed: false,
         };
-        result.rpc("initialize",json!({"protocolVersion":"2025-06-18","capabilities":{},
-                    "clientInfo":{"name":"disposable-history-acceptance","version":"1"}}),META)?;
+        result.initialize()?;
         Ok(result)
     }
-    pub(super) fn command_budget(
-        &mut self,
-        name: &str,
-        data: Value,
-        expected_error: bool,
-        budget: usize,
-    ) -> Result<Value> {
-        let result = self.rpc(
-            "tools/call",
-            json!({"name":self.tool,"arguments":{"command":name,"params":data}}),
-            budget,
-        )?;
-        ensure(
-            result["isError"].as_bool().unwrap_or(false) == expected_error,
-            format!("Unexpected tool status: {name}"),
-        )?;
-        let raw = result["content"][0]["text"]
-            .as_str()
-            .ok_or("Missing provider text")?;
-        self.facts.push(json!({"session":self.index,"command":name,"error":expected_error,
-                    "responseSha256":hash(raw.as_bytes())}));
-        if expected_error {
-            Ok(Value::String(raw.to_owned()))
-        } else {
-            Ok(serde_json::from_str(raw)?)
-        }
-    }
-    pub(super) fn cmd(&mut self, name: &str, data: Value) -> Result<Value> {
-        self.command_budget(name, data, false, META)
-    }
-    pub(super) fn refusal(&mut self, data: Value, needle: &str) -> Result<()> {
-        let result = self.command_budget("file.history", data, true, META)?;
-        ensure(
-            result.as_str().is_some_and(|s| s.contains(needle)),
-            "Expected explicit history refusal",
-        )
-    }
+
     pub(super) fn close(&mut self) -> Result<()> {
         if self.closed {
             return Ok(());

@@ -39,33 +39,15 @@ impl Native {
     }
     fn provider_history_click(&mut self, name: &str, button: bool, events: &[&str]) -> Result<()> {
         let is_history = !self.provider_history_state()?.is_null();
-        let row = self.copy_button(name)?;
-        ensure(
-            !button
-                || ["button", "push button", "role:43"]
-                    .contains(&row["role"].as_str().unwrap_or("")),
-            "Captured history action is not a button",
-        )?;
-        let a11y = self
-            .a11y
-            .as_ref()
-            .ok_or("Private accessibility unavailable")?;
-        let bounds = a11y.bounds_captured(&row)?;
-        let dialog = self.history_bounds(
-            bounds,
-            is_history,
-            "Visible history dialog has no captured owned frame",
-        )?;
-        let x = number(&self.window["rect"]["x"])? + number(&self.window["window_rect"]["x"])?;
-        let y = number(&self.window["rect"]["y"])? + number(&self.window["window_rect"]["y"])?;
-        self.set_fact(
-            "providerHistoryLastControl",
-            json!({"row":row,"bounds":bounds,"origin":[x,y],"dialog":dialog}),
-        );
-        self.pointer_events(
-            x + bounds.0 as f64 + bounds.2 as f64 / 2.,
-            y + bounds.1 as f64 + bounds.3 as f64 / 2.,
+        self.captured_click(
+            name,
+            button,
             events,
+            (
+                is_history,
+                "providerHistoryLastControl",
+                "Visible history dialog has no captured owned frame",
+            ),
         )
     }
     fn provider_history_open(&mut self) -> Result<()> {

@@ -15,15 +15,25 @@ struct Case<'a> {
     flag: &'a str,
     source_flag: &'a str,
 }
+pub(super) struct Format<'a> {
+    pub(super) app: &'a str,
+    pub(super) extension: &'a str,
+    pub(super) suffix: &'a str,
+    pub(super) main: &'a str,
+    pub(super) edit: (&'a str, Value),
+}
+
 pub(super) fn provider(
     o: &Options,
-    app: &str,
     tool: &Path,
     items: &[(String, Value)],
-    extension: &str,
-    suffix: &str,
-    edit: (&str, Value),
-    main: &str,
+    Format {
+        app,
+        extension,
+        suffix,
+        main,
+        edit,
+    }: Format<'_>,
     records: &mut Vec<Value>,
 ) -> Result<()> {
     let out = &o.output;

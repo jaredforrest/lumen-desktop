@@ -83,7 +83,18 @@ impl Workflow {
         )?;
         let odt_diff =
             formats::differences(&formats::writer(&back)?, &formats::writer(&odt_copy_docx)?);
-        self.capability("APP-OFFICE-01","ODT same-format edit/undo/save-copy/reopen",if odt_diff.is_empty(){"fixture_verified"}else{"degraded"},json!({"differences":odt_diff,"scope":"Starts with the separately measured degraded DOCX-to-ODT fixture; does not erase those conversion losses"}));
+        self.capability(
+            "APP-OFFICE-01",
+            "ODT same-format edit/undo/save-copy/reopen",
+            if odt_diff.is_empty() {
+                "fixture_verified"
+            } else {
+                "degraded"
+            },
+            json!({"differences":odt_diff,
+           "scope":"Starts with the separately measured degraded DOCX-to-ODT fixture; \
+                    does not erase those conversion losses"}),
+        );
         Ok(())
     }
     pub(super) fn sheet_conversion(&mut self, sources: &Paths) -> Result<()> {

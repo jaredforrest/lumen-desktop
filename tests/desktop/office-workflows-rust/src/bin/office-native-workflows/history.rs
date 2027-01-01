@@ -25,6 +25,24 @@ impl Native {
     }
     fn history_click(&mut self, name: &str, button: bool, events: &[&str]) -> Result<()> {
         let is_history = self.app_ui()?["dialog"]["dialog"] == "versionHistory";
+        self.captured_click(
+            name,
+            button,
+            events,
+            (
+                is_history,
+                "historyLastControl",
+                "Visible document history dialog has no captured owned frame",
+            ),
+        )
+    }
+    pub(super) fn captured_click(
+        &mut self,
+        name: &str,
+        button: bool,
+        events: &[&str],
+        (is_history, fact, message): (bool, &str, &str),
+    ) -> Result<()> {
         let row = self.copy_button(name)?;
         ensure(
             !button
@@ -37,15 +55,11 @@ impl Native {
             .as_ref()
             .ok_or("Private accessibility unavailable")?;
         let bounds = a11y.bounds_captured(&row)?;
-        let dialog = self.history_bounds(
-            bounds,
-            is_history,
-            "Visible document history dialog has no captured owned frame",
-        )?;
+        let dialog = self.history_bounds(bounds, is_history, message)?;
         let x = number(&self.window["rect"]["x"])? + number(&self.window["window_rect"]["x"])?;
         let y = number(&self.window["rect"]["y"])? + number(&self.window["window_rect"]["y"])?;
         self.set_fact(
-            "historyLastControl",
+            fact,
             json!({"row":row,"bounds":bounds,"origin":[x,y],"dialog":dialog}),
         );
         self.pointer_events(

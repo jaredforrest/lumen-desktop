@@ -40,30 +40,30 @@ pub(super) fn outer(mut options: Options) -> Result<()> {
                 .find(|path| path.is_file())
         })
         .ok_or("Pinned Rust application isolation launcher required")?;
-    let status = Command::new(boundary)
+    let mut command = Command::new(boundary);
+    command
         .arg("run")
         .arg("--source")
         .arg(&options.source)
         .arg("--output")
         .arg(&options.output)
-        .arg("--")
-        .arg(executable)
-        .args([
-            "--inside",
-            "--writer",
-            options.writer.to_str().ok_or("Writer path")?,
-            "--sheet",
-            options.sheet.to_str().ok_or("Sheet path")?,
-            "--slides",
-            options.slides.to_str().ok_or("Slides path")?,
-            "--pdf-tools",
-            options.pdf_tools.to_str().ok_or("PDF tool path")?,
-            "--output",
-            "/artifacts",
-            "--source-sha",
-            &sha,
-        ])
-        .status()?;
+        .arg("--");
+    command.arg(executable).args([
+        "--inside",
+        "--writer",
+        options.writer.to_str().ok_or("Writer path")?,
+        "--sheet",
+        options.sheet.to_str().ok_or("Sheet path")?,
+        "--slides",
+        options.slides.to_str().ok_or("Slides path")?,
+        "--pdf-tools",
+        options.pdf_tools.to_str().ok_or("PDF tool path")?,
+        "--output",
+        "/artifacts",
+        "--source-sha",
+        &sha,
+    ]);
+    let status = command.status()?;
     ensure(
         status.success(),
         format!("Installed office workflow failed: {status}"),

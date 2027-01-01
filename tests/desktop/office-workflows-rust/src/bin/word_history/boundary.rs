@@ -31,19 +31,8 @@ pub(super) fn outer(mut o: Options) -> Result<()> {
         &[o.writer.clone(), exe.clone()],
     )
     .map_err(|e| error(e.to_string()))?;
-    let exe = if exe.starts_with(&source) {
-        Path::new("/source").join(exe.strip_prefix(&source)?)
-    } else {
-        exe
-    };
-    let mut command = Command::new("lumen-application-isolation");
+    let mut command = shared::isolated(&source, &o.output, exe)?;
     command
-        .args(["run", "--source"])
-        .arg(&source)
-        .arg("--output")
-        .arg(&o.output)
-        .arg("--")
-        .arg(exe)
         .arg("--inside")
         .arg("--writer")
         .arg(&o.writer)
@@ -60,24 +49,6 @@ pub(super) fn outer(mut o: Options) -> Result<()> {
         )
         .map_err(|e| error(e.to_string()))?;
     return ensure(status?.success(), "Isolated history fixture failed");
-}
-pub(super) fn verify_logs(o: &Options) -> Result<()> {
-    for entry in fs::read_dir(&o.output)? {
-        let path = entry?.path();
-        if path
-            .file_name()
-            .is_some_and(|n| n.to_string_lossy().starts_with("provider-"))
-        {
-            let log = fs::read_to_string(path)?;
-            ensure(
-                !["warning:", "ResourceWarning", "Exception ignored"]
-                    .iter()
-                    .any(|word| log.contains(word)),
-                "Provider warning emitted",
-            )?;
-        }
-    }
-    Ok(())
 }
 
 fn prepare(o: &mut Options) -> Result<()> {

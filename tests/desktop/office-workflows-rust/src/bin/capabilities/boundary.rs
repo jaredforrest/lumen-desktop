@@ -27,12 +27,10 @@ pub(super) fn options() -> Result<Options> {
             _ => return Err(error(format!("Unknown option: {}", arg.to_string_lossy()))),
         }
     }
-    required_options(writer, sheet, slides, pdf_tools, output, inside)
+    required_options([writer, sheet, slides], pdf_tools, output, inside)
 }
 fn required_options(
-    writer: Option<PathBuf>,
-    sheet: Option<PathBuf>,
-    slides: Option<PathBuf>,
+    [writer, sheet, slides]: [Option<PathBuf>; 3],
     pdf_tools: Option<PathBuf>,
     output: Option<PathBuf>,
     inside: bool,
@@ -73,12 +71,14 @@ pub(super) fn outer(mut o: Options) -> Result<()> {
     fs::set_permissions(&o.output, fs::Permissions::from_mode(0o700))?;
     let source = env::current_dir()?.canonicalize()?;
     let inside = inner_path(&source)?;
-    let status = Command::new("lumen-application-isolation")
+    let mut command = Command::new("lumen-application-isolation");
+    command
         .args(["run", "--source"])
         .arg(&source)
         .arg("--output")
         .arg(&o.output)
-        .arg("--")
+        .arg("--");
+    command
         .arg(inside)
         .arg("--inside")
         .arg("--writer")
@@ -86,7 +86,8 @@ pub(super) fn outer(mut o: Options) -> Result<()> {
         .arg("--sheet")
         .arg(&o.sheet)
         .arg("--slides")
-        .arg(&o.slides)
+        .arg(&o.slides);
+    command
         .arg("--pdf-tools")
         .arg(
             pdfinfo
@@ -96,8 +97,8 @@ pub(super) fn outer(mut o: Options) -> Result<()> {
                 .ok_or("PDF tools root")?,
         )
         .arg("--output")
-        .arg("/artifacts")
-        .status()?;
+        .arg("/artifacts");
+    let status = command.status()?;
     ensure(
         status.success(),
         format!("Document capabilities fixture failed: {status}"),

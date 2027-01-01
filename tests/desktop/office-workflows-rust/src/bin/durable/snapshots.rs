@@ -67,9 +67,7 @@ pub(super) fn refuse_dirty(
     second: &mut Provider,
     archive: &Path,
     checks: &mut Vec<&'static str>,
-    o: &Options,
-    source: &Path,
-    source_hash: &str,
+    (o, source, source_hash): (&Options, &Path, &str),
     original_id: &Value,
 ) -> Result<(Value, Value)> {
     edit(second, &o.app, "Newer unsaved working state")?;
@@ -88,8 +86,7 @@ pub(super) fn restore(
     archive: &Path,
     checks: &mut Vec<&'static str>,
     mut restore: Value,
-    original: Value,
-    before: &Value,
+    (original, before): (Value, &Value),
 ) -> Result<()> {
     restore["allowDiscard"] = json!(true);
     second.cmd("file.history", restore)?;
@@ -124,8 +121,7 @@ pub(super) fn stale(
     archive: &Path,
     checks: &mut Vec<&'static str>,
     o: &Options,
-    before: Value,
-    original_id: &Value,
+    (before, original_id): (Value, &Value),
 ) -> Result<()> {
     let mut invalid = request(&owner(second)?, &json!("not-a-version"));
     invalid["allowDiscard"] = json!(true);
