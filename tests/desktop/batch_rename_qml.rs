@@ -1,4 +1,5 @@
-//! Exercise the visible and accessible connectivity states in real QML.
+//! Exercise batch rename in real QML.
+mod files_qml_result;
 mod private_qml_root;
 mod offline_quickshell;
 use std::fs;
@@ -32,31 +33,5 @@ fn exercise(root: &std::path::Path) -> std::io::Result<()> {
         root,
         1000,
     )?;
-    verify(output)
-}
-
-fn verify(output: std::process::Output) -> std::io::Result<()> {
-    let stdout = String::from_utf8_lossy(&output.stdout);
-    let stderr = String::from_utf8_lossy(&output.stderr);
-    let combined = format!("{stdout}\n{stderr}");
-    assert!(
-        output.status.success()
-            && combined.contains("BATCH_RENAME_QT_PASS")
-            && ![
-                "BATCH_RENAME_QT_FAIL ",
-                "ReferenceError:",
-                "TypeError:",
-                "Binding loop",
-                "Failed to load configuration",
-                "Cannot assign",
-                "ResourceWarning",
-                "Exception ignored",
-                "Accessible attached property must",
-            ]
-            .iter()
-            .any(|marker| combined.contains(marker)),
-        "quickshell status: {}\n{combined}",
-        output.status
-    );
-    Ok(())
+    files_qml_result::verify(output, "BATCH_RENAME_QT_PASS", "BATCH_RENAME_QT_FAIL ")
 }
