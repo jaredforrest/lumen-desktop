@@ -66,11 +66,9 @@ pub(super) fn record(f: &mut Fixture, root: &Value) -> Result<(Value, Value)> {
 pub(super) fn verify(
     f: &mut Fixture,
     original: &str,
-    root: &Value,
-    parent: &Value,
+    (root, parent): (&Value, &Value),
     inactive: &'static str,
-    workspace: &Value,
-    actual_parent: &Value,
+    (workspace, actual_parent): (&Value, &Value),
 ) -> Result<()> {
     require(
         workspace["name"] == inactive
@@ -96,8 +94,7 @@ pub(super) fn verify(
 pub(super) fn retire(
     f: &mut Fixture,
     original: &str,
-    root: &Value,
-    bystander: &Value,
+    (root, bystander): (&Value, &Value),
     parent: &Value,
     inactive: &'static str,
 ) -> Result<()> {

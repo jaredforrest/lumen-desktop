@@ -27,9 +27,8 @@ pub(super) fn old_role(f: &mut Fixture, native: bool, first: &Value) -> Result<b
 
 pub(super) fn require_legacy(
     f: &mut Fixture,
-    native: bool,
+    Provider { native, old_role }: Provider,
     first: &Value,
-    old_role: bool,
 ) -> Result<()> {
     if old_role {
         metadata(first)?;
@@ -71,7 +70,7 @@ pub(super) fn sticky(f: &mut Fixture, first: &Value) -> Result<()> {
 }
 
 pub(super) fn unknown_pid(f: &mut Fixture) -> Result<()> {
-    let node = state(f, 0, 0, false, false)?;
+    let node = state(f, 0, 0, Expected::Unsupported)?;
     require(
         node["pid"] == 0 && f.clients[0].state()?["xres"] == false,
         "Unknown XRes PID became trusted",

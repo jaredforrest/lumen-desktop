@@ -70,13 +70,11 @@ fn inactive_split_origin(f: &mut Fixture, original: &str) -> Result<()> {
     split::verify(
         f,
         original,
-        &root,
-        &parent,
+        (&root, &parent),
         inactive,
-        &workspace,
-        &actual_parent,
+        (&workspace, &actual_parent),
     )?;
-    split::retire(f, original, &root, &bystander, &parent, inactive)?;
+    split::retire(f, original, (&root, &bystander), &parent, inactive)?;
     Ok(())
 }
 fn initialize_display_policy(f: &Fixture) -> Result<()> {

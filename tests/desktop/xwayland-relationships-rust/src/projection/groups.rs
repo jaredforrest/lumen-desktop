@@ -54,8 +54,8 @@ pub(super) fn select(f: &mut Fixture, group: u64) -> Result<()> {
 }
 
 pub(super) fn project(f: &mut Fixture) -> Result<(Value, Value, Value, Value)> {
-    let tiled = state(f, 0, 2, false, true)?;
-    let peer = state(f, 0, 3, false, true)?;
+    let tiled = state(f, 0, 2, Expected::Disabled)?;
+    let peer = state(f, 0, 3, Expected::Disabled)?;
     require(
         matches!(tiled["floating"].as_str(), Some("user_off" | "auto_off"))
             && tiled["lumen_state"]["group_hidden"] == true
@@ -76,8 +76,8 @@ pub(super) fn project(f: &mut Fixture) -> Result<(Value, Value, Value, Value)> {
 }
 
 pub(super) fn verify(f: &mut Fixture, before_groups: &Value, before: &Value) -> Result<Value> {
-    let a = state(f, 0, 2, true, true)?;
-    let b = state(f, 0, 3, true, true)?;
+    let a = state(f, 0, 2, Expected::Enabled)?;
+    let b = state(f, 0, 3, Expected::Enabled)?;
     require(
         f.tree()?["window_groups"] == *before_groups
             && json!([
@@ -96,8 +96,8 @@ pub(super) fn switch(f: &mut Fixture, a: &Value) -> Result<Value> {
     let origin = metadata(a)?["origin_workspace"].clone();
     f.ipc("workspace 5")?;
     wait("actual grouped X11 effective placement", || {
-        let a = state(f, 0, 2, true, true)?;
-        let b = state(f, 0, 3, true, true)?;
+        let a = state(f, 0, 2, Expected::Enabled)?;
+        let b = state(f, 0, 3, Expected::Enabled)?;
         Ok((metadata(&a)?["effective_workspace"]["name"] == "5"
             && metadata(&b)?["effective_workspace"]["name"] == "5")
             .then_some(()))
@@ -111,8 +111,8 @@ pub(super) fn verify_placement(
     peer: &Value,
     origin: &Value,
 ) -> Result<()> {
-    let a = state(f, 0, 2, true, true)?;
-    let b = state(f, 0, 3, true, true)?;
+    let a = state(f, 0, 2, Expected::Enabled)?;
+    let b = state(f, 0, 3, Expected::Enabled)?;
     require(
         metadata(&a)?["origin_workspace"] == *origin
             && metadata(&b)?["origin_workspace"] == *origin
@@ -154,8 +154,8 @@ pub(super) fn clear(
     peer: &Value,
     before_groups: &Value,
 ) -> Result<()> {
-    let a = state(f, 0, 2, true, true)?;
-    let b = state(f, 0, 3, true, true)?;
+    let a = state(f, 0, 2, Expected::Enabled)?;
+    let b = state(f, 0, 3, Expected::Enabled)?;
     save(
         "projection-tiled-group.json",
         &json!({"beforeGroups":before_groups,"beforeTiled":tiled,"beforePeer":peer,"afterTiled":a,"afterPeer":b,
@@ -164,7 +164,7 @@ pub(super) fn clear(
     apply(f, &a, false)?;
     // Clearing the focused member can change the effective workspace and the
     // remaining member's revision. Each separate actuation owns a fresh witness.
-    let remaining = state(f, 0, 3, true, true)?;
+    let remaining = state(f, 0, 3, Expected::Enabled)?;
     save(
         "projection-group-clear-recapture.json",
         &json!({"beforeFirstClear":b,"afterFirstClear":remaining}),

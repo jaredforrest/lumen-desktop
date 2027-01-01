@@ -108,7 +108,7 @@ fn run_private(
         .arg(output)
         .arg("--")
         .arg(env::current_exe()?)
-        .args(command_args(&private, true, false));
+        .args(command_args(&private, false));
     command
         .env_clear()
         .envs(&environment)

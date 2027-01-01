@@ -1,13 +1,19 @@
 use super::*;
+#[derive(Default)]
+pub(super) struct Policy {
+    pub software: bool,
+    pub pty: bool,
+    pub ssh: bool,
+}
+
 pub(super) fn run_with_environment(
     source: &Path,
     output: &Path,
     command: &[OsString],
-    software: bool,
-    pty: bool,
-    ssh: bool,
+    policy: Policy,
     environment: impl IntoIterator<Item = (OsString, OsString)>,
 ) -> Result<i32> {
+    let Policy { software, pty, ssh } = policy;
     if command.is_empty() {
         return Err(malformed("A fixture command is required"));
     }
@@ -48,11 +54,9 @@ pub(super) fn run(
     source: &Path,
     output: &Path,
     command: &[OsString],
-    software: bool,
-    pty: bool,
-    ssh: bool,
+    policy: Policy,
 ) -> Result<i32> {
-    run_with_environment(source, output, command, software, pty, ssh, env::vars_os())
+    run_with_environment(source, output, command, policy, env::vars_os())
 }
 
 fn mount_source(

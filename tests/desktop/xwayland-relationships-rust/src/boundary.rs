@@ -1,6 +1,6 @@
 use super::*;
 
-fn args_for(options: &Options, inside: bool, run: bool) -> Vec<String> {
+fn args_for(options: &Options, run: bool) -> Vec<String> {
     let mut args = vec![
         "--sway".into(),
         options.sway.display().to_string(),
@@ -37,9 +37,7 @@ fn args_for(options: &Options, inside: bool, run: bool) -> Vec<String> {
     if options.transfer {
         args.push("--transfer".into());
     }
-    if inside {
-        args.push("--inside".into());
-    }
+    args.push("--inside".into());
     if run {
         args.push("--run".into());
     }
@@ -95,7 +93,7 @@ pub(super) fn inner(options: &Options) -> Result<()> {
         .arg(format!("--config-file={}", config.display()))
         .arg("--")
         .arg(env::current_exe()?)
-        .args(args_for(options, true, true))
+        .args(args_for(options, true))
         .status()?;
     require(
         status.success(),
@@ -171,7 +169,7 @@ fn launch(options: &mut Options, repo: &std::path::Path, output: &std::path::Pat
     let status = command
         .arg("--")
         .arg(env::current_exe()?)
-        .args(args_for(options, true, false))
+        .args(args_for(options, false))
         .status()?;
     require(
         status.success(),
