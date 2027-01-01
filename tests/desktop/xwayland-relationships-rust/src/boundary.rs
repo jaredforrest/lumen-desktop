@@ -52,6 +52,7 @@ pub(super) fn outer(options: &mut Options) -> Result<()> {
 }
 fn private_boundary(options: &Options) -> Result<()> {
     require(
+        // SAFETY: getuid takes no arguments and returns the real UID used to reject privileged runs.
         unsafe { libc::getuid() } != 0,
         "Private fixture must not run as root",
     )?;

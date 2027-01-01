@@ -47,6 +47,7 @@ impl Client {
             events: libc::POLLIN,
             revents: 0,
         };
+        // SAFETY: The local pollfd remains writable for the one requested entry.
         let ready = unsafe { libc::poll(&mut descriptor, 1, milliseconds) };
         if ready < 0 {
             return Err(std::io::Error::last_os_error().into());
@@ -142,11 +143,6 @@ impl Client {
 }
 impl Drop for Client {
     fn drop(&mut self) {
-        if self.child.try_wait().ok().flatten().is_none() {
-            unsafe {
-                libc::killpg(self.child.id() as i32, libc::SIGTERM);
-            }
-            let _ = self.child.wait();
-        }
+        child_group::stop(&mut self.child, Duration::from_secs(3));
     }
 }

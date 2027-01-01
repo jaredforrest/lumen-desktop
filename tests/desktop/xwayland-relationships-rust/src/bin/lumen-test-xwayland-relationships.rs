@@ -71,6 +71,7 @@ impl Client {
                     revents: 0,
                 },
             ];
+            // SAFETY: The array contains both writable pollfd slots and outlives this blocking poll.
             let ready = unsafe { libc::poll(descriptors.as_mut_ptr(), 2, -1) };
             if ready < 0 {
                 let error = io::Error::last_os_error();
@@ -81,6 +82,7 @@ impl Client {
             }
             if descriptors[0].revents & (libc::POLLIN | libc::POLLHUP) != 0 {
                 let mut chunk = [0u8; 256];
+                // SAFETY: The command channel reads stdin into exactly the writable chunk capacity.
                 let count = unsafe { libc::read(0, chunk.as_mut_ptr().cast(), chunk.len()) };
                 if count == 0 {
                     return Ok(());
