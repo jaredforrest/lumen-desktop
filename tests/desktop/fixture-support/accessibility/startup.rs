@@ -80,12 +80,19 @@ impl Harness {
         ] {
             self.env.remove(key);
         }
+        let config = self.opt.output.join("sway.conf");
+        self.launch_sway(&config)?;
+        self.env.insert("QT_QPA_PLATFORM".into(), "wayland".into());
+        Ok(())
+    }
+
+    pub(super) fn launch_sway(&mut self, config: &Path) -> Result<()> {
         self.launch(
             &[
                 self.opt.sway.display().to_string(),
                 "--unsupported-gpu".into(),
                 "-c".into(),
-                self.opt.output.join("sway.conf").display().to_string(),
+                config.display().to_string(),
             ],
             "sway.log",
         )?;
@@ -108,7 +115,6 @@ impl Harness {
                 .find(|name| name.starts_with("wayland-") && !name.ends_with(".lock")))
         })?;
         self.env.insert("WAYLAND_DISPLAY".into(), display);
-        self.env.insert("QT_QPA_PLATFORM".into(), "wayland".into());
         Ok(())
     }
 }

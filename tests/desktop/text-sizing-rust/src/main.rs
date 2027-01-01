@@ -12,17 +12,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::thread;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
-type Result<T> = std::result::Result<T, Box<dyn Error>>;
-#[path = "../../fixture-support/controls/asset_tree.rs"]
-mod asset_tree;
-#[path = "../../fixture-support/controls/helpers.rs"]
-mod helpers;
-#[path = "../../fixture-support/controls/runtime.rs"]
-mod runtime;
-use asset_tree::copy_tree;
-use helpers::{fail, number, pause, read_json, require, save_json};
-use runtime::{first_file, launcher_environment, resolve_command, wait};
-use support::find_node;
+include!("../../fixture-support/widgets/window_driver.rs");
 struct Options {
     launcher: PathBuf,
     sway: PathBuf,
@@ -34,8 +24,6 @@ struct Options {
 }
 use arguments::options;
 use session::private_session;
-struct Managed(Child);
-use driver::Driver;
 const WINDOW_TITLE: &str = "System Settings";
 const CONTROL_LABEL: &str = "Settings";
 use paint::{focus_visible, screenshot_moments};
@@ -85,13 +73,7 @@ impl Driver {
         self.report(&mut checks)
     }
 }
-fn run() -> Result<()> {
-    let opt = options()?;
-    if !opt.inside {
-        return private_session();
-    }
-    setup(opt)?.check()
-}
+include!("../../fixture-support/controls/settings_run.rs");
 fn main() {
     if let Err(error) = run() {
         eprintln!("text-sizing fixture: {error}");
@@ -99,15 +81,9 @@ fn main() {
     }
 }
 mod arguments;
-#[path = "../../fixture-support/controls/window.rs"]
-mod driver;
-#[path = "../../fixture-support/controls/keyboard.rs"]
-mod keyboard;
 mod navigation;
 mod paint;
 mod session;
 mod setup;
 mod startup;
-#[path = "../../fixture-support/controls/tree.rs"]
-mod support;
 mod theme;

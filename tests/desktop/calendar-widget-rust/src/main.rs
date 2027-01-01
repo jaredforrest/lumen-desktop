@@ -12,17 +12,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::thread;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
-type Result<T> = std::result::Result<T, Box<dyn Error>>;
-#[path = "../../fixture-support/controls/asset_tree.rs"]
-mod asset_tree;
-#[path = "../../fixture-support/controls/helpers.rs"]
-mod helpers;
-#[path = "../../fixture-support/controls/runtime.rs"]
-mod runtime;
-use asset_tree::copy_tree;
-use helpers::{fail, number, pause, read_json, require, save_json};
-use runtime::{first_file, launcher_environment, resolve_command, wait};
-use support::find_node;
+include!("../../fixture-support/widgets/window_driver.rs");
 struct Options {
     launcher: PathBuf,
     sway: PathBuf,
@@ -35,8 +25,6 @@ struct Options {
 }
 use arguments::options;
 use session::private_session;
-struct Managed(Child);
-use driver::Driver;
 const WINDOW_TITLE: &str = "Calendar widget fixture";
 const CONTROL_LABEL: &str = "Calendar widget";
 use setup::setup;
@@ -104,14 +92,8 @@ use provider::run;
 #[path = "../../fixture-support/widgets/calendar_arguments.rs"]
 mod arguments;
 mod days;
-#[path = "../../fixture-support/controls/window.rs"]
-mod driver;
 mod events;
-#[path = "../../fixture-support/controls/keyboard.rs"]
-mod keyboard;
 mod rollover;
 mod session;
 mod setup;
 mod startup;
-#[path = "../../fixture-support/controls/tree.rs"]
-mod support;
