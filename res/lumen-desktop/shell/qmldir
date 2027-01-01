@@ -53,6 +53,8 @@ AppPreview 1.0 AppPreview.qml
 ControlTile 1.0 ControlTile.qml
 SystemGlyph 1.0 SystemGlyph.qml
 AudioState 1.0 AudioState.qml
+FilesMenuRows 1.0 FilesMenuRows.qml
+LauncherQuery 1.0 LauncherQuery.qml
 AppLauncher 1.0 AppLauncher.qml
 LauncherSearch 1.0 LauncherSearch.qml
 LauncherFilters 1.0 LauncherFilters.qml

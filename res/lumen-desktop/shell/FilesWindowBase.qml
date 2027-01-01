@@ -97,11 +97,14 @@ FilesWindowFrame {
         pendingPresentation=saved;restoringPresentationState=true;const revision=++presentationRevision;
         const pendingFilterText=content.filterDelayItem.running?content.filterItem.text:null;
         if(saved){
-            if(saved.selectionOverflow)service.warning="The previous selection exceeded the navigation history limit and was cleared. Select the items again.";
+            if(saved.selectionOverflow)
+                service.warning="The previous selection exceeded the navigation history limit and " +
+                    "was cleared. Select the items again.";
             service.restoreView(saved.view);content.filterItem.text=service.query;
             const selectedState=HistoryModel.reconcile(saved,service.rows);if(!saved.selectionOverflow && (
                 (saved.selection || []).length>selectedState.paths.length || (saved.current &&
-                selectedState.selected<0)))service.warning="Some selected or focused items changed or could not be followed. Select them again.";
+                selectedState.selected<0)))
+                service.warning="Some selected or focused items changed or could not be followed. Select them again.";
             selectedPaths=selectedState.paths;selected=selectedState.selected;selectionAnchor=selectedState.anchor;}
         else {selectedPaths=[];selected=-1;selectionAnchor=-1;}
         if(pendingFilterText!==null){content.filterItem.text=pendingFilterText;service.query=pendingFilterText;

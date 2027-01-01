@@ -35,7 +35,8 @@ DesktopWindows {
             applicationCommandError="The application changed. Select it again before requesting Quit.";return;
         }const app=runningApplications.find(app=>{const candidate=root.entryFor({appId:app.appId,title:""});
             return candidate && candidate.id===entry.id;});if(!app || !applicationLifecycle.quit(app.appId,
-            app.instanceIds))applicationCommandError="Use the application’s own Quit command. Cooperative Quit is unavailable.";
+            app.instanceIds))
+                applicationCommandError="Use the application’s own Quit command. Cooperative Quit is unavailable.";
     }
     property var windowCreationOrder:[]
     property var windows: ToplevelManager.toplevels.values

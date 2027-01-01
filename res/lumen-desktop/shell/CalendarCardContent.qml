@@ -68,7 +68,8 @@ Column {
                             font.weight:Font.Medium}
                         PanelLabel {width:eventButton.width-24;font.pixelSize:card.textSize(11);
                             color:Theme.colors.muted;text:card.timeLabel(
-                                eventButton.modelData)+" · "+eventButton.modelData.provider+" · "+eventButton.modelData.calendar;
+                                eventButton.modelData)+" · "+eventButton.modelData.provider+" · "+
+                                    eventButton.modelData.calendar;
                             textFormat:Text.PlainText;elide:Text.ElideRight}
                     }
                     onPressed:{activationEvent=Object.assign({},modelData);activationDay=new Date(card.selected);}

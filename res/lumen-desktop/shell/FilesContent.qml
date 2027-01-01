@@ -68,7 +68,9 @@ Item {
         PanelLabel {width:parent.width-78;anchors.verticalCenter:parent.verticalCenter;
             font.pixelSize:Theme.textRole("metadata");textFormat:Text.PlainText
             text:content.hostWindow.service.currentJob?
-                content.hostWindow.service.currentJob.operation+" · "+content.hostWindow.service.currentJob.completed+"/"+content.hostWindow.service.currentJob.total+" · "+content.hostWindow.service.currentJob.state+(
+                content.hostWindow.service.currentJob.operation+" · "+
+                content.hostWindow.service.currentJob.completed+"/"+content.hostWindow.service.currentJob.total+" · "+
+                content.hostWindow.service.currentJob.state+(
                 content.hostWindow.service.working?" · "+(
                     content.hostWindow.service.currentJob.bytes/1048576).toFixed(1)+" MB":""):""
             Accessible.name:text

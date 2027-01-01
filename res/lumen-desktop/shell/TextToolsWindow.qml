@@ -77,13 +77,15 @@ FloatingWindow {
                 font.pixelSize:Theme.textRole("label");color:Theme.colors.muted;text:root.page==="Dictation"?
                     "Record speech locally, review the transcript, then insert it into the original window.":
                     root.page==="Spelling"?
-                    "Check spelling in your chosen English variant and keep a personal dictionary. Corrections are applied only when chosen.":
+                    "Check spelling in your chosen English variant and keep a personal dictionary. " +
+                        "Corrections are applied only when chosen.":
                     root.page==="Services"?
                     "Copy, share or find actions in your text. Links open only when you choose them.":
                     root.page==="Shortcuts"?
                     "Bind an exported menu command to Super+Alt+F1–F12. Commands run only in the matching focused app.":
                     root.page==="Replacements"?
-                    "Expand abbreviations after a space in supported native Wayland text fields. Password fields are excluded. Use Insert in other apps.":
+                    "Expand abbreviations after a space in supported native Wayland text fields. " +
+                        "Password fields are excluded. Use Insert in other apps.":
                     root.page==="Dictionary"?"Look up an English word using the local WordNet dictionary.":
                     "Read text locally using your chosen English voice. No text is sent to a server."}
             CreativeTools {visible:["Fonts","Colours"].includes(root.page);width:parent.width;page:root.page;

@@ -128,7 +128,10 @@ ShellRoot {
     function openTextTools(){textTools.get()?.show();root.focusOwnedWindow("Text Tools");}
     function appSwitcherCommand(action){applicationSwitcher.command(action);}
     function dragOverview(id){if(Number.isSafeInteger(id) && id>0)overview.get()?.showForWindow(id);}
-    function openOverview(sameApp){const window=overview.get();if(!window)return;window.show(sameApp && root.active?(root.active.appId==="org.quickshell"?(root.active.title.startsWith("Files")?"Files":root.active.title):root.active.appId):"");if(window.visible)root.focusOwnedWindow("Window Overview");}
+    function openOverview(sameApp){const window=overview.get();if(!window)return;
+        window.show(sameApp && root.active?(root.active.appId==="org.quickshell"?(
+            root.active.title.startsWith("Files")?"Files":root.active.title):root.active.appId):"");
+        if(window.visible)root.focusOwnedWindow("Window Overview");}
     DeferredWindow {id:_calendarWindow;source:Qt.resolvedUrl("CalendarWindow.qml");initialProperties:({shell:root});
         onFailed:message=>root.reportApplicationError(message)}
     function openCalendar(){calendarWindow.get()?.open();}
@@ -161,20 +164,8 @@ ShellRoot {
     }
     function activeFiles(window){filesWindow=window;}
 
-    function filesItems(menu) {
-        if(!filesWindow)return null;
-        const selected=!!filesWindow && !!filesWindow.current,ready=!filesState.busy;
-        const item=(label,action,enabled=true)=>({label:label,action:enabled && ready?"files:"+action:""});
-        if(menu==="File")return [item("Open","open",selected),item("Get Info","info",selected),
-            item("New Window","new-window"),item("New Tab","new-tab"),item("New Folder…","mkdir",filesState.writable),
-            item("Rename…","rename",selected),item("Move to Trash…","trash",selected)];
-        if(menu==="Edit")return [item("Cut","cut",selected),item("Copy","copy",selected),
-            item("Paste","paste",filesState.writable),item(filesState.undoLabel || "Undo Last Move","undo",
-                filesState.canUndo)];
-        if(menu==="View")return [item("as Icons","grid"),item("as List","list"),item(filesWindow && filesWindow.previewOpen?"Hide Preview":"Show Preview","preview"),item(filesState.hidden?"Hide Hidden Files":"Show Hidden Files","hidden"),item("Refresh","refresh")];
-        if(menu==="Go")return [item("Back","back",filesState.historyIndex>0),item("Forward","forward",filesState.historyIndex<filesState.history.length-1),item("Enclosing Folder","up"),item("Home","home"),item("Go to Folder…","goto")];
-        return null;
-    }
+    FilesMenuRows { id: fileMenus; desktop: root }
+    function filesItems(menu) { return fileMenus.filesItems(menu); }
     function filesAction(action){const target=filesWindow;claimPopup("");filesActionTimer.targetWindow=target;
         filesActionTimer.action=action;filesActionTimer.epoch=focusEpoch;filesActionTimer.restart();}
     Timer {id:filesActionTimer;property var targetWindow:null;property string action;property int epoch;interval:100;
