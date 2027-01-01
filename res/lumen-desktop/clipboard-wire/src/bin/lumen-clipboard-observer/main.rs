@@ -1,16 +1,13 @@
 //! Only forward new, non-sensitive plain text from the exact selected offer.
 mod transfer;
-use lumen_clipboard_wire::{Device, Manager, Offer, WlSeat, connect, device, offer};
+use lumen_clipboard_wire::{Device, LeafEvent, Manager, Offer, WlSeat, connect, device, offer};
 use std::{
     io::{self, Write},
     process::ExitCode,
     sync::Mutex,
 };
 use transfer::Transfer;
-use wayland_client::{
-    Connection, Dispatch, Proxy, QueueHandle, delegate_noop, globals::GlobalListContents,
-    protocol::wl_registry,
-};
+use wayland_client::{Connection, Dispatch, Proxy, QueueHandle, delegate_noop};
 
 #[derive(Default)]
 struct Formats {
@@ -66,17 +63,6 @@ impl Observer {
 }
 delegate_noop!(Observer: ignore Manager);
 delegate_noop!(Observer: ignore WlSeat);
-impl Dispatch<wl_registry::WlRegistry, GlobalListContents> for Observer {
-    fn event(
-        _: &mut Self,
-        _: &wl_registry::WlRegistry,
-        _: wl_registry::Event,
-        _: &GlobalListContents,
-        _: &Connection,
-        _: &QueueHandle<Self>,
-    ) {
-    }
-}
 impl Dispatch<Device, ()> for Observer {
     fn event(
         state: &mut Self,
@@ -98,15 +84,21 @@ impl Dispatch<Device, ()> for Observer {
     wayland_client::event_created_child!(Observer, Device,
         [device::EVT_DATA_OFFER_OPCODE => (Offer, Mutex::new(Formats::default()))]);
 }
-impl Dispatch<Offer, Mutex<Formats>> for Observer {
+impl<I: LeafEvent<Observer>> Dispatch<I, I::Data> for Observer {
     fn event(
         state: &mut Self,
-        _: &Offer,
-        event: offer::Event,
-        data: &Mutex<Formats>,
+        _: &I,
+        event: I::Event,
+        data: &I::Data,
         _: &Connection,
         _: &QueueHandle<Self>,
     ) {
+        I::receive(state, event, data);
+    }
+}
+impl LeafEvent<Observer> for Offer {
+    type Data = Mutex<Formats>;
+    fn receive(state: &mut Observer, event: Self::Event, data: &Self::Data) {
         if let offer::Event::Offer { mime_type } = event {
             match data.lock() {
                 Ok(mut formats) => formats.observe(&mime_type),
