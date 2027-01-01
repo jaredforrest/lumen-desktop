@@ -20,11 +20,13 @@ fn connect(path: &str) -> Result<(UnixStream, Token)> {
     stream.set_write_timeout(Some(Duration::from_millis(200))).map_err(|e| e.to_string())?;
     let mut peer=libc::ucred {pid:0,uid:0,gid:0};
     let mut size=std::mem::size_of::<libc::ucred>() as libc::socklen_t;
+    // SAFETY: The socket remains open and size bounds the kernel write to one writable ucred.
     if unsafe { libc::getsockopt(stream.as_raw_fd(),libc::SOL_SOCKET,libc::SO_PEERCRED,
         (&raw mut peer).cast(),&raw mut size) }!=0 || size as usize!=std::mem::size_of::<libc::ucred>() {
         return Err("Cannot identify IPC owner".into());
     }
     let after=fs::metadata(path).map_err(|e| e.to_string())?;
+    // SAFETY: geteuid takes no arguments and returns the effective IPC client UID by value.
     if before.dev()!=after.dev() || before.ino()!=after.ino() || peer.uid!=unsafe{libc::geteuid()} {
         return Err("Changed or foreign IPC socket".into());
     }

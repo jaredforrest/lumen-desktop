@@ -100,6 +100,7 @@ pub fn monotonic() -> f64 {
         tv_sec: 0,
         tv_nsec: 0,
     };
+    // SAFETY: The monotonic clock writes into a live timespec with a zero fallback.
     unsafe {
         libc::clock_gettime(libc::CLOCK_MONOTONIC, &mut time);
     }

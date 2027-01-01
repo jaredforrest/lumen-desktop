@@ -64,6 +64,7 @@ fn route(args:Args)->Result<i32>{
             "--value"],5,true)?;
     let pid=parse_pid(&value)?;
     let info=fs::metadata(format!("/proc/{pid}")).map_err(|e|e.to_string())?;
+    // SAFETY: getuid takes no parameters and returns the IPC caller’s real UID by value.
     if info.uid()!=unsafe{libc::getuid()}{return Err("Desktop shell service has an unexpected owner".into());}
     let pid=pid.to_string();
     let mut call=vec!["ipc","--pid",pid.as_str()];

@@ -68,11 +68,14 @@ unsafe extern "C" fn map_color_scheme(
     if value.is_null() || variant.is_null() {
         return 0;
     }
+    // SAFETY: GSettings passes a live string variant for the color-scheme key. Length output is optional.
     let raw = unsafe { g_variant_get_string(variant, ptr::null_mut()) };
     if raw.is_null() {
         return 0;
     }
+    // SAFETY: The borrowed NUL-terminated string remains valid until this mapping callback returns.
     let dark = unsafe { CStr::from_ptr(raw) }.to_bytes() == b"prefer-dark";
+    // SAFETY: The binding initializes value for the boolean GTK dark-theme property.
     unsafe { g_value_set_boolean(value, i32::from(dark)) };
     1
 }
@@ -81,6 +84,7 @@ fn interface_schema() -> *mut c_void {
     let Ok(directory) = CString::new(env!("DESKTOP_SCHEMA_DIR")) else {
         return ptr::null_mut();
     };
+    // SAFETY: The directory CString lives through construction. GLib accepts a null parent or error sink.
     let source = unsafe {
         g_settings_schema_source_new_from_directory(
             directory.as_ptr(),
@@ -92,6 +96,7 @@ fn interface_schema() -> *mut c_void {
     if source.is_null() {
         return ptr::null_mut();
     }
+    // SAFETY: The source is still owned and the schema ID is a static C string.
     let schema = unsafe {
         g_settings_schema_source_lookup(
             source,
@@ -99,6 +104,7 @@ fn interface_schema() -> *mut c_void {
             1,
         )
     };
+    // SAFETY: Lookup returns its own schema reference. Release the temporary source exactly once.
     unsafe { g_settings_schema_source_unref(source) };
     schema
 }
@@ -112,17 +118,22 @@ pub unsafe extern "C" fn gtk_module_init(_argc: *mut c_int, _argv: *mut *mut *mu
     if schema.is_null() {
         return;
     }
+    // SAFETY: GTK invokes its module entry point on the initializing thread. The settings are borrowed.
     let settings = unsafe { gtk_settings_get_default() };
     if settings.is_null() {
+        // SAFETY: No settings object was available, so release the owned lookup result before returning.
         unsafe { g_settings_schema_unref(schema) };
         return;
     }
+    // SAFETY: The live interface schema has a fixed path and uses the default backend.
     let appearance = unsafe { g_settings_new_full(schema, ptr::null_mut(), ptr::null()) };
     if appearance.is_null() {
+        // SAFETY: The failed constructor did not take ownership of the schema reference.
         unsafe { g_settings_schema_unref(schema) };
         return;
     }
     APPEARANCE.store(appearance, Ordering::Release);
+    // SAFETY: The retained GSettings and GTK singleton outlive these bindings and the mapping has static code.
     unsafe {
         g_settings_bind(
             appearance,

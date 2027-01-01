@@ -4,6 +4,7 @@ pub(super) fn boot_time_ms() -> u64 {
         tv_sec: 0,
         tv_nsec: 0,
     };
+    // SAFETY: The boottime query borrows a writable timespec only for this call.
     unsafe {
         libc::clock_gettime(libc::CLOCK_BOOTTIME, &mut stamp);
     }

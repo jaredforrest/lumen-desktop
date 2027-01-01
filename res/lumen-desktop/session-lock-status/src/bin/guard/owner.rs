@@ -43,7 +43,15 @@ impl Owner {
                 {
                     return Err(io::Error::last_os_error());
                 }
-                owner = Some((cred.pid, unsafe { OwnedFd::from_raw_fd(fd) }));
+                if fd < 0 {
+                    return Err(io::ErrorKind::InvalidData.into());
+                }
+                // SAFETY: successful SO_PEERPIDFD transferred this new nonnegative fd to us.
+                let handle = unsafe { OwnedFd::from_raw_fd(fd) };
+                if len as usize != size_of_val(&fd) {
+                    return Err(io::ErrorKind::InvalidData.into());
+                }
+                owner = Some((cred.pid, handle));
             }
         }
         let (pid, handle) = owner.ok_or(io::ErrorKind::InvalidData)?;
@@ -96,6 +104,10 @@ fn peer_credentials(socket: &UnixStream, file: &fs::Metadata) -> io::Result<libc
     {
         return Err(io::Error::last_os_error());
     }
+    if size as usize != size_of_val(&cred) {
+        return Err(io::ErrorKind::InvalidData.into());
+    }
+    // SAFETY: geteuid queries the effective guard UID without passing any pointers.
     if cred.pid <= 1 || cred.uid != unsafe { libc::geteuid() } || file.uid() != cred.uid {
         return Err(io::ErrorKind::PermissionDenied.into());
     }

@@ -62,6 +62,7 @@ fn version() -> Reply {
 
 // Invoked as the desktop user before sleep.target, while the user manager is still available.
 fn prepare() -> bool {
+    // SAFETY: geteuid returns a scalar session UID and takes no pointers.
     let uid = unsafe { libc::geteuid() }.to_string();
     let Ok(list) = Command::new("pgrep")
         .args(["-x", "-u", &uid, "sway"])

@@ -4,6 +4,7 @@ fn boottime() -> Result<f64, String> {
         tv_sec: 0,
         tv_nsec: 0,
     };
+    // SAFETY: The output stamp is aligned and writable for the synchronous boottime query.
     if unsafe { libc::clock_gettime(libc::CLOCK_BOOTTIME, &mut stamp) } != 0 {
         return Err(std::io::Error::last_os_error().to_string());
     }
@@ -31,7 +32,9 @@ pub(super) fn read_graph() -> Result<Value, String> {
 fn collect(child: &mut std::process::Child, end: f64) -> Result<Value, String> {
     let mut output = child.stdout.take().ok_or("PipeWire graph is unavailable")?;
     let descriptor = output.as_raw_fd();
+    // SAFETY: The child output owns descriptor throughout collection. F_GETFL takes no argument.
     let flags = unsafe { libc::fcntl(descriptor, libc::F_GETFL) };
+    // SAFETY: F_SETFL accepts the integer flags read from this same output pipe.
     if flags < 0 || unsafe { libc::fcntl(descriptor, libc::F_SETFL, flags | libc::O_NONBLOCK) } != 0
     {
         return Err(std::io::Error::last_os_error().to_string());
@@ -102,6 +105,7 @@ fn ready(descriptor: i32, end: f64) -> Result<bool, String> {
         revents: 0,
     };
     let timeout = (remaining * 1000.0).ceil().clamp(1.0, i32::MAX as f64) as i32;
+    // SAFETY: The poll count matches the single writable pollfd on the stack.
     let ready = unsafe { libc::poll(&mut poll, 1, timeout) };
     if ready < 0 {
         if std::io::Error::last_os_error().kind() == std::io::ErrorKind::Interrupted {
