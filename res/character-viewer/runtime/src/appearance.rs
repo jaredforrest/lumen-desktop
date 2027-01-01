@@ -106,10 +106,15 @@ pub fn register_font() {
                     binding=\"strong\"><string>{family}</string></edit></match><match target=\"pattern\"><test \
                     name=\"family\" qual=\"any\"><string>Noto Color Emoji</string></test><edit name=\"family\" \
                     mode=\"assign_replace\" \
-                    binding=\"strong\"><string>{family}</string></edit></match></fontconfig>")).expect("Validated font \
-                    family");
-                if parse(config,rule.as_ptr().cast(),1)==0 {
-                    eprintln!("Character viewer emoji family could not be selected");}
+                    binding=\"strong\"><string>{family}</string></edit></match></fontconfig>"));
+                match rule {
+                    Ok(rule) => {
+                        if parse(config,rule.as_ptr().cast(),1)==0 {
+                            eprintln!("Character viewer emoji family could not be selected");
+                        }
+                    }
+                    Err(_) => eprintln!("Character viewer emoji font rule contains a null byte"),
+                }
             }
             let get_map=dlsym(std::ptr::null_mut(),c"pango_cairo_font_map_get_default".as_ptr());
             if !get_map.is_null() {

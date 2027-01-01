@@ -4,12 +4,18 @@ use super::{
     e_cal_client_get_objects_for_uid_sync, e_cal_component_get_icalcomponent, fetch_error,
     i_cal_component_as_ical_string, json, owned_string, ptr, series_identity,
 };
+
+#[derive(Default)]
+struct CalendarEntries {
+    entries: Vec<Value>,
+    seen: BTreeSet<(String, String)>,
+    size: usize,
+}
+
 fn append_component(
     client: *mut c_void,
     component: *mut c_void,
-    entries: &mut Vec<Value>,
-    seen: &mut BTreeSet<(String, String)>,
-    size: &mut usize,
+    cache: &mut CalendarEntries,
 ) -> Result<(), String> {
     // SAFETY: Both pointers are live objects owned by the caller's EDS lists.
     let (raw, ical) = unsafe {
@@ -23,16 +29,16 @@ fn append_component(
     let Some((uid, rid, _)) = series_identity(&raw) else {
         return Err("The calendar service returned too many or unreadable events.".into());
     };
-    if !seen.insert((uid, rid)) {
+    if !cache.seen.insert((uid, rid)) {
         return Ok(());
     }
-    *size = size.saturating_add(raw.len()).saturating_add(ical.len());
-    if *size > MAX_RESPONSE || entries.len() >= MAX_EVENTS {
+    cache.size = cache.size.saturating_add(raw.len()).saturating_add(ical.len());
+    if cache.size > MAX_RESPONSE || cache.entries.len() >= MAX_EVENTS {
         return Err(
             "This calendar exceeds the supported cache size. Previous events were kept.".into(),
         );
     }
-    entries.push(json!({"raw":raw,"ical":ical}));
+    cache.entries.push(json!({"raw":raw,"ical":ical}));
     Ok(())
 }
 
@@ -40,9 +46,7 @@ fn read_series(
     client: &Object,
     event_uid: String,
     deadline: Option<Instant>,
-    entries: &mut Vec<Value>,
-    seen: &mut BTreeSet<(String, String)>,
-    size: &mut usize,
+    cache: &mut CalendarEntries,
 ) -> Result<(), FetchError> {
     // SAFETY: The series list owns each object until conversion completes.
     unsafe {
@@ -68,7 +72,7 @@ fn read_series(
             if inner.is_null() {
                 return Err("A recurring event could not be read completely. The previous download was kept.".into());
             }
-            append_component(client.0, inner, entries, seen, size)?;
+            append_component(client.0, inner, cache)?;
             item = (*item).next;
         }
         Ok(())
@@ -82,15 +86,13 @@ pub(super) fn collect(
 ) -> Result<Vec<Value>, FetchError> {
     // SAFETY: The borrowed list holds the returned components throughout iteration.
     unsafe {
-        let mut entries = Vec::new();
-        let mut seen = BTreeSet::new();
+        let mut cache = CalendarEntries::default();
         let mut fetched = BTreeSet::new();
-        let mut size = 0;
         let mut cursor = base.0;
         let mut scanned = 0;
         while !cursor.is_null() {
             scanned += 1;
-            if scanned > MAX_EVENTS || entries.len() >= MAX_EVENTS {
+            if scanned > MAX_EVENTS || cache.entries.len() >= MAX_EVENTS {
                 return Err("The calendar service returned too many or unreadable events.".into());
             }
             let component = (*cursor).data;
@@ -99,19 +101,12 @@ pub(super) fn collect(
             let (event_uid, _, recurring) = series_identity(&raw)
                 .ok_or("The calendar service returned too many or unreadable events.")?;
             if recurring && fetched.insert(event_uid.clone()) {
-                read_series(
-                    client,
-                    event_uid,
-                    deadline,
-                    &mut entries,
-                    &mut seen,
-                    &mut size,
-                )?;
+                read_series(client, event_uid, deadline, &mut cache)?;
             } else if !recurring {
-                append_component(client.0, component, &mut entries, &mut seen, &mut size)?;
+                append_component(client.0, component, &mut cache)?;
             }
             cursor = (*cursor).next;
         }
-        Ok(entries)
+        Ok(cache.entries)
     }
 }
