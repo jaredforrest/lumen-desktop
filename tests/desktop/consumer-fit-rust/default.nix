@@ -6,6 +6,7 @@
     root = ../.;
     fileset = pkgs.lib.fileset.unions [
       ./. ../fixture-support/source_hashes.rs
+      ../fixture-support/managed_launch.rs
       ../fixture-support/owned_process.rs ../fixture-support/owned_session.rs
     ];
   };

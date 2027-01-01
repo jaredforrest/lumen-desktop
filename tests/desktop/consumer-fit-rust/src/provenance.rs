@@ -1,6 +1,10 @@
 use super::*;
 const SOURCES: &[(&str, &[u8])] = &[
     (
+        "../../fixture-support/managed_launch.rs",
+        include_bytes!("../../fixture-support/managed_launch.rs"),
+    ),
+    (
         "../../fixture-support/owned_session.rs",
         include_bytes!("../../fixture-support/owned_session.rs"),
     ),
@@ -22,6 +26,7 @@ const SOURCES: &[(&str, &[u8])] = &[
 ];
 #[cfg(test)]
 const EXTERNAL: &[&str] = &[
+    "../../fixture-support/managed_launch.rs",
     "../../fixture-support/source_hashes.rs",
     "../../fixture-support/owned_process.rs",
     "../../fixture-support/owned_session.rs",

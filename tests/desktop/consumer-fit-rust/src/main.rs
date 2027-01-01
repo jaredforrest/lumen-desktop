@@ -113,3 +113,6 @@ mod process;
 mod provenance;
 mod session;
 mod setup;
+
+#[path = "../../fixture-support/managed_launch.rs"]
+mod managed_launch;

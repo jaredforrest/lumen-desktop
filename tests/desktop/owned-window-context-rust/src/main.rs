@@ -59,3 +59,6 @@ fn main() -> Result<()> {
         owned_session::private_session("lown", "owned-window")
     }
 }
+
+#[path = "../../fixture-support/managed_launch.rs"]
+mod managed_launch;

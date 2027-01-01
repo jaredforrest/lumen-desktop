@@ -85,3 +85,6 @@ fn main() -> Result<()> {
         }
     }
 }
+
+#[path = "../../fixture-support/managed_launch.rs"]
+mod managed_launch;

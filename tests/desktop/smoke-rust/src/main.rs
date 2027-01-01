@@ -158,3 +158,6 @@ fn run() -> Result<()> {
     let driver = setup(opt)?;
     driver.execute()
 }
+
+#[path = "../../fixture-support/managed_launch.rs"]
+mod managed_launch;
