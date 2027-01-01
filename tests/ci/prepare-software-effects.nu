@@ -24,7 +24,8 @@ def main [artifacts: path, --device: path = /dev/udmabuf] {
         ^sudo udevadm settle
     }
     if not (present $device) {
-        error make {msg: '::error::Software effects require /dev/udmabuf; see kernel diagnostics. No effects acceptance was skipped.'}
+        let reason = '::error::Software effects require /dev/udmabuf; see kernel diagnostics.'
+        error make {msg: ($reason + ' No effects acceptance was skipped.')}
     }
     let owner = $'(^id -u | str trim):(^id -g | str trim)'
     ^sudo chown $owner $device

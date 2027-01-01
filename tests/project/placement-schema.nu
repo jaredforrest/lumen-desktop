@@ -1,5 +1,6 @@
 def evaluate [schema: path, nixpkgs: path, values: string] {
-  let expression = ('let pkgs = import ' + ($nixpkgs | path expand) + ' { }; in import ' + ($schema | path expand) + ' { inherit (pkgs) lib; values = ' + $values + '; }')
+  let expression = ('let pkgs = import ' + ($nixpkgs | path expand) + ' { }; in import ' +
+      ($schema | path expand) + ' { inherit (pkgs) lib; values = ' + $values + '; }')
   let result = (do { ^nix-instantiate --eval --strict --json --expr $expression } | complete)
   $result
 }
@@ -23,7 +24,8 @@ def main [schema: path, nixpkgs: path] {
   let edited = (evaluate $schema $nixpkgs '{ windows = { rememberOwnedGeometry = true; tileGap = 12; }; }')
   require ($edited.exit_code == 0) $'Combined placement settings failed evaluation: ($edited.stderr)'
   let merged = ($edited.stdout | from json)
-  require ($merged.windows.rememberOwnedGeometry == true and $merged.windows.tileGap == 12) 'An unrelated window edit lost the opt-in'
+  require ($merged.windows.rememberOwnedGeometry == true and
+      $merged.windows.tileGap == 12) 'An unrelated window edit lost the opt-in'
 
   for invalid in ['1' '"true"' 'null'] {
     let rejected = (evaluate $schema $nixpkgs $'{ windows.rememberOwnedGeometry = ($invalid); }')
