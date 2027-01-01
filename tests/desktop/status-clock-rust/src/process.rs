@@ -22,22 +22,6 @@ pub(super) fn launcher_environment(launcher: &Path) -> Result<BTreeMap<String, S
     }
     Ok(vars)
 }
-pub(super) fn copy_tree(source: &Path, target: &Path) -> Result<()> {
-    fs::create_dir(target)?;
-    for entry in fs::read_dir(source)? {
-        let entry = entry?;
-        let path = entry.path();
-        let to = target.join(entry.file_name());
-        if path.is_dir() {
-            copy_tree(&path, &to)?;
-        } else if path.is_file() {
-            fs::copy(&path, &to)?;
-        } else {
-            return Err(fail(format!("Unsupported asset {}", path.display())));
-        }
-    }
-    Ok(())
-}
 pub(super) fn first_file(root: &Path, prefix: &str, suffix: &str) -> Result<Option<PathBuf>> {
     Ok(fs::read_dir(root)?
         .filter_map(|entry| entry.ok().map(|entry| entry.path()))
@@ -47,22 +31,6 @@ pub(super) fn first_file(root: &Path, prefix: &str, suffix: &str) -> Result<Opti
                 name.starts_with(prefix) && !name.ends_with(suffix)
             })
         }))
-}
-pub(super) fn find_node<'a>(
-    tree: &'a Value,
-    predicate: &impl Fn(&Value) -> bool,
-) -> Option<&'a Value> {
-    if predicate(tree) {
-        return Some(tree);
-    }
-    for key in ["nodes", "floating_nodes"] {
-        for child in tree[key].as_array().into_iter().flatten() {
-            if let Some(found) = find_node(child, predicate) {
-                return Some(found);
-            }
-        }
-    }
-    None
 }
 impl Drop for Managed {
     fn drop(&mut self) {

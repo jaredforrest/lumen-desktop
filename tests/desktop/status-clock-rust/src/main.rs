@@ -82,3 +82,10 @@ mod pixels;
 mod process;
 mod session;
 mod setup;
+
+#[path = "../../fixture-support/controls/asset_tree.rs"]
+mod asset_tree;
+#[path = "../../fixture-support/controls/tree.rs"]
+mod tree;
+use asset_tree::copy_tree;
+use tree::find_node;
