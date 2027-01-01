@@ -78,12 +78,7 @@ fn start_bus(o: &Options, values: &BTreeMap<String, String>) -> Result<(Connecti
         .envs(values)
         .stdout(Stdio::from(bus_log.try_clone()?))
         .stderr(Stdio::from(bus_log));
-    unsafe {
-        command.pre_exec(|| {
-            libc::setsid();
-            Ok(())
-        });
-    }
+    super::process::isolate(&mut command);
     let child = command.spawn()?;
     wait("private bus socket", || {
         Ok(Path::new("/run/fixture/remote-bus").exists().then_some(()))

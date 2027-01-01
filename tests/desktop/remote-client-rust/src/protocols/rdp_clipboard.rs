@@ -25,6 +25,7 @@ pub(super) fn rdp_clipboard(f: &mut Harness) -> Result<()> {
 }
 fn config(f: &mut Harness) -> Result<(PathBuf, PathBuf, PathBuf, libc::uid_t)> {
     let config = directory(f)?;
+    // SAFETY: getuid takes no arguments and returns the real user ID by value.
     let uid = unsafe { libc::getuid() };
     fs::create_dir_all(format!("/var/run/xrdp/{uid}"))?;
     fs::create_dir_all(format!("/run/xrdp/{uid}"))?;

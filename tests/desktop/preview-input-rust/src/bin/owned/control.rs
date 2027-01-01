@@ -2,10 +2,8 @@ use super::*;
 
 impl Drop for Test {
     fn drop(&mut self) {
-        for (pid, start) in &self.paused {
-            if stat_start(*pid).is_ok_and(|v| &v == start) {
-                unsafe { libc::kill(*pid as i32, libc::SIGCONT) };
-            }
+        for task in self.paused.values() {
+            let _ = task.send(libc::SIGCONT);
         }
     }
 }

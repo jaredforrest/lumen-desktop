@@ -77,8 +77,8 @@ mod pdf;
 mod samples;
 use isolation::outer;
 fn isolated() -> Result<Value> {
-    let uid = unsafe { libc::getuid() };
-    let gid = unsafe { libc::getgid() };
+    let uid = lumen_office_workflows::real_uid();
+    let gid = lumen_office_workflows::real_gid();
     let pid = std::process::id();
     let hostname = fs::read_to_string("/proc/sys/kernel/hostname")?
         .trim()

@@ -21,6 +21,8 @@ impl Target {
 }
 pub(super) unsafe extern "C" fn draw(_: *mut c_void, cr: *mut c_void, index: *mut c_void) -> c_int {
     let color = COLORS[index as usize];
+    // SAFETY: GTK lends its Cairo context for this draw emission. The canvas
+    // index comes from the four drawing areas registered in create_window.
     unsafe {
         cairo_set_source_rgb(
             cr,
@@ -33,6 +35,8 @@ pub(super) unsafe extern "C" fn draw(_: *mut c_void, cr: *mut c_void, index: *mu
     0
 }
 pub(super) unsafe extern "C" fn changed(entry: *mut c_void, state: *mut c_void) {
+    // SAFETY: This signal belongs to a GtkEntry. Copy its borrowed NUL-terminated
+    // text immediately. The boxed Arc lives through gtk_main.
     unsafe {
         let shared = &*(state as *const Arc<Mutex<State>>);
         shared.lock().unwrap().text = CStr::from_ptr(gtk_entry_get_text(entry))
@@ -41,6 +45,9 @@ pub(super) unsafe extern "C" fn changed(entry: *mut c_void, state: *mut c_void) 
     }
 }
 pub(super) unsafe extern "C" fn document_changed(buffer: *mut c_void, state: *mut c_void) {
+    // SAFETY: GTK 3.24 defines GtkTextIter with five pointers and nine integers.
+    // These aligned buffers fit both iterators. The owned UTF-8 text is copied
+    // before g_free and the registered Arc remains live through gtk_main.
     unsafe {
         // Opaque, pointer-aligned storage exceeds GtkTextIter on supported 64-bit targets.
         let mut start = [0usize; 16];
@@ -66,6 +73,8 @@ pub(super) unsafe extern "C" fn key(
     event: *const KeyEvent,
     state: *mut c_void,
 ) -> c_int {
+    // SAFETY: key-press-event lends a GdkEventKey. KeyEvent matches its repr(C)
+    // prefix through keyval. The boxed Arc remains live for this emission.
     unsafe {
         let shared = &*(state as *const Arc<Mutex<State>>);
         shared
@@ -77,6 +86,7 @@ pub(super) unsafe extern "C" fn key(
     0
 }
 pub(super) unsafe extern "C" fn destroy(_: *mut c_void, _: *mut c_void) {
+    // SAFETY: The window destroy callback executes on the active GTK loop thread.
     unsafe {
         gtk_main_quit();
     }

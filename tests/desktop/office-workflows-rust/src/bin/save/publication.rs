@@ -141,6 +141,7 @@ impl Case<'_> {
         let fifo = out.join(format!("{app}-fifo"));
         let path = std::ffi::CString::new(fifo.as_os_str().as_encoded_bytes())?;
         ensure(
+            // SAFETY: The local CString owns the terminated FIFO path through mkfifo.
             unsafe { libc::mkfifo(path.as_ptr(), 0o600) } == 0,
             "FIFO creation failed",
         )?;

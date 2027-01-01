@@ -5,12 +5,7 @@ fn run_child(mut command: Command, log: &Path) -> Result<Child> {
     command
         .stdout(Stdio::from(logfile.try_clone()?))
         .stderr(Stdio::from(logfile));
-    unsafe {
-        command.pre_exec(|| {
-            libc::setsid();
-            Ok(())
-        });
-    }
+    lumen_browser_workflows_fixture::session::isolate(&mut command);
     Ok(command.spawn()?)
 }
 fn bus(o: &Options, environment: &mut BTreeMap<String, String>) -> Result<Child> {
@@ -28,12 +23,7 @@ fn bus(o: &Options, environment: &mut BTreeMap<String, String>) -> Result<Child>
         &format!("--config-file={}", config.display()),
     ]);
     command.stdout(Stdio::piped()).stderr(Stdio::from(log));
-    unsafe {
-        command.pre_exec(|| {
-            libc::setsid();
-            Ok(())
-        });
-    }
+    lumen_browser_workflows_fixture::session::isolate(&mut command);
     let mut child = command.spawn()?;
     let stdout = child.stdout.take().ok_or("Private bus stdout missing")?;
     let mut poll = libc::pollfd {
@@ -41,6 +31,7 @@ fn bus(o: &Options, environment: &mut BTreeMap<String, String>) -> Result<Child>
         events: libc::POLLIN,
         revents: 0,
     };
+    // SAFETY: poll can write one initialized pollfd while the bus pipe remains owned.
     if unsafe { libc::poll(&mut poll, 1, 5000) } <= 0 {
         return Err(fail("Private bus startup timed out"));
     }
@@ -115,21 +106,7 @@ pub(super) fn cleanup(
         }
     }
     for child in processes.iter_mut().rev() {
-        if child.try_wait().ok().flatten().is_none() {
-            unsafe {
-                libc::killpg(child.id() as i32, libc::SIGTERM);
-            }
-        }
-        let deadline = Instant::now() + Duration::from_secs(5);
-        while child.try_wait().ok().flatten().is_none() && Instant::now() < deadline {
-            thread::sleep(Duration::from_millis(20));
-        }
-        if child.try_wait().ok().flatten().is_none() {
-            unsafe {
-                libc::killpg(child.id() as i32, libc::SIGKILL);
-            }
-        }
-        if child.wait().is_err() {
+        if lumen_browser_workflows_fixture::session::stop(child).is_err() {
             errors.push("child");
         }
     }

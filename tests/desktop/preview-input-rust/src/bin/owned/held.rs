@@ -67,8 +67,10 @@ pub(super) fn pause_files(t: &mut Test, surface: &str) -> Result<Option<u32>> {
             })
             .ok_or("Owned preview Files PID")?;
         let start = stat_start(pid)?;
-        t.paused.insert(pid, start);
-        unsafe { libc::kill(pid as i32, libc::SIGSTOP) };
+        let task = Process::pin(pid)?;
+        ensure(stat_start(pid)? == start, "Files helper changed")?;
+        task.send(libc::SIGSTOP)?;
+        t.paused.insert(pid, task);
         paused = Some(pid)
     }
     Ok(paused)

@@ -114,11 +114,12 @@ pub(super) fn reopen(
 
 pub(super) fn crash(t: &mut Test, files_resource: &std::path::Path) -> Result<()> {
     let (files_pid, files_start) = resource_pid(files_resource)?;
+    let task = Process::pin(files_pid)?;
     ensure(
         stat_start(files_pid)? == files_start,
         "Files preview process identity changed",
     )?;
-    unsafe { libc::kill(files_pid as i32, libc::SIGKILL) };
+    task.send(libc::SIGKILL)?;
     t.wait_state("files", "preview provider exit", |v| {
         v["result"]["error"].as_str().is_some_and(|s| !s.is_empty())
             || v["result"].as_object().is_some_and(|o| o.is_empty())

@@ -135,3 +135,37 @@ impl Session {
         )
     }
 }
+
+impl Managed {
+    fn signal_if_running(&mut self, signal: libc::c_int) -> bool {
+        let Ok(group) = libc::pid_t::try_from(self.child.id()) else {
+            return false;
+        };
+        if group <= 1 || !matches!(self.child.try_wait(), Ok(None)) {
+            return false;
+        }
+        // SAFETY: Both launch and start_bus create a new process group.
+        // Its unreaped leader identifies that group, never a special PID.
+        unsafe { libc::killpg(group, signal) == 0 }
+    }
+}
+
+impl Drop for Session {
+    fn drop(&mut self) {
+        for managed in self.children.iter_mut().rev() {
+            managed.signal_if_running(libc::SIGTERM);
+        }
+        for managed in self.children.iter_mut().rev() {
+            let until = Instant::now() + Duration::from_secs(5);
+            while matches!(managed.child.try_wait(), Ok(None)) {
+                if Instant::now() >= until {
+                    if managed.signal_if_running(libc::SIGKILL) {
+                        let _ = managed.child.wait();
+                    }
+                    break;
+                }
+                pause(20);
+            }
+        }
+    }
+}

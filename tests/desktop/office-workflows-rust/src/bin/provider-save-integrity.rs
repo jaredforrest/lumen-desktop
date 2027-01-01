@@ -124,7 +124,7 @@ use commands::{actions, invoke, package_contains, run_args};
 use publication::provider;
 fn inside(o: Options) -> Result<()> {
     ensure(
-        unsafe { libc::getuid() } != 0
+        lumen_office_workflows::real_uid() != 0
             && env::var("HOME")? == "/home/fixture"
             && !Path::new("/.old-root").exists(),
         "Disposable boundary missing",

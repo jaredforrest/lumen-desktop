@@ -4,12 +4,9 @@ use std::{
     env, fs,
     os::unix::fs::{PermissionsExt, symlink},
     path::Path,
-    thread,
-    time::{Duration, Instant},
 };
-unsafe extern "C" {
-    fn kill(pid: i32, signal: i32) -> i32;
-}
+#[path = "offscreen_group.rs"]
+mod group;
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
 fn prepare(root: &Path, fixture: &str, provider: &str, bin: &str) -> Result<()> {
     let source = Path::new(file!()).canonicalize()?;
@@ -91,18 +88,6 @@ pub fn run(root: &Path, capture: Capture) -> Result<String> {
     Ok(fs::read_to_string(log)?)
 }
 fn wait(mut child: std::process::Child) -> Result<std::process::Output> {
-    let deadline = Instant::now() + Duration::from_secs(10);
-    loop {
-        if child.try_wait()?.is_some() {
-            break;
-        }
-        if Instant::now() >= deadline {
-            unsafe {
-                kill(-(child.id() as i32), 9);
-            };
-            break;
-        }
-        thread::sleep(Duration::from_millis(10));
-    }
+    group::finish(&mut child, 1000)?;
     Ok(child.wait_with_output()?)
 }

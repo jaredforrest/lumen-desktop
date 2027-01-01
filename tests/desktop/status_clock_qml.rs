@@ -4,7 +4,6 @@ use std::fs;
 mod offscreen_environment;
 use std::process::Command;
 
-unsafe extern "C" { fn kill(pid: i32, signal: i32) -> i32; }
 
 #[test]
 fn status_clock() {
@@ -27,8 +26,7 @@ fn status_clock() {
                     .replace("EXPECTED_CLOCK_VALUES", expected),
             )?;
             let mut child = command.env("TZ", zone).spawn()?;
-            offscreen_environment::poll_exit(&mut child, 1000)?;
-            unsafe { kill(-(child.id() as i32), 9); }
+            offscreen_environment::finish(&mut child, 1000)?;
             let output = child.wait_with_output()?;
             let combined = format!("{}\n{}", String::from_utf8_lossy(&output.stdout),
                 String::from_utf8_lossy(&output.stderr));

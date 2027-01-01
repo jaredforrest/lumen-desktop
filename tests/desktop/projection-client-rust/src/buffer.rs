@@ -1,12 +1,7 @@
 use super::*;
 
 pub(super) fn allocate(state: &mut State, qh: &QueueHandle<State>) -> Result<File> {
-    let fd =
-        unsafe { libc::memfd_create(c"lumen-projection-protocol".as_ptr(), libc::MFD_CLOEXEC) };
-    if fd < 0 {
-        return Err(std::io::Error::last_os_error().into());
-    }
-    let mut file = unsafe { File::from_raw_fd(fd) };
+    let mut file = descriptors::memory_file(c"lumen-projection-protocol")?;
     let size = 640 * 480 * 4;
     file.set_len(size)?;
     let mut pixels = vec![0_u8; size as usize];

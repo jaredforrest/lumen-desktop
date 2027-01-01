@@ -14,7 +14,7 @@ pub(super) fn loss(t: &mut Test) -> Result<Value> {
 }
 
 fn stop_provider(t: &mut Test) -> Result<()> {
-    unsafe { libc::kill(t.provider_pid()?, libc::SIGTERM) };
+    t.provider()?.send(libc::SIGTERM)?;
     wait("provider exit", 12, || {
         Ok((t.state()?["available"] == false).then_some(()))
     })?;

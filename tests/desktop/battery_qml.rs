@@ -4,7 +4,6 @@ use std::fs;
 mod offscreen_environment;
 mod offline_quickshell;
 
-unsafe extern "C" { fn kill(pid: i32, signal: i32) -> i32; }
 
 #[test]
 fn battery_presentation() {
@@ -19,8 +18,7 @@ fn battery_presentation() {
         let mut command = offline_quickshell::command(&root);
         offscreen_environment::configure(&mut command, &root, true)?;
         let mut child = command.spawn()?;
-        offscreen_environment::poll_exit(&mut child, 1000)?;
-        unsafe { kill(-(child.id() as i32), 9); }
+        offscreen_environment::finish(&mut child, 1000)?;
         let output = child.wait_with_output()?;
         let stdout = String::from_utf8_lossy(&output.stdout);
         let stderr = String::from_utf8_lossy(&output.stderr);

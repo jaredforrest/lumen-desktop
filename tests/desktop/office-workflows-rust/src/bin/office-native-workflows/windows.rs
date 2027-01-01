@@ -35,6 +35,8 @@ impl Native {
         if pipe {
             c.stdin(Stdio::piped());
         }
+        // SAFETY: The post-fork hook captures nothing and only calls setsid
+        // and reads errno on failure, without allocating or locking.
         unsafe {
             c.pre_exec(|| {
                 if libc::setsid() < 0 {
@@ -168,5 +170,19 @@ impl Native {
             false,
         )?;
         Ok((prefix, session))
+    }
+}
+
+impl Managed {
+    pub(super) fn signal(&mut self, signal: libc::c_int) -> bool {
+        let Ok(group) = libc::pid_t::try_from(self.0.id()) else {
+            return false;
+        };
+        if group <= 1 || !matches!(self.0.try_wait(), Ok(None)) {
+            return false;
+        }
+        // SAFETY: Native::launch requires setsid to succeed. The unreaped
+        // leader owns this positive group ID until the child is collected.
+        unsafe { libc::killpg(group, signal) == 0 }
     }
 }

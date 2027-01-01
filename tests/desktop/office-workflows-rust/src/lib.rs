@@ -27,6 +27,8 @@ pub fn fixture_sources() -> Result<std::collections::BTreeMap<String, String>> {
         root.join("tests/desktop/application-isolation/src"),
     ];
     let mut sources = std::collections::BTreeMap::new();
+    let keyboard = "tests/desktop/browser-workflows-rust/src/keyboard/transport.rs";
+    sources.insert(keyboard.to_owned(), formats::digest(&root.join(keyboard))?);
     while let Some(directory) = directories.pop() {
         for entry in std::fs::read_dir(directory)? {
             let entry = entry?;
@@ -66,4 +68,14 @@ pub fn fixture_sources() -> Result<std::collections::BTreeMap<String, String>> {
         )?;
     }
     Ok(sources)
+}
+
+pub fn real_uid() -> libc::uid_t {
+    // SAFETY: getuid reads the real user ID without pointers or mutable input.
+    unsafe { libc::getuid() }
+}
+
+pub fn real_gid() -> libc::gid_t {
+    // SAFETY: getgid takes no arguments and returns the real group ID by value.
+    unsafe { libc::getgid() }
 }

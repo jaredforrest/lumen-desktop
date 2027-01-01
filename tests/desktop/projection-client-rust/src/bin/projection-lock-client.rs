@@ -4,7 +4,7 @@ use std::{
     error::Error,
     fs::File,
     io::{Read, Write},
-    os::fd::{AsFd, AsRawFd, FromRawFd},
+    os::fd::{AsFd, AsRawFd},
     time::{Duration, Instant},
 };
 use wayland_client::{
@@ -44,12 +44,7 @@ impl State {
             return Err("Lock surface bound".into());
         }
         let size = u64::from(width) * u64::from(height) * 4;
-        let fd =
-            unsafe { libc::memfd_create(c"lumen-disposable-lock".as_ptr(), libc::MFD_CLOEXEC) };
-        if fd < 0 {
-            return Err(std::io::Error::last_os_error().into());
-        }
-        let mut file = unsafe { File::from_raw_fd(fd) };
+        let mut file = descriptors::memory_file(c"lumen-disposable-lock")?;
         file.set_len(size)?;
         let chunk = [16u8, 20, 28, 255].repeat(4096);
         let mut left = size;
@@ -134,3 +129,6 @@ type ClientState = State;
 #[path = "../../../wayland-fixtures/src/dispatch.rs"]
 mod event_dispatch;
 use event_dispatch::FixtureEvent;
+
+#[path = "../descriptors.rs"]
+mod descriptors;

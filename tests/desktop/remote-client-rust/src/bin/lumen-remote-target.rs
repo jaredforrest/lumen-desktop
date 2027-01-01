@@ -11,6 +11,8 @@ use ffi::*;
 mod events;
 use events::*;
 unsafe fn create_window(local: bool) -> (*mut c_void, *mut c_void) {
+    // SAFETY: The main thread initializes GTK before creating any widgets.
+    // Containers retain their children and draw receives only indices 0 through 3.
     unsafe {
         g_set_prgname(if local {
             c"org.lumen.LocalTarget".as_ptr()
@@ -61,6 +63,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         })?
         .serve_at("/Target", Target(shared.clone()))?
         .build()?;
+    // SAFETY: The main thread owns the GTK loop. Both key and change callbacks
+    // borrow the same boxed Arc until destroy quits the loop. Only then do we
+    // recover and drop the Box, without running another dispatch iteration.
     unsafe {
         let (window, layout) = create_window(local);
         let (entry, data) = create_entry(layout, multiline, shared, seed)?;
@@ -93,6 +98,9 @@ unsafe fn create_entry(
     shared: Arc<Mutex<State>>,
     seed: Option<String>,
 ) -> Result<(*mut c_void, *mut c_void), Box<dyn std::error::Error>> {
+    // SAFETY: layout is the live GtkBox from create_window. The changed signal
+    // uses the entry callback for GtkEntry and the buffer callback for GtkTextView.
+    // GTK copies seed bytes synchronously, keeping no pointer to the CString.
     unsafe {
         let entry = if multiline {
             gtk_text_view_new()

@@ -105,5 +105,6 @@ mod cases;
 #[path = "../../fixture-support/providers/guard.rs"]
 mod guard;
 mod provider;
+#[path = "../../fixture-support/providers/session.rs"]
 mod session;
 use guard::guard_daemon;

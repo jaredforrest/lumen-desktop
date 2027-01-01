@@ -10,8 +10,10 @@ impl Drop for Test {
 }
 fn retire(row: Value) {
     if let (Some(pid), Some(start)) = (row["pid"].as_u64(), row["start"].as_str()) {
-        if stat_start(pid as u32).is_ok_and(|current| current == start) {
-            unsafe { libc::kill(pid as i32, libc::SIGKILL) };
+        let Ok(pid) = u32::try_from(pid) else { return };
+        let Ok(task) = Process::pin(pid) else { return };
+        if stat_start(pid).is_ok_and(|current| current == start) {
+            let _ = task.send(libc::SIGKILL);
         }
     }
 }
@@ -94,6 +96,17 @@ impl Test {
         self.ipc("reopen", &[])?;
         pause(150);
         Ok(())
+    }
+    pub(super) fn provider(&self) -> Result<Process> {
+        let pid = u32::try_from(self.provider_pid()?)?;
+        let task = Process::pin(pid)?;
+        let start = stat_start(pid)?;
+        let recorded = files(&self.f.out.join("providers.jsonl"))?;
+        ensure(
+            recorded.iter().any(|row| row["pid"] == pid && row["start"] == start),
+            "Unknown provider process",
+        )?;
+        Ok(task)
     }
     pub(super) fn provider_pid(&self) -> Result<i32> {
         Ok(fs::read_to_string(self.f.out.join("provider.pid"))?

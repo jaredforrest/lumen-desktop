@@ -37,8 +37,11 @@ pub(super) fn pause_helper(t: &mut Test) -> Result<Paused> {
             })
         })
         .ok_or("Owned Files provider PID")?;
-    unsafe { libc::kill(pid as i32, libc::SIGSTOP) };
-    let paused = Paused(pid as i32);
+    let paused = Paused(Process::pin(pid)?);
+    let mut owned = Vec::new();
+    descendants(t.shell, &mut owned)?;
+    ensure(owned.contains(&pid), "Files provider left fixture")?;
+    paused.0.send(libc::SIGSTOP)?;
     Ok(paused)
 }
 

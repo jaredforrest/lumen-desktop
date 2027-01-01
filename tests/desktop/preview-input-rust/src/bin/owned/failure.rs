@@ -2,12 +2,13 @@ use super::*;
 
 pub(super) fn pause_quick(t: &mut Test, fresh_resource: &std::path::Path) -> Result<u32> {
     let (quick_pid, quick_start) = resource_pid(fresh_resource)?;
+    let task = Process::pin(quick_pid)?;
     ensure(
         stat_start(quick_pid)? == quick_start,
         "Quick preview process identity changed",
     )?;
-    t.paused.insert(quick_pid, quick_start);
-    unsafe { libc::kill(quick_pid as i32, libc::SIGSTOP) };
+    task.send(libc::SIGSTOP)?;
+    t.paused.insert(quick_pid, task);
     t.call("startPreview", &["quick", &s(&t.docs.join("video.mkv"))])?;
     t.wait_state("quick", "stopped preview request", |v| {
         v["controller"]["busy"] == true

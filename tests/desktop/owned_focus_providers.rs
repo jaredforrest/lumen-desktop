@@ -7,22 +7,32 @@ unsafe extern "C" {
     fn prctl(option: i32, ...) -> i32;
     fn waitpid(pid: i32, status: *mut i32, options: i32) -> i32;
 }
+const PR_SET_CHILD_SUBREAPER: i32 = 36;
+const PR_GET_CHILD_SUBREAPER: i32 = 37;
+
+fn set_subreaper(enabled: i32) -> std::io::Result<()> {
+    // SAFETY: SET takes a scalar flag, passed at full Linux variadic word width.
+    if unsafe { prctl(PR_SET_CHILD_SUBREAPER, enabled as std::ffi::c_ulong) } != 0 {
+        return Err(std::io::Error::last_os_error());
+    }
+    Ok(())
+}
+
 pub struct Subreaper(i32);
 impl Subreaper {
     pub fn new() -> std::io::Result<Self> {
         let mut previous = 0_i32;
-        if unsafe { prctl(37, &mut previous as *mut i32) } != 0 || unsafe { prctl(36, 1_i32) } != 0
-        {
+        // SAFETY: GET writes a single int into this live, aligned local.
+        if unsafe { prctl(PR_GET_CHILD_SUBREAPER, &mut previous as *mut i32) } != 0 {
             return Err(std::io::Error::last_os_error());
         }
+        set_subreaper(1)?;
         Ok(Self(previous))
     }
 }
 impl Drop for Subreaper {
     fn drop(&mut self) {
-        unsafe {
-            prctl(36, self.0);
-        }
+        let _ = set_subreaper(self.0);
     }
 }
 pub fn reap_providers(
@@ -37,6 +47,9 @@ pub fn reap_providers(
             return Err("Malformed owned provider identity ledger".into());
         }
         let pid = fields[0].parse::<i32>()?;
+        if pid <= 1 {
+            return Err("Invalid provider PID".into());
+        }
         let start = fields[1].parse::<u64>()?;
         let end = Instant::now() + Duration::from_secs(2);
         let mut signalled = false;
@@ -45,6 +58,7 @@ pub fn reap_providers(
             diagnostics.push_str(&format!("pid={pid} expectedStart={start} stat={stat}\n"));
             fs::write(root.join("teardown-proc-stat.log"), &diagnostics)?;
             let mut status = 0;
+            // SAFETY: WNOHANG queries exactly this positive PID with writable int storage.
             let waited = unsafe { waitpid(pid, &mut status, 1) };
             if waited == pid {
                 break;
@@ -58,6 +72,8 @@ pub fn reap_providers(
             }
             verify_identity(&stat, group, start, &diagnostics)?;
             if !signalled {
+                // SAFETY: waitpid returned zero for our unreaped child and
+                // the ledger check confirmed parent, process group and start.
                 if unsafe { kill(pid, 9) } != 0 {
                     return Err(std::io::Error::last_os_error().into());
                 }

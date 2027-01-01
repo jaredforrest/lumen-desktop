@@ -25,12 +25,7 @@ impl Native {
             ])
             .stdout(Stdio::piped())
             .stderr(Stdio::from(log));
-        unsafe {
-            process.pre_exec(|| {
-                libc::setsid();
-                Ok(())
-            });
-        }
+        crate::session::isolate(&mut process);
         let mut child = process.spawn()?;
         let stdout = child.stdout.take().ok_or("bus stdout")?;
         let mut poll = libc::pollfd {
@@ -39,6 +34,7 @@ impl Native {
             revents: 0,
         };
         ensure(
+            // SAFETY: The single pollfd borrows the live stdout descriptor for this call.
             unsafe { libc::poll(&mut poll, 1, 5000) } > 0,
             "Private bus failed to start",
         )?;

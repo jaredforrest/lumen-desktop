@@ -156,3 +156,7 @@ fn main() {
         std::process::exit(1)
     }
 }
+
+#[path = "../../../fixture-support/display/pinned.rs"]
+mod pinned;
+use pinned::Process;

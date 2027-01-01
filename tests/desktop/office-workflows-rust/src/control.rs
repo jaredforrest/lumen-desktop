@@ -83,6 +83,7 @@ impl Control {
             events: libc::POLLIN,
             revents: 0,
         };
+        // SAFETY: poll has exclusive access to one initialized pollfd until return.
         let ready = unsafe { libc::poll(&mut pollfd, 1, remaining) };
         if ready < 0 {
             return Err(std::io::Error::last_os_error().into());

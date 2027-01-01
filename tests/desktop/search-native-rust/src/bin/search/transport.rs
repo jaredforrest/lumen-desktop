@@ -18,6 +18,7 @@ pub(super) fn gate() -> Result<()> {
     )?;
     fs::write(out.join("provider.pid"), pid.to_string())?;
     fs::write(out.join("transport.pid"), std::process::id().to_string())?;
+    // SAFETY: stop is a static C handler that performs only an atomic store.
     unsafe {
         libc::signal(libc::SIGTERM, stop as *const () as libc::sighandler_t);
     }
@@ -27,7 +28,8 @@ pub(super) fn gate() -> Result<()> {
     let stdout = child.stdout.take().ok_or("Provider stdout")?;
 
     forward(input, &requests, &lock, &out);
-    monitor(&out, pid);
+    let pid = Arc::new(Process::pin(pid)?);
+    monitor(&out, pid.clone());
     responses(stdout, requests, lock, &out, pid)?;
     let _ = child.kill();
     let _ = child.wait();
@@ -66,12 +68,12 @@ fn forward(
         }
     });
 }
-fn monitor(out: &PathBuf, pid: u32) {
+fn monitor(out: &PathBuf, pid: Arc<Process>) {
     let monitor_out = out.clone();
     thread::spawn(move || {
         loop {
             if STOP.load(Ordering::SeqCst) && !monitor_out.join("defer-stop").exists() {
-                unsafe { libc::kill(pid as i32, libc::SIGTERM) };
+                let _ = pid.send(libc::SIGTERM);
                 std::process::exit(0)
             }
             pause(20)
@@ -83,7 +85,7 @@ fn responses(
     requests: Requests,
     lock: Arc<Mutex<()>>,
     out: &PathBuf,
-    pid: u32,
+    pid: Arc<Process>,
 ) -> Result<()> {
     for line in BufReader::new(stdout).lines() {
         let line = line?;
@@ -94,16 +96,7 @@ fn responses(
             .get(&data["id"].as_i64().unwrap_or(-1))
             .cloned()
             .unwrap_or(Value::Null);
-        let action = req["action"].as_str().unwrap_or("");
-        let query = req["query"]
-            .as_str()
-            .or_else(|| {
-                req["path"]
-                    .as_str()
-                    .and_then(|p| Path::new(p).file_name().and_then(|n| n.to_str()))
-            })
-            .unwrap_or("");
-        let hold = out.join(format!("hold-{action}-{query}"));
+        let hold = hold_path(out, &req);
         {
             let _guard = lock.lock().unwrap();
             append(
@@ -114,6 +107,7 @@ fn responses(
         if hold.exists() {
             let delayed_out = out.clone();
             let delayed_lock = lock.clone();
+            let pid = pid.clone();
             thread::spawn(move || {
                 while hold.exists() {
                     pause(20)
@@ -126,7 +120,7 @@ fn responses(
                     &json!({"kind":"released","data":data}),
                 );
                 if STOP.load(Ordering::SeqCst) {
-                    unsafe { libc::kill(pid as i32, libc::SIGTERM) };
+                    let _ = pid.send(libc::SIGTERM);
                     std::process::exit(0)
                 }
             });
@@ -137,4 +131,17 @@ fn responses(
         }
     }
     Ok(())
+}
+
+fn hold_path(out: &Path, req: &Value) -> PathBuf {
+    let action = req["action"].as_str().unwrap_or("");
+    let query = req["query"]
+        .as_str()
+        .or_else(|| {
+            req["path"]
+                .as_str()
+                .and_then(|p| Path::new(p).file_name().and_then(|n| n.to_str()))
+        })
+        .unwrap_or("");
+    out.join(format!("hold-{action}-{query}"))
 }

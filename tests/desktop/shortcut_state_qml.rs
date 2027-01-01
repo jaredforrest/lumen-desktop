@@ -7,7 +7,8 @@ use std::process::{Child, Command, Stdio};
 use std::thread;
 use std::time::{Duration, Instant};
 
-unsafe extern "C" { fn kill(pid: i32, signal: i32) -> i32; }
+#[path = "offscreen_group.rs"]
+mod group;
 
 fn publish(source:&std::path::Path,chord:&str) {
     let declaration=source.with_extension("declaration");
@@ -28,7 +29,7 @@ fn wait(log:&std::path::Path,child:&mut Child,expected:&str) {
         let output=fs::read_to_string(log).unwrap_or_default();
         if output.lines().filter_map(|line|line.split_once("SHORTCUT_STATE ").map(|(_,state)|state))
             .last().is_some_and(|state|state.contains(expected)) {return;}
-        if child.try_wait().unwrap().is_some() || Instant::now()>=until {panic!("{output}");}
+        if group::exited(child).unwrap() || Instant::now()>=until {panic!("{output}");}
         thread::sleep(Duration::from_millis(30));
     }
 }
@@ -72,7 +73,7 @@ fn shortcut_state_reloads_and_fails_closed() {
             fs::remove_file(&source).unwrap();
             wait(&log,&mut child,"\"available\":false,\"hint\":\"\",\"bindings\":0");
         }));
-        unsafe {kill(-(child.id() as i32),9);}
+        group::finish(&mut child, 0)?;
         let _=child.wait();
         if let Err(failure)=checked {std::panic::resume_unwind(failure);}
         let output=fs::read_to_string(&log)?;

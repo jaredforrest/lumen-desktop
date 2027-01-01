@@ -1,10 +1,10 @@
 use super::*;
-pub(super) fn hang(t: &mut Test) -> Result<i32> {
+pub(super) fn hang(t: &mut Test) -> Result<Process> {
     t.pointer("Files")?;
     t.query("neighbor")?;
     t.settled("neighbor")?;
-    let pid = t.provider_pid()?;
-    unsafe { libc::kill(pid, libc::SIGSTOP) };
+    let pid = t.provider()?;
+    pid.send(libc::SIGSTOP)?;
     let before = t.logs()?.len();
     t.query("beta")?;
     wait("hung query dispatched", 12, || {
@@ -16,7 +16,7 @@ pub(super) fn hang(t: &mut Test) -> Result<i32> {
     })?;
     Ok(pid)
 }
-pub(super) fn timeout(t: &mut Test, pid: i32) -> Result<()> {
+pub(super) fn timeout(t: &mut Test, pid: Process) -> Result<()> {
     wait("bounded hung provider deadline", 12, || {
         let st = t.state()?;
         Ok((st["available"] == false
@@ -29,7 +29,7 @@ pub(super) fn timeout(t: &mut Test, pid: i32) -> Result<()> {
         t.rows()?.is_empty() && t.state()?["searching"] == false,
         "Hung provider retained rows",
     )?;
-    unsafe { libc::kill(pid, libc::SIGKILL) };
+    let _ = pid.send(libc::SIGKILL);
     wait("hung provider recovery", 12, || {
         let st = t.state()?;
         Ok((st["available"] == true && st["searching"] == false).then_some(()))
