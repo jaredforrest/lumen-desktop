@@ -1,4 +1,4 @@
-def main [...launchers: string] {
+def check-parsing [launchers: list<string>] {
     for launcher in $launchers {
         if (^test -x $launcher | complete).exit_code != 0 {
             error make {msg: $'Launcher is not executable: ($launcher)'}
@@ -17,6 +17,10 @@ def main [...launchers: string] {
             error make {msg: $'Nushell launcher did not parse: ($launcher) ($result.stdout) ($result.stderr)'}
         }
     }
+}
+
+def main [...launchers: string] {
+    check-parsing $launchers
     mkdir $env.out
     let private = ($env.out | path join private)
     mkdir $private
@@ -36,6 +40,10 @@ def main [...launchers: string] {
     if $status.enabled or $status.retentionSeconds != 3600 or $status.maxItems != 100 {
         error make {msg: 'Clipboard launcher did not forward the private status command and configured defaults'}
     }
+    check-rejections $launchers
+}
+
+def check-rejections [launchers: list<string>] {
     let audio = ($launchers | where {|launcher| $launcher | str ends-with '/lumen-audio-key'} | first)
     if (^$audio invalid | complete).exit_code != 2 {
         error make {msg: 'Audio launcher accepted an unsupported key'}
@@ -50,10 +58,14 @@ def main [...launchers: string] {
         error make {msg: 'Reader launcher did not reject an unsupported command with the expected response'}
     }
     if (^id -u | str trim) != '0' {
-        let activation = ($launchers | where {|launcher| $launcher | str ends-with '/lumen-auth-activate-login'} | first)
+        let activation = ($launchers
+            | where {|launcher| $launcher | str ends-with '/lumen-auth-activate-login'}
+            | first)
         let refusal = (^$activation | complete)
         if $refusal.exit_code != 1 or not ($refusal.stderr | str contains 'administrator privileges') {
-            error make {msg: 'Login activation did not refuse an unprivileged caller before writing service configuration'}
+            error make {
+                msg: 'Login activation did not refuse an unprivileged caller before writing service configuration'
+            }
         }
     }
 }
