@@ -15,6 +15,7 @@ use std::{
 };
 
 mod collector;
+mod target;
 mod samples;
 use samples::{sample, threads};
 
@@ -39,6 +40,7 @@ fn clock() -> f64 {
         tv_sec: 0,
         tv_nsec: 0,
     };
+    // SAFETY: ts is a writable timespec for the monotonic clock sample.
     unsafe {
         libc::clock_gettime(libc::CLOCK_MONOTONIC, &mut ts);
     }
@@ -104,6 +106,7 @@ fn resources_capture(
 }
 
 fn resources(pid: u32, ready_file: &Path) -> io::Result<()> {
+    // SAFETY: getuid takes no arguments and returns the real UID for the ownership check.
     if pid == 0 || fs::metadata(format!("/proc/{pid}"))?.uid() != unsafe { libc::getuid() } {
         return Err(io::Error::other(
             "Resource sampling requires an owned process",

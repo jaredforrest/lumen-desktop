@@ -13,6 +13,7 @@ fn gimp_running() -> bool {
             continue;
         }
         let path = entry.path();
+        // SAFETY: geteuid takes no arguments and identifies the effective owner for this scan.
         if !fs::metadata(&path).is_ok_and(|m| m.uid() == unsafe { libc::geteuid() }) {
             continue;
         }

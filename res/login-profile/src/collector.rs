@@ -111,12 +111,13 @@ fn create_log(path: PathBuf) -> io::Result<fs::File> {
 }
 
 fn collect(
-    pid: u32,
+    target: &super::target::Target,
     port: &str,
     directory: &Path,
     profiler: &str,
     systemctl: &str,
 ) -> io::Result<()> {
+    let pid = target.pid;
     let log = create_log(directory.join("profiler.log"))?;
     let mut samples = create_log(directory.join("samples.jsonl"))?;
     let trace = directory.join("shell.qtd");
@@ -162,15 +163,14 @@ fn collect(
     )?;
     save_units(systemctl, directory)?;
     if blocked {
-        unsafe {
-            libc::kill(pid as i32, libc::SIGKILL);
-        }
+        target.stop()?;
     }
     Ok(())
 }
 
 pub(super) fn run(pid: u32, args: &[String]) -> io::Result<()> {
-    let result = collect(pid, &args[3], Path::new(&args[4]), &args[5], &args[6]);
+    let target = super::target::Target::open(pid)?;
+    let result = collect(&target, &args[3], Path::new(&args[4]), &args[5], &args[6]);
     if result.is_err() {
         // An early collector failure must not strand WaitForClient.
         if let Some(runtime) = env::var_os("XDG_RUNTIME_DIR") {
@@ -180,9 +180,7 @@ pub(super) fn run(pid: u32, args: &[String]) -> io::Result<()> {
                 && !read(Path::new(&args[4]).join("profiler.log"))
                     .contains("Connected to 127.0.0.1:")
             {
-                unsafe {
-                    libc::kill(pid as i32, libc::SIGKILL);
-                }
+                target.stop()?;
             }
         }
     }

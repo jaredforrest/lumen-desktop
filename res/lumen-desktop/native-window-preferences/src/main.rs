@@ -86,6 +86,7 @@ fn running(root: &Path) -> bool {
     if pid < 2 {
         return true;
     }
+    // SAFETY: signal zero checks process existence without delivering a signal.
     let status = unsafe { libc::kill(pid, 0) };
     status == 0 || std::io::Error::last_os_error().raw_os_error() != Some(libc::ESRCH)
 }
