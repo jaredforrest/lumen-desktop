@@ -4,7 +4,7 @@
   version = "0.1.0";
   src = pkgs.lib.fileset.toSource {
     root = ../.;
-    fileset = pkgs.lib.fileset.unions [ ./. ../fixture-support/files_session.rs ];
+    fileset = pkgs.lib.fileset.unions [ ./. ../fixture-support/headless.rs ../fixture-support/files_session.rs ];
   };
   sourceRoot = "source/batch-rename-rust";
   cargoLock.lockFile = ./Cargo.lock;

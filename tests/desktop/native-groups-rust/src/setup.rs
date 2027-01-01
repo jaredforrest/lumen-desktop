@@ -1,5 +1,20 @@
 use super::*;
 
+pub(super) fn isolated_renderer(vars: &mut BTreeMap<String, String>, effects: bool) {
+    for name in [
+        "SWAYSOCK",
+        "WAYLAND_DISPLAY",
+        "DISPLAY",
+        "DBUS_SESSION_BUS_ADDRESS",
+        "AT_SPI_BUS_ADDRESS",
+    ] {
+        vars.remove(name);
+    }
+    headless::render(vars, effects);
+    vars.insert("WLR_HEADLESS_OUTPUTS".into(), "2".into());
+}
+
+
 pub(super) fn environment(
     opt: &Options,
 ) -> Result<(PrivateRoot, PathBuf, BTreeMap<String, String>)> {
@@ -26,26 +41,8 @@ pub(super) fn environment(
         fs::create_dir_all(&path)?;
         vars.insert(name.into(), text(&path));
     }
-    for name in [
-        "SWAYSOCK",
-        "WAYLAND_DISPLAY",
-        "DISPLAY",
-        "DBUS_SESSION_BUS_ADDRESS",
-        "AT_SPI_BUS_ADDRESS",
-    ] {
-        vars.remove(name);
-    }
+    isolated_renderer(&mut vars, opt.effects);
     for (name, value) in [
-        ("WLR_BACKENDS", "headless"),
-        ("WLR_HEADLESS_OUTPUTS", "2"),
-        ("WLR_RENDERER", if opt.effects { "gles2" } else { "pixman" }),
-        (
-            "WLR_RENDERER_FORCE_SOFTWARE",
-            if opt.effects { "1" } else { "0" },
-        ),
-        ("WLR_RENDERER_ALLOW_SOFTWARE", "1"),
-        ("LIBGL_ALWAYS_SOFTWARE", "1"),
-        ("WLR_LIBINPUT_NO_DEVICES", "1"),
         ("QT_QPA_PLATFORM", "wayland"),
         ("QT_IM_MODULE", "compose"),
         ("QT_QUICK_BACKEND", "software"),
@@ -167,3 +164,6 @@ pub(super) fn clients(ctx: &mut Context) -> Result<()> {
     ctx.sway("focus output HEADLESS-1; workspace 1", true)?;
     Ok(())
 }
+
+#[path = "../../fixture-support/headless.rs"]
+mod headless;

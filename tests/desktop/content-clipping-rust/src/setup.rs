@@ -89,20 +89,9 @@ fn launcher(runtime: &Path, options: &Options) -> Result<Environment> {
     Ok(values)
 }
 fn rendering(values: &mut Environment, options: &Options) -> Result<()> {
+    crate::headless::render(values, options.effects);
     for (key, value) in [
-        ("WLR_BACKENDS", "headless"),
         ("WLR_HEADLESS_OUTPUTS", "2"),
-        (
-            "WLR_RENDERER",
-            if options.effects { "gles2" } else { "pixman" },
-        ),
-        (
-            "WLR_RENDERER_FORCE_SOFTWARE",
-            if options.effects { "1" } else { "0" },
-        ),
-        ("WLR_RENDERER_ALLOW_SOFTWARE", "1"),
-        ("LIBGL_ALWAYS_SOFTWARE", "1"),
-        ("WLR_LIBINPUT_NO_DEVICES", "1"),
         ("QT_QPA_PLATFORM", "wayland"),
         ("QT_QPA_PLATFORMTHEME", "generic"),
         ("QT_QUICK_BACKEND", "software"),

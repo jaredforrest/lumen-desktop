@@ -189,3 +189,6 @@ fn report(
     println!("PASS native Files batch rename preview, confirmation and atomic rejection");
     Ok(())
 }
+
+#[path = "../../fixture-support/headless.rs"]
+mod headless;
