@@ -1,4 +1,11 @@
 // .pragma library
+// Window roles affect presentation only. Never infer authority from a client label.
+function dialogLabel(id: string, title: string) {
+  if (id === "org.quickshell" && title === "Desktop authentication") return title;
+  if (id === "polkit-gnome-authentication-agent-1") return "Authentication";
+  if (id === "xdg-desktop-portal-gtk") return title || "File Picker";
+  return "";
+}
 function validWitness(w) {
   if (!w || Object.keys(w).sort().join(",") !== "count,digest,epoch,observer,revision,version" || w.version !== 1)
     return false;

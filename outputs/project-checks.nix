@@ -1,5 +1,6 @@
 { pkgs, system, self, nixpkgs, session, auth, ... }:
 {
+  app-policy = import ../tests/project/app-policy.nix { inherit pkgs session; };
   asset-overrides = let
     icons = ../tests/project/fixtures/icons;
     mark = ../tests/project/fixtures/mark.svg;

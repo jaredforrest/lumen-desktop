@@ -87,6 +87,30 @@ ShellRoot {
   if(test.observationFault==="extra")shell.nativeWindowObservation.inventoryWitness.unexpected=true;
   if(test.observationFault==="overflow")shell.nativeWindowObservation.inventoryWitness.revision=9007199254740992;
  }
+ function testDialogs(){
+  root.visible=false;root.phase="closed";root.unknownEntry=true;
+  shell.nativeWindowObservation=null;shell.lastFallback=null;
+  recentWindow.appId="org.quickshell";recentWindow.title="Desktop authentication";
+  olderWindow.appId="xdg-desktop-portal-gtk";olderWindow.title="Open File";
+  shell.windows=[recentWindow,olderWindow];shell.activationHistory=shell.windows;
+  shell.runningApplications=[{appId:"xdg-desktop-portal-gtk",zeroWindows:true}];
+  root.command("next");
+  check(items.length===2 && items[0].label==="Desktop authentication" && items[1].label==="Open File",
+      "Dialog absent or background helper leaked into switcher");
+  root.commit();
+  Qt.callLater(()=>{try{
+   check(shell.lastFallback===olderWindow,"Super+Tab did not focus the covered file chooser");
+   shell.lastFallback=null;root.command("begin");root.commit();
+   Qt.callLater(()=>{try{
+    check(shell.lastFallback===recentWindow,"Authentication selection lost");
+    shell.lastFallback=null;root.command("begin");root.commit();shell.windows=[olderWindow];
+    Qt.callLater(()=>{try{
+     check(!shell.lastFallback && phase==="cancelled","Closed dialog selection was retargeted");
+     console.log("SWITCHER_COVERAGE_PASS "+JSON.stringify(observations));Qt.quit();
+    }catch(error){console.error(error);Qt.exit(1);}});
+   }catch(error){console.error(error);Qt.exit(1);}});
+  }catch(error){console.error(error);Qt.exit(1);}});
+ }
  function nextCase(){
   const cases=[{name:"mixed alias",coverage:false,sameId:false,native:false
       },{name:"unknown coverage",coverage:undefined,sameId:false,native:false
@@ -107,7 +131,7 @@ ShellRoot {
    {name:"unsupported source",coverage:true,sameId:true,native:false,observationFault:"source"},
    {name:"unknown witness fields",coverage:true,sameId:true,native:false,observationFault:"extra"},
    {name:"unsafe integer revision",coverage:true,sameId:true,native:false,observationFault:"overflow"}];
-  if(caseIndex===cases.length){console.log("SWITCHER_COVERAGE_PASS "+JSON.stringify(observations));Qt.quit();return;}
+  if(caseIndex===cases.length){testDialogs();return;}
   const test=cases[caseIndex++];
   prepareWindows(test);
   prepareObservation(test);

@@ -15,6 +15,8 @@ DesktopApplications {
     property string activeName: active ? (entryFor(active) ? (shortNames[entryFor(active).id] ||
                 entryFor(active).name) : nameForAppId(active.appId,active.title)) : "Desktop"
     function nameForAppId(appId,title) {
+        const dialog=SwitcherModel.dialogLabel(appId,title);
+        if(dialog)return dialog;
         if(["org.remmina.Remmina","remmina"].includes(appId))return "Remote Desktop";
         if(appId==="org.quickshell" && title.startsWith("Files"))return "Files";
         if(appId==="org.quickshell")return ["Files","System Settings","Calendar","Text Tools","Window Overview",
@@ -64,7 +66,7 @@ DesktopApplications {
     property alias notifications:notificationState
     NotificationState {id:notificationState;shell:root}
     function entryFor(w) {
-        if (!w) return null;
+        if (!w || SwitcherModel.dialogLabel(w.appId,w.title)) return null;
         const owned=ownedAssociation(w);
         if(owned)return DesktopEntries.byId(owned.applicationId);
         if((w.appId==="org.quickshell" && w.title==="Remote Desktop") || ["org.remmina.Remmina",

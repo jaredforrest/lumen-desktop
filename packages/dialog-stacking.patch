@@ -1,0 +1,56 @@
+--- a/include/sway/tree/container.h
++++ b/include/sway/tree/container.h
+@@ -418,4 +418,5 @@
+ void container_add_mark(struct sway_container *container, char *mark);
+ 
++void lumen_stack_dialogs(list_t *floating);
+ void container_raise_floating(struct sway_container *con);
+ 
+--- a/sway/desktop/transaction.c
++++ b/sway/desktop/transaction.c
+@@ -868,5 +868,6 @@
+ 	}
++	lumen_stack_dialogs(ws->current.floating);
+ }
+ 
+ static void arrange_workspace_tiling(struct sway_workspace *ws,
+ 		int width, int height) {
+--- a/sway/tree/container.c
++++ b/sway/tree/container.c
+@@ -1781,3 +1781,30 @@
+ }
+ 
++// Stacking only. Client-supplied labels never authorize an action or take focus.
++static bool lumen_system_dialog(struct sway_container *con) {
++	if (!con->view) {
++		return false;
++	}
++	const char *id = view_get_app_id(con->view);
++	if (!id) {
++		return false;
++	}
++	const char *title = view_get_title(con->view);
++	return strcmp(id, "polkit-gnome-authentication-agent-1") == 0 ||
++		strcmp(id, "xdg-desktop-portal-gtk") == 0 ||
++		(strcmp(id, "org.quickshell") == 0 && title &&
++		 strcmp(title, "Desktop authentication") == 0);
++}
++
++void lumen_stack_dialogs(list_t *floating) {
++	// Stay within the normal workspace layer, below overlays and session lock.
++	for (int i = 0; i < floating->length; ++i) {
++		struct sway_container *con = floating->items[i];
++		if (con->scene_tree->node.parent == root->layers.floating &&
++				con->scene_tree->node.enabled && lumen_system_dialog(con)) {
++			wlr_scene_node_raise_to_top(&con->scene_tree->node);
++		}
++	}
++}
++
+ void container_raise_floating(struct sway_container *con) {
+@@ -1792,4 +1819,5 @@
+ 
+ 		list_move_to_end(floater->pending.workspace->floating, floater);
++		lumen_stack_dialogs(floater->pending.workspace->floating);
+ 		node_set_dirty(&floater->pending.workspace->node);
+ 	}

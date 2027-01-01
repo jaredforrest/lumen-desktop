@@ -44,6 +44,8 @@ PanelWindow {
     property var previewNativeFocus:null
     property var previewInventoryWitness:null
     function identity(window) {
+        if(SwitcherModel.dialogLabel(window.appId,window.title))
+            return "dialog:"+window.appId+":"+(window.foreignToplevelIdentifier || shell.windows.indexOf(window));
         const entry=shell.entryFor(window);
         return entry?entry.id:window.appId;
     }
@@ -58,10 +60,13 @@ PanelWindow {
             const native=pairs && pairs.length?pairs[0]:null;
             const window=native?native.window:item.window;
             const entry=shell.entryFor(window);
-            return {key:item.key,window:window,
+            const dialog=SwitcherModel.dialogLabel(window.appId,window.title);
+            return {key:item.key,window:window,dialog:!!dialog,
                 nativeCapture:native?JSON.parse(JSON.stringify(native.capture)):null,
-                label:entry?shell.appLabel(entry):shell.nameForAppId(window.appId,window.title),
-                icon:entry?shell.appIcon(entry):Qt.resolvedUrl("icons/application.svg")};
+                label:dialog || (entry?shell.appLabel(entry):shell.nameForAppId(window.appId,window.title)),
+                icon:dialog ? Qt.resolvedUrl(window.appId==="xdg-desktop-portal-gtk" ?
+                    "icons/folder.svg" : "reference-icons/settings.svg") :
+                    entry?shell.appIcon(entry):Qt.resolvedUrl("icons/application.svg")};
         });
     }
     function appendBackgroundApps() {
@@ -115,6 +120,12 @@ PanelWindow {
     }
     function finishCommit(epoch,item,initialFocus,inventoryWitness) {
         if(epoch!==shell.focusEpoch){if(!visible)phase="cancelled";return;}
+        if(item.dialog){
+            if(!item.window || !shell.windows.includes(item.window) || identity(item.window)!==item.key){
+                phase="cancelled";return;
+            }
+            ++commits;phase="committed";shell.focusWindow(item.window);return;
+        }
         if(item.nativeCapture){
             pendingNativeRequest=shell.focusCapturedNative(item.nativeCapture,initialFocus,inventoryWitness);
             if(!pendingNativeRequest)phase="cancelled";

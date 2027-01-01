@@ -41,14 +41,21 @@ let
       shellCachePath shellRecovery;
   };
   home = context // import ./desktop-shortcuts.nix context;
-in builtins.foldl' lib.recursiveUpdate {} [
-  (import ./home-appearance.nix home)
-  (import ./home-sync.nix home)
-  (import ./home-entries.nix home)
-  (import ./home-session.nix home)
-  {
-    systemd.user.services = (import ./guard-services.nix home)
-      // (import ./desktop-services.nix home)
-      // (import ./shell-services.nix home);
-  }
-]
+  result = builtins.foldl' lib.recursiveUpdate {} [
+    (import ./home-appearance.nix home)
+    (import ./home-sync.nix home)
+    (import ./home-entries.nix home)
+    (import ./home-session.nix home)
+    {
+      systemd.user.services = (import ./guard-services.nix home)
+        // (import ./desktop-services.nix home)
+        // (import ./shell-services.nix home);
+    }
+  ];
+  policy = import ./app-policy.nix { inherit assets lib; entries = result.xdg.desktopEntries; };
+in result // {
+  assertions = result.assertions ++ [{
+    assertion = policy.ok;
+    message = "Check Lumen launcher identity, name and icon: ${lib.concatStringsSep ", " (policy.invalid ++ policy.missing)}";
+  }];
+}
