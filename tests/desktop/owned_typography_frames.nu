@@ -43,3 +43,21 @@ export def check-frames [run, output, palette, identities, batch] {
     }
     $seen
 }
+
+export def render [fixture: string] {
+    let socket = ($env.XDG_RUNTIME_DIR | path join lumen-file-operations.sock)
+    let server = (job spawn { ^($env.LUMEN_FILE_JOBS_BIN) serve })
+    try {
+        for _ in 1..100 {
+            if ($socket | path exists) { break }
+            sleep 20ms
+        }
+        if not ($socket | path exists) { error make {msg: 'Private file jobs service did not start'} }
+        let run = (^timeout --kill-after=5s 30s quickshell -p $fixture | complete)
+        job kill $server
+        $run
+    } catch {|err|
+        try { job kill $server }
+        error make $err.raw
+    }
+}

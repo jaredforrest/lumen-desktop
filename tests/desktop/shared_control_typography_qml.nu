@@ -20,20 +20,8 @@ def main [] {
             mkdir $output
             ln -s ($sandbox | path join desktop) ($output | path join desktop)
             private-dirs $output
-            let cases = ([1.0 1.15 1.3 1.5]
-                | each {|scale| [false true]
-                | each {|small|
-                    {consumer: $consumer, mode: $mode, scale: $scale, small: $small}
-                } } | flatten)
-            (open --raw ($repository | path join tests desktop shared_control_typography_qml.qml)
-                | str replace '__CASES__' ($cases | to json --raw)
-                | str replace '__PALETTES__' ($palette | to json --raw)
-                | str replace '__OUTPUT__' $output) | save ($output | path join fixture.qml)
-            appearance $palette $mode | save ($output | path join appearance.json)
-            let settings = (environment $output $font_config | merge {
-                PATH: ($env.PATH | prepend ($sandbox | path join bin))
-            })
-            let run = (with-env $settings { ^timeout 40s quickshell -p ($output | path join fixture.qml) | complete })
+            let run = (capture $repository $sandbox $output $palette
+                $font_config $consumer $mode)
             $identities = (check-frames $run $output $palette $identities $consumer $mode)
         }
     }
@@ -68,4 +56,21 @@ def check-frames [run, output, palette, identities, consumer, mode] {
         ink-count $frame (if $row.textOnly {null} else {$row.textBounds}) $row.color 2
     }
     $seen
+}
+
+def capture [repository sandbox output palette font_config consumer mode] {
+    let cases = ([1.0 1.15 1.3 1.5]
+        | each {|scale| [false true]
+        | each {|small|
+            {consumer: $consumer, mode: $mode, scale: $scale, small: $small}
+        } } | flatten)
+    (open --raw ($repository | path join tests desktop shared_control_typography_qml.qml)
+        | str replace '__CASES__' ($cases | to json --raw)
+        | str replace '__PALETTES__' ($palette | to json --raw)
+        | str replace '__OUTPUT__' $output) | save ($output | path join fixture.qml)
+    appearance $palette $mode | save ($output | path join appearance.json)
+    let settings = (environment $output $font_config | merge {
+        PATH: ($env.PATH | prepend ($sandbox | path join bin))
+    })
+    (with-env $settings { ^timeout 40s quickshell -p ($output | path join fixture.qml) | complete })
 }

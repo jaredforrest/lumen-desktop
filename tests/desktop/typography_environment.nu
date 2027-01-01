@@ -11,8 +11,8 @@ export def private-dirs [root: path, --bin] {
     }
 }
 
-export def environment [root: path, font: path] {
-    {
+export def environment [root: path, font?: path] {
+    let base = {
         HOME: ($root | path join home)
         XDG_RUNTIME_DIR: ($root | path join runtime)
         XDG_STATE_HOME: ($root | path join state)
@@ -25,9 +25,9 @@ export def environment [root: path, font: path] {
         QT_ACCESSIBILITY: '0'
         NO_AT_BRIDGE: '1'
         GTK_A11Y: none
-        FONTCONFIG_FILE: $font
         LUMEN_APPEARANCE_STATE: ($root | path join appearance.json)
     }
+    if $font == null { $base } else { $base | insert FONTCONFIG_FILE $font }
 }
 
 export def appearance [palette: record, mode: string = 'light'] {

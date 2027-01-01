@@ -18,19 +18,8 @@ def main [] {
                 let output = ($sandbox | path join $'($mode)-($scale)-($readonly)')
                 mkdir $output
                 private-dirs $output
-                let cases = ([false true]
-                    | each {|small|
-                        {mode: $mode, scale: $scale, readonly: $readonly, small: $small} })
-                (open --raw ($repository | path join tests desktop calendar_detail_typography_qml.qml)
-                    | str replace '__CASES__' ($cases | to json --raw)
-                    | str replace '__PALETTES__' ($palette | to json --raw)
-                    | str replace '__OUTPUT__' $output) | save --force ($sandbox | path join fixture.qml)
-                appearance $palette $mode | save --force ($output | path join appearance.json)
-                let settings = (environment $output $font_config | merge {
-                    PATH: ($env.PATH | prepend ($sandbox | path join bin))
-                    LUMEN_FIXTURE_CALENDAR_READONLY: ($readonly | into string)
-                })
-                let run = (with-env $settings { ^timeout 40s quickshell -p ($sandbox | path join fixture.qml) | complete })
+                let run = (capture $repository $sandbox $output $palette
+                    $font_config $mode $scale $readonly)
                 $identities = (check-frames $run $output $palette $identities $mode $scale $readonly)
             }
         }
@@ -63,4 +52,20 @@ def check-frames [run, output, palette, identities, mode, scale, readonly] {
         ink-count $frame $row.textBounds $row.color 2
     }
     $seen
+}
+
+def capture [repository sandbox output palette font_config mode scale readonly] {
+    let cases = ([false true]
+        | each {|small|
+            {mode: $mode, scale: $scale, readonly: $readonly, small: $small} })
+    (open --raw ($repository | path join tests desktop calendar_detail_typography_qml.qml)
+        | str replace '__CASES__' ($cases | to json --raw)
+        | str replace '__PALETTES__' ($palette | to json --raw)
+        | str replace '__OUTPUT__' $output) | save --force ($sandbox | path join fixture.qml)
+    appearance $palette $mode | save --force ($output | path join appearance.json)
+    let settings = (environment $output $font_config | merge {
+        PATH: ($env.PATH | prepend ($sandbox | path join bin))
+        LUMEN_FIXTURE_CALENDAR_READONLY: ($readonly | into string)
+    })
+    (with-env $settings { ^timeout 40s quickshell -p ($sandbox | path join fixture.qml) | complete })
 }
