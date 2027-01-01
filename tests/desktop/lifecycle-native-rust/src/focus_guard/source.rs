@@ -60,10 +60,18 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
 ShellRoot {
- PanelWindow {id:panel;implicitWidth:120;implicitHeight:80;visible:true;color:"#222222";WlrLayershell.namespace:"lumen-guard-source-test";WlrLayershell.layer:WlrLayer.Overlay;WlrLayershell.keyboardFocus:WlrKeyboardFocus.Exclusive
+ PanelWindow {id:panel;implicitWidth:120;implicitHeight:80;visible:true;color:"#222222";
+  WlrLayershell.namespace:"lumen-guard-source-test";
+  WlrLayershell.layer:WlrLayer.Overlay;
+  WlrLayershell.keyboardFocus:WlrKeyboardFocus.Exclusive
   Item{id:keys;focus:true;Component.onCompleted:forceActiveFocus()}
  }
- IpcHandler{target:"guardLayer";function status():string{return JSON.stringify({active:keys.activeFocus && keys.Window.active,visible:panel.visible});}}
+ IpcHandler {
+  target: "guardLayer"
+  function status(): string {
+   return JSON.stringify({active:keys.activeFocus && keys.Window.active,visible:panel.visible});
+  }
+ }
 }
 "##,
     )?;

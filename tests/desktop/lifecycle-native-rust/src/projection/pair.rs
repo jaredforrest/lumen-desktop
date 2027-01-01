@@ -63,8 +63,7 @@ pub(super) fn switch(
     id: u64,
     ordinary: u64,
     paired_source: u64,
-    paired_before: &Value,
-    partner_before: &Value,
+    (paired_before, partner_before): (&Value, &Value),
 ) -> Result<()> {
     switch_to(
         f,

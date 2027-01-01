@@ -21,7 +21,17 @@ pub(super) fn cross(
     let before = f.tree()?;
     let old = view(f, id)?;
     let start = frame(&old)?;
-    gesture(f, pointer, log, serial, start, (1700, 300), false)?;
+    gesture(
+        f,
+        DragInput {
+            pointer,
+            log,
+            serial,
+        },
+        start,
+        (1700, 300),
+        false,
+    )?;
     raw(f, "explicit-cross-output-pointer-move", &before)?;
     let cross = view(f, id)?;
     require(
@@ -98,9 +108,11 @@ pub(super) fn move_ancestor(
     let start = frame(&node)?;
     gesture(
         f,
-        pointer,
-        log,
-        serial,
+        DragInput {
+            pointer,
+            log,
+            serial,
+        },
         start,
         (start.0 + 80, start.1 + 50),
         false,
@@ -133,9 +145,11 @@ pub(super) fn resize_ancestor(
     );
     gesture(
         f,
-        pointer,
-        log,
-        serial,
+        DragInput {
+            pointer,
+            log,
+            serial,
+        },
         start,
         (start.0 + 80, start.1),
         false,
@@ -151,5 +165,30 @@ pub(super) fn verify_resize(f: &mut Fixture, id: u64, layout: &Value) -> Result<
             && current_workspace(f)?["name"] == "2",
         "Ambiguous nonview ancestor pointer resize changed projected structural owner",
     )?;
+    Ok(())
+}
+
+pub(super) fn floating_ancestor(
+    f: &mut Fixture,
+    id: u64,
+    DragInput {
+        pointer,
+        log,
+        serial,
+    }: DragInput<'_>,
+    original: &Value,
+) -> Result<()> {
+    let ancestor_id = ancestor(f, id, original)?;
+
+    project(f, id, ancestor_id)?;
+
+    let (layout, node) = move_ancestor(f, id, pointer, log, serial)?;
+
+    verify_move(f, id, &layout)?;
+
+    resize_ancestor(f, pointer, log, serial, &node)?;
+
+    verify_resize(f, id, &layout)?;
+
     Ok(())
 }

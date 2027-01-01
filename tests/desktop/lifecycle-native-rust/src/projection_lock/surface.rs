@@ -120,8 +120,7 @@ pub(super) fn release(f: &mut Fixture, surface_process: usize, source: u64) -> R
 pub(super) fn verify(
     f: &mut Fixture,
     id: u64,
-    process: usize,
-    log: &std::path::Path,
+    LockProcess { process, log }: LockProcess<'_>,
     folder: &std::path::Path,
     watcher: usize,
 ) -> Result<()> {

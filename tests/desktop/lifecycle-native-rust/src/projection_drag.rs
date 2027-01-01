@@ -15,7 +15,7 @@ fn origin(f: &Fixture, id: u64) -> Result<Value> {
         .find(|n| n["type"] == "workspace" && n["id"] == wanted)
         .ok_or("Structural origin missing".into())
 }
-use input::gesture;
+use input::{DragInput, gesture};
 fn frame(node: &Value) -> Result<(i64, i64)> {
     Ok((
         number(node, "rect", "x")? + number(node, "rect", "width")? / 2,
@@ -50,9 +50,28 @@ pub(super) fn run(f: &mut Fixture, id: u64) -> Result<()> {
     let tiled = tiled::resize(f, id, pointer, &log, &mut serial)?;
     tiled::verify_resize(f, id, tiled)?;
     let (original, resized) = floating_drag(f, id, pointer, &log, &mut serial)?;
-    edge_gestures(f, id, pointer, &log, &mut serial, &original, &resized)?;
+    edges::edge_gestures(
+        f,
+        id,
+        DragInput {
+            pointer,
+            log: &log,
+            serial: &mut serial,
+        },
+        &original,
+        &resized,
+    )?;
     cross_output(f, id, pointer, &log, &mut serial)?;
-    floating_ancestor(f, id, pointer, &log, &mut serial, &original)?;
+    outputs::floating_ancestor(
+        f,
+        id,
+        DragInput {
+            pointer,
+            log: &log,
+            serial: &mut serial,
+        },
+        &original,
+    )?;
     save(
         &f.options.output.join("result.json"),
         &json!({"passed":true,"checks":13}),
@@ -108,33 +127,20 @@ fn floating_drag(
 
     floating::verify_move(f, id, &moved, &floating)?;
 
-    let resized = floating::resize(f, id, pointer, log, serial, &moved)?;
+    let resized = floating::resize(
+        f,
+        id,
+        DragInput {
+            pointer,
+            log,
+            serial,
+        },
+        &moved,
+    )?;
 
     floating::verify_resize(&resized, &moved)?;
 
     Ok((original, resized))
-}
-
-fn edge_gestures(
-    f: &mut Fixture,
-    id: u64,
-    pointer: usize,
-    log: &std::path::Path,
-    serial: &mut u32,
-    original: &Value,
-    resized: &Value,
-) -> Result<()> {
-    let (events, subscriber) = edges::journal(f)?;
-
-    let off_events = edges::drag_edge(f, id, pointer, log, serial, resized, &events)?;
-
-    edges::verify_suppressed(f, id, &off_events, resized)?;
-
-    let normal_events = edges::drag_origin(f, id, original, pointer, log, serial, &events)?;
-
-    edges::verify_commit(f, id, &normal_events, subscriber)?;
-
-    Ok(())
 }
 
 fn cross_output(
@@ -149,29 +155,6 @@ fn cross_output(
     let old = outputs::cross(f, id, pointer, log, serial)?;
 
     outputs::reject_old(f, &old)?;
-
-    Ok(())
-}
-
-fn floating_ancestor(
-    f: &mut Fixture,
-    id: u64,
-    pointer: usize,
-    log: &std::path::Path,
-    serial: &mut u32,
-    original: &Value,
-) -> Result<()> {
-    let ancestor_id = outputs::ancestor(f, id, original)?;
-
-    outputs::project(f, id, ancestor_id)?;
-
-    let (layout, node) = outputs::move_ancestor(f, id, pointer, log, serial)?;
-
-    outputs::verify_move(f, id, &layout)?;
-
-    outputs::resize_ancestor(f, pointer, log, serial, &node)?;
-
-    outputs::verify_resize(f, id, &layout)?;
 
     Ok(())
 }

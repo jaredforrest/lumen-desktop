@@ -21,9 +21,11 @@ pub(super) fn journal(f: &mut Fixture) -> Result<(std::path::PathBuf, usize)> {
 pub(super) fn drag_edge(
     f: &mut Fixture,
     id: u64,
-    pointer: usize,
-    log: &std::path::Path,
-    serial: &mut u32,
+    DragInput {
+        pointer,
+        log,
+        serial,
+    }: DragInput<'_>,
     resized: &Value,
     events: &std::path::Path,
 ) -> Result<Vec<Value>> {
@@ -32,7 +34,17 @@ pub(super) fn drag_edge(
         number(resized, "rect", "x")? + number(resized, "rect", "width")? - 50,
         frame(resized)?.1,
     );
-    gesture(f, pointer, log, serial, start, (0, 500), true)?;
+    gesture(
+        f,
+        DragInput {
+            pointer,
+            log,
+            serial,
+        },
+        start,
+        (0, 500),
+        true,
+    )?;
     f.call(
         "swaymsg",
         &["-t", "send_tick", "projection-gesture-off-origin-barrier"],
@@ -73,9 +85,11 @@ pub(super) fn drag_origin(
     f: &mut Fixture,
     id: u64,
     original: &Value,
-    pointer: usize,
-    log: &std::path::Path,
-    serial: &mut u32,
+    DragInput {
+        pointer,
+        log,
+        serial,
+    }: DragInput<'_>,
     events: &std::path::Path,
 ) -> Result<Vec<Value>> {
     request(f, &format!("workspace {original}"), None)?;
@@ -85,7 +99,17 @@ pub(super) fn drag_origin(
         number(&normal, "rect", "x")? + number(&normal, "rect", "width")? - 50,
         frame(&normal)?.1,
     );
-    gesture(f, pointer, log, serial, start, (0, 500), true)?;
+    gesture(
+        f,
+        DragInput {
+            pointer,
+            log,
+            serial,
+        },
+        start,
+        (0, 500),
+        true,
+    )?;
     f.call(
         "swaymsg",
         &["-t", "send_tick", "projection-gesture-origin-barrier"],
@@ -120,5 +144,49 @@ pub(super) fn verify_commit(
         f.processes[subscriber].alive()?,
         "Layout event observer exited",
     )?;
+    Ok(())
+}
+
+pub(super) fn edge_gestures(
+    f: &mut Fixture,
+    id: u64,
+    DragInput {
+        pointer,
+        log,
+        serial,
+    }: DragInput<'_>,
+    original: &Value,
+    resized: &Value,
+) -> Result<()> {
+    let (events, subscriber) = journal(f)?;
+
+    let off_events = drag_edge(
+        f,
+        id,
+        DragInput {
+            pointer,
+            log,
+            serial,
+        },
+        resized,
+        &events,
+    )?;
+
+    verify_suppressed(f, id, &off_events, resized)?;
+
+    let normal_events = drag_origin(
+        f,
+        id,
+        original,
+        DragInput {
+            pointer,
+            log,
+            serial,
+        },
+        &events,
+    )?;
+
+    verify_commit(f, id, &normal_events, subscriber)?;
+
     Ok(())
 }

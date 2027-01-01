@@ -1,10 +1,17 @@
 use super::*;
 
+pub(super) struct DragInput<'a> {
+    pub pointer: usize,
+    pub log: &'a std::path::Path,
+    pub serial: &'a mut u32,
+}
 pub(super) fn gesture(
     f: &mut Fixture,
-    pointer: usize,
-    log: &std::path::Path,
-    serial: &mut u32,
+    DragInput {
+        pointer,
+        log,
+        serial,
+    }: DragInput<'_>,
     start: (i64, i64),
     end: (i64, i64),
     dwell: bool,

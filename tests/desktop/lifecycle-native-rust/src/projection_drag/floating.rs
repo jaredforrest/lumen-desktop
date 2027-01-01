@@ -60,9 +60,11 @@ pub(super) fn move_window(
     let start = frame(&floating)?;
     gesture(
         f,
-        pointer,
-        log,
-        serial,
+        DragInput {
+            pointer,
+            log,
+            serial,
+        },
         start,
         (start.0 + 70, start.1 + 45),
         false,
@@ -88,9 +90,11 @@ pub(super) fn verify_move(f: &mut Fixture, id: u64, moved: &Value, floating: &Va
 pub(super) fn resize(
     f: &mut Fixture,
     id: u64,
-    pointer: usize,
-    log: &std::path::Path,
-    serial: &mut u32,
+    DragInput {
+        pointer,
+        log,
+        serial,
+    }: DragInput<'_>,
     moved: &Value,
 ) -> Result<Value> {
     let before = f.tree()?;
@@ -100,9 +104,11 @@ pub(super) fn resize(
     );
     gesture(
         f,
-        pointer,
-        log,
-        serial,
+        DragInput {
+            pointer,
+            log,
+            serial,
+        },
         start,
         (start.0 + 60, start.1),
         false,

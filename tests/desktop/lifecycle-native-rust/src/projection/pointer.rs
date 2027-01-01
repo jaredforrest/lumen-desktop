@@ -74,10 +74,8 @@ pub(super) fn wait_pointer_witness(
     f: &Fixture,
     folder: &std::path::Path,
     previous: u64,
-    x: i64,
-    y: i64,
-    id: u64,
-    label: &str,
+    (x, y): (i64, i64),
+    (id, label): (u64, &str),
 ) -> Result<()> {
     wait_true(
         "fresh actual owned pointer recipient before physical press",

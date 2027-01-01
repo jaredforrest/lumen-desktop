@@ -142,9 +142,11 @@ pub(super) fn resize(
     let tiled = structural(&origin(f, id)?);
     gesture(
         f,
-        pointer,
-        log,
-        serial,
+        DragInput {
+            pointer,
+            log,
+            serial,
+        },
         start,
         (start.0 + 80, start.1),
         false,

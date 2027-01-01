@@ -70,8 +70,7 @@ pub(super) fn raise(f: &mut Fixture, id: u64, members: &[Value], before: &Value)
 
 pub(super) fn overflow(
     f: &mut Fixture,
-    client: usize,
-    log: &std::path::Path,
+    Client { client, log }: Client<'_>,
     pid: u32,
     id: u64,
     raised: &Value,

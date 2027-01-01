@@ -155,8 +155,7 @@ pub(super) fn defer_assignment(f: &mut Fixture, id: u64) -> Result<(u64, usize)>
 
 pub(super) fn shield_click(
     f: &mut Fixture,
-    process: usize,
-    log: &std::path::Path,
+    LockProcess { process, log }: LockProcess<'_>,
     before: &Value,
     seats_before: &Value,
     folder: &std::path::Path,

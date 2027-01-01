@@ -49,7 +49,7 @@ pub fn run(options: Options) -> Result<()> {
         return unsupported(f);
     }
     exercise_source(&mut f, &a, &other)?;
-    let replacement = exercise_races(&mut f, &other, &a, &b, &modal, client)?;
+    let replacement = exercise_races(&mut f, &other, (&a, &b), &modal, client)?;
     exercise_packets(&mut f, &a, &replacement, &other)?;
     save(
         &f.options.output.join("result.json"),
@@ -111,8 +111,7 @@ fn exercise_source(f: &mut Fixture, a: &Value, other: &Value) -> Result<()> {
 fn exercise_races(
     f: &mut Fixture,
     other: &Value,
-    a: &Value,
-    b: &Value,
+    (a, b): (&Value, &Value),
     modal: &Value,
     client: usize,
 ) -> Result<Value> {
