@@ -9,7 +9,9 @@ import "AppSwitcherModel.js" as SwitcherModel
 
 DesktopApplications {
     id: root
-    property var shortNames: ({"lumen-character-viewer":"Emoji & Symbols", "codex-desktop":"Codex", "brave-browser":"Brave", "foot":"Terminal", "writer":"Writer", "calc":"Calc", "impress":"Impress", "gimp":"GIMP", "org.gnome.Evince":"Preview"})
+    property var shortNames: ({"lumen-character-viewer":"Emoji & Symbols",
+            "codex-desktop":"Codex", "brave-browser":"Brave", "foot":"Terminal",
+            "writer":"Writer", "calc":"Calc", "impress":"Impress", "gimp":"GIMP", "org.gnome.Evince":"Preview"})
     property string activeName: active ? (entryFor(active) ? (shortNames[entryFor(active).id] ||
                 entryFor(active).name) : nameForAppId(active.appId,active.title)) : "Desktop"
     function nameForAppId(appId,title) {
@@ -21,7 +23,8 @@ DesktopApplications {
         const entry = entryFor({appId:appId});
         return entry ? (shortNames[entry.id] || entry.name) : appId;
     }
-    function dockIcon(entry) { return entry.id==="lumen-remote-desktop" ? Qt.resolvedUrl("dock-icons/lumen-remote-desktop.svg") : Quickshell.iconPath(entry.icon,"application-x-executable"); }
+    function dockIcon(entry) { return entry.id==="lumen-remote-desktop" ? Qt.resolvedUrl(
+            "dock-icons/lumen-remote-desktop.svg") : Quickshell.iconPath(entry.icon,"application-x-executable"); }
     property bool hudVisible: false
     property string hudOutput: ""
     Timer {id:hudTimer;interval:1400;onTriggered:root.hudVisible=false}
@@ -77,7 +80,10 @@ DesktopApplications {
     function windowsFor(entry) { return windows.filter(w => { const e = entryFor(w);
                 return e && e.id === entry.id; }); }
     function focusOwnedWindow(title){ownedFocus.title=title;ownedFocus.epoch=focusEpoch;ownedFocus.restart();}
-    Timer {id:ownedFocus;property string title;property int epoch;interval:100;onTriggered:{if(epoch!==root.focusEpoch)return;const window=root.windows.find(w=>w.appId==="org.quickshell" && w.title===title);if(window)root.focusWindow(window);}}
+    Timer {id:ownedFocus;property string title;property int epoch;
+        interval:100;onTriggered:{if(epoch!==root.focusEpoch)return;
+            const window=root.windows.find(w=>w.appId==="org.quickshell" && w.title===title);
+            if(window)root.focusWindow(window);}}
     function windowAction(window, action) {
         if (!window) return;
         if (action==="close") {window.close();return;}
@@ -94,7 +100,10 @@ DesktopApplications {
         focusFallback.epoch=focusEpoch;focusFallback.restart();
     }
     readonly property alias focusFallback: fallbackTimer
-    Timer {id:fallbackTimer;property var targetWindow;property var initialWindow;property int epoch;interval:160;onTriggered:if(epoch===root.focusEpoch && targetWindow && root.windows.includes(targetWindow) && !targetWindow.activated && Quickshell.env("SWAYSOCK"))Quickshell.execDetached(["lumen-focus-window",targetWindow.appId,targetWindow.title])}
+    Timer {id:fallbackTimer;property var targetWindow;property var initialWindow;property int epoch;interval:160;
+        onTriggered:if(epoch===root.focusEpoch && targetWindow && root.windows.includes(targetWindow) &&
+            !targetWindow.activated && Quickshell.env("SWAYSOCK"))Quickshell.execDetached(["lumen-focus-window",
+            targetWindow.appId,targetWindow.title])}
     function activate(entry, newWindow) {
         const matches = windowsFor(entry);
         if (newWindow || !matches.length) {
@@ -121,21 +130,28 @@ DesktopApplications {
     }
     function launchApps() { showMenu("Launcher"); }
     readonly property var currentDate: clock.date
-    SystemClock { id: clock; precision: Theme.menuBarPreferences.showSeconds ? SystemClock.Seconds : SystemClock.Minutes }
+    SystemClock { id: clock; precision: Theme.menuBarPreferences.showSeconds ? SystemClock.Seconds : SystemClock.Minutes
+    }
+    DesktopStatus { id: statusReader; desktop: root }
     IpcHandler {
-        function screenSaver(action:string):string {if(action==="preview")root.previewScreenSaver();else if(action==="dismiss")root.saverController.dismiss();return JSON.stringify({showing:root.saverController.showing,reason:root.saverController.reason,permitted:root.saverPreferences.permitted});}
+        function screenSaver(action:string):string {if(action==="preview")root.previewScreenSaver();
+            else if(action==="dismiss")root.saverController.dismiss();
+            return JSON.stringify({showing:root.saverController.showing,
+                reason:root.saverController.reason,permitted:root.saverPreferences.permitted});}
         function showDesktop():string {return root.revealDesktop();}
         function windowLayout():void {root.openWindowLayout();}
         function remoteDesktop():void {root.openRemoteDesktop();}
         function calendar():void {root.openCalendar();}
         target: "desktop"
-        function status(): string { return JSON.stringify({loadedApplications:[root.remoteDesktopWindow.item?"Remote Desktop":"",root.helpWindow.item?"Help":"",root.quickLook.item?"Quick Look":"",root.textTools.item?"Text Tools":"",root.overview.item?"Overview":"",root.calendarWindow.item?"Calendar":"",root.settingsWindow.item?"Settings":"",root.primaryFiles.item?"Files":""].filter(Boolean),screens: Quickshell.screens.map(s=>({name:s.name,width:s.width,height:s.height})), active:root.activeName, referenceDock:root.referenceDock.map(e=>({key:e.key,center:e.center,assigned:!!e.entry || !!e.action})), apps:root.dockApps.map(e=>({id:e.id,name:e.name,icon:e.icon,windows:root.windowsFor(e).length,running:root.runningFor(e)})),runningApplications:root.runningApplications, windows:root.windows.map(w=>({appId:w.appId,title:w.title,active:w.activated})), volume:root.volume}); }
-        function activate(id: string): string { const e=DesktopEntries.byId(id); if (!e) return "missing"; root.activate(e,false); return "requested"; }
+        function status(): string { return statusReader.status(); }
+        function activate(id: string): string { const e=DesktopEntries.byId(id);
+            if (!e) return "missing"; root.activate(e,false); return "requested"; }
         function menu(name: string): void { root.showMenu(name); }
-        function layout():string {return JSON.stringify(Object.values(root.bars).filter(b=>b && typeof b.popupLayout==="function").map(b=>b.popupLayout()));}
+        function layout():string {return JSON.stringify(Object.values(root.bars).filter(
+                b=>b && typeof b.popupLayout==="function").map(b=>b.popupLayout()));}
         function menuOn(name:string, outputName:string):void {root.showMenu(name,outputName);}
         function audioKey(action:string):void {root.audioKey(action);}
-        function controlsStatus():string {return JSON.stringify({audio:{available:audio.available,level:audio.level,muted:audio.muted,outputs:audio.outputs.map(n=>n.description)},wifiAvailable:controls.wifi.available,focus:{available:notificationState.available,enabled:notificationState.dnd}});}
+        function controlsStatus(): string { return statusReader.controlsStatus(); }
         function windowLayoutStatus():string {return JSON.stringify(root.windowLayoutMenu.captureStatus());}
         function notificationCentre(action:string):void {
             if(!["open","close","toggle"].includes(action))return;
@@ -143,58 +159,36 @@ DesktopApplications {
             if(action==="close" || (action==="toggle" && bar.menu==="Date")){if(bar.menu==="Date")bar.menu="";}
             else if(bar.menu!=="Date")root.showMenu("Date",name);
         }
-        function menuLayoutStatus():string {return JSON.stringify(Object.values(root.bars).map(b=>b.menuLayoutStatus()));}
-        function desktopWidgetStatus():string {return JSON.stringify({preferences:root.widgetState.preferences,error:root.widgetState.error,outputs:Object.values(root.widgetSurfaces).map(w=>({name:w.outputName,visible:w.visible,widgetWidth:w.widgetWidth,widgetHeight:w.widgetHeight,monochrome:w.monochrome}))});}
-        function notificationStatus():string {return JSON.stringify({available:notificationState.available,dnd:notificationState.dnd,count:notificationState.history.length,banners:notificationState.banners.length,unread:notificationState.unread,output:notificationState.bannerOutput});}
+        function menuLayoutStatus():string {
+            return JSON.stringify(Object.values(root.bars).map(b=>b.menuLayoutStatus()));}
+        function desktopWidgetStatus(): string { return statusReader.desktopWidgetStatus(); }
+        function notificationStatus(): string { return statusReader.notificationStatus(); }
         function toggleFocus():void {notificationState.command({action:"dnd"});}
-        function searchStatus():string {return JSON.stringify({available:searchState.available,indexed:searchState.indexed,scanning:searchState.scanning,searching:searchState.searching,error:searchState.error,views:Object.values(root.bars).filter(b=>b && b.menu==="Launcher").map(b=>b.launcherStatus())});}
+        function searchStatus(): string { return statusReader.searchStatus(); }
         function files(path:string):void {root.openFiles(path);}
         function filesNew(path:string):void {root.newFilesWindow(path);}
-        function textToolsStatus():string {if(!root.textTools.get())return JSON.stringify({error:"The window could not be opened."});return JSON.stringify({visible:root.textToolsWindow.visible,error:root.textToolsWindow.error,page:root.textToolsWindow.page,snippets:root.textToolsWindow.snippets.length});}
+        function textToolsStatus(): string { return statusReader.textToolsStatus(); }
         function textTools():void {root.openTextTools();}
-        function recognizeImage(path:string):void {root.claimPopup("");const window=root.quickLook.get();if(!window)return;window.show(path,null);window.recognizeOnLoad=true;root.focusOwnedWindow("Quick Look");}
-        function folderStackStatus():string {return JSON.stringify({visible:root.downloadsStack.item?.visible ?? false,count:root.downloadsStack.item?.rows.length ?? 0,error:root.downloadsStack.item?.error ?? ""});}
+        function recognizeImage(path:string):void {root.claimPopup("");const window=root.quickLook.get();
+            if(!window)return;window.show(path,null);window.recognizeOnLoad=true;root.focusOwnedWindow("Quick Look");}
+        function folderStackStatus(): string { return statusReader.folderStackStatus(); }
         function focusDock():void {root.requestDockFocus(root.displaySpaces.dockOutput(root.preferredOutput()));}
-        function cycleWindow(direction:string):void {if(["next","previous"].includes(direction))root.cycleAppWindow(direction);}
-        function appSwitcher(action:string):string {root.appSwitcherCommand(action);return root.applicationSwitcher.status();}
+        function cycleWindow(direction:string):void {
+            if(["next","previous"].includes(direction))root.cycleAppWindow(direction);}
+        function appSwitcher(action:string):string {root.appSwitcherCommand(action);
+            return root.applicationSwitcher.status();}
         function windowGroups():void {root.openGroupSelector();}
-        function windowGroupStatus():string {return JSON.stringify({state:root.windowGroupState.state,surfaces:Object.values(root.groupSurfaces).map(s=>({output:s.outputName,visible:s.visible,revealed:s.revealed,keyboard:s.keyboardMode,rows:s.rows,capture:s.capture,selected:s.selected,commits:s.commits,error:s.error}))});}
+        function windowGroupStatus(): string { return statusReader.windowGroupStatus(); }
         function overview(sameApp:bool):void {root.openOverview(sameApp);}
-        function quickLookStatus():string {if(!root.quickLook.get())return JSON.stringify({error:"The window could not be opened."});return JSON.stringify({visible:root.quickLookWindow.visible,type:root.quickLookWindow.result.type || "",playing:root.quickLookWindow.preview.playing,position:root.quickLookWindow.preview.position,playbackError:root.quickLookWindow.preview.playbackError,page:root.quickLookWindow.result.page || 1,pages:root.quickLookWindow.result.pages || 1,error:root.quickLookWindow.result.error || ""});}
-        function overviewStatus():string {if(!root.overview.get())return JSON.stringify({error:"The window could not be opened."});return JSON.stringify({visible:root.overviewWindow.visible,count:root.overviewWindow.matches.length,workspaces:root.overviewWindow.workspaces.length,error:root.overviewWindow.error});}
-        function filesStatus():string {if(!root.ensureFilesWindow())return JSON.stringify({error:"Files could not be opened."});return JSON.stringify({visible:filesWindow.visible,path:filesState.path,busy:filesState.busy,error:filesState.error,count:filesState.rows.length,selected:filesWindow.current?filesWindow.current.name:"",preview:filesState.preview.type || "",list:filesWindow.listMode,view:filesState.viewMode,columns:filesState.columns.length,selection:filesWindow.selectedPaths,tabs:filesWindow.tabs.length,jobs:filesState.jobs,working:filesState.working,dragging:filesWindow.dragging,contextMenu:filesWindow.contextMenuOpen,contextMenuRect:filesWindow.contextMenuRect,windowCount:1+root.filesInstances.length});}
+        function quickLookStatus(): string { return statusReader.quickLookStatus(); }
+        function overviewStatus(): string { return statusReader.overviewStatus(); }
+        function filesStatus(): string { return statusReader.filesStatus(); }
         function settings(page:string):void {root.openSettings(page);}
-        function settingsStatus():string {const window=root.settingsWindow.get();if(!window)return JSON.stringify({error:"Settings could not be opened."});return JSON.stringify({visible:window.visible,page:window.page,controlId:window.controlId,controlFocused:!!window.revealedControl && window.revealedControl.activeFocus,available:root.settingsState.available,busy:root.settingsState.busy,error:root.settingsState.error,preferences:root.settingsState.preferences});}
+        function settingsStatus(): string { return statusReader.settingsStatus(); }
         function launcher(): void { root.launchApps(); }
     }
     Variants {
         model: Quickshell.screens
-        Scope {
-            required property var modelData
-            DeferredWindow {
-                id: desktopFiles
-                readonly property bool shouldShow: Theme.desktopPreferences.showFiles === true
-                    && Quickshell.screens.length > 0 && modelData.name === Quickshell.screens[0].name
-                source: Qt.resolvedUrl("DesktopFilesSurface.qml")
-                requested: shouldShow
-                initialProperties: ({screen: Qt.binding(() => modelData), outputName: Qt.binding(() => modelData.name), shell: root, showFiles: Qt.binding(() => desktopFiles.shouldShow)})
-                onFailed: message => root.reportApplicationError(message)
-            }
-            DeferredWindow {
-                source: Qt.resolvedUrl("DesktopWidgets.qml")
-                requested: root.widgets.preferences.desktopVisible
-                initialProperties: ({screen: Qt.binding(() => modelData), outputName: Qt.binding(() => modelData.name), shell: root})
-                onFailed: message => root.reportApplicationError(message)
-            }
-            MenuBar { id: menuBar; screen: modelData; shell: root; clockDate: clock.date }
-            Connections {
-                target: root.statusStarted ? null : menuBar.contentItem.Window.window
-                function onFrameSwapped() { root.startStatus(); }
-            }
-            Dock { screen: modelData; shell: root }
-            WindowGroupSelector {screen:modelData;outputName:modelData.name;shell:root;service:windowGroupState}
-            NotificationBanners {screen:modelData;outputName:modelData.name;outputWidth:modelData.width;outputHeight:modelData.height;shell:root}
-            VolumeHud {screen:modelData;outputName:modelData.name;shell:root}
-        }
+        DesktopOutput {desktop:root}
     }
 }

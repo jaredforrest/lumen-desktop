@@ -18,6 +18,12 @@ DockContextRows 1.0 DockContextRows.qml
 DockKeyboard 1.0 DockKeyboard.qml
 DockPointerArea 1.0 DockPointerArea.qml
 DockContextMenu 1.0 DockContextMenu.qml
+DesktopStatus 1.0 DesktopStatus.qml
+GlobalMenuPopup 1.0 GlobalMenuPopup.qml
+DesktopOutput 1.0 DesktopOutput.qml
+MenuHeadings 1.0 MenuHeadings.qml
+BuiltinMenuRows 1.0 BuiltinMenuRows.qml
+BuiltinMenuRow 1.0 BuiltinMenuRow.qml
 GlobalMenu 1.0 GlobalMenu.qml
 MenuBar 1.0 MenuBar.qml
 BuiltinMenuActions 1.0 BuiltinMenuActions.qml
