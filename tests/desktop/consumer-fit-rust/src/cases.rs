@@ -15,7 +15,7 @@ pub(super) fn check(
     let node = size(qml, vars, name, &title, identity)?;
     let (small, repeated) = repeat(qml, vars, name, &title, &node)?;
     capture(vars, name, out)?;
-    let returned = restore(qml, vars, name, identity, &repeated, &small)?;
+    let returned = restore(qml, vars, name, identity, (&repeated, &small))?;
     verify_files(name, &before, &returned)?;
     Ok(
         json!({"consumer":name,"before":before,"small":small,"repeat":repeated,"returned":returned,"tree":node}),
@@ -157,8 +157,7 @@ fn restore(
     vars: &Environment,
     name: &str,
     identity: i64,
-    repeated: &Value,
-    small: &Value,
+    (repeated, small): (&Value, &Value),
 ) -> Result<Value> {
     let completed = repeated["window"]["fit"]["completed"]
         .as_i64()

@@ -46,7 +46,7 @@ pub(super) fn prepare_shell(
         .replace("@DOCUMENT@", &document_value);
     fs::write(&qml, &standalone)?;
     if options.full_shell {
-        qml = full_shell(vars, &assets, out, &share, &folder_value, &document_value)?;
+        qml = full_shell(vars, &assets, out, &share, (&folder_value, &document_value))?;
     }
     Ok(qml)
 }
@@ -55,8 +55,7 @@ fn full_shell(
     assets: &Path,
     out: &Path,
     share: &Path,
-    folder_value: &str,
-    document_value: &str,
+    (folder_value, document_value): (&str, &str),
 ) -> Result<PathBuf> {
     let provider = resolve(FIXTURE_PROVIDERS, vars)?;
     let isolate = command(
