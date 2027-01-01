@@ -5,8 +5,8 @@ pub(super) fn act(
     native: &[Value],
     data: &Value,
     epoch: &str,
-    action: &str,
 ) -> Result<Value> {
+    let action = data["action"].as_str().ok_or("Missing window action")?;
     let window = state["windows"]
         .as_array()
         .and_then(|rows| {

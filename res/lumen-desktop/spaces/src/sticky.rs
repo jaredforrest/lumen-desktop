@@ -38,13 +38,12 @@ pub fn reconcile_membership<R: Into<projection::CommandOutcome>>(
         .as_object()
         .cloned()
         .unwrap_or_default();
-    let mut managed = before.clone();
     let observed = windows(tree);
     let live = observed
         .iter()
         .filter_map(|node| node["id"].as_u64().map(|id| (id.to_string(), node)))
         .collect::<HashMap<_, _>>();
-    clear(policy, epoch, &mut command, &before, &mut managed, &live)?;
+    let mut managed = clear(policy, epoch, &mut command, &before, &live)?;
     for node in &observed {
         if projection::uses_native(node)? {
             continue;
@@ -94,9 +93,9 @@ fn clear<R: Into<projection::CommandOutcome>>(
     epoch: &str,
     command: &mut impl FnMut(&str) -> Result<R>,
     before: &Claims,
-    managed: &mut Claims,
     live: &HashMap<String, &Value>,
-) -> Result<()> {
+) -> Result<Claims> {
+    let mut managed = before.clone();
     for (key, record) in before {
         let Some(node) = live.get(key) else {
             managed.remove(key);
@@ -121,5 +120,5 @@ fn clear<R: Into<projection::CommandOutcome>>(
             managed.remove(key);
         }
     }
-    Ok(())
+    Ok(managed)
 }

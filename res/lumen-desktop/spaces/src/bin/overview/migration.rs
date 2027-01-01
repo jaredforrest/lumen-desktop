@@ -1,14 +1,23 @@
 use super::{Policy, Result, Value, check_epoch, checked, json, run, snapshot};
+pub(super) struct Migration<'a> {
+    pub(super) target: &'a Value,
+    pub(super) source_name: &'a str,
+    pub(super) target_name: &'a str,
+    pub(super) target_output: &'a str,
+}
 pub(super) fn migrate(
     model: &Policy,
     data: &Value,
     epoch: &str,
     window: &Value,
-    target: &Value,
-    source_name: &str,
-    target_name: &str,
-    target_output: &str,
+    migration: &Migration<'_>,
 ) -> Result<()> {
+    let Migration {
+        target,
+        source_name,
+        target_name,
+        target_output,
+    } = *migration;
     check_epoch(data, epoch)?;
     let fresh = snapshot(model, true)?;
     let current = fresh["windows"].as_array().and_then(|rows| {

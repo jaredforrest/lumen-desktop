@@ -1,4 +1,4 @@
-use super::migration::migrate;
+use super::migration::{Migration, migrate};
 use super::{
     Policy, Result, Value, activate_desktop, check_epoch, checked, json, run, snapshot,
 };
@@ -160,17 +160,9 @@ fn relocate(
         .as_str()
         .ok_or("Invalid destination display")?;
     let occupants = occupants(model, source_name)?;
+    let migration = Migration {target: &target, source_name, target_name, target_output};
     for window in &occupants {
-        migrate(
-            model,
-            data,
-            epoch,
-            window,
-            &target,
-            source_name,
-            target_name,
-            target_output,
-        )?;
+        migrate(model, data, epoch, window, &migration)?;
     }
     Ok(occupants)
 }

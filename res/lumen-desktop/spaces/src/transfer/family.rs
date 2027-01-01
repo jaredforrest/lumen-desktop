@@ -34,10 +34,8 @@ pub fn source_family(tree: &Value, wanted: &Value) -> Result<(Value, Vec<Value>)
             validate_child(
                 tree,
                 child,
-                *child_workspace,
-                *child_output,
-                workspace,
-                output,
+                (*child_workspace, *child_output),
+                (workspace, output),
             )?;
             family.push((child, depth + 1));
         }
@@ -108,10 +106,8 @@ fn restricted(node: &Value, state: &Value) -> bool {
 fn validate_child(
     tree: &Value,
     child: &Value,
-    child_workspace: Option<&Value>,
-    child_output: Option<&Value>,
-    workspace: &Value,
-    output: &Value,
+    (child_workspace, child_output): (Option<&Value>, Option<&Value>),
+    (workspace, output): (&Value, &Value),
 ) -> Result<()> {
     let relation = &child["lumen_relationships"];
     let state = &child["lumen_state"];

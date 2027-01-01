@@ -9,8 +9,7 @@ pub fn windows(tree: &Value) -> Vec<Value> {
         .collect::<HashSet<_>>();
     fn walk(
         node: &Value,
-        workspace: &str,
-        output: &str,
+        (workspace, output): (&str, &str),
         floating: Option<u64>,
         groups: &HashSet<u64>,
         found: &mut Vec<Value>,
@@ -37,15 +36,14 @@ pub fn windows(tree: &Value) -> Vec<Value> {
         }
         if let Some(children) = node["nodes"].as_array() {
             for child in children {
-                walk(child, workspace, output, floating, groups, found);
+                walk(child, (workspace, output), floating, groups, found);
             }
         }
         if let Some(children) = node["floating_nodes"].as_array() {
             for child in children {
                 walk(
                     child,
-                    workspace,
-                    output,
+                    (workspace, output),
                     child["id"].as_u64(),
                     groups,
                     found,
@@ -54,7 +52,7 @@ pub fn windows(tree: &Value) -> Vec<Value> {
         }
     }
     let mut found = Vec::new();
-    walk(tree, "", "", None, &grouped, &mut found);
+    walk(tree, ("", ""), None, &grouped, &mut found);
     found
 }
 pub fn membership_reason(node: &Value) -> Option<&'static str> {
