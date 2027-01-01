@@ -78,7 +78,9 @@ fn check_listing(root: &Path, self_binary: &Path) {
     let profiles = first.join("data/remmina");
     fs::create_dir_all(&profiles).unwrap();
     let profile = profiles.join("saved.remmina");
-    let contents = "[remmina]\nname=Office\nprotocol=RDP\nserver=rdp://user:sentinel-secret@host\npassword=sentinel-secret\nusername=private-user\nshareprinter=1\n";
+    let contents = "[remmina]\nname=Office\nprotocol=RDP\n\
+        server=rdp://user:sentinel-secret@host\npassword=sentinel-secret\n\
+        username=private-user\nshareprinter=1\n";
     fs::write(&profile, contents).unwrap();
     let (listed_status, listed) = request(&first, json!({"action":"list"}));
     assert!(listed_status.status.success());

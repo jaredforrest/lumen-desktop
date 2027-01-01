@@ -149,7 +149,12 @@ fn check_rejections(fixture: &Fixture, folder: &str) {
 }
 fn check_launch(fixture: &Fixture) {
     let desktop = fixture.root.join("test-folder.desktop");
-    fs::write(&desktop, format!("[Desktop Entry]\nType=Application\nName=Folder handoff fixture\nExec={} --quickshell {} --shell /test/shell -- %U\nMimeType=inode/directory;\nTerminal=false\n", env!("CARGO_BIN_EXE_lumen-open-folder"), fixture.executable.display())).unwrap();
+    fs::write(&desktop, format!(
+        "[Desktop Entry]\nType=Application\nName=Folder handoff fixture\n\
+         Exec={} --quickshell {} --shell /test/shell -- %U\n\
+         MimeType=inode/directory;\nTerminal=false\n",
+        env!("CARGO_BIN_EXE_lumen-open-folder"), fixture.executable.display()
+    )).unwrap();
     let launched = Command::new("gio")
         .args([
             "launch",

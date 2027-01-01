@@ -1,7 +1,9 @@
 use super::*;
 #[test]
 fn normalized_native_golden_and_malformed_identity_refusal() {
-    let tree:Value=serde_json::from_str(r#"{"id":1,"type":"root","nodes":[{"id":4,"type":"workspace","focus":[9,8],"nodes":[{"id":10},{"id":11}],"floating_nodes":[{"id":9,"focused":false},{"id":8,"focused":true}]}]}"#).unwrap();
+    let tree: Value = serde_json::from_str(r#"{"id":1,"type":"root","nodes":[
+        {"id":4,"type":"workspace","focus":[9,8],"nodes":[{"id":10},{"id":11}],
+         "floating_nodes":[{"id":9,"focused":false},{"id":8,"focused":true}]}]}"#).unwrap();
     let original = tree.clone();
     assert_eq!(
         format!("{:x}", Sha256::digest(topology(&tree).unwrap())),

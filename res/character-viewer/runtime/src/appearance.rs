@@ -13,44 +13,7 @@ unsafe extern "C" {
     fn dlclose(handle:*mut c_void)->c_int;
 }
 
-const TEMPLATE:&str=r#"
-window { background: transparent; }
-#panel { background: BACKGROUND; border: 1px solid BORDER; border-radius: 16px; color: FOREGROUND; }
-#panel * { font-family: "FONT", sans-serif; font-size: 13px; }
-#panel button { background: transparent; border: 0; box-shadow: none; text-shadow: none; border-radius: 6px; padding: 0; min-height: 0; min-width: 0; color: FOREGROUND; }
-#panel button:hover, #panel button:checked { background: HOVER; }
-#panel button:focus { box-shadow: inset 0 0 0 1px ACCENT; }
-#panel button.emoji, #panel button.character { min-width: 36px; min-height: 37px; }
-#panel button.character label { font-family: "FONT", sans-serif; font-size: 23px; }
-#panel button.emoji label { font-family: "EMOJI_FAMILY", "Noto Color Emoji"; font-size: 25px; }
-#panel entry { background: SEARCH; color: FOREGROUND; border: 1px solid BORDER; border-radius: 7px; box-shadow: none; min-height: 28px; padding: 0 8px; }
-#panel entry:focus { border-color: ACCENT; }
-#panel .category { min-width: 29px; min-height: 26px; }
-#panel .category label { font-family: sans-serif; font-size: 19px; }
-#panel .heading { color: MUTED; font-size: 12px; font-weight: 600; }
-#panel .sidebar { background: SEARCH; border-right: 1px solid BORDER; padding: 10px; }
-#panel .sidebar button { padding: 7px 8px; }
-#panel .sidebar button:checked { background: ACCENT; color: white; }
-#panel .details { border-left: 1px solid BORDER; padding: 12px; }
-#panel .preview { font-family: "EMOJI_FAMILY", sans-serif; font-size: 64px; }
-#panel .text-preview { font-family: "FONT", sans-serif; font-size: 56px; }
-#panel .detail-name { font-weight: 600; }
-#panel .action { background: SEARCH; border: 1px solid BORDER; padding: 5px 8px; }
-#panel .emoji.selected, #panel .character.selected { background: HOVER; box-shadow: inset 0 0 0 1px ACCENT; }
-#character-options { background: BACKGROUND; color: FOREGROUND; border: 1px solid BORDER; border-radius: 10px; }
-#character-options * { font-family: "FONT", sans-serif; font-size: 12px; }
-#character-options button { background: transparent; color: FOREGROUND; border: 0; box-shadow: none; padding: 5px; border-radius: 5px; }
-#character-options button:hover, #character-options button:focus { background: HOVER; }
-#character-options .emoji label { font-family: "EMOJI_FAMILY", "Noto Color Emoji"; font-size: 25px; }
-#character-options .emoji { min-width: 32px; min-height: 34px; padding: 0; }
-tooltip { background: BACKGROUND; color: FOREGROUND; border: 1px solid BORDER; border-radius: 6px; }
-tooltip label { font-family: "FONT", sans-serif; font-size: 11px; }
-#panel .hint { color: MUTED; font-size: 11px; }
-#panel .toolbar { border-top: 1px solid BORDER; padding: 7px 6px; }
-#panel flowboxchild { padding: 0; margin: 0; }
-#panel scrollbar slider { min-width: 4px; background: MUTED; border: 0; }
-#panel scrollbar { background: transparent; }
-"#;
+const TEMPLATE: &str = include_str!("appearance.css");
 
 fn state_path()->PathBuf {
     if let Some(path)=std::env::var_os("LUMEN_APPEARANCE_STATE") {return path.into();}

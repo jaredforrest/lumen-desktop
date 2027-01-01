@@ -130,7 +130,11 @@ mod tests {
         let root = env::temp_dir().join(format!("character-replacements-{}", std::process::id()));
         let folder = root.join("lumen-desktop/preferences");
         fs::create_dir_all(&folder).unwrap();
-        fs::write(folder.join("text-tools.json"),r#"[{"name":"omw","text":"On my way!"},{"name":"café","text":"coffee"},{"name":"two words","text":"ignored"}]"#).unwrap();
+        fs::write(
+            folder.join("text-tools.json"),
+            r#"[{"name":"omw","text":"On my way!"},{"name":"café","text":"coffee"},
+                {"name":"two words","text":"ignored"}]"#,
+        ).unwrap();
         unsafe {
             env::set_var("XDG_STATE_HOME", &root);
         }

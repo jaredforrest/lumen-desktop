@@ -146,13 +146,20 @@ fn main() {
         env::temp_dir().join(format!("lumen-notification-bus-{}-{nonce}", process::id()));
     fs::create_dir(&bus_root).unwrap();
     let config = bus_root.join("bus.conf");
-    fs::write(&config,format!("<busconfig><type>session</type><listen>unix:tmpdir={}</listen><auth>EXTERNAL</auth><policy context=\"default\"><allow send_destination=\"*\"/><allow receive_sender=\"*\"/><allow own=\"*\"/></policy></busconfig>",bus_root.display())).unwrap();
-    let result = Command::new("timeout")
+    fs::write(&config, format!(
+        "<busconfig><type>session</type><listen>unix:tmpdir={}</listen><auth>EXTERNAL</auth>\
+         <policy context=\"default\"><allow send_destination=\"*\"/><allow receive_sender=\"*\"/>\
+         <allow own=\"*\"/></policy></busconfig>",
+        bus_root.display()
+    )).unwrap();
+    let mut session = Command::new("timeout");
+    session
         .args(["40", "dbus-run-session"])
         .arg(format!("--config-file={}", config.display()))
         .arg("--")
         .arg(env::current_exe().unwrap())
-        .arg("--private")
+        .arg("--private");
+    let result = session
         .envs([("HOME", &bus_root), ("XDG_RUNTIME_DIR", &bus_root)])
         .env_remove("DBUS_SESSION_BUS_ADDRESS")
         .output()
