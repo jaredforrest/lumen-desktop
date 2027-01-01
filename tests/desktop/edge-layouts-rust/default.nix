@@ -4,7 +4,7 @@
   version = "0.1.0";
   src = pkgs.lib.fileset.toSource {
     root = ../.;
-    fileset = pkgs.lib.fileset.unions [ ./. ../application-isolation ];
+    fileset = pkgs.lib.fileset.unions [ ./. ../application-isolation ../fixture-support/input_children.rs ];
   };
   sourceRoot = "source/edge-layouts-rust";
   cargoLock.lockFile = ./Cargo.lock;

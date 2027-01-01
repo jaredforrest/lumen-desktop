@@ -2,6 +2,10 @@
 (import ../../../packages/owned-rust.nix { inherit pkgs; }) {
   pname = "lumen-dock-matrix-fixture";
   version = "0.1.0";
-  src = ./.;
+  src = pkgs.lib.fileset.toSource {
+    root = ../.;
+    fileset = pkgs.lib.fileset.unions [ ./. ../fixture-support/input_children.rs ];
+  };
+  sourceRoot = "source/dock-matrix-rust";
   cargoLock.lockFile = ./Cargo.lock;
 }

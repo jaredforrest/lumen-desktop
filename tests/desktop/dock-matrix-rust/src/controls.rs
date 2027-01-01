@@ -1,28 +1,5 @@
 use super::*;
 
-pub(super) fn call(
-    program: &Path,
-    args: &[&str],
-    values: &BTreeMap<String, String>,
-) -> Result<String> {
-    let output = Command::new("timeout")
-        .arg("5s")
-        .arg(program)
-        .args(args)
-        .env_clear()
-        .envs(values)
-        .output()?;
-    require(
-        output.status.success(),
-        format!(
-            "{} {:?} failed: {}",
-            program.display(),
-            args,
-            String::from_utf8_lossy(&output.stderr)
-        ),
-    )?;
-    Ok(String::from_utf8(output.stdout)?)
-}
 pub(super) fn ipc(
     qs: &Path,
     fixture: &Path,

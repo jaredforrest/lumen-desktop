@@ -11,6 +11,14 @@ use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::thread;
 use std::time::{Duration, Instant};
+const WAIT_SECS: u64 = 8;
+const POLL_MS: u64 = 50;
+const SUITE: &str = "Dock fixture";
+const COMMAND_TIMEOUT: &str = "5s";
+#[path = "../../fixture-support/input_children.rs"]
+mod input_children;
+use input_children::{call, first_file, wait};
+const TRIM_OUTPUT: bool = false;
 type Result<T> = std::result::Result<T, Box<dyn Error>>;
 fn fail(message: impl Into<String>) -> Box<dyn Error> {
     message.into().into()
@@ -67,8 +75,8 @@ fn program(name: &str) -> Result<PathBuf> {
 }
 use session::{environment, outer};
 struct Children(Vec<Child>);
-use children::{first_file, wait};
-use controls::{call, ipc, move_pointer, number, status};
+
+use controls::{ipc, move_pointer, number, status};
 fn inside(options: &Options) -> Result<()> {
     let private = tempfile::Builder::new().prefix("lumen-dock-").tempdir()?;
     fs::set_permissions(private.path(), fs::Permissions::from_mode(0o700))?;

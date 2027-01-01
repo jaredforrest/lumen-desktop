@@ -1,31 +1,6 @@
 use super::*;
 
 impl Children {
-    pub(super) fn launch(
-        &mut self,
-        program: &Path,
-        args: &[&str],
-        values: &BTreeMap<String, String>,
-        log: &Path,
-        interactive: bool,
-    ) -> Result<usize> {
-        let file = File::create(log)?;
-        let child = Command::new(program)
-            .args(args)
-            .env_clear()
-            .envs(values)
-            .stdin(if interactive {
-                Stdio::piped()
-            } else {
-                Stdio::null()
-            })
-            .stdout(Stdio::from(file.try_clone()?))
-            .stderr(Stdio::from(file))
-            .process_group(0)
-            .spawn()?;
-        self.0.push(child);
-        Ok(self.0.len() - 1)
-    }
     pub(super) fn send(&mut self, index: usize, command: &str) -> Result<()> {
         let input = self.0[index]
             .stdin
