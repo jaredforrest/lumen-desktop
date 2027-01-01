@@ -6,38 +6,16 @@ use std::fs;
 fn captured_group_presentation_transport() {
     let root = private_qml_root::create().unwrap();
     let result = (|| -> Result<(), Box<dyn std::error::Error>> {
-        let log = root.join("requests.jsonl");
-        let output = captured_transport::run(
+        let requests = captured_transport::run(
             &root,
-            &log,
-            include_str!("group_presentation_fixture.qml"),
-            "LUMEN_GROUP_PRESENTATION_PROVIDER",
-            "lumen-group-control",
-            "LUMEN_GROUP_PRESENTATION_LOG",
+            captured_transport::Capture {
+                fixture: include_str!("group_presentation_fixture.qml"),
+                provider: "LUMEN_GROUP_PRESENTATION_PROVIDER",
+                bin: "lumen-group-control",
+                log_key: "LUMEN_GROUP_PRESENTATION_LOG",
+                marker: "GROUP_PRESENTATION_QML",
+            },
         )?;
-        let combined = format!(
-            "{}\n{}",
-            String::from_utf8_lossy(&output.stdout),
-            String::from_utf8_lossy(&output.stderr)
-        );
-        assert!(
-            output.status.success()
-                && combined.contains("GROUP_PRESENTATION_QML_PASS")
-                && ![
-                    "GROUP_PRESENTATION_QML_FAIL",
-                    "ReferenceError:",
-                    "TypeError:",
-                    "Binding loop",
-                    "Failed to load configuration",
-                    "Cannot assign",
-                    "Unable to assign"
-                ]
-                .iter()
-                .any(|marker| combined.contains(marker)),
-            "{}\n{combined}",
-            output.status
-        );
-        let requests = fs::read_to_string(log)?;
         let lines = requests.lines().collect::<Vec<_>>();
         assert_eq!(
             lines.len(),

@@ -6,38 +6,16 @@ use std::fs;
 fn captured_desktop_window_transport() {
     let root = private_qml_root::create().unwrap();
     let result = (|| -> Result<(), Box<dyn std::error::Error>> {
-        let log = root.join("requests.jsonl");
-        let output = captured_transport::run(
+        let requests = captured_transport::run(
             &root,
-            &log,
-            include_str!("desktop_window_transfer_fixture.qml"),
-            "LUMEN_DESKTOP_TRANSFER_PROVIDER",
-            "lumen-window-overview",
-            "LUMEN_TRANSFER_LOG",
+            captured_transport::Capture {
+                fixture: include_str!("desktop_window_transfer_fixture.qml"),
+                provider: "LUMEN_DESKTOP_TRANSFER_PROVIDER",
+                bin: "lumen-window-overview",
+                log_key: "LUMEN_TRANSFER_LOG",
+                marker: "DESKTOP_WINDOW_TRANSFER",
+            },
         )?;
-        let combined = format!(
-            "{}\n{}",
-            String::from_utf8_lossy(&output.stdout),
-            String::from_utf8_lossy(&output.stderr)
-        );
-        assert!(
-            output.status.success()
-                && combined.contains("DESKTOP_WINDOW_TRANSFER_PASS")
-                && ![
-                    "DESKTOP_WINDOW_TRANSFER_FAIL",
-                    "ReferenceError:",
-                    "TypeError:",
-                    "Binding loop",
-                    "Failed to load configuration",
-                    "Cannot assign",
-                    "Unable to assign"
-                ]
-                .iter()
-                .any(|marker| combined.contains(marker)),
-            "{}\n{combined}",
-            output.status
-        );
-        let requests = fs::read_to_string(log)?;
         let lines = requests.lines().collect::<Vec<_>>();
         assert_eq!(
             lines.len(),

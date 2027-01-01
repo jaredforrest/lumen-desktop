@@ -14,12 +14,9 @@ type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
 fn prepare(root: &Path, fixture: &str, provider: &str, bin: &str) -> Result<()> {
     let source = Path::new(file!()).canonicalize()?;
     let shell = source
-        .parent()
-        .unwrap()
-        .parent()
-        .unwrap()
-        .parent()
-        .unwrap()
+        .ancestors()
+        .nth(3)
+        .ok_or("missing project directory")?
         .join("res/lumen-desktop/shell");
     fs::write(
         root.join("shell.qml"),
@@ -32,23 +29,25 @@ fn prepare(root: &Path, fixture: &str, provider: &str, bin: &str) -> Result<()> 
     symlink(env::var(provider)?, root.join("bin").join(bin))?;
     Ok(())
 }
-pub fn run(
-    root: &Path,
-    log: &Path,
-    fixture: &str,
-    provider: &str,
-    bin: &str,
-    log_key: &str,
-) -> Result<std::process::Output> {
-    prepare(root, fixture, provider, bin)?;
+pub struct Capture {
+    pub fixture: &'static str,
+    pub provider: &'static str,
+    pub bin: &'static str,
+    pub log_key: &'static str,
+    pub marker: &'static str,
+}
+
+pub fn run(root: &Path, capture: Capture) -> Result<String> {
+    let log = root.join("requests.jsonl");
+    prepare(root, capture.fixture, capture.provider, capture.bin)?;
     let mut command = transport::quickshell(root);
     command
-        .args(["-p", root.to_str().unwrap()])
+        .args(["-p", root.to_str().ok_or("non-UTF8 fixture directory")?])
         .env(
             "PATH",
             format!("{}:{}", root.join("bin").display(), env::var("PATH")?),
         )
-        .env(log_key, log)
+        .env(capture.log_key, &log)
         .env("FONTCONFIG_FILE", env::var("LUMEN_TEST_FONTCONFIG")?);
     let child = command
         .env(
@@ -65,7 +64,31 @@ pub fn run(
         )
         .env("PIPEWIRE_REMOTE", "inert")
         .spawn()?;
-    wait(child)
+    let output = wait(child)?;
+    let failure = format!("{}_FAIL", capture.marker);
+    let combined = format!(
+        "{}\n{}",
+        String::from_utf8_lossy(&output.stdout),
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert!(
+        output.status.success()
+            && combined.contains(&format!("{}_PASS", capture.marker))
+            && ![
+                &failure,
+                "ReferenceError:",
+                "TypeError:",
+                "Binding loop",
+                "Failed to load configuration",
+                "Cannot assign",
+                "Unable to assign"
+            ]
+            .iter()
+            .any(|marker| combined.contains(marker)),
+        "{}\n{combined}",
+        output.status
+    );
+    Ok(fs::read_to_string(log)?)
 }
 fn wait(mut child: std::process::Child) -> Result<std::process::Output> {
     let deadline = Instant::now() + Duration::from_secs(10);
