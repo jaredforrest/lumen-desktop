@@ -66,10 +66,10 @@ mod capture;
 mod checks;
 #[path = "../../fixture-support/controls/helpers.rs"]
 mod helpers;
-use helpers::{fail, require, pause, save_json, read_json, number};
+use helpers::{fail, number, pause, read_json, require, save_json};
 #[path = "../../fixture-support/controls/runtime.rs"]
 mod runtime;
-use runtime::{wait, first_file, launcher_environment, resolve_command};
+use runtime::{first_file, launcher_environment, resolve_command, wait};
 mod driver;
 mod focus;
 mod pixels;
@@ -80,24 +80,16 @@ mod visibility;
 use pixels::*;
 use session::*;
 use setup::setup;
+#[path = "../../fixture-support/widgets/calendar_provider.rs"]
 mod provider;
+use provider::run;
+#[path = "../../fixture-support/widgets/calendar_arguments.rs"]
+mod arguments;
+use arguments::options;
+#[path = "../../fixture-support/controls/asset_tree.rs"]
+mod asset_tree;
+use asset_tree::copy_tree;
 mod widgets;
-use provider::provider;
-fn run() -> Result<()> {
-    if env::args_os()
-        .next()
-        .and_then(|path| PathBuf::from(path).file_name().map(|v| v.to_os_string()))
-        .as_deref()
-        == Some(std::ffi::OsStr::new("lumen-calendar"))
-    {
-        return provider();
-    }
-    let opt = options()?;
-    if !opt.inside {
-        return private_session();
-    }
-    setup(opt)?.check()
-}
 fn main() {
     if let Err(error) = run() {
         eprintln!("widget-visibility fixture: {error}");

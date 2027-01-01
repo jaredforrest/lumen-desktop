@@ -17,16 +17,5 @@ pub(super) fn setup(opt: Options) -> Result<Driver> {
         .parent()
         .ok_or("Executable root missing")?
         .join("share/lumen-text-sizing-fixture");
-    let qml = opt.output.join("shell.qml");
-    fs::copy(package.join("fixture.qml"), &qml)?;
-    let out = opt.output.clone();
-    Ok(Driver {
-        opt,
-        vars,
-        runtime,
-        out,
-        qml,
-        processes: Vec::new(),
-        pointer: None,
-    })
+    environment::launch_config(opt, vars, runtime, package)
 }

@@ -1,5 +1,5 @@
 use super::*;
-#[path = "../../fixture-support/controls/arguments.rs"]
+#[path = "../controls/arguments.rs"]
 mod cli;
 
 pub(super) fn options() -> Result<Options> {
