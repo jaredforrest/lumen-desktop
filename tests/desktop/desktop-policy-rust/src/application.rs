@@ -13,8 +13,11 @@ fn focused(ctx: &Context) -> Result<Option<Value>> {
 fn assign(ctx: &Context, node: &Value, kind: &str, target: Option<Value>) -> Result<Value> {
     let before = focused(ctx)?;
     let state = ctx.status()?;
-    let result=ctx.request("assign",json!({"id":node["id"],"pid":node["pid"],"kind":kind,"target":target,
-                "sessionEpoch":state["sessionEpoch"]}))?;
+    let result = ctx.request(
+        "assign",
+        json!({"id":node["id"],"pid":node["pid"],"kind":kind,"target":target,
+                "sessionEpoch":state["sessionEpoch"]}),
+    )?;
     need(
         result.get("error").is_none(),
         format!("Assignment failed: {result}"),
@@ -52,66 +55,8 @@ fn capability(version: &Value) -> Result<bool> {
         Some(_) => Err(fail("Unknown native projection capability")),
     }
 }
-fn projection(ctx: &Context, id: &Value, enabled: bool, supported: bool) -> Result<Value> {
-    let node = native_id(ctx, id)?;
-    let metadata = &node["lumen_all_desktops"];
-    need(
-        metadata["version"] == 1
-            && metadata["enabled"] == enabled
-            && metadata["supported"] == supported
-            && metadata["revision"]
-                .as_str()
-                .is_some_and(|s| s.parse::<u64>().is_ok_and(|n| n.to_string() == s)),
-        format!("Unexpected native projection facts for {id}: {metadata}"),
-    )?;
-    if supported {
-        for key in [
-            "origin_workspace",
-            "origin_output",
-            "effective_workspace",
-            "effective_output",
-        ] {
-            need(
-                metadata[key]["id"]
-                    .as_str()
-                    .is_some_and(|s| s.parse::<u64>().is_ok_and(|n| n > 0 && n.to_string() == s))
-                    && metadata[key]["name"]
-                        .as_str()
-                        .is_some_and(|s| !s.is_empty()),
-                format!("Missing native placement {key}: {metadata}"),
-            )?;
-        }
-        need(
-            metadata["origin_output"] == metadata["effective_output"],
-            "Projection cloned outputs",
-        )?;
-        need(
-            metadata["projected"]
-                == (metadata["origin_workspace"] != metadata["effective_workspace"]),
-            "Incorrect projected placement fact",
-        )?;
-    }
-    Ok(metadata.clone())
-}
-fn await_projection(ctx: &Context, node: &Value, enabled: bool, supported: bool) -> Result<Value> {
-    let result = wait("checked native presentation", || {
-        match projection(ctx, &node["id"], enabled, supported) {
-            Ok(value) => Ok(Some(value)),
-            Err(error) => Err(error),
-        }
-    });
-    if result.is_err() {
-        save(
-            &ctx.opt.output.join("projection-failure-tree.json"),
-            &ctx.tree()?,
-        )?;
-        save(
-            &ctx.opt.output.join("projection-failure-request.json"),
-            &json!({"id":node["id"],"enabled":enabled,"supported":supported}),
-        )?;
-    }
-    result
-}
+mod projection;
+use projection::{Projection, await_projection, projection};
 fn placement(ctx: &Context, node: &Value) -> Result<Value> {
     let row = ctx.row(&node["id"])?;
     let native = native_id(ctx, &node["id"])?;
@@ -174,4 +119,27 @@ fn fixture_hashes(ctx: &Context) -> Result<Value> {
         }
     }
     Ok(Value::Object(hashes))
+}
+
+fn check_logs(ctx: &mut Context) -> Result<()> {
+    save(&ctx.opt.output.join("final-tree.json"), &ctx.tree()?)?;
+    for entry in fs::read_dir(&ctx.opt.output)? {
+        let path = entry?.path();
+        if path.extension().is_some_and(|extension| extension == "log") {
+            let content = fs::read_to_string(&path)?;
+            need(
+                ![
+                    "ResourceWarning",
+                    "Exception ignored",
+                    "Binding loop",
+                    "ReferenceError",
+                    "TypeError",
+                ]
+                .iter()
+                .any(|marker| content.contains(marker)),
+                format!("Fixture log problem in {}", path.display()),
+            )?;
+        }
+    }
+    Ok(())
 }

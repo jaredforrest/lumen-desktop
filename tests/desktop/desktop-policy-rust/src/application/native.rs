@@ -28,12 +28,8 @@ pub(super) fn run(ctx: &mut Context) -> Result<()> {
     migrate_outputs(ctx, &first)?;
     display::processes(
         ctx,
-        first,
-        preexisting,
-        third,
-        fourth,
+        [first, preexisting, third, fourth, fresh],
         restarted_watch,
-        fresh,
     )?;
     checks.push("Explicit display migration, disconnect fallback, reconnect and output addition preserve five existing \
         native processes and projection policy without cloning, with the restarted watcher still alive");
@@ -42,11 +38,19 @@ pub(super) fn run(ctx: &mut Context) -> Result<()> {
 fn check_assignments(ctx: &mut Context, checks: &mut Vec<&'static str>) -> Result<()> {
     let tiled = watch::tiled(ctx)?;
     watch::fullscreen(ctx, &tiled)?;
-    checks.push("Tiled views remain tiled with active native membership; fullscreen independently suspends \
-        presentation and exiting reconciles without erasing assignment");
+    checks.push(
+        "Tiled views remain tiled with active native membership; fullscreen independently suspends \
+        presentation and exiting reconciles without erasing assignment",
+    );
     let (relation, owned, parent_id, parent, owned_placement) = family::launch(ctx)?;
-    let pending = family::assign_owned(ctx, &owned, &parent_id, &parent, &owned_placement)?;
-    family::pending(ctx, &owned, &parent_id, &parent, owned_placement, &pending)?;
+    let pending = family::assign_owned(ctx, &owned, (&parent_id, &parent), &owned_placement)?;
+    family::pending(
+        ctx,
+        &owned,
+        (&parent_id, &parent),
+        owned_placement,
+        &pending,
+    )?;
     family::modal(ctx, relation, &owned, parent_id)?;
     family::detach(ctx, relation, owned)?;
     checks.push("Explicit utility assignment stages only its direct flag; unassigned other-app owner stays unassigned, \
@@ -64,8 +68,7 @@ fn check_groups(ctx: &mut Context, checks: &mut Vec<&'static str>) -> Result<()>
         &grouped,
         &grouped_peer,
         before_groups,
-        grouped_before,
-        peer_before,
+        (grouped_before, peer_before),
     )?;
     groups::masks(ctx, &grouped, grouped_peer, masks_before)?;
     groups::disable(ctx, &grouped)?;
@@ -74,7 +77,7 @@ fn check_groups(ctx: &mut Context, checks: &mut Vec<&'static str>) -> Result<()>
     Ok(())
 }
 fn report(ctx: &mut Context, checks: &[&str]) -> Result<()> {
-    display::logs(ctx)?;
+    check_logs(ctx)?;
     save(
         &ctx.opt.output.join("result.json"),
         &json!({"fixtureSourceHashes":fixture_hashes(ctx)?,"passed":true,"nativeProjection":true,"checks":checks,

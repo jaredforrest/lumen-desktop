@@ -16,8 +16,10 @@ pub(super) fn launch(ctx: &mut Context) -> Result<(usize, Value, Value, Value, V
     need(
         parent["pid"] == owned["pid"]
             && parent["app_id"] == "org.example.Editor"
-            && projection(ctx, &parent_id, false, false)?["reason"] == "owned-family-pending"
-            && projection(ctx, &owned["id"], false, false)?["reason"] == "owned-family-pending",
+            && projection(ctx, &parent_id, Projection::UNSUPPORTED)?["reason"]
+                == "owned-family-pending"
+            && projection(ctx, &owned["id"], Projection::UNSUPPORTED)?["reason"]
+                == "owned-family-pending",
         "Expected exact unassigned other-application family owner",
     )?;
     Ok((relation, owned, parent_id, parent, owned_placement))
@@ -25,12 +27,11 @@ pub(super) fn launch(ctx: &mut Context) -> Result<(usize, Value, Value, Value, V
 pub(super) fn assign_owned(
     ctx: &mut Context,
     owned: &Value,
-    parent_id: &Value,
-    parent: &Value,
+    (parent_id, parent): (&Value, &Value),
     owned_placement: &Value,
 ) -> Result<Value> {
     assign(ctx, owned, "all", None)?;
-    let pending = await_projection(ctx, owned, true, false)?;
+    let pending = await_projection(ctx, owned, Projection::PENDING)?;
     save(
         &ctx.opt.output.join("owned-family-direct-intent.json"),
         &json!({"childBefore":owned,"childAfter":native_id(ctx,&owned["id"])?,"parentBefore":parent,
@@ -42,8 +43,7 @@ pub(super) fn assign_owned(
 pub(super) fn pending(
     ctx: &mut Context,
     owned: &Value,
-    parent_id: &Value,
-    parent: &Value,
+    (parent_id, parent): (&Value, &Value),
     owned_placement: Value,
     pending: &Value,
 ) -> Result<()> {
@@ -51,7 +51,8 @@ pub(super) fn pending(
         pending["reason"] == "owned-family-pending"
             && pending["projected"] == false
             && ctx.row(&owned["id"])?["allDesktopMembership"]["status"] == "pending"
-            && projection(ctx, parent_id, false, false)?["reason"] == "owned-family-pending"
+            && projection(ctx, parent_id, Projection::UNSUPPORTED)?["reason"]
+                == "owned-family-pending"
             && native_id(ctx, parent_id)?["pid"] == parent["pid"]
             && native_id(ctx, parent_id)?["foreign_toplevel_identifier"]
                 == parent["foreign_toplevel_identifier"]
@@ -70,10 +71,11 @@ pub(super) fn modal(
     wait("modal utility", || {
         Ok((native_id(ctx, &owned["id"])?["lumen_relationships"]["modal"] == true).then_some(()))
     })?;
-    let modal = await_projection(ctx, owned, true, false)?;
+    let modal = await_projection(ctx, owned, Projection::PENDING)?;
     need(
         modal["reason"] == "modal-owner-suspended"
-            && projection(ctx, &parent_id, false, false)?["reason"] == "modal-owner-suspended",
+            && projection(ctx, &parent_id, Projection::UNSUPPORTED)?["reason"]
+                == "modal-owner-suspended",
         "Modal suspension lost the child's direct intent or granted owner intent",
     )?;
     save(
@@ -88,7 +90,7 @@ pub(super) fn detach(ctx: &mut Context, relation: usize, owned: Value) -> Result
         Ok((native_id(ctx, &owned["id"])?["lumen_relationships"]["modal"] == false).then_some(()))
     })?;
     ctx.write(relation, "unparent\n")?;
-    await_projection(ctx, &owned, true, true)?;
+    await_projection(ctx, &owned, Projection::ACTIVE)?;
     ctx.write(relation, "unparent-unknown\n")?;
     need(
         ctx.children[relation].0.wait()?.code() == Some(8),

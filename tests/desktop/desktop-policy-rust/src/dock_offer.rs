@@ -53,8 +53,24 @@ fn instrument(ctx: &Context) -> Result<()> {
     property alias fixtureDropWorker:dropWorker
     property string fixtureResult:""
     property var fixtureEvents:[]
-    function fixtureRecord(kind,key,event){const offered=event.urls;fixtureEvents=fixtureEvents.concat([{kind:kind,key:key,hasUrls:event.hasUrls,length:offered.length,urls:Array.from(offered).map(url=>url.toString()),mapped:offered.map(url=>url.toString()),supportedActions:event.supportedActions}]);}
-    function fixtureDrops(){const result=[];function visit(item){if(item.itemData && item.index!==undefined){const area=item.children.find(child=>child.containsDrag!==undefined);if(area)result.push({key:item.itemData.key,contains:area.containsDrag});}for(const child of item.children || [])visit(child);}visit(surface);return result;}
+    function fixtureRecord(kind,key,event) {
+        const offered = event.urls;
+        fixtureEvents = fixtureEvents.concat([{kind:kind, key:key, hasUrls:event.hasUrls, length:offered.length,
+            urls:Array.from(offered).map(url=>url.toString()), mapped:offered.map(url=>url.toString()),
+            supportedActions:event.supportedActions}]);
+    }
+    function fixtureDrops() {
+        const result = [];
+        function visit(item) {
+            if (item.itemData && item.index !== undefined) {
+                const area = item.children.find(child => child.containsDrag !== undefined);
+                if (area) result.push({key:item.itemData.key, contains:area.containsDrag});
+            }
+            for (const child of item.children || []) visit(child);
+        }
+        visit(surface);
+        return result;
+    }
 "#;
     let result = "dock.fixtureResult=text;";
     let entered = "dock.fixtureRecord(\"enter\",tile.itemData.key,drag);";

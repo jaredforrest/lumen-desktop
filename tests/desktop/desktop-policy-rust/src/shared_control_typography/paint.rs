@@ -11,34 +11,6 @@ fn crop(node: &Value, rect: &Value) -> Result<(i64, i64, i64, i64)> {
     need(w > 0 && h > 0, "Empty paint target")?;
     Ok((x, y, w, h))
 }
-fn ink(histogram: &str, rgb: [u8; 3]) -> Result<usize> {
-    let mut ink = 0usize;
-    for line in histogram.lines() {
-        let Some((count, rest)) = line.trim().split_once(':') else {
-            continue;
-        };
-        let Some((_, tuple)) = rest.split_once('(') else {
-            continue;
-        };
-        let Some((tuple, _)) = tuple.split_once(')') else {
-            continue;
-        };
-        let channels = tuple
-            .split(',')
-            .take(3)
-            .map(|part| part.trim().parse::<i32>())
-            .collect::<std::result::Result<Vec<_>, _>>()?;
-        if channels.len() == 3
-            && channels
-                .iter()
-                .enumerate()
-                .all(|(i, n)| (n - rgb[i] as i32).abs() <= 2)
-        {
-            ink += count.trim().parse::<usize>()?
-        }
-    }
-    Ok(ink)
-}
 pub(super) fn paint(
     ctx: &Context,
     pid: u32,
@@ -76,7 +48,7 @@ pub(super) fn paint(
             "histogram:info:",
         ],
     )?;
-    let ink = ink(&histogram, rgb)?;
+    let ink = crate::histogram::ink(&histogram, rgb, 2)?;
     need(ink >= 4, format!("No actual {name} ink: {ink}"))?;
     Ok(json!({"conId":node["id"],"pid":pid,"box":[x,y,w,h],"inkPixels":ink}))
 }

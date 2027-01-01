@@ -1,12 +1,21 @@
 mod theme;
 use super::counts;
 use super::*;
+#[derive(Clone, Copy)]
+struct Step<'a> {
+    family: &'a str,
+    step: usize,
+    mode: &'a str,
+    reduced: bool,
+}
 fn geometry_unchanged(
     ctx: &Context,
-    family: &str,
-    step: usize,
-    mode: &str,
-    reduced: bool,
+    Step {
+        family,
+        step,
+        mode,
+        reduced,
+    }: Step<'_>,
     initial: &Value,
     geometry: &[(Value, Value)],
     row: &Value,
@@ -93,10 +102,12 @@ fn colors(ctx: &Context, palette: &Value, row: &Value, mode: &str, reduced: bool
 }
 fn picture(
     ctx: &Context,
-    family: &str,
-    step: usize,
-    mode: &str,
-    reduced: bool,
+    Step {
+        family,
+        step,
+        mode,
+        reduced,
+    }: Step<'_>,
     palette: &Value,
 ) -> Result<(String, Vec<usize>)> {
     let other = if mode == "light" { "dark" } else { "light" };
@@ -147,10 +158,16 @@ pub(super) fn check(
     {
         configure(ctx, palette, mode, reduced)?;
         let row = state(ctx)?;
-        geometry_unchanged(ctx, family, step, mode, reduced, &initial, &geometry, &row)?;
+        let sample = Step {
+            family,
+            step,
+            mode,
+            reduced,
+        };
+        geometry_unchanged(ctx, sample, &initial, &geometry, &row)?;
         selection(ctx, family, &row, identity)?;
         colors(ctx, palette, &row, mode, reduced)?;
-        let (capture, pixels) = picture(ctx, family, step, mode, reduced, palette)?;
+        let (capture, pixels) = picture(ctx, sample, palette)?;
         checks.push(json!({"family":family,"mode":mode,"reduced":reduced,"state":row,"capture":capture,"pixels":pixels,
                     "nativeId":identity}));
     }

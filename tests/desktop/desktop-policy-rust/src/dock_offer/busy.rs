@@ -1,6 +1,6 @@
 use super::*;
 fn hold(ctx: &mut Context, o: &Offer) -> Result<Value> {
-    start_offer(ctx, &o.peer, &o.dock, &o.id, &o.uris, "accept", true)?;
+    start_offer(ctx, o, &o.uris, "accept", true)?;
     ctx.release()?;
     wait("first drop held in helper", || {
         Ok((state(ctx, &o.peer, "offerPeer")?["finished"] == 1
@@ -18,15 +18,7 @@ fn hold(ctx: &mut Context, o: &Offer) -> Result<Value> {
 fn refuse(ctx: &mut Context, o: &Offer, first_command: Value) -> Result<()> {
     let later = o.docs.join("Later.txt");
     fs::write(&later, "later unaccepted offer")?;
-    start_offer(
-        ctx,
-        &o.peer,
-        &o.dock,
-        &o.id,
-        &[uri(&o.beta)?, uri(&later)?],
-        "accept",
-        false,
-    )?;
+    start_offer(ctx, o, &[uri(&o.beta)?, uri(&later)?], "accept", false)?;
     ctx.release()?;
     wait("second busy drop refused", || {
         Ok((state(ctx, &o.peer, "offerPeer")?["finished"] == 2).then_some(()))

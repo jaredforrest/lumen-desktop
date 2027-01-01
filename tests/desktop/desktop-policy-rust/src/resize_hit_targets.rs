@@ -66,9 +66,17 @@ fn ack(ctx: &Context, id: &Value, path: &Path) -> Result<Value> {
         configured(ctx, id, path)
     })
 }
-fn move_window(ctx: &Context, id: &Value, x: i64, y: i64, width: i64, height: i64) -> Result<()> {
+fn move_window(
+    ctx: &Context,
+    id: &Value,
+    (x, y): (i64, i64),
+    (width, height): (i64, i64),
+) -> Result<()> {
     let id = number(id)?;
-    ctx.checked(&format!("[con_id={id}] resize set width {width} px height {height} px, move absolute position {x} px {y} px"))
+    ctx.checked(&format!(
+        "[con_id={id}] resize set width {width} px height {height} px, \
+        move absolute position {x} px {y} px"
+    ))
 }
 fn focus(ctx: &Context, id: &Value) -> Result<()> {
     ctx.checked(&format!("[con_id={}] focus", number(id)?))?;
@@ -101,7 +109,7 @@ fn sample(node: &Value, h: i64, v: i64) -> Result<(f64, f64)> {
         },
     ))
 }
-fn drag(ctx: &mut Context, x: f64, y: f64, dx: i64, dy: i64, rapid: bool) -> Result<()> {
+fn drag(ctx: &mut Context, (x, y): (f64, f64), (dx, dy): (i64, i64), rapid: bool) -> Result<()> {
     ctx.move_pointer((x, y))?;
     ctx.press()?;
     if rapid {
@@ -116,40 +124,12 @@ fn captured(node: &Value) -> Value {
     json!({"id":node["id"],"pid":node["pid"],"appId":node["app_id"],
     "rect":node["rect"],"deco":node["deco_rect"],"window":node["window_rect"]})
 }
-fn still(before: Edges, after: Edges, h: i64, v: i64) -> bool {
-    let horizontal = if h < 0 {
-        (after.right - before.right).abs() <= 1
-    } else if h > 0 {
-        (after.left - before.left).abs() <= 1
-    } else {
-        (after.left - before.left).abs() <= 1 && (after.right - before.right).abs() <= 1
-    };
-    let vertical = if v < 0 {
-        (after.bottom - before.bottom).abs() <= 1
-    } else if v > 0 {
-        (after.top - before.top).abs() <= 1
-    } else {
-        (after.top - before.top).abs() <= 1 && (after.bottom - before.bottom).abs() <= 1
-    };
-    horizontal && vertical
-}
-
 mod borders;
 mod clients;
 mod content;
 use clients::Pair;
 pub fn run(ctx: &mut Context, rapid: bool) -> Result<()> {
     let pair = clients::start(ctx)?;
-    let directions = [
-        ("left", -1, 0),
-        ("right", 1, 0),
-        ("top", 0, -1),
-        ("bottom", 0, 1),
-        ("top-left", -1, -1),
-        ("top-right", 1, -1),
-        ("bottom-left", -1, 1),
-        ("bottom-right", 1, 1),
-    ];
     let mut checks = Vec::new();
     let mut receipts = Vec::new();
     for (output, scale) in [
@@ -158,17 +138,22 @@ pub fn run(ctx: &mut Context, rapid: bool) -> Result<()> {
         ("HEADLESS-2", 2.0),
     ] {
         let origin = clients::scale(ctx, &pair, output, scale)?;
-        for (label, h, v) in directions {
+        for (label, h, v) in borders::DIRECTIONS {
             receipts.push(borders::resize(
                 ctx,
                 &pair,
-                origin,
+                borders::Display {
+                    origin,
+                    output,
+                    scale,
+                },
                 (label, h, v),
-                output,
-                scale,
                 rapid,
             )?);
-            checks.push(format!("{output} scale{scale}: exact {label} frame resize with stationary opposite edges and no input leak"));
+            checks.push(format!(
+                "{output} scale{scale}: exact {label} frame resize with \
+                stationary opposite edges and no input leak"
+            ));
         }
         let target_node = content::click(ctx, &pair, origin)?;
         checks.push(format!(

@@ -109,7 +109,7 @@ pub fn run(ctx: &mut Context, legacy: bool) -> Result<()> {
             ctx.checked("focus output HEADLESS-1")?;
             continue;
         }
-        persist(ctx, kind, key, index, &native, &ready, title)?;
+        persist(ctx, Window { kind, key, title }, index, &native, &ready)?;
         checks.push(
             format!("{kind} placement survives process restart, topology loss, and stale or unsupported identities"));
         ctx.checked("output HEADLESS-2 enable; output HEADLESS-2 resolution 1000x800")?;
@@ -122,21 +122,24 @@ pub fn run(ctx: &mut Context, legacy: bool) -> Result<()> {
     Ok(())
 }
 
+struct Window<'a> {
+    kind: &'a str,
+    key: &'a str,
+    title: &'a str,
+}
 fn persist(
     ctx: &mut Context,
-    kind: &str,
-    key: &str,
+    Window { kind, key, title }: Window<'_>,
     index: usize,
     native: &Value,
     ready: &Value,
-    title: &str,
 ) -> Result<()> {
     let pid = ctx.children[index].0.id();
     refit(ctx, native, ready)?;
     drag(ctx, title, pid)?;
     let saved = retire(ctx, title, pid, key, index)?;
     let next = restore(ctx, pid, kind, native)?;
-    reject_stale(ctx, native, title, key, &saved, next)?;
+    reject_stale(ctx, native, (title, key), &saved, next)?;
     shrink(ctx, key, &saved, next)?;
     fallback(ctx, key, &saved, kind)?;
     reject_invalid(ctx, title, key, saved)?;

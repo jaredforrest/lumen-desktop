@@ -31,8 +31,7 @@ pub(super) fn matching_pixels(
     ctx: &Context,
     capture: &Path,
     bounds: &Value,
-    origin_x: i64,
-    origin_y: i64,
+    (origin_x, origin_y): (i64, i64),
     color: &str,
 ) -> Result<u64> {
     let x = origin_x + bounds["x"].as_f64().ok_or("Text x missing")?.round() as i64;

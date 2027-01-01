@@ -84,9 +84,7 @@ fn wait_for_drop(ctx: &Context, dock: &Path, key: &str, accepted: bool) -> Resul
 }
 pub(super) fn start_offer(
     ctx: &mut Context,
-    peer: &Path,
-    dock: &Path,
-    id: &Value,
+    Offer { peer, dock, id, .. }: &Offer,
     uris: &[String],
     key: &str,
     accepted: bool,

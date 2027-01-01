@@ -1,6 +1,6 @@
 use super::*;
 fn accept(ctx: &mut Context, o: &Offer) -> Result<()> {
-    start_offer(ctx, &o.peer, &o.dock, &o.id, &o.uris, "accept", true)?;
+    start_offer(ctx, o, &o.uris, "accept", true)?;
     ctx.release()?;
     wait("accepted offer dispatched", || {
         let peer_state = state(ctx, &o.peer, "offerPeer")?;
@@ -41,15 +41,7 @@ fn verify(ctx: &mut Context, o: &Offer) -> Result<()> {
     Ok(())
 }
 fn mixed(ctx: &mut Context, o: &Offer) -> Result<()> {
-    start_offer(
-        ctx,
-        &o.peer,
-        &o.dock,
-        &o.id,
-        &[uri(&o.alpha)?, uri(&o.image)?],
-        "accept",
-        true,
-    )?;
+    start_offer(ctx, o, &[uri(&o.alpha)?, uri(&o.image)?], "accept", true)?;
     ctx.release()?;
     wait("mixed MIME refusal", || {
         Ok((state(ctx, &o.peer, "offerPeer")?["finished"] == 2
@@ -70,7 +62,7 @@ fn mixed(ctx: &mut Context, o: &Offer) -> Result<()> {
     Ok(())
 }
 fn incompatible(ctx: &mut Context, o: &Offer) -> Result<()> {
-    start_offer(ctx, &o.peer, &o.dock, &o.id, &o.uris, "refuse", true)?;
+    start_offer(ctx, o, &o.uris, "refuse", true)?;
     ctx.release()?;
     wait("incompatible receiver refusal", || {
         Ok((state(ctx, &o.peer, "offerPeer")?["finished"] == 3
@@ -92,9 +84,7 @@ fn unavailable(ctx: &mut Context, o: &Offer) -> Result<()> {
     fs::write(&unavailable, "transient file")?;
     start_offer(
         ctx,
-        &o.peer,
-        &o.dock,
-        &o.id,
+        o,
         &[uri(&o.alpha)?, uri(&unavailable)?],
         "accept",
         true,
@@ -164,7 +154,7 @@ pub(super) fn check(ctx: &mut Context, o: &Offer) -> Result<Vec<&'static str>> {
 }
 
 fn escape(ctx: &mut Context, o: &Offer) -> Result<()> {
-    start_offer(ctx, &o.peer, &o.dock, &o.id, &o.uris, "accept", true)?;
+    start_offer(ctx, o, &o.uris, "accept", true)?;
     ctx.key(&["-k", "Escape"])?;
     wait("Escape canceled native offer", || {
         Ok((state(ctx, &o.peer, "offerPeer")?["finished"] == 5

@@ -22,12 +22,15 @@ fn control_colors(row: &Value, mode: &str) -> Result<()> {
     }
     Ok(())
 }
+pub(super) struct Presentation {
+    pub native: bool,
+    pub is_utility: bool,
+}
 pub(super) fn inspect(
     snapshots: &[Value; 4],
     folder: &Path,
     mode: &str,
-    native: bool,
-    is_utility: bool,
+    Presentation { native, is_utility }: Presentation,
 ) -> Result<()> {
     need(
         snapshots

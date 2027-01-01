@@ -60,7 +60,14 @@ pub(super) fn instrument(ctx: &Context) -> Result<()> {
     property alias fixtureTipWindow:fixtureTooltipWindow
     function fixtureTiles(){
         const result=[];
-        function visit(item){if(item.magnification!==undefined && item.itemData && item.index!==undefined){const icon=item.children.find(child=>child.iconSource!==undefined);result.push({key:item.itemData.key,index:item.index,magnification:item.magnification,width:icon.width,base:item.itemData.canvas*dock.artworkScale});}for(const child of item.children || [])visit(child);}
+        function visit(item) {
+            if (item.magnification !== undefined && item.itemData && item.index !== undefined) {
+                const icon = item.children.find(child => child.iconSource !== undefined);
+                result.push({key:item.itemData.key, index:item.index, magnification:item.magnification,
+                             width:icon.width, base:item.itemData.canvas*dock.artworkScale});
+            }
+            for (const child of item.children || []) visit(child);
+        }
         visit(surface);return result.sort((a,b)=>a.index-b.index);
     }
 "#;

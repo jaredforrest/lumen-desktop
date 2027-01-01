@@ -39,34 +39,6 @@ fn crop(node: &Value, target: &Value) -> Result<(i64, i64, i64, i64)> {
     )?;
     Ok((crop_x, crop_y, crop_width, crop_height))
 }
-fn ink(histogram: &str, rgb: [u8; 3]) -> Result<usize> {
-    let mut pixels = 0usize;
-    for line in histogram.lines() {
-        let Some((count, rest)) = line.trim().split_once(':') else {
-            continue;
-        };
-        let Some((_, tuple)) = rest.split_once('(') else {
-            continue;
-        };
-        let Some((tuple, _)) = tuple.split_once(')') else {
-            continue;
-        };
-        let channels = tuple
-            .split(',')
-            .take(3)
-            .map(|part| part.trim().parse::<i32>())
-            .collect::<std::result::Result<Vec<_>, _>>()?;
-        if channels.len() == 3
-            && channels
-                .iter()
-                .enumerate()
-                .all(|(index, value)| (value - rgb[index] as i32).abs() <= 2)
-        {
-            pixels += count.trim().parse::<usize>()?;
-        }
-    }
-    Ok(pixels)
-}
 pub(super) fn paint(ctx: &Context, shell_pid: u32, name: &str) -> Result<Value> {
     let row = state(ctx)?;
     let target = &row["target"];
@@ -91,7 +63,7 @@ pub(super) fn paint(ctx: &Context, shell_pid: u32, name: &str) -> Result<Value> 
             "histogram:info:",
         ],
     )?;
-    let pixels = ink(&histogram, rgb)?;
+    let pixels = crate::histogram::ink(&histogram, rgb, 2)?;
     need(
         pixels >= 4,
         format!("Calendar action label absent from compositor frame {name}: {pixels}"),

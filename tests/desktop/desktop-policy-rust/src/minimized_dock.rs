@@ -119,8 +119,8 @@ pub fn run(ctx: &mut Context) -> Result<()> {
     let (ids, boxes) = restore::pair(ctx, &qml)?;
     let (key1, key2) = restore::cycle(ctx, &qml)?;
     restore::select(ctx, &qml, &key2)?;
-    let key2 = restore::keyboard(ctx, &qml, &ids, &boxes, &key1, key2)?;
-    let key1 = restore::pointer(ctx, &qml, &ids, &boxes, &key1, &key2)?;
+    let key2 = restore::keyboard(ctx, &qml, &ids, &boxes, (&key1, key2))?;
+    let key1 = restore::pointer(ctx, &qml, &ids, &boxes, (&key1, &key2))?;
     retirement::retire(ctx, &qml, &ids, key1)?;
     let id3 = retirement::replace(ctx, &qml, &ids)?;
     retirement::change(ctx, &qml, &ids, &id3, &key2)?;
