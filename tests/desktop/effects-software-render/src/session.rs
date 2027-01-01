@@ -1,4 +1,6 @@
 use super::*;
+#[path = "../../fixture-support/private_bus.rs"]
+mod private_bus;
 
 pub(super) fn preflight(args: &Args) -> Result<()> {
     fs::create_dir(&args.output)?;
@@ -35,13 +37,7 @@ pub(super) fn bus(
         ),
     )?;
     let bus_log = File::create(args.output.join("bus.log"))?;
-    let bus = Command::new("dbus-daemon")
-        .arg("--nofork")
-        .arg("--print-address=1")
-        .arg(format!("--config-file={}", bus_config.display()))
-        .env_clear()
-        .envs(env.iter())
-        .stdout(Stdio::piped())
+    let bus = private_bus::daemon("dbus-daemon", &bus_config, env.iter())
         .stderr(bus_log)
         .process_group(0)
         .spawn()?;

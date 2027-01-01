@@ -1,4 +1,7 @@
 use super::*;
+#[path = "../../fixture-support/private_bus.rs"]
+mod private_bus;
+
 impl Fixture {
     pub(super) fn new(options: Options) -> Result<Self> {
         let launcher = immutable(&options.launcher)?;
@@ -127,14 +130,8 @@ fn private_bus(private: &PrivateRoot, values: &mut Environment, output: &Path) -
         ),
     )?;
     let bus_log = File::create(output.join("bus.log"))?;
-    let mut bus = Command::new(program("dbus-daemon", &*values)?)
-        .arg("--nofork")
-        .arg("--print-address=1")
-        .arg(format!("--config-file={}", config.display()))
-        .env_clear()
-        .envs(&*values)
+    let mut bus = private_bus::daemon(program("dbus-daemon", &*values)?, &config, &*values)
         .stdin(Stdio::null())
-        .stdout(Stdio::piped())
         .stderr(Stdio::from(bus_log))
         .process_group(0)
         .spawn()?;

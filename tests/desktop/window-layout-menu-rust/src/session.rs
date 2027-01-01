@@ -1,4 +1,6 @@
 use super::*;
+#[path = "../../fixture-support/private_bus.rs"]
+mod private_bus;
 
 pub(super) fn start_bus(
     executable: &Path,
@@ -8,14 +10,8 @@ pub(super) fn start_bus(
 ) -> Result<(Managed, String)> {
     let log_path = output.join("bus.log");
     let mut bus = Managed(
-        Command::new(executable)
-            .arg("--nofork")
-            .arg("--print-address=1")
-            .arg(format!("--config-file={}", config.display()))
-            .env_clear()
-            .envs(values)
+        private_bus::daemon(executable, &config, values)
             .stdin(Stdio::null())
-            .stdout(Stdio::piped())
             .stderr(Stdio::from(File::create(&log_path)?))
             .spawn()?,
     );
