@@ -44,11 +44,7 @@ impl Provider {
     ) -> Result<usize> {
         let input = self.child.stdin.as_mut().ok_or("Provider input closed")?;
         let fd = input.as_raw_fd();
-        let flags = unsafe { libc::fcntl(fd, libc::F_GETFL) };
-        ensure(
-            flags >= 0 && unsafe { libc::fcntl(fd, libc::F_SETFL, flags | libc::O_NONBLOCK) } >= 0,
-            "Nonblocking provider input unavailable",
-        )?;
+        nonblocking(fd)?;
         let mut frame = bytes;
         frame.push(b'\n');
         let mut offset = 0;
@@ -126,21 +122,4 @@ fn record_rpc(path: &Path, value: Value) -> Result<()> {
     Ok(())
 }
 
-fn wait_fd(fd: i32, events: i16, deadline: Instant) -> Result<()> {
-    let remaining = deadline.saturating_duration_since(Instant::now());
-    ensure(!remaining.is_zero(), "Bounded provider response deadline")?;
-    let mut poll = libc::pollfd {
-        fd,
-        events,
-        revents: 0,
-    };
-    let result = unsafe {
-        libc::poll(
-            &mut poll,
-            1,
-            remaining.as_millis().min(i32::MAX as u128) as i32,
-        )
-    };
-    ensure(result > 0, "Bounded provider pipe deadline")?;
-    Ok(())
-}
+include!("../shared_history/pipe.rs");
