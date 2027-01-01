@@ -52,7 +52,11 @@ mod transforms;
 mod transport;
 use checks::run;
 use driver::*;
-use process::*;
+#[path = "../../fixture-support/owned_process.rs"]
+mod owned_process;
+#[path = "../../fixture-support/owned_session.rs"]
+mod owned_session;
+use owned_process::*;
 use session::*;
 use setup::setup;
 use transport::*;
