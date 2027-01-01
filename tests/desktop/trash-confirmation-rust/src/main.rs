@@ -64,6 +64,7 @@ fn sha(path: &Path) -> Result<String> {
     Ok(hex::encode(Sha256::digest(fs::read(path)?)))
 }
 use checks::inner;
+use copy_assets::{call, copy_tree};
 use process::*;
 use session::*;
 type Environment = BTreeMap<String, String>;
@@ -84,6 +85,12 @@ mod checks;
 mod client;
 mod confirmation;
 mod process;
+use wayland_sockets::{first_match, first_wayland};
+#[path = "../../fixture-support/copy_assets.rs"]
+mod copy_assets;
+#[path = "../../fixture-support/wayland_sockets.rs"]
+mod wayland_sockets;
+
 mod provenance;
 mod report;
 mod session;

@@ -23,7 +23,7 @@ pub(super) fn inner(options: &Options) -> Result<()> {
     escape(&fixture, &first)?;
     checks.push("Actual Escape retires pending confirmation without deletion");
     let late = prepare_empty(&fixture, &trash, &home)?;
-    empty(&fixture, &mut children, pointer, &first, &second, &late)?;
+    empty(&fixture, &mut children, pointer, (&first, &second), &late)?;
     checks.push(
         "Actual pointer confirms captured Empty Trash; later arrival excluded at enlarged text",
     );

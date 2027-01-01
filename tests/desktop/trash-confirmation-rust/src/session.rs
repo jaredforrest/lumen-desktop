@@ -49,23 +49,22 @@ fn resolve_options(parsed: Parsed) -> Result<Options> {
     })
 }
 fn private_environment(root: &Path) -> BTreeMap<String, String> {
-    let mut values = env::vars().collect::<BTreeMap<_, _>>();
-    values.insert("HOME".into(), root.display().to_string());
-    values.insert("XDG_RUNTIME_DIR".into(), root.display().to_string());
-    for name in ["CONFIG", "STATE", "CACHE", "DATA"] {
-        values.insert(
-            format!("XDG_{name}_HOME"),
-            root.join(name.to_lowercase()).display().to_string(),
-        );
-    }
-    for name in [
+    let excluded = [
         "DISPLAY",
         "WAYLAND_DISPLAY",
         "SWAYSOCK",
         "DBUS_SESSION_BUS_ADDRESS",
         "AT_SPI_BUS_ADDRESS",
-    ] {
-        values.remove(name);
+    ];
+    let mut values = env::vars()
+        .filter(|(key, _)| !excluded.contains(&key.as_str()))
+        .collect::<BTreeMap<_, _>>();
+    for key in ["HOME", "XDG_RUNTIME_DIR"] {
+        values.insert(key.to_owned(), root.display().to_string());
+    }
+    for name in ["CONFIG", "STATE", "CACHE", "DATA"] {
+        let folder = root.join(name.to_lowercase());
+        values.insert(format!("XDG_{name}_HOME"), folder.display().to_string());
     }
     values
 }

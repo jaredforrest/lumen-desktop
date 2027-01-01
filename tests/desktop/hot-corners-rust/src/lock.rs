@@ -43,14 +43,7 @@ pub(super) fn unlock(
             subscriber: subscriber,
             envs: envs,
         };
-        let before = driver.subscriber.events.len();
-        driver.motion(0.1, 0.1)?;
-        require(
-            driver.subscriber.events.len() == before,
-            "Unlock reactivated occupied corner",
-        )?;
-        driver.motion(20.0, 20.0)?;
-        driver.enter(0.0, 0.0, Some("top-left"), &[("locked", json!(false))])?;
+        verify_reentry(&mut driver, "Unlock reactivated occupied corner")?;
         driver.motion(20.0, 20.0)?;
     }
     Ok(())
@@ -100,14 +93,16 @@ pub(super) fn release(
             subscriber: subscriber,
             envs: envs,
         };
-        let before = driver.subscriber.events.len();
-        driver.motion(0.1, 0.1)?;
-        require(
-            driver.subscriber.events.len() == before,
-            "Locked entry reactivated after unlock",
-        )?;
-        driver.motion(20.0, 20.0)?;
-        driver.enter(0.0, 0.0, Some("top-left"), &[("locked", json!(false))])?;
+        verify_reentry(&mut driver, "Locked entry reactivated after unlock")?;
     }
+    Ok(())
+}
+
+fn verify_reentry(driver: &mut Driver<'_>, message: &str) -> Result<()> {
+    let before = driver.subscriber.events.len();
+    driver.motion(0.1, 0.1)?;
+    require(driver.subscriber.events.len() == before, message)?;
+    driver.motion(20.0, 20.0)?;
+    driver.enter(0.0, 0.0, Some("top-left"), &[("locked", json!(false))])?;
     Ok(())
 }

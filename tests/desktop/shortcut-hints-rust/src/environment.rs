@@ -2,6 +2,7 @@ use super::*;
 pub(super) fn environment(options: &Options) -> Result<Environment> {
     fs::create_dir(&options.output)?;
     let mut envs = launcher_environment(&options.launcher, &env::vars().collect())?;
+    let renderer = if options.effects { "gles2" } else { "pixman" };
     for (name, value) in [
         ("QT_QPA_PLATFORM", "wayland"),
         ("QT_QPA_PLATFORMTHEME", "generic"),
@@ -10,10 +11,7 @@ pub(super) fn environment(options: &Options) -> Result<Environment> {
         ("NO_AT_BRIDGE", "1"),
         ("GTK_A11Y", "none"),
         ("WLR_BACKENDS", "headless"),
-        (
-            "WLR_RENDERER",
-            if options.effects { "gles2" } else { "pixman" },
-        ),
+        ("WLR_RENDERER", renderer),
         (
             "WLR_RENDERER_FORCE_SOFTWARE",
             if options.effects { "1" } else { "0" },

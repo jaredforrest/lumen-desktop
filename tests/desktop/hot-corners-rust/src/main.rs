@@ -63,5 +63,9 @@ mod driver;
 mod lock;
 mod pointer;
 mod process;
+use wayland_sockets::{first_match, first_wayland};
+#[path = "../../fixture-support/wayland_sockets.rs"]
+mod wayland_sockets;
+
 mod session;
 mod subscriber;

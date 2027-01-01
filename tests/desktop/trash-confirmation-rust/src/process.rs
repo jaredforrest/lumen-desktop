@@ -1,53 +1,8 @@
 use super::*;
-pub(super) fn copy_tree(source: &Path, target: &Path) -> Result<()> {
-    fs::create_dir(target)?;
-    for entry in fs::read_dir(source)? {
-        let entry = entry?;
-        let from = entry.path();
-        let to = target.join(entry.file_name());
-        if from.is_dir() {
-            copy_tree(&from, &to)?;
-        } else {
-            fs::copy(from, to)?;
-        }
-    }
-    Ok(())
-}
 pub(super) fn launcher_environment(launcher: &Path) -> Result<BTreeMap<String, String>> {
     let output = Command::new(launcher).arg("--print-env0").output()?;
     require(output.status.success(), "Launcher environment failed")?;
-    let mut values = BTreeMap::new();
-    for row in output
-        .stdout
-        .split(|byte| *byte == 0)
-        .filter(|row| !row.is_empty())
-    {
-        if let Some((name, value)) = std::str::from_utf8(row)?.split_once('=') {
-            values.insert(name.to_owned(), value.to_owned());
-        }
-    }
-    Ok(values)
-}
-pub(super) fn call(
-    program: &str,
-    args: &[&str],
-    envs: &BTreeMap<String, String>,
-) -> Result<String> {
-    let output = Command::new("timeout")
-        .arg("8s")
-        .arg(program)
-        .args(args)
-        .env_clear()
-        .envs(envs)
-        .output()?;
-    require(
-        output.status.success(),
-        &format!(
-            "{program} failed: {}",
-            String::from_utf8_lossy(&output.stderr)
-        ),
-    )?;
-    Ok(String::from_utf8(output.stdout)?.trim().to_owned())
+    copy_assets::parse_environment(&output.stdout)
 }
 impl Children {
     pub(super) fn launch(
@@ -59,19 +14,18 @@ impl Children {
         interactive: bool,
     ) -> Result<usize> {
         let stream = File::options().append(true).create(true).open(log)?;
-        let child = Command::new(program)
-            .args(args)
-            .env_clear()
-            .envs(envs)
-            .process_group(0)
-            .stdin(if interactive {
-                Stdio::piped()
-            } else {
-                Stdio::null()
-            })
-            .stdout(Stdio::from(stream.try_clone()?))
-            .stderr(Stdio::from(stream))
-            .spawn()?;
+        let mut command = Command::new(program);
+        command.args(args).env_clear().envs(envs).process_group(0);
+        let input = if interactive {
+            Stdio::piped()
+        } else {
+            Stdio::null()
+        };
+        command
+            .stdin(input)
+            .stdout(stream.try_clone()?)
+            .stderr(stream);
+        let child = command.spawn()?;
         self.0.push(child);
         Ok(self.0.len() - 1)
     }
@@ -130,22 +84,4 @@ pub(super) fn wait<T>(label: &str, mut probe: impl FnMut() -> Result<Option<T>>)
         }
         thread::sleep(Duration::from_millis(80));
     }
-}
-pub(super) fn first_match(folder: &Path, prefix: &str) -> Result<Option<PathBuf>> {
-    Ok(fs::read_dir(folder)?
-        .filter_map(|entry| entry.ok().map(|entry| entry.path()))
-        .find(|path| {
-            path.file_name()
-                .is_some_and(|name| name.to_string_lossy().starts_with(prefix))
-        }))
-}
-pub(super) fn first_wayland(folder: &Path) -> Result<Option<PathBuf>> {
-    Ok(fs::read_dir(folder)?
-        .filter_map(|entry| entry.ok().map(|entry| entry.path()))
-        .find(|path| {
-            path.file_name().is_some_and(|name| {
-                let name = name.to_string_lossy();
-                name.starts_with("wayland-") && !name.ends_with(".lock")
-            })
-        }))
 }

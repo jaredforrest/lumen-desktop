@@ -47,8 +47,7 @@ pub(super) fn empty(
     fixture: &Fixture,
     children: &mut Children,
     pointer: usize,
-    first: &Path,
-    second: &Path,
+    (first, second): (&Path, &Path),
     late: &Path,
 ) -> Result<()> {
     fixture.click("trash-confirm", children, pointer)?;

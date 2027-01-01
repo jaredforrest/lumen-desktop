@@ -76,24 +76,6 @@ pub(super) fn wait<T>(
         thread::sleep(Duration::from_millis(30));
     }
 }
-pub(super) fn first_match(folder: &Path, prefix: &str) -> Result<Option<PathBuf>> {
-    Ok(fs::read_dir(folder)?
-        .filter_map(|entry| entry.ok().map(|entry| entry.path()))
-        .find(|path| {
-            path.file_name()
-                .is_some_and(|name| name.to_string_lossy().starts_with(prefix))
-        }))
-}
-pub(super) fn first_wayland(folder: &Path) -> Result<Option<PathBuf>> {
-    Ok(fs::read_dir(folder)?
-        .filter_map(|entry| entry.ok().map(|entry| entry.path()))
-        .find(|path| {
-            path.file_name().is_some_and(|name| {
-                let name = name.to_string_lossy();
-                name.starts_with("wayland-") && !name.ends_with(".lock")
-            })
-        }))
-}
 pub(super) fn call(
     program: &str,
     args: &[&str],

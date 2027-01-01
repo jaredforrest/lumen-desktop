@@ -1,28 +1,27 @@
 use super::*;
 pub(super) fn environment(options: &Options) -> Result<(Environment, PathBuf)> {
     let mut envs = launcher_environment(&options.launcher)?;
-    for (name, value) in [
-        ("WLR_BACKENDS", "headless"),
-        (
-            "WLR_RENDERER",
-            if options.effects { "gles2" } else { "pixman" },
-        ),
-        ("WLR_LIBINPUT_NO_DEVICES", "1"),
-        ("QT_QPA_PLATFORM", "wayland"),
-        ("QT_QPA_PLATFORMTHEME", "generic"),
-        ("QT_QUICK_BACKEND", "software"),
-        ("QT_ACCESSIBILITY", "0"),
-        ("QT_LINUX_ACCESSIBILITY_ALWAYS_ON", "0"),
-        ("NO_AT_BRIDGE", "1"),
-        ("GTK_A11Y", "none"),
-        ("LUMEN_FILE_SERVICE", "1"),
-        ("LUMEN_LAUNCH_SCOPES", "0"),
-        ("LUMEN_NATIVE_WINDOW_CONTROLS", "0"),
-        ("LUMEN_NATIVE_WINDOW_ACTIONS", "0"),
-        ("LUMEN_UNIFIED_OWNED_HEADERS", "1"),
-    ] {
-        envs.insert(name.into(), value.into());
-    }
+    let renderer = if options.effects { "gles2" } else { "pixman" };
+    envs.extend(
+        [
+            ("WLR_BACKENDS", "headless"),
+            ("WLR_RENDERER", renderer),
+            ("WLR_LIBINPUT_NO_DEVICES", "1"),
+            ("QT_QPA_PLATFORM", "wayland"),
+            ("QT_QPA_PLATFORMTHEME", "generic"),
+            ("QT_QUICK_BACKEND", "software"),
+            ("QT_ACCESSIBILITY", "0"),
+            ("QT_LINUX_ACCESSIBILITY_ALWAYS_ON", "0"),
+            ("NO_AT_BRIDGE", "1"),
+            ("GTK_A11Y", "none"),
+            ("LUMEN_FILE_SERVICE", "1"),
+            ("LUMEN_LAUNCH_SCOPES", "0"),
+            ("LUMEN_NATIVE_WINDOW_CONTROLS", "0"),
+            ("LUMEN_NATIVE_WINDOW_ACTIONS", "0"),
+            ("LUMEN_UNIFIED_OWNED_HEADERS", "1"),
+        ]
+        .map(|(name, value)| (name.to_owned(), value.to_owned())),
+    );
     for name in [
         "DISPLAY",
         "WAYLAND_DISPLAY",
@@ -135,18 +134,21 @@ pub(super) fn input(
     fixture: &Fixture,
     children: &mut Children,
 ) -> Result<usize> {
+    let keyboard_log = fixture.out.join("keyboard.log");
+    let pointer_log = fixture.out.join("pointer.log");
+    let pointer_binary = options.pointer.to_str().ok_or("Pointer path invalid")?;
     children.launch(
         "wtype",
         &["-s", "60000"],
         &fixture.envs,
-        &fixture.out.join("keyboard.log"),
+        &keyboard_log,
         false,
     )?;
     let pointer = children.launch(
-        options.pointer.to_str().ok_or("Pointer path invalid")?,
+        pointer_binary,
         &["pointer", "move", "0", "0"],
         &fixture.envs,
-        &fixture.out.join("pointer.log"),
+        &pointer_log,
         true,
     )?;
     thread::sleep(Duration::from_millis(200));

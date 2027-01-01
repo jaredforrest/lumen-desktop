@@ -1,5 +1,13 @@
 use super::*;
 const SOURCES: &[(&str, &[u8])] = &[
+    (
+        "../../fixture-support/wayland_sockets.rs",
+        include_bytes!("../../fixture-support/wayland_sockets.rs"),
+    ),
+    (
+        "../../fixture-support/copy_assets.rs",
+        include_bytes!("../../fixture-support/copy_assets.rs"),
+    ),
     ("checks.rs", include_bytes!("checks.rs")),
     ("client.rs", include_bytes!("client.rs")),
     ("confirmation.rs", include_bytes!("confirmation.rs")),
@@ -23,6 +31,8 @@ fn every_module_has_provenance() {
         .map(|e| e.unwrap().file_name().into_string().unwrap())
         .filter(|n| n.ends_with(".rs"))
         .collect();
+    paths.push("../../fixture-support/wayland_sockets.rs".to_owned());
+    paths.push("../../fixture-support/copy_assets.rs".to_owned());
     paths.sort();
     assert_eq!(paths, hashes().into_keys().collect::<Vec<_>>());
 }
