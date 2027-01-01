@@ -129,7 +129,22 @@ fn prepare_dialog(
     )?;
     fs::write(
         fixture.join("Theme.qml"),
-        "pragma Singleton\nimport QtQuick\nQtObject {property real textScale:1;property var preferences:({});function textSize(value){return value;}function textRole(role){return 13;}property string font:\"Sans\";property color errorText:\"#b42318\";property string outline:\"#999999\";property string popoverMaterial:\"#eeeeee\";property bool dark:false;property var colors:({background:\"#eeeeee\",hover:\"#dddddd\",field:\"#ffffff\",accent:\"#0088ff\",text:\"#000000\",muted:\"#666666\"})}",
+        DIALOG_THEME,
     )?;
     Ok((source_path, fixture))
 }
+
+const DIALOG_THEME: &str =
+        "pragma Singleton\nimport QtQuick\nQtObject {property real textScale:1;\
+         property var preferences:({});\
+         function textSize(value){return value;}function textRole(role){return 13;}property string font:\"Sans\";\
+         property color errorText:\"#b42318\";\
+         property string outline:\"#999999\";\
+         property string popoverMaterial:\"#eeeeee\";\
+         property bool dark:false;\
+         property var colors:({background:\"#eeeeee\",\
+         hover:\"#dddddd\",\
+         field:\"#ffffff\",\
+         accent:\"#0088ff\",\
+         text:\"#000000\",\
+         muted:\"#666666\"})}";
