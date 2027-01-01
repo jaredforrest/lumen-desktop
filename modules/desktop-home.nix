@@ -54,8 +54,7 @@ let
   ];
   policy = import ./app-policy.nix { inherit assets lib; entries = result.xdg.desktopEntries; };
 in result // {
-  assertions = result.assertions ++ [{
-    assertion = policy.ok;
-    message = "Check Lumen launcher identity, name and icon: ${lib.concatStringsSep ", " (policy.invalid ++ policy.missing)}";
+  assertions = result.assertions ++ [{ assertion = policy.ok;
+    message = "Invalid Lumen launchers: ${lib.concatStringsSep ", " (policy.invalid ++ policy.missing)}";
   }];
 }
