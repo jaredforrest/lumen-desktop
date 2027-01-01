@@ -48,7 +48,7 @@ impl Registrar {
                 window,
                 Registration {
                     owner: sender.clone(),
-                    path: path.to_string(),
+                    path: path.clone(),
                     epoch,
                 },
             );
@@ -98,22 +98,16 @@ impl Registrar {
     }
     async fn get_menu_for_window(&self, window: u32) -> (String, OwnedObjectPath) {
         let state = self.0.state.lock().await;
-        let item = state.registrations.get(&window);
-        (
-            item.map(|reg| reg.owner.clone()).unwrap_or_default(),
-            OwnedObjectPath::try_from(item.map(|reg| reg.path.as_str()).unwrap_or("/")).unwrap(),
-        )
+        state.registrations.get(&window)
+            .map(|entry| (entry.owner.clone(), entry.path.clone()))
+            .unwrap_or_default()
     }
     async fn get_menus(&self) -> Vec<(u32, String, OwnedObjectPath)> {
         let state = self.0.state.lock().await;
         state
             .registrations
             .iter()
-            .filter_map(|(id, reg)| {
-                OwnedObjectPath::try_from(reg.path.as_str())
-                    .ok()
-                    .map(|path| (*id, reg.owner.clone(), path))
-            })
+            .map(|(id, reg)| (*id, reg.owner.clone(), reg.path.clone()))
             .collect()
     }
 }

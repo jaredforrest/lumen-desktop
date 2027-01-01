@@ -56,8 +56,9 @@ fn clean_inner(layout:&Layout,depth:usize,budget:&mut usize,seen:&mut HashSet<i3
 }
 pub fn context(tree:&Value,focused_id:i64)->Option<(Option<String>,i64)> {
     fn collect(node:&Value,items:&mut HashMap<i64,(Option<i64>,Option<String>)>) {
-        if (node["app_id"].is_string() || !node["window"].is_null()) && node["id"].as_i64().is_some() {
-            let id=node["id"].as_i64().unwrap();
+        if (node["app_id"].is_string() || !node["window"].is_null())
+            && let Some(id) = node["id"].as_i64()
+        {
             let parent=node["lumen_relationships"]["parent"].as_i64().filter(|id|*id>=0);
             let hint=node["app_id"].as_str().filter(|value|!value.is_empty())
                 .or_else(||node["window_properties"]["class"].as_str().filter(|value|!value.is_empty())).map(
