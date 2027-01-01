@@ -8,7 +8,7 @@ pub(super) fn fullscreen_only(f: &mut Fixture) -> Result<()> {
             && f.row("HEADLESS-1")?["autoHide"] == false
             && f.row("HEADLESS-2")?["visible"] == false)
     })?;
-    f.desktop_painted("fullscreen-only-visible.png", true, false)?;
+    f.desktop_painted("fullscreen-only-visible.png", [true, false])?;
     require(
         f.native()?["fullscreen_mode"] == 1,
         "Fullscreen-only changed client",
@@ -50,7 +50,7 @@ pub(super) fn always_show(f: &mut Fixture) -> Result<()> {
         f.row("HEADLESS-1")?["zone"] == 0,
         "Fullscreen reserved desktop work area",
     )?;
-    f.painted("always.png", true, true)?;
+    f.painted("always.png", [true, true])?;
     f.move_to(400.0, 200.0)?;
     pause(700);
     require(
@@ -65,7 +65,7 @@ pub(super) fn automatic(f: &mut Fixture, checks: &mut Vec<&'static str>) -> Resu
     wait_true("live automatic", || {
         Ok(f.row("HEADLESS-1")?["automatic"] == true && f.row("HEADLESS-1")?["visible"] == false)
     })?;
-    f.painted("live-automatic.png", false, true)?;
+    f.painted("live-automatic.png", [false, true])?;
     checks.push(
         "Live always/automatic presentation changes preserve fullscreen; fullscreen reserves no desktop work area");
     Ok(())
@@ -83,7 +83,7 @@ pub(super) fn global(f: &mut Fixture, id: i64) -> Result<()> {
     wait_true("global hidden", || {
         Ok(all_bars(&f.state()?, |r| r["visible"] == false))
     })?;
-    f.painted("global-hidden.png", false, false)?;
+    f.painted("global-hidden.png", [false, false])?;
     Ok(())
 }
 
@@ -92,7 +92,7 @@ pub(super) fn other_output(f: &mut Fixture, checks: &mut Vec<&'static str>) -> R
     wait_true("global secondary reveal", || {
         Ok(f.row("HEADLESS-2")?["visible"] == true)
     })?;
-    f.painted("global-secondary-revealed.png", false, true)?;
+    f.painted("global-secondary-revealed.png", [false, true])?;
     f.click(834.0, 14.0)?;
     wait_true("global secondary menu", || {
         Ok(f.row("HEADLESS-2")?["menu"] == "Desktop")

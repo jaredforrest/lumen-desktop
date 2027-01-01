@@ -54,10 +54,12 @@ pub(super) fn reject(
     )
 }
 pub(super) fn reject_shortcut(
-    runtime: &Path,
-    root: &Path,
-    source: &Path,
-    builder: &Path,
+    Settings {
+        runtime,
+        root,
+        source,
+        builder,
+    }: Settings<'_>,
     expected: &Value,
     value: &Value,
 ) -> Result<()> {

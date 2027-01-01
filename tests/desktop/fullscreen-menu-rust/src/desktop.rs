@@ -11,7 +11,7 @@ pub(super) fn initial(f: &mut Fixture) -> Result<()> {
         all_bars(&f.state()?, |r| visible_zone(r, true, 28)),
         "Desktop menu did not reserve both outputs",
     )?;
-    f.painted("desktop.png", true, true)?;
+    f.painted("desktop.png", [true, true])?;
     Ok(())
 }
 
@@ -26,7 +26,7 @@ pub(super) fn legacy(f: &mut Fixture, checks: &mut Vec<&'static str>) -> Result<
     wait_true("desktop hidden", || {
         Ok(all_bars(&f.state()?, |r| visible_zone(r, false, 0)))
     })?;
-    f.desktop_painted("desktop-hidden.png", false, false)?;
+    f.desktop_painted("desktop-hidden.png", [false, false])?;
     Ok(())
 }
 
@@ -35,7 +35,7 @@ pub(super) fn mouse(f: &mut Fixture) -> Result<()> {
     wait_true("desktop local reveal", || {
         Ok(f.row("HEADLESS-1")?["visible"] == true && f.row("HEADLESS-2")?["visible"] == false)
     })?;
-    f.desktop_painted("desktop-local-reveal.png", true, false)?;
+    f.desktop_painted("desktop-local-reveal.png", [true, false])?;
     f.click(34.0, 14.0)?;
     wait_true("desktop pointer menu", || {
         Ok(f.row("HEADLESS-1")?["menu"] == "Desktop")
@@ -94,7 +94,7 @@ pub(super) fn switch_hide(f: &mut Fixture) -> Result<()> {
     wait_true("live always", || {
         Ok(all_bars(&f.state()?, |r| visible_zone(r, true, 28)))
     })?;
-    f.desktop_painted("desktop-live-always.png", true, true)?;
+    f.desktop_painted("desktop-live-always.png", [true, true])?;
     Ok(())
 }
 

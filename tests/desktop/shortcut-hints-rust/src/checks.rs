@@ -22,10 +22,8 @@ pub(super) fn inner(options: &Options) -> Result<()> {
     let (second_runtime, second) = replacement(options, &previous_runtime, &config, &mut envs)?;
     epoch(
         options,
-        &restored,
-        &prior,
-        &second_runtime,
-        &previous_runtime,
+        (&restored, &prior),
+        (&second_runtime, &previous_runtime),
         old_record,
         &envs,
     )?;
@@ -140,10 +138,8 @@ impl Session {
         old_binding(id, shell_pid, &mut keyboard, children, envs)?;
         reload(
             options,
-            &invalid,
-            &default_runtime,
-            config,
-            valid_rebound_configuration,
+            (&invalid, &default_runtime),
+            (config, valid_rebound_configuration),
             envs,
             &after,
         )?;
@@ -155,7 +151,7 @@ impl Session {
             "Rebound command changed target",
         )?;
         checks.push("Consumer moved exact dispatch command; old key is inert and new key toggles exact native window");
-        menu(options, id, shell_pid, &mut keyboard, children, envs)?;
+        menu(options, (id, shell_pid), &mut keyboard, children, envs)?;
         checks.push(
             "Actual owned Window menu renders the rebound hint and Escape restores normal input",
         );

@@ -39,6 +39,13 @@ fn main() -> Result<()> {
     fs::remove_dir_all(&root)?;
     result
 }
+#[derive(Clone, Copy)]
+struct Settings<'a> {
+    runtime: &'a Path,
+    root: &'a Path,
+    source: &'a Path,
+    builder: &'a Path,
+}
 fn run(runtime: &Path, schema: &Path, nixpkgs: &Path, root: &Path) -> Result<()> {
     let source = root.join("desktop.nix");
     fs::write(&source, "{ }\n")?;
@@ -52,13 +59,19 @@ fn run(runtime: &Path, schema: &Path, nixpkgs: &Path, root: &Path) -> Result<()>
             schema.display()
         ),
     )?;
-    settings::geometry(runtime, root, &source, &builder)?;
+    let settings = Settings {
+        runtime,
+        root,
+        source: &source,
+        builder: &builder,
+    };
+    settings::geometry(settings)?;
     let current = root.join("runtime/lumen-nix-settings/current");
     let empty = json!({"rebindings":{}});
     let mapped = json!({"rebindings":{"window.fullscreen.toggle":"Mod4+Control+x"}});
-    settings::shortcuts(runtime, root, &source, &builder, &empty, &mapped)?;
-    settings::restore(runtime, root, &source, &builder, &current, &mapped)?;
-    settings::disable(runtime, root, &source, &builder, &empty, &mapped)?;
+    settings::shortcuts(settings, &empty, &mapped)?;
+    settings::restore(settings, &current, &mapped)?;
+    settings::disable(settings, &empty, &mapped)?;
     asynchronous_contract(runtime, root, &source, &builder)?;
     println!(
         "Rust settings transaction retained owned geometry opt-in through unrelated edit and runtime loss"

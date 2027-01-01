@@ -15,7 +15,7 @@ pub(super) fn fullscreen(f: &mut Fixture) -> Result<i64> {
         f.native()?["fullscreen_mode"] == 1,
         "Client did not enter local fullscreen",
     )?;
-    f.painted("automatic-hidden.png", false, true)?;
+    f.painted("automatic-hidden.png", [false, true])?;
     Ok(id)
 }
 
@@ -38,7 +38,7 @@ pub(super) fn reveal(f: &mut Fixture) -> Result<()> {
     wait_true("automatic reveal", || {
         Ok(f.row("HEADLESS-1")?["visible"] == true)
     })?;
-    f.painted("automatic-revealed.png", true, true)?;
+    f.painted("automatic-revealed.png", [true, true])?;
     require(
         f.native()?["fullscreen_mode"] == 1,
         "Fullscreen changed after reveal",
@@ -59,7 +59,7 @@ pub(super) fn dismiss(f: &mut Fixture) -> Result<()> {
     wait_true("automatic leave", || {
         Ok(f.row("HEADLESS-1")?["visible"] == false)
     })?;
-    f.painted("automatic-left.png", false, true)?;
+    f.painted("automatic-left.png", [false, true])?;
     Ok(())
 }
 
