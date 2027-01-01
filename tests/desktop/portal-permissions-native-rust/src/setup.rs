@@ -1,8 +1,16 @@
 use super::*;
+#[path = "../../fixture-support/controls/appearance.rs"]
+mod appearance;
+#[path = "../../fixture-support/controls/asset_tree.rs"]
+mod asset_tree;
+#[path = "../../fixture-support/controls/headless.rs"]
+mod headless;
+use asset_tree::copy_tree;
+
 pub(super) fn setup(opt: Options) -> Result<Driver> {
     fs::create_dir(&opt.output)?;
     let (mut vars, runtime) = environment(&opt)?;
-    assets(&opt, &mut vars)?;
+    appearance::install(&opt, &mut vars, json!({}))?;
     let package = env::current_exe()?
         .parent()
         .ok_or("Executable parent missing")?
@@ -33,72 +41,13 @@ fn environment(opt: &Options) -> Result<(Environment, PathBuf)> {
         ),
         ("WLR_RENDERER_ALLOW_SOFTWARE", "1"),
         ("LIBGL_ALWAYS_SOFTWARE", "1"),
-        ("WLR_LIBINPUT_NO_DEVICES", "1"),
-        ("QT_QPA_PLATFORM", "wayland"),
-        ("QT_QPA_PLATFORMTHEME", "generic"),
-        ("QT_QUICK_BACKEND", "software"),
-        ("QT_ACCESSIBILITY", "0"),
-        ("QT_LINUX_ACCESSIBILITY_ALWAYS_ON", "0"),
-        ("NO_AT_BRIDGE", "1"),
-        ("GTK_A11Y", "none"),
-        ("LUMEN_FILE_SERVICE", "0"),
-        ("LUMEN_LAUNCH_SCOPES", "0"),
-        ("LUMEN_NATIVE_WINDOW_CONTROLS", "0"),
-        ("LUMEN_NATIVE_WINDOW_ACTIONS", "0"),
-        ("LUMEN_UNIFIED_OWNED_HEADERS", "1"),
     ] {
         vars.insert(key.into(), value.into());
     }
-    for key in [
-        "DISPLAY",
-        "WAYLAND_DISPLAY",
-        "SWAYSOCK",
-        "AT_SPI_BUS_ADDRESS",
-    ] {
-        vars.remove(key);
-    }
+    headless::configure(&mut vars);
     let runtime = PathBuf::from(
         vars.get("XDG_RUNTIME_DIR")
             .ok_or("Private runtime missing")?,
     );
     Ok((vars, runtime))
-}
-fn assets(opt: &Options, vars: &mut Environment) -> Result<()> {
-    let source_assets = if let Some(path) = &opt.assets {
-        fs::canonicalize(path)?
-    } else {
-        fs::canonicalize(
-            vars.get("LUMEN_DESKTOP_ASSETS")
-                .ok_or("Packaged assets missing")?,
-        )?
-    };
-    let assets = opt.output.join("assets");
-    copy_tree(&source_assets, &assets)?;
-    let palette = read_json(&assets.join("appearance/palette.json"))?;
-    let appearance = opt.output.join("appearance.json");
-    save_json(
-        &appearance,
-        &json!({"font":palette["font"],"palette":palette["dark"],"preferences":{}}),
-    )?;
-    vars.insert(
-        "LUMEN_APPEARANCE_STATE".into(),
-        appearance.display().to_string(),
-    );
-    Ok(())
-}
-fn copy_tree(source: &Path, target: &Path) -> Result<()> {
-    fs::create_dir(target)?;
-    for entry in fs::read_dir(source)? {
-        let entry = entry?;
-        let path = entry.path();
-        let to = target.join(entry.file_name());
-        if path.is_dir() {
-            copy_tree(&path, &to)?;
-        } else if path.is_file() {
-            fs::copy(&path, &to)?;
-        } else {
-            return Err(fail("Unsupported asset"));
-        }
-    }
-    Ok(())
 }

@@ -1,4 +1,9 @@
 use super::*;
+#[path = "../../fixture-support/controls/appearance.rs"]
+mod appearance;
+#[path = "../../fixture-support/controls/headless.rs"]
+mod headless;
+
 pub(super) fn setup(opt: Options) -> Result<Driver> {
     fs::create_dir(&opt.output)?;
     let mut vars = environment(&opt)?;
@@ -6,26 +11,7 @@ pub(super) fn setup(opt: Options) -> Result<Driver> {
         vars.get("XDG_RUNTIME_DIR")
             .ok_or("Private runtime missing")?,
     );
-    let source_assets = if let Some(path) = &opt.assets {
-        fs::canonicalize(path)?
-    } else {
-        fs::canonicalize(
-            vars.get("LUMEN_DESKTOP_ASSETS")
-                .ok_or("Packaged assets missing")?,
-        )?
-    };
-    let assets = opt.output.join("assets");
-    copy_tree(&source_assets, &assets)?;
-    let palette = read_json(&assets.join("appearance/palette.json"))?;
-    let appearance = opt.output.join("appearance.json");
-    save_json(
-        &appearance,
-        &json!({"font":palette["font"],"palette":palette["dark"],"preferences":{}}),
-    )?;
-    vars.insert(
-        "LUMEN_APPEARANCE_STATE".into(),
-        appearance.display().to_string(),
-    );
+    appearance::install(&opt, &mut vars, json!({}))?;
     let order = opt.output.join("order.json");
     fs::write(&order, "[]")?;
     vars.insert(
@@ -105,32 +91,9 @@ impl Driver {
 }
 fn environment(opt: &Options) -> Result<Environment> {
     let mut vars = launcher_environment(&opt.launcher)?;
-    for (key, value) in [
-        ("WLR_BACKENDS", "headless"),
-        ("WLR_RENDERER", "pixman"),
-        ("WLR_LIBINPUT_NO_DEVICES", "1"),
-        ("QT_QPA_PLATFORM", "wayland"),
-        ("QT_QPA_PLATFORMTHEME", "generic"),
-        ("QT_QUICK_BACKEND", "software"),
-        ("QT_ACCESSIBILITY", "0"),
-        ("QT_LINUX_ACCESSIBILITY_ALWAYS_ON", "0"),
-        ("NO_AT_BRIDGE", "1"),
-        ("GTK_A11Y", "none"),
-        ("LUMEN_FILE_SERVICE", "0"),
-        ("LUMEN_LAUNCH_SCOPES", "0"),
-        ("LUMEN_NATIVE_WINDOW_CONTROLS", "0"),
-        ("LUMEN_NATIVE_WINDOW_ACTIONS", "0"),
-        ("LUMEN_UNIFIED_OWNED_HEADERS", "1"),
-    ] {
+    for (key, value) in [("WLR_BACKENDS", "headless"), ("WLR_RENDERER", "pixman")] {
         vars.insert(key.into(), value.into());
     }
-    for key in [
-        "DISPLAY",
-        "WAYLAND_DISPLAY",
-        "SWAYSOCK",
-        "AT_SPI_BUS_ADDRESS",
-    ] {
-        vars.remove(key);
-    }
+    headless::configure(&mut vars);
     Ok(vars)
 }
