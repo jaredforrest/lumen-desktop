@@ -35,8 +35,8 @@ fn captured_facts(value: &Value) -> ToolResult<Option<[i128; 6]>> {
     Ok(Some(facts))
 }
 
-pub(super) fn subject_bytes(source: &str, expected: &Value) -> ToolResult<Vec<u8>> {
-    let path = subject_source(source)?;
+pub(super) fn subject_bytes(cache: &Path, source: &str, expected: &Value) -> ToolResult<Vec<u8>> {
+    let path = subject_source(cache, source)?;
     let before = fs::symlink_metadata(&path).map_err(|error| error.to_string())?;
     let facts = file_facts(&before);
     if !before.is_file()
@@ -70,6 +70,7 @@ pub(super) fn subject_bytes(source: &str, expected: &Value) -> ToolResult<Vec<u8
 }
 
 pub(super) fn save_subject(
+    cache: &Path,
     source: &str,
     destination: &str,
     overwrite: bool,
@@ -86,7 +87,7 @@ pub(super) fn save_subject(
     {
         return Err("Save the transparent image as PNG".into());
     }
-    let bytes = subject_bytes(source, expected)?;
+    let bytes = subject_bytes(cache, source, expected)?;
     let name =
         fs::read_to_string("/proc/sys/kernel/random/uuid").map_err(|error| error.to_string())?;
     let staged = path
@@ -112,6 +113,7 @@ fn write_staged(path: &Path, staged: &Path, bytes: &[u8], overwrite: bool) -> To
     let to =
         std::ffi::CString::new(path.as_os_str().as_bytes()).map_err(|error| error.to_string())?;
     let flags = if overwrite { 0 } else { libc::RENAME_NOREPLACE };
+    // SAFETY: both C paths outlive this synchronous rename and flags select the overwrite policy.
     let status = unsafe {
         libc::renameat2(
             libc::AT_FDCWD,

@@ -1,7 +1,7 @@
 use super::{
     Command, Path, PathBuf, PermissionsExt, ToolResult, Value, absolute, fs, json, quoted, xdg,
 };
-fn subjects() -> ToolResult<PathBuf> {
+pub(super) fn subjects() -> ToolResult<PathBuf> {
     let path = xdg("XDG_CACHE_HOME", ".cache")?.join("lumen-desktop/subjects");
     fs::create_dir_all(&path).map_err(|error| error.to_string())?;
     fs::set_permissions(&path, fs::Permissions::from_mode(0o700))
@@ -9,7 +9,7 @@ fn subjects() -> ToolResult<PathBuf> {
     Ok(path)
 }
 
-pub(super) fn subject_source(value: &str) -> ToolResult<PathBuf> {
+pub(super) fn subject_source(cache: &Path, value: &str) -> ToolResult<PathBuf> {
     let path = PathBuf::from(value);
     let metadata =
         fs::symlink_metadata(&path).map_err(|_| "The subject preview is no longer available")?;
@@ -23,11 +23,12 @@ pub(super) fn subject_source(value: &str) -> ToolResult<PathBuf> {
                 .bytes()
                 .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
     });
-    let parent = path.parent().and_then(|part| fs::canonicalize(part).ok());
+    let invalid = "The subject preview is no longer available";
+    let parent = path.parent().ok_or(invalid)?.canonicalize().map_err(|_| invalid)?;
     if !metadata.is_file()
         || metadata.file_type().is_symlink()
         || !valid_name
-        || parent != fs::canonicalize(subjects()?).ok()
+        || parent != cache.canonicalize().map_err(|_| invalid)?
     {
         return Err("The subject preview is no longer available".into());
     }

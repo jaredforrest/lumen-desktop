@@ -1,7 +1,6 @@
 use super::*;
 use export::file_facts;
 use spelling::{language, valid_word};
-static CACHE_ENV: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
 #[test]
 fn detectors_only_report_actions() {
@@ -38,19 +37,15 @@ fn rejects_protocol_commands_as_words() {
 }
 #[test]
 fn subject_file_must_be_owned_cache_entry() {
-    let _guard = CACHE_ENV.lock().unwrap();
     let root = temporary("subject-test").unwrap();
     let cache = root.join("lumen-desktop/subjects");
     fs::create_dir_all(&cache).unwrap();
     let outside = root.join(format!("{}.png", "a".repeat(32)));
     fs::write(&outside, b"test").unwrap();
-    unsafe {
-        env::set_var("XDG_CACHE_HOME", &root);
-    }
-    assert!(subject_source(outside.to_str().unwrap()).is_err());
+    assert!(subject_source(&cache, outside.to_str().unwrap()).is_err());
     let link = cache.join(outside.file_name().unwrap());
     std::os::unix::fs::symlink(&outside, &link).unwrap();
-    assert!(subject_source(link.to_str().unwrap()).is_err());
+    assert!(subject_source(&cache, link.to_str().unwrap()).is_err());
     fs::remove_dir_all(root).unwrap();
 }
 #[test]
@@ -58,20 +53,16 @@ fn locale_and_subject_export_preserve_explicit_choices() {
     assert_eq!(language(None).unwrap(), "en_GB");
     assert_eq!(language(Some("en_US")).unwrap(), "en_US");
     assert!(request_language(&json!(false)).is_err());
-    let _guard = CACHE_ENV.lock().unwrap();
     let root = temporary("subject-export-test").unwrap();
     let cache = root.join("lumen-desktop/subjects");
     fs::create_dir_all(&cache).unwrap();
-    unsafe {
-        env::set_var("XDG_CACHE_HOME", &root);
-    }
     let source = cache.join(format!("{}.png", "b".repeat(32)));
     fs::write(&source, b"new PNG").unwrap();
     let facts = json!(file_facts(&fs::metadata(&source).unwrap()).map(|part| part.to_string()));
     let destination = root.join("output.png");
     fs::write(&destination, b"previous PNG").unwrap();
     assert!(
-        save_subject(
+        save_subject(&cache,
             source.to_str().unwrap(),
             destination.to_str().unwrap(),
             false,
@@ -80,7 +71,7 @@ fn locale_and_subject_export_preserve_explicit_choices() {
         .is_err()
     );
     assert_eq!(fs::read(&destination).unwrap(), b"previous PNG");
-    save_subject(
+    save_subject(&cache,
         source.to_str().unwrap(),
         destination.to_str().unwrap(),
         true,
@@ -89,7 +80,7 @@ fn locale_and_subject_export_preserve_explicit_choices() {
     .unwrap();
     assert_eq!(fs::read(&destination).unwrap(), b"new PNG");
     assert!(
-        save_subject(
+        save_subject(&cache,
             source.to_str().unwrap(),
             destination.to_str().unwrap(),
             true,

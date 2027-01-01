@@ -1,5 +1,5 @@
 use super::{
-    AsRawFd, HashMap, HashSet, Instant, OwnedFd, PathBuf, Plan, Plans, Result, Row, Value, at_stat,
+    AsRawFd, HashMap, HashSet, Instant, File, PathBuf, Plan, Plans, Result, Row, Value, at_stat,
     directory, fd_stat, json, random_token,
 };
 
@@ -50,11 +50,12 @@ fn selection(request: &Value) -> Result<Selection> {
     })
 }
 fn build_rows(
-    fd: &OwnedFd,
+    fd: &File,
     paths: Vec<PathBuf>,
     expected: Vec<(u64, u64)>,
     request: &Value,
 ) -> Result<Vec<Row>> {
+    // SAFETY: the borrowed directory descriptor remains open for the scalar name-limit query.
     let maximum = unsafe { libc::fpathconf(fd.as_raw_fd(), libc::_PC_NAME_MAX) };
     let maximum = if maximum < 0 { 255 } else { maximum as usize };
     let mut rows = Vec::with_capacity(paths.len());

@@ -46,6 +46,7 @@ fn settings(args: &[&str]) -> DisplayResult<Value> {
 }
 
 fn main() {
+    // SAFETY: umask takes a scalar mask before any private files are created.
     unsafe {
         libc::umask(0o077);
     }

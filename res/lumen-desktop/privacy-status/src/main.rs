@@ -78,7 +78,8 @@ mod tests {
         }
         tokio::runtime::Runtime::new().unwrap().block_on(async {
             let conn = zbus::Connection::session().await.unwrap();
-            let uid = unsafe { libc::geteuid() };
+            // SAFETY: geteuid takes no arguments and returns the effective UID by value.
+    let uid = unsafe { libc::geteuid() };
             let inactive = biometric_discover_with(&conn, uid).await.unwrap();
             assert_eq!(inactive["value"], "Provider inactive");
             let present = Arc::new(AtomicBool::new(false));

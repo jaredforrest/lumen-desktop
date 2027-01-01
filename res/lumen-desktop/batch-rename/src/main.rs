@@ -2,7 +2,9 @@ use serde_json::{Value, json};
 use std::collections::{HashMap, HashSet};
 use std::ffi::{CString, OsStr};
 use std::io::{self, BufRead, Read, Write};
-use std::os::fd::{AsRawFd, FromRawFd, OwnedFd};
+use std::os::fd::AsRawFd;
+use std::fs::File;
+use std::os::unix::fs::OpenOptionsExt;
 use std::os::unix::ffi::OsStrExt;
 use std::path::{Component, Path, PathBuf};
 use std::time::{Duration, Instant};
@@ -71,29 +73,26 @@ fn c_name(value: &OsStr) -> Result<CString> {
 fn io_error(error: io::Error) -> String {
     error.to_string()
 }
-fn directory(path: &Path) -> Result<OwnedFd> {
-    let name = c_name(path.as_os_str())?;
-    let fd = unsafe {
-        libc::open(
-            name.as_ptr(),
-            libc::O_RDONLY | libc::O_DIRECTORY | libc::O_NOFOLLOW | libc::O_CLOEXEC,
-        )
-    };
-    if fd < 0 {
-        return Err(io_error(io::Error::last_os_error()));
-    }
-    Ok(unsafe { OwnedFd::from_raw_fd(fd) })
+fn directory(path: &Path) -> Result<File> {
+    File::options()
+        .read(true)
+        .custom_flags(libc::O_DIRECTORY | libc::O_NOFOLLOW | libc::O_CLOEXEC)
+        .open(path)
+        .map_err(io_error)
 }
-fn fd_stat(fd: &OwnedFd) -> Result<Facts> {
+fn fd_stat(fd: &File) -> Result<Facts> {
     let mut value = std::mem::MaybeUninit::<libc::stat>::uninit();
+    // SAFETY: the open directory owns the fd and value has aligned writable stat storage.
     if unsafe { libc::fstat(fd.as_raw_fd(), value.as_mut_ptr()) } != 0 {
         return Err(io_error(io::Error::last_os_error()));
     }
+    // SAFETY: fstat populated the value on the successful path.
     Ok(Facts::of(unsafe { value.assume_init() }))
 }
-fn at_stat(fd: &OwnedFd, name: &str) -> Result<Option<Facts>> {
+fn at_stat(fd: &File, name: &str) -> Result<Option<Facts>> {
     let name = c_name(OsStr::new(name))?;
     let mut value = std::mem::MaybeUninit::<libc::stat>::uninit();
+    // SAFETY: the directory fd, terminated entry name and stat slot are live for fstatat.
     if unsafe {
         libc::fstatat(
             fd.as_raw_fd(),
@@ -103,6 +102,7 @@ fn at_stat(fd: &OwnedFd, name: &str) -> Result<Option<Facts>> {
         )
     } == 0
     {
+        // SAFETY: only consume the stat output after fstatat succeeds.
         return Ok(Some(Facts::of(unsafe { value.assume_init() })));
     }
     let error = io::Error::last_os_error();
@@ -112,9 +112,10 @@ fn at_stat(fd: &OwnedFd, name: &str) -> Result<Option<Facts>> {
         Err(io_error(error))
     }
 }
-fn rename_noreplace(fd: &OwnedFd, before: &str, after: &str) -> Result<()> {
+fn rename_noreplace(fd: &File, before: &str, after: &str) -> Result<()> {
     let before = c_name(OsStr::new(before))?;
     let after = c_name(OsStr::new(after))?;
+    // SAFETY: both C names and the pinned directory live through the no-replace rename.
     let value = unsafe {
         libc::renameat2(
             fd.as_raw_fd(),
@@ -162,6 +163,7 @@ impl Plans {
     }
 }
 fn main() {
+    // SAFETY: umask takes a scalar mask before any private files are created.
     unsafe {
         libc::umask(0o077);
     }

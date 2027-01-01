@@ -110,6 +110,7 @@ fn write(paths: &[Value], operation: &str) -> ClipboardResult<Value> {
     let mut command = if scoped { Command::new("lumen-launch-app") } else { Command::new("lumen-file-clipboard") };
     if scoped { command.args(["--", "lumen-file-clipboard"]); }
     command.arg(operation).args(&uris).stdout(Stdio::piped()).stderr(Stdio::null());
+    // SAFETY: the pre-exec hook only starts a session and reads errno on failure.
     unsafe { command.pre_exec(|| { if libc::setsid() < 0 { return Err(std::io::Error::last_os_error()); } Ok(()) }); }
     let mut child = command.spawn().map_err(|error| error.to_string())?;
     let stdout = child.stdout.take().ok_or("No clipboard handshake")?;
@@ -137,6 +138,7 @@ fn handle(request: &Value) -> ClipboardResult<Value> {
 }
 
 fn main() {
+    // SAFETY: umask takes a scalar mask before any private files are created.
     unsafe { libc::umask(0o077); }
     let mut line = String::new();
     let result = std::io::stdin().lock().read_line(&mut line)
