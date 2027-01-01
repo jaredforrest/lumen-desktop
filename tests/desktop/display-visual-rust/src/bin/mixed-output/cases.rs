@@ -15,9 +15,14 @@ pub(super) fn collect(f: &mut Session, pointer: usize, qml: &Path) -> Result<Vec
     let mut records = Vec::new();
     for (kind, title) in [("native", "Scale specimen"), ("owned", "Desktop Help")] {
         let (initial, identity) = initial_window(f, qml, kind, title)?;
+        let subject = Subject {
+            kind,
+            title,
+            identity,
+        };
         let mut baseline = None;
         for (index, (output, scale)) in plan.iter().enumerate() {
-            let current = move_window(f, kind, title, identity, index, &initial, output, *scale)?;
+            let current = move_window(f, subject, index, &initial, (output, *scale))?;
             let (before, logical) = measure(f, qml, kind, index, &mut baseline)?;
             let display = output_map(f)?
                 .remove(*output)
@@ -26,9 +31,19 @@ pub(super) fn collect(f: &mut Session, pointer: usize, qml: &Path) -> Result<Vec
             inside(&current, &display)?;
             let image = f.out.join(format!("{kind}-{index}-{scale}.png"));
             let painted = wait("painted mixed output", 15, || {
-                paint::paint(f, &image, kind, output, *scale, &display, box_, &before)
+                paint::paint(
+                    f,
+                    &image,
+                    kind,
+                    Output {
+                        output,
+                        scale: *scale,
+                        display: &display,
+                    },
+                    (box_, &before),
+                )
             })?;
-            exercise(f, pointer, qml, kind, title, identity, &current, &before)?;
+            exercise(f, pointer, qml, subject, (&current, &before))?;
             let record = json!({"kind":kind,"index":index,"scale":scale,"output":display,"window":current,
                     "physical":painted["physical"],"logical":logical,"paint":painted,"state":state(&f,&qml)?,
                     "capture":s(&image)});
@@ -46,13 +61,14 @@ pub(super) fn collect(f: &mut Session, pointer: usize, qml: &Path) -> Result<Vec
 }
 fn move_window(
     f: &Session,
-    kind: &str,
-    title: &str,
-    identity: i64,
+    Subject {
+        kind,
+        title,
+        identity,
+    }: Subject<'_>,
     index: usize,
     initial: &Value,
-    output: &str,
-    scale: f64,
+    (output, scale): (&str, f64),
 ) -> Result<Value> {
     f.ipc(&format!("output {output} scale {scale}"))?;
     f.ipc(&format!(
@@ -118,18 +134,19 @@ fn exercise(
     f: &mut Session,
     pointer: usize,
     qml: &Path,
-    kind: &str,
-    title: &str,
-    identity: i64,
-    current: &Value,
-    before: &Value,
+    Subject {
+        kind,
+        title,
+        identity,
+    }: Subject<'_>,
+    (current, before): (&Value, &Value),
 ) -> Result<()> {
     let box_ = &current["rect"];
     if kind == "native" {
         input::native(f, pointer, qml, box_, before)?;
         input::fullscreen(f, pointer, title, identity, current)?;
     } else {
-        input::search(f, pointer, qml, box_, before, title)?;
+        input::search(f, pointer, qml, (box_, before), title)?;
         input::type_query(f, qml, before)?;
     }
     Ok(())

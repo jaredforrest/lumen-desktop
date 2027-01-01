@@ -13,6 +13,23 @@ mod scenarios;
 use scenarios::*;
 mod dialog;
 use self::dialog::*;
+#[derive(Clone, Copy)]
+struct Session<'a> {
+    root: &'a Path,
+    options: &'a Options,
+    envs: &'a Environment,
+    qml: &'a Path,
+}
+struct Bystander<'a> {
+    bystander_state: &'a Path,
+    bystander: &'a mut Managed,
+    bystander_node: &'a Value,
+}
+struct StatePaths<'a> {
+    target_state: &'a Path,
+    retired_state: &'a Path,
+    bystander_state: &'a Path,
+}
 pub(super) fn run(options: Options) -> Result<()> {
     let broker = fs::canonicalize(options.broker.as_ref().ok_or("--broker required")?)?;
     let source = fs::canonicalize(&options.source)?;
@@ -24,55 +41,54 @@ pub(super) fn run(options: Options) -> Result<()> {
     let mut children = Vec::<Child>::new();
     let result = (|| -> Result<()> {
         let keyboard = start(
-            &root,
-            &runtime,
+            (&root, &runtime),
             &options,
-            &config,
-            &qml,
+            (&config, &qml),
             &mut envs,
             &mut children,
         )?;
-        exercise(&root, &options, &envs, &qml, &broker, keyboard)?;
+        exercise(
+            Session {
+                root: &root,
+                options: &options,
+                envs: &envs,
+                qml: &qml,
+            },
+            &broker,
+            keyboard,
+        )?;
         Ok(())
     })();
     stop(&mut children);
     result
 }
 fn check_target(
-    root: &Path,
-    envs: &Environment,
-    options: &Options,
-    qml: &Path,
+    session: Session<'_>,
     mut keyboard: &mut Keyboard,
     check_bystander: &mut impl FnMut(&mut Keyboard) -> Result<()>,
 ) -> Result<(Managed, PathBuf)> {
+    let Session {
+        root,
+        options,
+        envs,
+        qml,
+    } = session;
     let (mut target, target_state, target_node) = target(&root, &envs, &options)?;
-    cancel(
-        &root,
-        &envs,
-        &options,
-        &qml,
-        &target_node,
-        &mut target,
-        &mut keyboard,
-    )?;
+    cancel(session, &target_node, &mut target, &mut keyboard)?;
     check_bystander(&mut keyboard)?;
     terminate(
         &envs,
         &options,
         &qml,
-        &target_node,
-        &mut target,
+        (&target_node, &mut target),
         &mut keyboard,
     )?;
     check_bystander(&mut keyboard)?;
     Ok((target, target_state))
 }
 fn dismiss(
-    replacement_state: &Path,
-    replacement: &mut Managed,
-    bystander_state: &Path,
-    bystander: &mut Managed,
+    (replacement_state, replacement): (&Path, &mut Managed),
+    (bystander_state, bystander): (&Path, &mut Managed),
     keyboard: &mut Keyboard,
     qml: &Path,
     envs: &Environment,
@@ -102,49 +118,41 @@ fn prepare(root: &Path, source: &Path) -> Result<(PathBuf, PathBuf)> {
     )?;
     Ok((qml, config))
 }
-fn exercise(
-    root: &Path,
-    options: &Options,
-    envs: &Environment,
-    qml: &Path,
-    broker: &Path,
-    mut keyboard: Keyboard,
-) -> Result<()> {
+fn exercise(session: Session<'_>, broker: &Path, mut keyboard: Keyboard) -> Result<()> {
+    let Session {
+        root,
+        options,
+        envs,
+        ..
+    } = session;
     let (mut bystander, bystander_state, bystander_node) = bystander(&root, &envs, &options)?;
     let mut check_bystander = |keyboard: &mut Keyboard| {
         bystander_live(
-            &bystander_state,
-            &mut bystander,
+            (&bystander_state, &mut bystander),
             &bystander_node,
             &envs,
             &options.sway,
             keyboard,
         )
     };
-    let (_target, target_state) = check_target(
-        &root,
-        &envs,
-        &options,
-        &qml,
-        &mut keyboard,
-        &mut check_bystander,
-    )?;
+    let (_target, target_state) = check_target(session, &mut keyboard, &mut check_bystander)?;
     let (_retired, retired_state, mut replacement) = check_replacement(
-        &root,
-        &envs,
-        &options,
-        &qml,
+        session,
         &mut keyboard,
-        &bystander_state,
-        &mut bystander,
-        &bystander_node,
+        Bystander {
+            bystander_state: &bystander_state,
+            bystander: &mut bystander,
+            bystander_node: &bystander_node,
+        },
         &broker,
     )?;
     finish(
         &root,
-        &target_state,
-        &retired_state,
-        &bystander_state,
+        StatePaths {
+            target_state: &target_state,
+            retired_state: &retired_state,
+            bystander_state: &bystander_state,
+        },
         &mut replacement,
         &mut bystander,
     )?;

@@ -53,7 +53,9 @@ fn main() {
         let geometry = gdk::Geometry::new(180, 120, 0, 0, 0, 0, 0, 0, 0.0, 0.0, gdk::Gravity::NorthWest);
         window.set_geometry_hints(None::<&gtk::Widget>, Some(&geometry), gdk::WindowHints::MIN_SIZE);
         let area = gtk::DrawingArea::new();
-        area.add_events(gdk::EventMask::BUTTON_PRESS_MASK | gdk::EventMask::BUTTON_RELEASE_MASK | gdk::EventMask::POINTER_MOTION_MASK);
+        area.add_events(gdk::EventMask::BUTTON_PRESS_MASK
+            | gdk::EventMask::BUTTON_RELEASE_MASK
+            | gdk::EventMask::POINTER_MOTION_MASK);
         window.add(&area);
         let state = Rc::new(State { window:window.clone(), path:path.clone(), ticks:Cell::new(0),
             presses:Cell::new(0), releases:Cell::new(0), motions:Cell::new(0), last_request:Cell::new(None) });

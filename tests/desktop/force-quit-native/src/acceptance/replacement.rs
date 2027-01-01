@@ -116,9 +116,11 @@ pub(super) fn mixed(
 }
 pub(super) fn finish(
     root: &Path,
-    target_state: &Path,
-    retired_state: &Path,
-    bystander_state: &Path,
+    StatePaths {
+        target_state,
+        retired_state,
+        bystander_state,
+    }: StatePaths<'_>,
     replacement: &mut Managed,
     bystander: &mut Managed,
 ) -> Result<()> {
@@ -142,31 +144,32 @@ pub(super) fn finish(
     Ok(())
 }
 pub(super) fn check_replacement(
-    root: &Path,
-    envs: &Environment,
-    options: &Options,
-    qml: &Path,
+    Session {
+        root,
+        envs,
+        options,
+        qml,
+    }: Session<'_>,
     keyboard: &mut Keyboard,
-    bystander_state: &Path,
-    bystander: &mut Managed,
-    bystander_node: &Value,
+    Bystander {
+        bystander_state,
+        bystander,
+        bystander_node,
+    }: Bystander<'_>,
     broker: &Path,
 ) -> Result<(Managed, PathBuf, Managed)> {
     let (_retired, retired_state, mut replacement, replacement_state, replacement_node) =
         replace(&root, &envs, &options, &qml)?;
     stale(&qml, &envs, &root, keyboard)?;
     dismiss(
-        &replacement_state,
-        &mut replacement,
-        &bystander_state,
-        bystander,
+        (&replacement_state, &mut replacement),
+        (&bystander_state, bystander),
         keyboard,
         &qml,
         &envs,
     )?;
     bystander_live(
-        &bystander_state,
-        bystander,
+        (&bystander_state, bystander),
         &bystander_node,
         &envs,
         &options.sway,
@@ -175,8 +178,7 @@ pub(super) fn check_replacement(
     mixed(&broker, &envs, &replacement_node, &bystander_node)?;
     live(&replacement_state, &mut replacement)?;
     bystander_live(
-        &bystander_state,
-        bystander,
+        (&bystander_state, bystander),
         &bystander_node,
         &envs,
         &options.sway,

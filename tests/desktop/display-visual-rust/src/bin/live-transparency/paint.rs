@@ -25,8 +25,7 @@ fn lightness(color: [u8; 3]) -> f64 {
 pub(super) fn paint(
     f: &Session,
     path: &Path,
-    name: &str,
-    mode: &str,
+    (name, mode): (&str, &str),
     current: &Value,
     palette: &Value,
 ) -> Result<Option<Value>> {

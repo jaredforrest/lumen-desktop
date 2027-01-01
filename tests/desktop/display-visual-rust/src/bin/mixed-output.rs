@@ -43,11 +43,10 @@ impl Options {
                 _ => return Err(fail("Unknown mixed-output option")),
             }
         }
-        Self::finish(launcher, sway, output, pointer, effects, source)
+        Self::finish((launcher, sway), output, pointer, effects, source)
     }
     fn finish(
-        launcher: Option<PathBuf>,
-        sway: Option<PathBuf>,
+        (launcher, sway): (Option<PathBuf>, Option<PathBuf>),
         output: Option<PathBuf>,
         pointer: PathBuf,
         effects: bool,
@@ -67,6 +66,17 @@ impl Options {
             source,
         })
     }
+}
+#[derive(Clone, Copy)]
+struct Subject<'a> {
+    kind: &'a str,
+    title: &'a str,
+    identity: i64,
+}
+struct Output<'a> {
+    output: &'a str,
+    scale: f64,
+    display: &'a Value,
 }
 fn state(f: &Session, qml: &Path) -> Result<Value> {
     serde_json::from_str(&f.call(
@@ -118,9 +128,17 @@ fn run(opt: Options) -> Result<()> {
         let pointer = setup::launch(&mut f, &opt, &config_path, &qml)?;
         let records = cases::collect(&mut f, pointer, &qml)?;
         let source = f.call("git", &["-C", &s(&repo), "rev-parse", "HEAD"])?;
-        Ok(
-            json!({"passed":true,"cases":records,"source":source,"launcher":s(&opt.launcher),"compositor":s(&opt.sway),"fixtureSha256":sha_bytes(include_bytes!("mixed-output.rs")),"moduleHashes":{"cases":sha_bytes(include_bytes!("mixed-output/cases.rs")),"input":sha_bytes(include_bytes!("mixed-output/input.rs")),"paint":sha_bytes(include_bytes!("mixed-output/paint.rs")),"setup":sha_bytes(include_bytes!("mixed-output/setup.rs"))},"assetsSha256":sha_assets(&assets)?,"scope":"Qt software content on native mixed-scale compositor outputs; engineering geometry/input invariants"}),
-        )
+        Ok(json!({"passed":true,"cases":records,"source":source,
+                "launcher":s(&opt.launcher),"compositor":s(&opt.sway),
+                "fixtureSha256":sha_bytes(include_bytes!("mixed-output.rs")),
+                "moduleHashes":{
+                    "cases":sha_bytes(include_bytes!("mixed-output/cases.rs")),
+                    "input":sha_bytes(include_bytes!("mixed-output/input.rs")),
+                    "paint":sha_bytes(include_bytes!("mixed-output/paint.rs")),
+                    "setup":sha_bytes(include_bytes!("mixed-output/setup.rs"))},
+                "assetsSha256":sha_assets(&assets)?,
+                "scope":"Qt software content on native mixed-scale compositor outputs; \
+                engineering geometry/input invariants"}))
     })();
     fs::write(
         f.out.join("process-status.json"),

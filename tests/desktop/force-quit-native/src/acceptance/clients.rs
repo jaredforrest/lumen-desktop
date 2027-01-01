@@ -108,8 +108,7 @@ pub(super) fn live(path: &Path, child: &mut Child) -> Result<()> {
     )
 }
 pub(super) fn bystander_live(
-    path: &Path,
-    child: &mut Child,
+    (path, child): (&Path, &mut Child),
     node: &Value,
     envs: &BTreeMap<String, String>,
     sway: &Path,

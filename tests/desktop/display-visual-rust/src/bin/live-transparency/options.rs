@@ -55,12 +55,10 @@ impl Options {
                 }
             }
         }
-        Self::finish(launcher, sway, pointer, output, source, effects, surfaces)
+        Self::finish((launcher, sway, pointer), output, source, effects, surfaces)
     }
     fn finish(
-        launcher: Option<PathBuf>,
-        sway: Option<PathBuf>,
-        pointer: Option<PathBuf>,
+        (launcher, sway, pointer): (Option<PathBuf>, Option<PathBuf>, Option<PathBuf>),
         output: Option<PathBuf>,
         source: PathBuf,
         effects: bool,
