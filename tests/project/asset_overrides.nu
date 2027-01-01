@@ -12,7 +12,25 @@ def assert_nonempty [file: path] {
     }
 }
 
-def main [icons: path, mark: path, wallpaper: path, assets: path, login: path] {
+def check_installed_models [launcher: path] {
+    let prefix = 'LUMEN_DESKTOP_ASSETS='
+    let roots = (^$launcher --print-env0 | decode utf-8 | split row (char nul)
+        | where {|entry| $entry | str starts-with $prefix })
+    if ($roots | length) != 1 { error make {msg: 'Expected exactly one launcher assets path'} }
+    let folder = ($roots | first | str substring ($prefix | str length).. | path join shell)
+    assert_nonempty ($folder | path join ReferenceDock.js)
+    let qml = (glob ($folder | path join '*.qml'))
+    if ($qml | is-empty) { error make {msg: 'Missing installed QML components'} }
+    for source in $qml {
+        let imports = (open --raw $source | parse --regex '(?m)^import\s+"(?<model>[^"]+\.js)"')
+        for row in $imports {
+            assert_nonempty ($folder | path join $row.model)
+        }
+    }
+}
+
+def main [icons: path, mark: path, wallpaper: path, assets: path, login: path, launcher: path] {
+    check_installed_models $launcher
     assert_same ($icons | path join files.svg) ($assets | path join shell reference-icons files.svg)
     assert_same $mark ($assets | path join shell icons lumen.svg)
     assert_same $wallpaper ($assets | path join shell wallpaper.png)
