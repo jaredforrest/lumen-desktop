@@ -7,17 +7,14 @@ fn reply(py: Python<'_>, invocation: Py<PyAny>, parameters: Py<PyAny>) -> PyResu
         .call_method1("return_value", (parameters,))?;
     Ok(false)
 }
-#[pyfunction]
-pub(super) fn method_callback(
-    py: Python<'_>,
-    _connection: Py<PyAny>,
-    _sender: Py<PyAny>,
-    _path: Py<PyAny>,
-    _interface: Py<PyAny>,
-    method: String,
-    parameters: Py<PyAny>,
-    invocation: Py<PyAny>,
-) -> PyResult<()> {
+// Gio supplies four routing fields followed by the method, parameters and invocation.
+// Extract the entire positional tuple so a binding change cannot silently drop arguments.
+type MethodCall = (Py<PyAny>, Py<PyAny>, Py<PyAny>, Py<PyAny>, String, Py<PyAny>, Py<PyAny>);
+
+#[pyfunction(signature = (*args))]
+pub(super) fn method_callback(args: &Bound<'_, pyo3::types::PyTuple>) -> PyResult<()> {
+    let py = args.py();
+    let (_, _, _, _, method, parameters, invocation): MethodCall = args.extract()?;
     if method == "Delayed" {
         let glib = py.import("gi.repository.GLib")?;
         glib.call_method1(
