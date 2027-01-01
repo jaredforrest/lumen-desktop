@@ -8,7 +8,7 @@ use character_viewer_catalogue::{base_key, catalogue, load_state, render_section
 use gtk::glib::translate::ToGlibPtr;
 use gtk::prelude::{
     AdjustmentExt, AtkObjectExt, BoxExt, ButtonExt, Cast, ContainerExt, EditableExt, EntryExt,
-    FlowBoxExt, GtkWindowExt, IconThemeExt, LabelExt, ObjectType, PopoverExt, ScrolledWindowExt,
+    FlowBoxExt, GtkWindowExt, IconThemeExt, LabelExt, PopoverExt, ScrolledWindowExt,
     SearchEntryExt, StyleContextExt, ToggleButtonExt, WidgetExt, WidgetExtManual,
 };
 use serde_json::{Value, json};

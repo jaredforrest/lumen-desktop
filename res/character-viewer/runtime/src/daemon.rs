@@ -2,16 +2,11 @@
 use serde_json::json;
 use std::fs::{self, File, OpenOptions};
 use std::io::{Read, Write};
-use std::os::fd::AsRawFd;
 use std::os::unix::fs::{FileTypeExt, MetadataExt, PermissionsExt};
 use std::os::unix::fs::OpenOptionsExt;
 use std::os::unix::net::{UnixListener, UnixStream};
 use std::path::{Path, PathBuf};
 use std::time::Duration;
-
-unsafe extern "C" { fn flock(fd: i32, operation: i32) -> i32; }
-const LOCK_EX: i32 = 2;
-const LOCK_NB: i32 = 4;
 
 pub struct Server {
     pub listener: UnixListener,
@@ -22,6 +17,7 @@ pub struct Server {
 fn runtime_dir() -> Result<PathBuf, String> {
     let path=PathBuf::from(std::env::var_os("XDG_RUNTIME_DIR").ok_or("XDG_RUNTIME_DIR is unset")?);
     let meta=fs::metadata(&path).map_err(|error|error.to_string())?;
+    // SAFETY: getuid reads the real UID by value without caller storage.
     if !meta.is_dir() || meta.uid()!=unsafe { getuid() } {return Err("Invalid runtime directory owner".into());}
     Ok(path)
 }
@@ -54,9 +50,10 @@ pub fn start() -> Result<Server,String> {
     let lock_path=root.join(format!("{}-character-input.lock",instance()));
     let lock=OpenOptions::new().write(true).create(true).truncate(false).open(lock_path)
         .map_err(|error|error.to_string())?;
-    if unsafe { flock(lock.as_raw_fd(),LOCK_EX|LOCK_NB) }!=0 {return Err("Viewer daemon already running".into());}
+    if lock.try_lock().is_err() {return Err("Viewer daemon already running".into());}
     let path=path()?;
     if let Ok(meta)=fs::symlink_metadata(&path) {
+        // SAFETY: getuid takes no arguments and returns the real UID for the socket ownership check.
         if !meta.file_type().is_socket() || meta.uid()!=unsafe {getuid()}
         {return Err("Unsafe viewer socket path".into());}
         fs::remove_file(&path).map_err(|error|error.to_string())?;
@@ -71,7 +68,7 @@ pub fn standalone_lock()->Result<Option<File>,String> {
     let path=runtime_dir()?.join(format!("{}-character-viewer.lock",instance()));
     let lock=OpenOptions::new().write(true).create(true).mode(0o600).open(path)
         .map_err(|error|error.to_string())?;
-    if unsafe {flock(lock.as_raw_fd(),LOCK_EX|LOCK_NB)}!=0 {return Ok(None);}
+    if lock.try_lock().is_err() {return Ok(None);}
     Ok(Some(lock))
 }
 

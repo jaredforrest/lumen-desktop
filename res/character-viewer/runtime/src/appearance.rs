@@ -85,6 +85,8 @@ pub fn register_font() {
     let (Some(library),Some(font))=(std::env::var_os("CHARACTER_VIEWER_FONTCONFIG"),
         std::env::var_os("CHARACTER_VIEWER_FONT")) else {return};
     let (Ok(library),Ok(font))=(CString::new(library.as_bytes()),CString::new(font.as_bytes())) else {return};
+    // SAFETY: the pinned Fontconfig symbols use their C signatures, with live C strings and
+    // a borrowed current config. All calls complete before closing the library.
     unsafe {
         let handle=dlopen(library.as_ptr(),2);
         if handle.is_null(){eprintln!("Character viewer fontconfig library is unavailable");return;}

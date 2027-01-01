@@ -8,6 +8,8 @@ impl Viewer {
             return;
         };
         let event = gtk::gdk::Event::new(gtk::gdk::EventType::FocusChange);
+        // SAFETY: this fresh FocusChange event owns its union payload. Give it a full window
+        // reference for GDK to release with the event after synchronous delivery.
         unsafe {
             let raw: *mut gtk::gdk::ffi::GdkEvent = event.to_glib_none().0;
             (*raw).focus_change.window = gdk_window.to_glib_full();

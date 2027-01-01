@@ -1,5 +1,5 @@
 use super::{
-    Bridge, Duration, GtkWindowExt, ObjectType, Rc, Slot, Viewer, WidgetExt, WidgetExtManual,
+    Bridge, Duration, GtkWindowExt, Rc, Slot, Viewer, WidgetExt, WidgetExtManual,
     target,
 };
 pub(super) fn connect(viewer: &Rc<Viewer>, daemon_slot: &Option<Slot>) {
@@ -85,7 +85,7 @@ fn attach(viewer: &Rc<Viewer>, bridge: &Rc<Bridge>) {
     let input = bridge.clone();
     let weak = Rc::downgrade(&viewer);
     viewer.window.connect_realize(move |window| {
-        if !input.attach(window.as_ptr() as *mut _) {
+        if !input.attach(window) {
             let weak = weak.clone();
             gtk::glib::idle_add_local_once(move || {
                 if let Some(viewer) = weak.upgrade() {
