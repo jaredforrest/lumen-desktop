@@ -2,7 +2,11 @@
 (import ../../../packages/owned-rust.nix { inherit pkgs; }) {
   pname = "lumen-dock-interaction-fixture";
   version = "0.1.0";
-  src = ./.;
+  src = pkgs.lib.fileset.toSource {
+    root = ../.;
+    fileset = pkgs.lib.fileset.unions [ ./. ../fixture-support/shell_assets.rs ];
+  };
+  sourceRoot = "source/dock-interaction-rust";
   cargoLock.lockFile = ./Cargo.lock;
   nativeBuildInputs = [ pkgs.pkg-config pkgs.makeWrapper ];
   buildInputs = [ pkgs.gtk3 ];

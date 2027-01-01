@@ -12,32 +12,7 @@ use std::process::{Child, Command, Stdio};
 use std::thread;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
-type Result<T> = std::result::Result<T, Box<dyn Error>>;
-fn fail(message: impl Into<String>) -> Box<dyn Error> {
-    message.into().into()
-}
-fn require(ok: bool, message: impl Into<String>) -> Result<()> {
-    if ok { Ok(()) } else { Err(fail(message)) }
-}
-fn pause(ms: u64) {
-    thread::sleep(Duration::from_millis(ms));
-}
-fn save(path: &Path, value: &Value) -> Result<()> {
-    fs::write(path, format!("{}\n", serde_json::to_string_pretty(value)?))?;
-    Ok(())
-}
-fn wait_true(label: &str, mut probe: impl FnMut() -> Result<bool>) -> Result<()> {
-    let end = Instant::now() + Duration::from_secs(20);
-    loop {
-        if probe().unwrap_or(false) {
-            return Ok(());
-        }
-        if Instant::now() >= end {
-            return Err(fail(format!("Timed out: {label}")));
-        }
-        pause(50);
-    }
-}
+use two_output::*;
 struct Options {
     output: PathBuf,
     source: PathBuf,
@@ -95,13 +70,13 @@ impl Drop for Fixture {
 type Identity = (Value, Value);
 use checks::run;
 use geometry::*;
-use session::private_session;
+const POLL_MS: u64 = 50;
 fn main() -> Result<()> {
     let options = Options::parse()?;
     if options.inside {
         run(options)
     } else {
-        private_session()
+        private_session("lwc", "Private widget fixture failed")
     }
 }
 mod checks;
@@ -112,3 +87,7 @@ mod geometry;
 mod recovery;
 mod session;
 mod setup;
+#[path = "../../fixture-support/shell_assets.rs"]
+mod shell_assets;
+#[path = "../../fixture-support/two_output.rs"]
+mod two_output;

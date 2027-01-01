@@ -1,18 +1,5 @@
+use super::shell_assets::copy_tree;
 use super::*;
-fn copy_tree(source: &Path, target: &Path) -> Result<()> {
-    fs::create_dir_all(target)?;
-    for row in fs::read_dir(source)? {
-        let entry = row?;
-        let path = entry.path();
-        let destination = target.join(entry.file_name());
-        if path.is_dir() {
-            copy_tree(&path, &destination)?;
-        } else if path.is_file() {
-            fs::copy(path, destination)?;
-        }
-    }
-    Ok(())
-}
 impl Fixture {
     pub fn new(options: Options, qml_source: &str) -> Result<Self> {
         fs::create_dir(&options.output)?;
@@ -36,17 +23,7 @@ impl Fixture {
     }
 }
 fn environment(options: &Options) -> Result<BTreeMap<String, String>> {
-    let raw = Command::new(&options.launcher)
-        .arg("--print-env0")
-        .output()?;
-    require(raw.status.success(), "Launcher environment failed")?;
-    let mut values = env::vars().collect::<BTreeMap<_, _>>();
-    for row in raw.stdout.split(|byte| *byte == 0) {
-        if let Some(index) = row.iter().position(|byte| *byte == b'=') {
-            let key = String::from_utf8(row[..index].to_vec())?;
-            values.insert(key, String::from_utf8(row[index + 1..].to_vec())?);
-        }
-    }
+    let mut values = shell_assets::launcher_values(&options.launcher)?;
     for key in ["CONFIG", "STATE", "CACHE", "DATA"] {
         let dir = options.output.join(key.to_lowercase());
         fs::create_dir_all(&dir)?;
