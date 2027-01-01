@@ -1,4 +1,5 @@
 //! Typed Orca commands, pinned to one local owner and native unlock generation.
+#[path = "../../runtime-support/lock.rs"]
 mod lock;
 use lock::LockAuthority;
 use serde_json::{Value, json};

@@ -113,7 +113,8 @@ impl LockAuthority {
         if result.is_err() { self.close(); }
         before!=self.facts
     }
-    pub fn snapshot(&mut self) -> Value { self.refresh();self.facts.clone() }
+    pub fn snapshot(&mut self) -> Value { self.refresh();self.facts() }
+    pub fn facts(&self) -> Value { self.facts.clone() }
     pub fn signature(&self) -> Option<String> {
         let token=self.token.as_ref()?;
         if self.facts["known"]!=true { return None; }
