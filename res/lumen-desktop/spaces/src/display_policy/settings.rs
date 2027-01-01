@@ -153,8 +153,9 @@ fn generation(native: &Value) -> Result<&str> {
         })
         || !native["available"].is_boolean()
         || !native["separateDisplays"].is_boolean()
-        || generation.parse::<u64>().is_err()
-        || generation != generation.parse::<u64>().unwrap().to_string()
+        || !generation
+            .parse::<u64>()
+            .is_ok_and(|n| generation == n.to_string())
     {
         return Err("Updated display policy is unavailable".into());
     }

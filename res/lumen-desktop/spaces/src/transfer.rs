@@ -152,7 +152,7 @@ pub fn destination(tree: &Value, desktop: &Value) -> Result<Value> {
     validate_destination(&captured)?;
     Ok(captured)
 }
-fn validate_source(source: &Value) -> Result<()> {
+fn validate_source(source: &Value) -> Result<(u32, [i32; 4])> {
     fields(
         source,
         &["id", "pid", "foreign", "workspace", "output", "rect"],
@@ -160,7 +160,7 @@ fn validate_source(source: &Value) -> Result<()> {
     id(&source["id"])?;
     id(&source["workspace"])?;
     id(&source["output"])?;
-    source["pid"]
+    let pid = source["pid"]
         .as_u64()
         .filter(|pid| *pid >= 2 && *pid <= i32::MAX as u64)
         .ok_or("Invalid captured process")?;
@@ -169,15 +169,17 @@ fn validate_source(source: &Value) -> Result<()> {
         .as_array()
         .filter(|r| r.len() == 4)
         .ok_or("Invalid captured placement")?;
-    if rect
-        .iter()
-        .any(|n| n.as_i64().is_none_or(|n| i32::try_from(n).is_err()))
-        || rect[2].as_i64().unwrap_or(0) <= 0
-        || rect[3].as_i64().unwrap_or(0) <= 0
-    {
+    let mut placement = [0; 4];
+    for (slot, value) in placement.iter_mut().zip(rect) {
+        *slot = value
+            .as_i64()
+            .and_then(|n| i32::try_from(n).ok())
+            .ok_or("Invalid captured placement")?;
+    }
+    if placement[2] <= 0 || placement[3] <= 0 {
         return Err("Invalid captured placement".into());
     }
-    Ok(())
+    Ok((pid as u32, placement))
 }
 fn validate_destination(destination: &Value) -> Result<()> {
     fields(destination, &["logicalId", "workspace", "output", "name"])?;
