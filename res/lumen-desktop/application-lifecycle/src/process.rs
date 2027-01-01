@@ -1,3 +1,5 @@
+#[path = "../../runtime-support/process.rs"]
+mod procfs;
 use super::{AsRawFd, FromRawFd, MetadataExt, OwnedFd, PathBuf, Result, Value, fs, json};
 pub fn process_identity(pid: u32) -> Result<Value> {
     identify_process(pid, false)
@@ -17,29 +19,11 @@ fn identify_process(pid: u32, source_only: bool) -> Result<Value> {
     {
         return Err("Application process has an unexpected owner".into());
     }
-    let raw = fs::read_to_string(root.join("stat")).map_err(|error| error.to_string())?;
-    let fields = raw
-        .rsplit_once(')')
-        .ok_or("Invalid process identity")?
-        .1
-        .split_whitespace()
-        .collect::<Vec<_>>();
-    if fields.len() < 20 || fields[0] == "Z" {
-        return Err("Application process has already exited".into());
-    }
-    let start = fields[19]
-        .parse::<u64>()
-        .map_err(|_| "Invalid process identity")?;
-    let status = fs::read_to_string(root.join("status")).map_err(|error| error.to_string())?;
-    let uids = status
-        .lines()
-        .find_map(|line| line.strip_prefix("Uid:"))
-        .map(|line| line.split_whitespace().collect::<Vec<_>>())
-        .unwrap_or_default();
+    let (start, uids) = procfs::identity_fields(&root)?;
     if uids.len() != 4
         || uids
             .iter()
-            .any(|uid| uid.parse::<u32>().ok() != Some(unsafe { libc::getuid() }))
+            .any(|uid| *uid != unsafe { libc::getuid() })
     {
         return Err("Privileged application processes cannot be observed here".into());
     }
