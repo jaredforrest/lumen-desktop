@@ -12,37 +12,7 @@ Item {
     readonly property alias actionsItem: actions
     readonly property alias actionsAnchorItem: actionsAnchor
     readonly property alias actionRowsItem: actionRows
-    Popup {id:tagsEditor;width:Math.min(330,popups.hostWindow.width-40);
-        height:Math.min(430,popups.hostWindow.height-40);x:(popups.hostWindow.width-width)/2;
-        y:(popups.hostWindow.height-height)/2;modal:true;focus:true;padding:16
-        background:Rectangle {radius:12;color:Theme.colors.background;border.color:Theme.outline}
-        contentItem:ScrollView {id:tagsEditorScroll;clip:true;ScrollBar.vertical:DesktopScrollBar {}
-          Column {width:tagsEditorScroll.availableWidth;spacing:7
-            PanelLabel {text:"Colour Tags";font.weight:Font.DemiBold}
-            PanelLabel {width:parent.width;wrapMode:Text.WordWrap;
-                text:popups.hostWindow.tagsError?popups.hostWindow.tagsError:
-                    "Stored in file metadata; filter with tag:red or another colour. Links are not followed.";
-                font.pixelSize:Theme.textRole("metadata");color:Theme.colors.muted}
-            Repeater {model:popups.hostWindow.colourTags
-                CheckBox {required property var modelData;text:modelData.label;
-                    checked:popups.hostWindow.selectedTags.includes(modelData.id);
-                    enabled:popups.hostWindow.tagsSupported;palette.windowText:Theme.colors.text
-                    onToggled:popups.hostWindow.selectedTags=checked?popups.hostWindow.selectedTags.concat(
-                        [modelData.id]):popups.hostWindow.selectedTags.filter(tag=>tag!==modelData.id)
-                    indicator:Rectangle {width:16;height:16;radius:8;color:parent.modelData.color;
-                        border.color:parent.checked?Theme.colors.text:"transparent";border.width:2}
-                    contentItem:PanelLabel {text:parent.text;leftPadding:24;verticalAlignment:Text.AlignVCenter}
-                }
-            }
-            Row {spacing:8
-                DialogButton {width:100;text:"Cancel";onClicked:tagsEditor.close()}
-                DialogButton {width:100;text:"Apply";primary:true;enabled:popups.hostWindow.tagsSupported;
-                    onClicked:{tagsEditor.close();
-                        popups.hostWindow.service.act("set-tags",{path:popups.hostWindow.tagsTarget,
-                            identity:popups.hostWindow.tagsIdentity,tags:popups.hostWindow.selectedTags});}}
-            }
-        } }
-    }
+    FilesTagsEditor {id:tagsEditor; hostWindow:popups.hostWindow}
     Popup {id:viewOptions;width:Math.min(340,popups.hostWindow.width-40);
         height:Math.min(380,popups.hostWindow.height-40);x:(popups.hostWindow.width-width)/2;
         y:(popups.hostWindow.height-height)/2;modal:true;focus:true;padding:16
@@ -122,7 +92,43 @@ Item {
           ScrollBar.vertical:DesktopScrollBar {}
           Column {id:actionColumn;width:208
             Repeater {id:actionRows
-                model:[{label:"Open",action:"open",enabled:!!popups.hostWindow.current},{label:"Open With…",action:"open-with",enabled:!!popups.hostWindow.current && !popups.hostWindow.current.directory},{label:"Share…",action:"share",enabled:popups.hostWindow.selectedPaths.length>0 && popups.hostWindow.selectedPaths.every(p=>popups.hostWindow.service.rows.some(r=>r.path===p && !r.directory)) && popups.hostWindow.service.path!=="trash:"},{label:NearbySharingState.label+" Receiving…",action:"nearby-open",enabled:NearbySharingState.available},{separator:true,label:""},{label:"New Tab",action:"new-tab",enabled:true},{label:"New Window",action:"new-window",enabled:true},{label:"New Folder…",action:"mkdir",enabled:popups.hostWindow.service.writable},{label:"Rename…",action:"rename",enabled:popups.hostWindow.selectedPaths.length>0 && popups.hostWindow.service.path!=="trash:" && !popups.hostWindow.service.working},{separator:true,label:""},{label:"Copy",action:"copy",enabled:!!popups.hostWindow.current},{label:"Cut",action:"move",enabled:!!popups.hostWindow.current},{label:"View Options…",action:"view-options",enabled:true},{label:"Colour Tags…",action:"tags",enabled:popups.hostWindow.selectedPaths.length===1 && popups.hostWindow.service.path!=="trash:"},{label:"Make Symbolic Link",action:"make-link",enabled:popups.hostWindow.selectedPaths.length===1 && popups.hostWindow.service.path!=="trash:" && popups.hostWindow.service.writable},{label:"Duplicate",action:"duplicate",enabled:popups.hostWindow.selectedPaths.length>0 && popups.hostWindow.service.writable && popups.hostWindow.service.path!=="trash:" && !popups.hostWindow.service.working},{label:"Paste",action:"paste",enabled:popups.hostWindow.service.writable},{label:"Paste Keeping Both",action:"paste-both",enabled:popups.hostWindow.service.writable},{label:popups.hostWindow.service.undoLabel || "Undo Last Move",action:"undo",enabled:popups.hostWindow.service.canUndo},{separator:true,label:""},{label:"Put Back",action:"restore",enabled:popups.hostWindow.service.path==="trash:" && !!popups.hostWindow.current},{label:"Delete Permanently…",action:"permanent-delete",enabled:popups.hostWindow.service.path==="trash:" && popups.hostWindow.selectedPaths.length>0 && !popups.hostWindow.trashService.busy},{label:"Empty Trash…",action:"empty-trash",enabled:popups.hostWindow.service.path==="trash:" && !popups.hostWindow.trashService.busy},{label:"Trash Results…",action:"trash-results",enabled:popups.hostWindow.service.path==="trash:"},{label:"Move to Trash…",action:"trash",enabled:popups.hostWindow.service.path!=="trash:" && !!popups.hostWindow.current},{separator:true,label:""},{label:"Go to Folder…",action:"goto",enabled:true},{label:popups.hostWindow.service.hidden?"Hide Hidden Files":"Show Hidden Files",action:"hidden",enabled:true},{label:"Refresh",action:"refresh",enabled:true}]
+                model:[{label:"Open",action:"open",enabled:!!popups.hostWindow.current},{label:"Open With…",
+                        action:"open-with",enabled:!!popups.hostWindow.current && !popups.hostWindow.current.directory
+                    },{label:"Share…",action:"share",enabled:popups.hostWindow.selectedPaths.length>0 &&
+                        popups.hostWindow.selectedPaths.every(p=>popups.hostWindow.service.rows.some(
+                        r=>r.path===p && !r.directory)) && popups.hostWindow.service.path!=="trash:"
+                    },{label:NearbySharingState.label+" Receiving…",action:"nearby-open",
+                        enabled:NearbySharingState.available},{separator:true,label:""},{label:"New Tab",
+                        action:"new-tab",enabled:true},{label:"New Window",action:"new-window",enabled:true
+                    },{label:"New Folder…",action:"mkdir",enabled:popups.hostWindow.service.writable
+                    },{label:"Rename…",action:"rename",enabled:popups.hostWindow.selectedPaths.length>0 &&
+                        popups.hostWindow.service.path!=="trash:" && !popups.hostWindow.service.working
+                    },{separator:true,label:""},{label:"Copy",action:"copy",enabled:!!popups.hostWindow.current
+                    },{label:"Cut",action:"move",enabled:!!popups.hostWindow.current
+                    },{label:"View Options…",action:"view-options",enabled:true},{label:"Colour Tags…",action:"tags",
+                        enabled:popups.hostWindow.selectedPaths.length===1 && popups.hostWindow.service.path!=="trash:"
+                    },{label:"Make Symbolic Link",action:"make-link",
+                        enabled:popups.hostWindow.selectedPaths.length===1 &&
+                        popups.hostWindow.service.path!=="trash:" && popups.hostWindow.service.writable
+                    },{label:"Duplicate",action:"duplicate",
+                        enabled:popups.hostWindow.selectedPaths.length>0 && popups.hostWindow.service.writable &&
+                        popups.hostWindow.service.path!=="trash:" && !popups.hostWindow.service.working
+                    },{label:"Paste",action:"paste",enabled:popups.hostWindow.service.writable
+                    },{label:"Paste Keeping Both",action:"paste-both",enabled:popups.hostWindow.service.writable
+                    },{label:popups.hostWindow.service.undoLabel || "Undo Last Move",
+                        action:"undo",enabled:popups.hostWindow.service.canUndo
+                    },{separator:true,label:""},{label:"Put Back",action:"restore",
+                        enabled:popups.hostWindow.service.path==="trash:" && !!popups.hostWindow.current
+                    },{label:"Delete Permanently…",action:"permanent-delete",
+                        enabled:popups.hostWindow.service.path==="trash:" && popups.hostWindow.selectedPaths.length>0 &&
+                        !popups.hostWindow.trashService.busy},{label:"Empty Trash…",action:"empty-trash",
+                        enabled:popups.hostWindow.service.path==="trash:" && !popups.hostWindow.trashService.busy
+                    },{label:"Trash Results…",action:"trash-results",enabled:popups.hostWindow.service.path==="trash:"
+                    },{label:"Move to Trash…",action:"trash",
+                        enabled:popups.hostWindow.service.path!=="trash:" && !!popups.hostWindow.current
+                    },{separator:true,label:""},{label:"Go to Folder…",action:"goto",enabled:true
+                    },{label:popups.hostWindow.service.hidden?"Hide Hidden Files":"Show Hidden Files",
+                        action:"hidden",enabled:true},{label:"Refresh",action:"refresh",enabled:true}]
                 ControlRow {
                     objectName:"files-action-"+modelData.action
                     required property var modelData;width:208;height:modelData.separator?9:Math.max(30,implicitHeight);

@@ -80,6 +80,15 @@ FilesState 1.0 FilesState.qml
 OwnedWindowContext 1.0 OwnedWindowContext.qml
 FilesWindow 1.0 FilesWindow.qml
 FilesWindowBase 1.0 FilesWindowBase.qml
+FilesNetworkPopup 1.0 FilesNetworkPopup.qml
+FilesEditorPopup 1.0 FilesEditorPopup.qml
+FilesPreviewPane 1.0 FilesPreviewPane.qml
+FilesErrorDetails 1.0 FilesErrorDetails.qml
+FilesTagsEditor 1.0 FilesTagsEditor.qml
+FilesListHeadings 1.0 FilesListHeadings.qml
+FilesTransport 1.0 FilesTransport.qml
+FilesWindowActions 1.0 FilesWindowActions.qml
+FilesWindowFrame 1.0 FilesWindowFrame.qml
 FilesContent 1.0 FilesContent.qml
 FilesToolbar 1.0 FilesToolbar.qml
 FilesViews 1.0 FilesViews.qml

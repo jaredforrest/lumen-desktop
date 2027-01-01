@@ -5,36 +5,14 @@ import Quickshell
 import "FilesTabModel.js" as TabModel
 import "FilesHistoryModel.js" as HistoryModel
 import "FileLayoutModel.js" as LayoutModel
-FloatingWindow {
+FilesWindowFrame {
     id:root
     readonly property bool selectionActive:content.Window.window?content.Window.window.active:false
     readonly property color selectionFill:selectionActive?Theme.colors.accent:Theme.selection
     readonly property color selectionText:selectionActive?Theme.colors.selectedText:Theme.colors.text
-    required property var shell
-    required property var service
     NetworkLocationsState {id:networkLocations;active:content.networkPopupItem.visible}
     TrashActionsState {id:trashActions;active:root.visible && root.service.path==="trash:";
         onChanged:root.service.refresh()}
-    property int windowNumber:1
-    title:"Files"+(windowNumber>1?" "+windowNumber:"")+" — "+(service.path==="trash:"?"Trash":
-            service.path.split("/").pop() || "Computer")
-    visible:false
-    implicitWidth:900;implicitHeight:600
-    minimumSize:Qt.size(480,320)
-    readonly property int labelRowHeight:31+Theme.textRole("label")-12
-    readonly property int footerHeight:20+Theme.textRole("metadata")-11
-    readonly property bool compactMetadata:width-sidebarWidth<480*Theme.textScale
-    color:"transparent"
-    surfaceFormat.opaque:false
-    property bool minimized:false
-    property var swayContainer:0
-    readonly property bool listMode:service.viewMode==="list"
-    readonly property bool galleryMode:service.viewMode==="gallery"
-    readonly property bool columnsMode:service.viewMode==="columns"
-    property int selected:-1
-    property var selectedPaths:[]
-    property var bandPreviewPaths:null
-    readonly property real selectionGutter:12
     readonly property bool bandPermitted:visible && selectionActive && !service.busy &&
         (!shell.screenSaverPreferences || shell.screenSaverPreferences.permitted)
     readonly property string bandContext:JSON.stringify([service.path,activeTabId,service.viewMode,service.query,
@@ -60,7 +38,10 @@ FloatingWindow {
     property string applicationsPath:""
     property var applicationsSelection:null
     property var selectedTags:[]
-    readonly property var colourTags:[{id:"red",label:"Red",color:"#e54b4b"},{id:"orange",label:"Orange",color:"#e79735"},{id:"yellow",label:"Yellow",color:"#d6b82f"},{id:"green",label:"Green",color:"#50a86b"},{id:"blue",label:"Blue",color:"#438ed6"},{id:"purple",label:"Purple",color:"#9b6ac6"},{id:"grey",label:"Grey",color:"#929298"}]
+    readonly property var colourTags:[{id:"red",label:"Red",color:"#e54b4b"
+        },{id:"orange",label:"Orange",color:"#e79735"},{id:"yellow",label:"Yellow",color:"#d6b82f"
+        },{id:"green",label:"Green",color:"#50a86b"},{id:"blue",label:"Blue",color:"#438ed6"
+        },{id:"purple",label:"Purple",color:"#9b6ac6"},{id:"grey",label:"Grey",color:"#929298"}]
     function editTags(){if(!current)return;tagsTarget=current.path;tagsIdentity=current.identity;
         tagsSupported=current.tagsSupported;tagsError=current.tagsError;
         selectedTags=(current.tags || []).map(tag=>tag.id);content.dialogs.tagsEditorItem.open();}
@@ -94,7 +75,10 @@ FloatingWindow {
         return {offset:value,anchor:HistoryModel.ref(service.rows[index]),
             delta:item?Math.max(0,value-(horizontal?item.x:item.y)):0};
     }
-    function historyPresentation(){return {view:service.viewMode,query:service.query,selection:selectedPaths.map(path=>service.rows.find(row=>row.path===path)),current:current,anchor:service.rows[selectionAnchor],scroll:{list:viewSnapshot(content.views.listItem,false),grid:viewSnapshot(content.views.gridItem,false),gallery:viewSnapshot(content.views.galleryStripItem,true),columns:content.views.columnViewItem.snapshot()}};}
+    function historyPresentation(){return {view:service.viewMode,query:service.query,selection:selectedPaths.map(
+            path=>service.rows.find(row=>row.path===path)),current:current,anchor:service.rows[selectionAnchor],scroll:{
+            list:viewSnapshot(content.views.listItem,false),grid:viewSnapshot(content.views.gridItem,false),gallery:
+            viewSnapshot(content.views.galleryStripItem,true),columns:content.views.columnViewItem.snapshot()}};}
     function captureHistory(){
         if(presentationTransition || restoringPresentationState || service.busy || restoringTabId===activeTabId ||
                 service.rowsPath!==service.path)return;
@@ -112,11 +96,20 @@ FloatingWindow {
         saved=HistoryModel.clone(saved);
         pendingPresentation=saved;restoringPresentationState=true;const revision=++presentationRevision;
         const pendingFilterText=content.filterDelayItem.running?content.filterItem.text:null;
-        if(saved){if(saved.selectionOverflow)service.warning="The previous selection exceeded the navigation history limit and was cleared. Select the items again.";service.restoreView(saved.view);content.filterItem.text=service.query;const selectedState=HistoryModel.reconcile(saved,service.rows);if(!saved.selectionOverflow && ((saved.selection || []).length>selectedState.paths.length || (saved.current && selectedState.selected<0)))service.warning="Some selected or focused items changed or could not be followed. Select them again.";selectedPaths=selectedState.paths;selected=selectedState.selected;selectionAnchor=selectedState.anchor;}
+        if(saved){
+            if(saved.selectionOverflow)service.warning="The previous selection exceeded the navigation history limit and was cleared. Select the items again.";
+            service.restoreView(saved.view);content.filterItem.text=service.query;
+            const selectedState=HistoryModel.reconcile(saved,service.rows);if(!saved.selectionOverflow && (
+                (saved.selection || []).length>selectedState.paths.length || (saved.current &&
+                selectedState.selected<0)))service.warning="Some selected or focused items changed or could not be followed. Select them again.";
+            selectedPaths=selectedState.paths;selected=selectedState.selected;selectionAnchor=selectedState.anchor;}
         else {selectedPaths=[];selected=-1;selectionAnchor=-1;}
         if(pendingFilterText!==null){content.filterItem.text=pendingFilterText;service.query=pendingFilterText;
             content.filterDelayItem.restart();}
-        Qt.callLater(()=>{if(revision!==presentationRevision)return;if(service.busy){restoringPresentationState=false;return;}const scroll=(saved || {}).scroll || {};restoreScroll(content.views.listItem,scroll.list,false);restoreScroll(content.views.gridItem,scroll.grid,false);restoreScroll(content.views.galleryStripItem,scroll.gallery,true);content.views.columnViewItem.restoreSnapshot(scroll.columns || {});});
+        Qt.callLater(()=>{if(revision!==presentationRevision)return;if(service.busy){restoringPresentationState=false;
+                return;}const scroll=(saved || {}).scroll || {};restoreScroll(content.views.listItem,scroll.list,false);
+                restoreScroll(content.views.gridItem,scroll.grid,false);restoreScroll(content.views.galleryStripItem,
+                scroll.gallery,true);content.views.columnViewItem.restoreSnapshot(scroll.columns || {});});
     }
     function newTab(){saveTab();const current=tabs[activeTab];
         const tab=TabModel.create("tab-"+(++tabSerial),current?current.path:service.path);tab.viewMode=service.viewMode;
@@ -159,11 +152,16 @@ FloatingWindow {
             service.requestPreview("");}else if(previewOpen || galleryMode)schedulePreview();
         if(!visible && shell.ownedContext)shell.ownedContext.close(root)}
 
-    readonly property var defaultFavorites:[{name:"Home",path:Quickshell.env("HOME")},{name:"Desktop",path:Quickshell.env("HOME")+"/Desktop"},{name:"Documents",path:Quickshell.env("HOME")+"/Documents"},{name:"Downloads",path:Quickshell.env("HOME")+"/Downloads"},{name:"Pictures",path:Quickshell.env("HOME")+"/Pictures"},{name:"Music",path:Quickshell.env("HOME")+"/Music"},{name:"Videos",path:Quickshell.env("HOME")+"/Videos"},{name:"Data",path:Quickshell.env("HOME")+"/data"}]
+    readonly property bool compactMetadata: width - sidebarWidth < 480 * Theme.textScale
     readonly property var sidebarFavorites:service.favorites===null?defaultFavorites:service.favorites
     property int sidebarEditIndex:-1
-    function editSidebar(action){let items=sidebarFavorites.slice();const index=sidebarEditIndex;if(index<0 || index>=items.length)return;if(action==="remove")items.splice(index,1);else {const target=index+(action==="up"?-1:1);if(target<0 || target>=items.length)return;const swap=items[index];items[index]=items[target];items[target]=swap;}service.favorites=items;content.sidebarActionsItem.close();}
-    function addSidebar(){if(service.path==="trash:" || sidebarFavorites.some(item=>item.path===service.path) || sidebarFavorites.length>=32)return;service.favorites=sidebarFavorites.concat([{name:service.path.split("/").filter(Boolean).pop() || "Computer",path:service.path}]);}
+    function editSidebar(action){let items=sidebarFavorites.slice();const index=sidebarEditIndex;
+        if(index<0 || index>=items.length)return;if(action==="remove")items.splice(index,1);else {
+            const target=index+(action==="up"?-1:1);if(target<0 || target>=items.length)return;const swap=items[index];
+            items[index]=items[target];items[target]=swap;}service.favorites=items;content.sidebarActionsItem.close();}
+    function addSidebar(){if(service.path==="trash:" || sidebarFavorites.some(item=>item.path===service.path) ||
+            sidebarFavorites.length>=32)return;service.favorites=sidebarFavorites.concat([{
+            name:service.path.split("/").filter(Boolean).pop() || "Computer",path:service.path}]);}
     property bool previewOpen:false
     property int previewDragWidth:-1
     readonly property var previewLimits:LayoutModel.previewLimits(width-sidebarWidth-24,Theme.textScale)

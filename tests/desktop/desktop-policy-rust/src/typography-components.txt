@@ -1,5 +1,14 @@
 FilesWindow.qml
 FilesWindowBase.qml
+FilesNetworkPopup.qml
+FilesEditorPopup.qml
+FilesPreviewPane.qml
+FilesErrorDetails.qml
+FilesTagsEditor.qml
+FilesListHeadings.qml
+FilesTransport.qml
+FilesWindowActions.qml
+FilesWindowFrame.qml
 FilesContent.qml
 FilesDialogs.qml
 FilesToolbar.qml

@@ -2,27 +2,8 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Window
 import Quickshell
-FilesWindowBase {
+FilesWindowActions {
     id:root
-    readonly property bool contextMenuOpen:browser.dialogs.actionsItem.visible
-    readonly property var contextMenuRect:({x:browser.dialogs.actionsAnchorItem.x+browser.dialogs.actionsItem.x,
-            y:browser.dialogs.actionsAnchorItem.y+browser.dialogs.actionsItem.y,width:browser.dialogs.actionsItem.width,
-            height:browser.dialogs.actionsItem.height,windowWidth:width,windowHeight:height})
-    function openActionsAt(x,y){browser.dialogs.actionsAnchorItem.x=x;browser.dialogs.actionsAnchorItem.y=y;
-        browser.dialogs.actionsItem.x=0;browser.dialogs.actionsItem.y=0;browser.dialogs.actionsItem.open();}
-    function openSelectionActions(){
-        const view=service.viewMode==="list"?browser.views.listItem:root.galleryMode?browser.views.galleryStripItem:
-            browser.views.gridItem;
-        const item=root.columnsMode?browser.views.columnViewItem.currentItem():view.itemAtIndex(selected);
-        const point=item?item.mapToItem(browser,Math.min(100,item.width/2),Math.min(18,item.height/2)):
-            Qt.point(sidebarWidth+40,100);
-        openActionsAt(Math.max(8,Math.min(browser.width-12,point.x)),Math.max(8,Math.min(browser.height-12,point.y)));
-    }
-    function groupCollapsed(name){return Array.isArray(service.collapsedSidebarGroups) &&
-            service.collapsedSidebarGroups.includes(name);}
-    function collapseSidebar(name,value){let groups=Array.isArray(service.collapsedSidebarGroups)?
-            service.collapsedSidebarGroups.slice():[];groups=groups.filter(group=>group!==name);
-        if(value)groups.push(name);service.collapsedSidebarGroups=groups;}
     WindowGeometry {id:windowGeometry;ownerWindow:root;containerId:root.swayContainer}
     function fitScreen() {
         if(!visible || !screen || !Quickshell.env("SWAYSOCK"))return;
@@ -111,7 +92,12 @@ FilesWindowBase {
     function quickLookStep(delta){step(delta,false);if(current)shell.openQuickLook(current.path,root);}
     function openCurrent(){if(!current || service.busy)return;if(current.directory)navigate(current.path);
         else service.act("open",{path:current.path});}
-    function step(delta,extend){choose(Math.max(0,Math.min(service.rows.length-1,selected+delta)),extend?Qt.ShiftModifier:0);if(listMode)browser.views.listItem.positionViewAtIndex(selected,ListView.Contain);else if(galleryMode)browser.views.galleryStripItem.positionViewAtIndex(selected,ListView.Contain);else if(columnsMode)browser.views.columnViewItem.ensureVisible(current?current.path:"");else browser.views.gridItem.positionViewAtIndex(selected,GridView.Contain);}
+    function step(delta,extend){
+        choose(Math.max(0,Math.min(service.rows.length-1,selected+delta)),extend?Qt.ShiftModifier:0);
+        if(listMode)browser.views.listItem.positionViewAtIndex(selected,ListView.Contain);
+        else if(galleryMode)browser.views.galleryStripItem.positionViewAtIndex(selected,ListView.Contain);
+        else if(columnsMode)browser.views.columnViewItem.ensureVisible(current?current.path:"");
+        else browser.views.gridItem.positionViewAtIndex(selected,GridView.Contain);}
     function stage(action){if(selectedPaths.length)service.stage(selectedPaths,action);}
     function prepareDeletion(mode){
         if(service.path!=="trash:" || service.working || service.busy)return;
@@ -122,7 +108,10 @@ FilesWindowBase {
     function dialogFor(action){
         if(service.busy || (action==="rename" && service.working))return;
         if(["rename","trash"].includes(action) && !current)return;
-        if(action==="rename" && selectedPaths.length>1){const captured=selectedPaths.map(path=>service.rows.find(row=>row.path===path)).filter(Boolean);if(captured.length!==selectedPaths.length){service.error="The selection changed. Select the items again.";return;}browser.batchRenameItem.begin(captured);return;}
+        if(action==="rename" && selectedPaths.length>1){
+            const captured=selectedPaths.map(path=>service.rows.find(row=>row.path===path)).filter(Boolean);
+            if(captured.length!==selectedPaths.length){service.error="The selection changed. Select the items again.";
+                return;}browser.batchRenameItem.begin(captured);return;}
         browser.editorItem.action=action;browser.editorItem.target=current?current.path:"";
         browser.editorItem.label=selectedPaths.length>1?selectedPaths.length+" selected items":current?current.name:"";
         browser.entryItem.text=action==="rename"?current.name:action==="goto"?service.path:"";
@@ -136,7 +125,9 @@ FilesWindowBase {
         else if(action==="rename")service.act("rename",{path:browser.editorItem.target,name:browser.entryItem.text});
         else if(action==="trash")service.act("trash",{paths:selectedPaths.slice()});
     }
-    function displayCrumbs(){const rows=service.breadcrumbs,home=Quickshell.env("HOME"),index=rows.findIndex(r=>r.path===home);return (index>=0?rows.slice(index):rows).map(r=>({path:r.path,name:r.path===home?"Home":r.path==="/"?"Computer":r.name}));}
+    function displayCrumbs(){const rows=service.breadcrumbs,home=Quickshell.env("HOME"),
+        index=rows.findIndex(r=>r.path===home);return (index>=0?rows.slice(index):rows).map(r=>({
+            path:r.path,name:r.path===home?"Home":r.path==="/"?"Computer":r.name}));}
     function sizeText(item){if(item.directory)return "—";const n=item.size;
         return n<1024?n+" B":n<1048576?(n/1024).toFixed(1)+" KB":n<1073741824?(n/1048576).toFixed(1)+" MB":
             (n/1073741824).toFixed(1)+" GB";}
@@ -173,7 +164,10 @@ FilesWindowBase {
         function onCapturePresentation(){root.captureHistory();}
         function onHistoryReady(saved){root.restorePresentation(saved);}
         function onInformationReady(details){root.information=details;informationWindow.show(details);}
-        function onApplicationsReady(apps,path,selection){if(!root.current || root.current.path!==path || JSON.stringify(root.current.actionFacts)!==JSON.stringify(selection.facts)){root.service.act("retire-actions",{capabilities:[selection.capability]});return;}root.applications=apps;root.applicationsPath=path;root.applicationsSelection=selection;browser.dialogs.openWithItem.open();}
+        function onApplicationsReady(apps,path,selection){if(!root.current || root.current.path!==path ||
+                JSON.stringify(root.current.actionFacts)!==JSON.stringify(selection.facts)){
+                root.service.act("retire-actions",{capabilities:[selection.capability]});return;}root.applications=apps;
+            root.applicationsPath=path;root.applicationsSelection=selection;browser.dialogs.openWithItem.open();}
         function onSelectedPath(path) {
             if (path === "@history") root.restoringTabId = "";
             else if (root.restoringTabId === root.activeTabId) root.restoreSelection();

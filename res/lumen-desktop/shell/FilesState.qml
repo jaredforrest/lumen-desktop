@@ -1,8 +1,6 @@
 import QtQuick
 import Quickshell
-import Quickshell.Io
 import "FilesHistoryModel.js" as HistoryModel
-import "FilesReplies.js" as Replies
 Item {
     id:root
     signal informationReady(var details)
@@ -57,7 +55,9 @@ Item {
         columnRequests={};columns=[];if(viewMode!=="columns" || path==="trash:")return;
         const ancestors=breadcrumbs.slice(-3);
         columns=ancestors.map(c=>({path:c.path,name:c.name,rows:[],loaded:false}));
-        let requests={};ancestors.forEach((c,i)=>{requests[send("column-list",{path:c.path,query:c.path===path?query:"",hidden:hidden,sort:sort,descending:descending,foldersFirst:foldersFirst,groupBy:groupBy})]=i;});columnRequests=requests;
+        let requests={};ancestors.forEach((c,i)=>{requests[send("column-list",{
+                path:c.path,query:c.path===path?query:"",hidden:hidden,sort:sort,
+                descending:descending,foldersFirst:foldersFirst,groupBy:groupBy})]=i;});columnRequests=requests;
     }
     onViewModeChanged:{savePreferences();loadColumns();}
     onFavoritesChanged:savePreferences()
@@ -125,7 +125,10 @@ Item {
         error="";
         if(["copy","move","trash","restore"].includes(action)){startJob(action,data.paths || [data.path],
                 data.destination);return;}
-        if(action==="applications"){const row=rows.find(item=>item.path===data.path);if(!row || !row.actionFacts){error="Refresh the selected file before choosing an application";return;}applicationRequestPath=data.path;applicationRequestFacts=row.actionFacts.slice();applicationRequestId=send(action,Object.assign({},data,{facts:row.actionFacts}));return;}
+        if(action==="applications"){const row=rows.find(item=>item.path===data.path);
+            if(!row || !row.actionFacts){error="Refresh the selected file before choosing an application";
+                return;}applicationRequestPath=data.path;applicationRequestFacts=row.actionFacts.slice();
+            applicationRequestId=send(action,Object.assign({},data,{facts:row.actionFacts}));return;}
         if(["retire-actions","open-with","set-default","eject","open"].includes(action)){send(action,data);return;}
         busy=true;currentId=send(action,data);
     }
@@ -183,17 +186,5 @@ Item {
     Timer {interval:600;running:root.ready && (root.active || root.working);repeat:true;
         onTriggered:root.send("job-status")}
     Timer {interval:10000;running:root.ready && root.active;repeat:true;onTriggered:root.send("volumes")}
-    Process {
-        id:transport;stdinEnabled:true
-        onStarted:{root.ready=true;for(const line of root.queued)write(line);root.queued=[];}
-        command:[Quickshell.env("LUMEN_FILES_BIN") || "lumen-files-rust-wip"]
-        stdout:SplitParser {onRead:line=>{
-            try {
-                const data=JSON.parse(line);
-                Replies.accept(root, data, watchRefresh);
-            }catch(e){root.committedListingId=0;root.busy=false;root.error="Unable to read Files results: "+e;}
-        }}
-        onExited:(code,status)=>{root.cancelApplications();root.committedListingId=0;root.ready=false;root.queued=[];
-            root.busy=false;root.error="Files disconnected. Refresh to reconnect.";}
-    }
+    FilesTransport {id:transport; owner:root; refreshTimer:watchRefresh}
 }
