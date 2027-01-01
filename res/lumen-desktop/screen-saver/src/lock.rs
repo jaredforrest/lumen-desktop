@@ -20,6 +20,7 @@ fn connect(path: &str) -> Result<(UnixStream, (u64, u64, i32))> {
         gid: 0,
     };
     let mut size = std::mem::size_of::<libc::ucred>() as libc::socklen_t;
+    // SAFETY: stream owns the socket and size bounds the kernel write to one writable ucred.
     if unsafe {
         libc::getsockopt(
             stream.as_raw_fd(),
@@ -36,6 +37,7 @@ fn connect(path: &str) -> Result<(UnixStream, (u64, u64, i32))> {
     let after = std::fs::metadata(path).map_err(|e| e.to_string())?;
     if before.dev() != after.dev()
         || before.ino() != after.ino()
+        // SAFETY: geteuid takes no arguments and returns this process’s effective UID.
         || peer.uid != unsafe { libc::geteuid() }
     {
         return Err("Changed or foreign IPC socket".into());
@@ -82,6 +84,7 @@ pub(super) fn lock_snapshot() -> Value {
         }
         let reply = frame(&mut query, 7, &json!(""))?;
         let mut byte = [0u8; 1];
+        // SAFETY: monitor stays open and recv can write at most one byte to the local array.
         let peek = unsafe {
             libc::recv(
                 monitor.as_raw_fd(),

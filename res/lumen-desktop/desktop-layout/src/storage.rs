@@ -1,5 +1,5 @@
 use super::{
-    AsRawFd, Digest, DirBuilderExt, File, MetadataExt, OpenOptions, OpenOptionsExt, Path, PathBuf,
+    Digest, DirBuilderExt, File, MetadataExt, OpenOptions, OpenOptionsExt, Path, PathBuf,
     PermissionsExt, Read, Sha256, Value, Write, fs, validate,
 };
 fn owned(metadata: &fs::Metadata, directory: bool) -> Result<(), String> {
@@ -52,8 +52,8 @@ pub(super) fn lock_directory(directory: &str) -> Result<(PathBuf, PathBuf, File)
         .open(lock_path)
         .map_err(|error| error.to_string())?;
     owned(&lock.metadata().map_err(|error| error.to_string())?, false)?;
-    if unsafe { libc::flock(lock.as_raw_fd(), libc::LOCK_EX) } != 0 {
-        return Err(std::io::Error::last_os_error().to_string());
+    if let Err(error) = lock.lock() {
+        return Err(error.to_string());
     }
     let path = root.join(format!("{key}.json"));
     Ok((root, path, lock))

@@ -1,5 +1,5 @@
 use super::{
-    AsRawFd, DirBuilderExt, LIMIT, MAX_QUERY, MetadataExt, OpenOptionsExt, Path, PathBuf, Read,
+    DirBuilderExt, LIMIT, MAX_QUERY, MetadataExt, OpenOptionsExt, Path, PathBuf, Read,
     Result, SystemTime, UNIX_EPOCH, Value, Write, env, fs, json,
 };
 fn state_root() -> Result<PathBuf> {
@@ -104,7 +104,7 @@ pub(super) fn lock_history() -> Result<(PathBuf, fs::File)> {
         .open(&lock_path)
         .map_err(|e| e.to_string())?;
     private(&lock_path, false)?;
-    if unsafe { libc::flock(lock.as_raw_fd(), libc::LOCK_EX) } != 0 {
+    if lock.lock().is_err() {
         return Err("Search history lock failed".into());
     }
     Ok((root, lock))

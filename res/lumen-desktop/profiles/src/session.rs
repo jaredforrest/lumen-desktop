@@ -1,5 +1,5 @@
 use super::{
-    AsRawFd, Bridge, CHILD_PID, Command, Duration, ExitStatusExt, File, OpenOptions, Ordering,
+    Bridge, CHILD_PID, Command, Duration, ExitStatusExt, File, OpenOptions, Ordering,
     Path, ProfileResult, UNIX_EPOCH, atomic, fs, json, load, object, preferences, thread,
 };
 fn lock(path: &Path) -> ProfileResult<File> {
@@ -8,8 +8,8 @@ fn lock(path: &Path) -> ProfileResult<File> {
         .append(true)
         .open(path)
         .map_err(|error| error.to_string())?;
-    if unsafe { libc::flock(file.as_raw_fd(), libc::LOCK_EX) } != 0 {
-        return Err(std::io::Error::last_os_error().to_string());
+    if let Err(error) = file.lock() {
+        return Err(error.to_string());
     }
     Ok(file)
 }

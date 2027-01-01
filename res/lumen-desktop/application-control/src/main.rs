@@ -76,8 +76,8 @@ impl Control {
         if !info.is_file() || info.uid() != unsafe { libc::getuid() } || info.mode() & 0o077 != 0 {
             return Err("Invalid confirmation lock".into());
         }
-        if unsafe { libc::flock(lock.as_raw_fd(), libc::LOCK_EX) } != 0 {
-            return Err(std::io::Error::last_os_error().to_string());
+        if let Err(error) = lock.lock() {
+            return Err(error.to_string());
         }
         work()
     }

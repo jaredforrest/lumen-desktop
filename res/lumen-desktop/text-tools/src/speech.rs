@@ -48,6 +48,7 @@ pub(super) fn speak(data: &Value) -> Result<Value> {
     Ok(json!({"ok":true}))
 }
 pub(super) fn worker(args: &[String]) -> Result<Option<Value>> {
+    // SAFETY: signal_stop has the C signal ABI and only writes a static atomic flag.
     unsafe {
         libc::signal(
             libc::SIGTERM,

@@ -1,5 +1,5 @@
 use super::{
-    AsRawFd, BufRead, BufReader, Command, DisplayResult, Duration, File, OpenOptions,
+    BufRead, BufReader, Command, DisplayResult, Duration, File, OpenOptions,
     OpenOptionsExt, Path, PathBuf, Stdio, SystemTime, UNIX_EPOCH, Value, Write, apply_one, env, fs,
     identity, json, mpsc, output_data, thread,
 };
@@ -17,8 +17,8 @@ pub(super) fn lock(path: &Path) -> DisplayResult<File> {
         .mode(0o600)
         .open(path.with_extension("lock"))
         .map_err(|error| error.to_string())?;
-    if unsafe { libc::flock(file.as_raw_fd(), libc::LOCK_EX) } != 0 {
-        return Err(std::io::Error::last_os_error().to_string());
+    if let Err(error) = file.lock() {
+        return Err(error.to_string());
     }
     Ok(file)
 }

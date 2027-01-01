@@ -3,7 +3,6 @@ use serde_json::{Value, json};
 use std::collections::HashSet;
 use std::fs::{self, File, OpenOptions};
 use std::io::{Read, Write};
-use std::os::fd::AsRawFd;
 use std::os::unix::fs::{DirBuilderExt, MetadataExt, OpenOptionsExt, PermissionsExt};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -151,8 +150,8 @@ impl History {
         if lock.metadata().map_err(|error| error.to_string())?.uid() != unsafe { libc::getuid() } {
             return Err("Invalid lock owner".into());
         }
-        if unsafe { libc::flock(lock.as_raw_fd(), libc::LOCK_EX) } != 0 {
-            return Err(std::io::Error::last_os_error().to_string());
+        if let Err(error) = lock.lock() {
+            return Err(error.to_string());
         }
         work()
     }

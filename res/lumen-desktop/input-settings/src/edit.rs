@@ -1,5 +1,5 @@
 use super::{
-    AsRawFd, Field, Map, OpenOptions, OpenOptionsExt, Result, Value, apply_value, confirmed,
+    Field, Map, OpenOptions, OpenOptionsExt, Result, Value, apply_value, confirmed,
     current_value, devices, exact_device, field, json, object, rows, runtime, save, saved,
     snapshot, valid, values,
 };
@@ -19,8 +19,8 @@ pub(super) fn handle(request: &Value) -> Result<Value> {
         .mode(0o600)
         .open(folder.join("edit.lock"))
         .map_err(|e| e.to_string())?;
-    if unsafe { libc::flock(lock.as_raw_fd(), libc::LOCK_EX) } != 0 {
-        return Err(std::io::Error::last_os_error().to_string());
+    if let Err(error) = lock.lock() {
+        return Err(error.to_string());
     }
     let saved = saved()?;
     let connected = devices()?;

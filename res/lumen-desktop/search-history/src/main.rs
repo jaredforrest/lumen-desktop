@@ -4,7 +4,6 @@ use std::{
     env, fs,
     io::{Read, Write},
     os::{
-        fd::AsRawFd,
         unix::fs::{DirBuilderExt, MetadataExt, OpenOptionsExt},
     },
     path::{Path, PathBuf},

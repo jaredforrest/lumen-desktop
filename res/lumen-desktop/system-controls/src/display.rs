@@ -1,5 +1,5 @@
 use super::{
-    AsRawFd, OpenOptions, OpenOptionsExt, Path, PathBuf, PermissionsExt, Result, Value, env, fs,
+    OpenOptions, OpenOptionsExt, Path, PathBuf, PermissionsExt, Result, Value, env, fs,
     json, run,
 };
 fn boottime() -> f64 {
@@ -27,7 +27,7 @@ fn locked<T>(file: &Path, action: impl FnOnce() -> Result<T>) -> Result<T> {
         .open(&lock)
         .map_err(|e| e.to_string())?;
     fs::set_permissions(lock, fs::Permissions::from_mode(0o600)).map_err(|e| e.to_string())?;
-    if unsafe { libc::flock(handle.as_raw_fd(), libc::LOCK_EX) } != 0 {
+    if handle.lock().is_err() {
         return Err("Display cache is unavailable".into());
     }
     action()

@@ -6,7 +6,6 @@ use std::{
     env, fs,
     fs::OpenOptions,
     io::Write,
-    os::fd::AsRawFd,
     path::{Path, PathBuf},
     process::Command,
     time::{SystemTime, UNIX_EPOCH},
@@ -114,7 +113,7 @@ fn lock_state(args: &mut Args) -> Result<(PathBuf, fs::File), String> {
         .append(true)
         .open(state.join(".appearance.lock"))
         .map_err(|e| e.to_string())?;
-    if unsafe { libc::flock(lock.as_raw_fd(), libc::LOCK_EX) } != 0 {
+    if lock.lock().is_err() {
         return Err("Cannot lock appearance state".into());
     }
 
