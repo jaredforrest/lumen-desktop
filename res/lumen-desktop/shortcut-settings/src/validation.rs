@@ -1,6 +1,4 @@
-use super::{
-    Duration, Result, Snapshot, Value, Write, candidate, directory, json, process,
-};
+use super::{Duration, Result, Snapshot, Value, Write, candidate, directory, json, process};
 pub(super) fn validate(s: &Snapshot, row: &Value, chord: Option<&str>) -> Result<()> {
     let bindings = candidate_bindings(s, row, chord)?;
     let path = directory()?.join(format!("candidate-{}.json", std::process::id()));
@@ -40,7 +38,10 @@ pub(super) fn validate(s: &Snapshot, row: &Value, chord: Option<&str>) -> Result
 
 fn candidate_bindings(s: &Snapshot, row: &Value, chord: Option<&str>) -> Result<Vec<Value>> {
     let mut bindings = Vec::new();
-    for binding in s.registry["bindings"].as_array().unwrap() {
+    for binding in s.registry["bindings"]
+        .as_array()
+        .ok_or("Invalid shortcut registry")?
+    {
         if row["enabled"] == true
             && binding["id"]
                 == format!(

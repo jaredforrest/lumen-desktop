@@ -1,7 +1,7 @@
 use super::{
-    AsRawFd, Field, Map, OpenOptions, OpenOptionsExt, Result, Value, apply_value,
-    confirmed, current_value, devices, exact_device, field, json, object, rows, runtime, save,
-    saved, snapshot, valid, values,
+    AsRawFd, Field, Map, OpenOptions, OpenOptionsExt, Result, Value, apply_value, confirmed,
+    current_value, devices, exact_device, field, json, object, rows, runtime, save, saved,
+    snapshot, valid, values,
 };
 pub(super) fn handle(request: &Value) -> Result<Value> {
     if !request.is_object() {
@@ -104,11 +104,9 @@ fn change(
     let mut overrides = values(record, "values");
     let mut baseline = values(record, "baseline");
     let value = if action == "restore" {
-        if !overrides.contains_key(field.key) || !baseline.contains_key(field.key) {
-            return Err("There is no previous value saved for this option".into());
-        }
-        overrides.remove(field.key);
-        baseline.remove(field.key).unwrap()
+        let missing = "There is no previous value saved for this option";
+        overrides.remove(field.key).ok_or(missing)?;
+        baseline.remove(field.key).ok_or(missing)?
     } else {
         let value = request["value"].clone();
         if !valid(field, &value) {

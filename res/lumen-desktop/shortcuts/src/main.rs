@@ -64,12 +64,15 @@ fn run() -> Result<ExitCode, String> {
         print!("{encoded}");
     }
     if result["valid"] == false {
-        for row in result["diagnostics"].as_array().unwrap() {
+        for row in result["diagnostics"]
+            .as_array()
+            .ok_or("Missing shortcut diagnostics")?
+        {
             eprintln!(
                 "Shortcut collision: {} ({})",
                 row["bindings"]
                     .as_array()
-                    .unwrap()
+                    .ok_or("Missing shortcut diagnostic bindings")?
                     .iter()
                     .map(|v| v.as_str().unwrap_or(""))
                     .collect::<Vec<_>>()
@@ -99,6 +102,14 @@ fn main() -> ExitCode {
 mod tests {
     use super::{chord, validate};
     use serde_json::json;
+    #[test]
+    fn canonical_order_covers_every_physical_modifier() {
+        let parsed = chord("Super+CapsLock+ALT+Ctrl+Mod5+Shift+Mod3+Mod2+x").unwrap();
+        assert_eq!(
+            parsed.modifiers,
+            ["Shift", "Lock", "Control", "Mod1", "Mod2", "Mod3", "Mod4", "Mod5"]
+        );
+    }
     #[test]
     fn aliases_collide_and_scope_is_explicit() {
         let result = validate(json!({"version":1,"bindings":[

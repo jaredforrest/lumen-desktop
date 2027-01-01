@@ -1,6 +1,6 @@
 use super::{
-    Duration, Instant, Result, Snapshot, Value, directory, json, process, snapshot, status,
-    thread, validation,
+    Duration, Instant, Result, Snapshot, Value, directory, json, process, snapshot, status, thread,
+    validation,
 };
 fn confirms(id: &str, chord: Option<&str>) -> Option<Snapshot> {
     let s = snapshot().ok()?;
@@ -14,11 +14,14 @@ fn confirms(id: &str, chord: Option<&str>) -> Option<Snapshot> {
 }
 
 fn effective(s: &Snapshot, r: &Value, chord: Option<&str>) -> bool {
+    let Some(bindings) = s.registry["bindings"].as_array() else {
+        return false;
+    };
     match chord {
         None => {
             r["enabled"] == false
                 && r["chord"].is_null()
-                && !s.registry["bindings"].as_array().unwrap().iter().any(|b| {
+                && !bindings.iter().any(|b| {
                     b["id"] == format!("sway:{}", r["defaultChord"].as_str().unwrap_or(""))
                         && b["action"] == r["action"]
                         && b["enabled"] == true
@@ -27,12 +30,10 @@ fn effective(s: &Snapshot, r: &Value, chord: Option<&str>) -> bool {
         Some(chord) => {
             r["enabled"] == true
                 && r["chord"] == chord
-                && s.registry["bindings"].as_array().is_some_and(|bindings| {
-                    bindings.iter().any(|b| {
-                        b["id"] == format!("sway:{chord}")
-                            && b["action"] == r["action"]
-                            && b["enabled"] == true
-                    })
+                && bindings.iter().any(|b| {
+                    b["id"] == format!("sway:{chord}")
+                        && b["action"] == r["action"]
+                        && b["enabled"] == true
                 })
         }
     }
@@ -93,7 +94,7 @@ fn editable<'a>(request: &'a Value, s: &'a Snapshot) -> Result<(&'a str, &'a Val
         .ok_or("A stable binding identity is required")?;
     let row = s.catalog["bindings"]
         .as_array()
-        .unwrap()
+        .ok_or("Invalid shortcut catalogue")?
         .iter()
         .find(|r| r["id"] == id && r["editable"] == true)
         .ok_or("This shortcut is protected or consumer-owned")?;

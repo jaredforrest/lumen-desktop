@@ -78,29 +78,31 @@ fn parse_options(value: &str) -> Result<(String, HashSet<String>, String), Strin
     Ok((token, flags, device))
 }
 fn parse_modifiers(parts: Vec<&str>) -> Result<Vec<&'static str>, String> {
-    let mut modifiers = Vec::new();
-    for part in parts {
-        let modifier = match part.to_ascii_lowercase().as_str() {
-            "shift" => "Shift",
-            "lock" | "capslock" => "Lock",
-            "control" | "ctrl" => "Control",
-            "alt" | "mod1" => "Mod1",
-            "mod2" => "Mod2",
-            "mod3" => "Mod3",
-            "mod4" | "super" => "Mod4",
-            "mod5" => "Mod5",
-            _ => return Err(format!("Unknown physical modifier: {part}")),
-        };
-        if modifiers.contains(&modifier) {
-            return Err("A modifier occurs more than once".into());
-        }
-        modifiers.push(modifier);
-    }
-    let order = [
+    let names = [
         "Shift", "Lock", "Control", "Mod1", "Mod2", "Mod3", "Mod4", "Mod5",
     ];
-    modifiers.sort_by_key(|m| order.iter().position(|candidate| candidate == m).unwrap());
-    Ok(modifiers)
+    let mut seen = [false; 8];
+    for part in parts {
+        let index = match part.to_ascii_lowercase().as_str() {
+            "shift" => 0,
+            "lock" | "capslock" => 1,
+            "control" | "ctrl" => 2,
+            "alt" | "mod1" => 3,
+            "mod2" => 4,
+            "mod3" => 5,
+            "mod4" | "super" => 6,
+            "mod5" => 7,
+            _ => return Err(format!("Unknown physical modifier: {part}")),
+        };
+        if std::mem::replace(&mut seen[index], true) {
+            return Err("A modifier occurs more than once".into());
+        }
+    }
+    Ok(names
+        .into_iter()
+        .zip(seen)
+        .filter_map(|(name, present)| present.then_some(name))
+        .collect())
 }
 pub(super) fn chord(value: &str) -> Result<Physical, String> {
     if value.is_empty() || value.chars().count() > 512 || value.chars().any(|c| (c as u32) < 32) {
