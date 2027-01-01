@@ -38,31 +38,28 @@ pub(super) fn execute(args: &Args) -> Result<Value> {
     if captured != actual || owner_start(owner)? != start || socket_identity(&path)? != session {
         return Err("Owned window identity changed before fitting".into());
     }
-    apply(args, &first, &second, owner, start, preferred_supported)
+    apply(args, &second, owner, start, preferred_supported)
 }
 fn apply(
     args: &Args,
-    first: &Row,
     second: &Row,
     owner: u32,
     start: u64,
     preferred_supported: bool,
 ) -> Result<Value> {
     let (mut result, mut command) = fit(
-        &second,
-        args.outer_width,
-        args.outer_height,
-        args.min_width,
-        args.min_height,
+        second,
+        (args.outer_width, args.outer_height),
+        (args.min_width, args.min_height),
         args.margins,
     )?;
-    result["container"] = first.node["id"].clone();
+    result["container"] = second.node["id"].clone();
     result["pid"] = json!(owner);
     result["processStart"] = json!(start);
     result["app"] = json!(args.app);
     result["title"] = json!(args.title);
     if let Some((width, height)) = args.preferred {
-        let registration = preferred(&second, width, height)?;
+        let registration = preferred(second, width, height)?;
         result["preferredSizeSupported"] = json!(preferred_supported);
         if preferred_supported {
             command = Some(match command {

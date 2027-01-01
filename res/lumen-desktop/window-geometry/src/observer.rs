@@ -8,22 +8,6 @@ fn owned_emit(args: &Args, mut value: Value) {
     println!("{value}");
     let _ = std::io::stdout().flush();
 }
-fn owned_current(
-    args: &Args,
-    owner: u32,
-    start: u64,
-    path: &Path,
-    session: (u64, u64, i128),
-    captured: u64,
-) -> Result<(Value, Row)> {
-    if owner_start(owner)? != start || socket_identity(path)? != session {
-        return Err("Owned geometry session changed".into());
-    }
-    let tree = tree()?;
-    let row = exact(&tree, &args.app, &args.title, owner, captured)?;
-    Ok((tree, row))
-}
-
 struct Observer<'a> {
     args: &'a Args,
     owner: u32,
@@ -89,7 +73,7 @@ pub(super) fn owned_watch(args: &Args) -> Result<()> {
         supported,
     };
     let (restored, restore_error) = observer.restore();
-    let (initial_tree, initial_row) = owned_current(args, owner, start, &path, session, captured)?;
+    let (initial_tree, initial_row) = observer.current()?;
     let mut state = State {
         previous: fingerprint(&initial_tree, &initial_row),
         ..State::default()
@@ -103,14 +87,12 @@ pub(super) fn owned_watch(args: &Args) -> Result<()> {
 }
 impl Observer<'_> {
     fn current(&self) -> Result<(Value, Row)> {
-        owned_current(
-            self.args,
-            self.owner,
-            self.start,
-            self.path,
-            self.session,
-            self.captured,
-        )
+        if owner_start(self.owner)? != self.start || socket_identity(self.path)? != self.session {
+            return Err("Owned geometry session changed".into());
+        }
+        let tree = tree()?;
+        let row = exact(&tree, &self.args.app, &self.args.title, self.owner, self.captured)?;
+        Ok((tree, row))
     }
     fn observe(&self, events: &mut UnixStream, state: &mut State) -> Result<()> {
         let Self {
