@@ -90,7 +90,7 @@ pub fn inner_with_timeout(options: &Options, seconds: u64) -> Result<()> {
         .arg(format!("--config-file={}", config.display()))
         .arg("--")
         .arg(env::current_exe()?)
-        .args(command_args(options, true, true))
+        .args(command_args(options, true))
         .env_clear()
         .envs(private);
     let status = command.status()?;

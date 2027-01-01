@@ -1,13 +1,10 @@
 //! Bounded JSON-RPC standard-input client for an owned installed control bridge.
 use crate::{Result, ensure, error};
 use serde_json::{Value, json};
-use std::collections::BTreeMap;
-use std::fs::File;
 use std::io::{Read, Write};
-use std::os::fd::AsRawFd;
-use std::path::Path;
 use std::process::{Child, Command, Stdio};
 use std::time::{Duration, Instant};
+use std::{collections::BTreeMap, fs::File, os::fd::AsRawFd, path::Path};
 
 const METADATA_BUDGET: usize = 8 * 1024 * 1024;
 const FRAME_BUDGET: usize = 2048;
@@ -141,7 +138,9 @@ impl Control {
         Err(error(format!("Owned control request timed out: {method}")))
     }
     pub fn initialize(&mut self) -> Result<Value> {
-        let result=self.request("initialize",Some(json!({"protocolVersion":"2024-11-05","capabilities":{},"clientInfo":{"name":"Fixture","version":"1"}})),Duration::from_secs(10))?;
+        let params = json!({"protocolVersion":"2024-11-05","capabilities":{},
+           "clientInfo":{"name":"Fixture","version":"1"}});
+        let result = self.request("initialize", Some(params), Duration::from_secs(10))?;
         self.send(&json!({"jsonrpc":"2.0","method":"notifications/initialized"}))?;
         Ok(result)
     }

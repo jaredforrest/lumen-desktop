@@ -3,7 +3,7 @@ use lumen_files_share_menu_fixture::*;
 use serde_json::{Value, json};
 use std::{env, fs, path::Path, process::Command};
 fn run(options: &Options) -> Result<()> {
-    let mut values = environment(options)?;
+    let mut values = installed_environment(options)?;
     let out = &options.output;
     let assets = out.join("assets");
     copy_tree(Path::new("/source/res/lumen-desktop"), &assets)?;
@@ -30,26 +30,6 @@ fn main() {
         eprintln!("FAIL settings poll: {e}");
         std::process::exit(1)
     }
-}
-
-fn environment(options: &Options) -> Result<std::collections::BTreeMap<String, String>> {
-    let mut values = private_environment()?;
-    let installed = launcher_environment(&options.launcher)?;
-    for key in [
-        "PATH",
-        "QML_IMPORT_PATH",
-        "QT_PLUGIN_PATH",
-        "LUMEN_DESKTOP_ASSETS",
-    ] {
-        if let Some(v) = installed.get(key) {
-            values.insert(key.into(), v.clone());
-        }
-    }
-    values.insert(
-        "FONTCONFIG_FILE".into(),
-        options.fontconfig.display().to_string(),
-    );
-    Ok(values)
 }
 
 fn baseline(options: &Options, assets: &std::path::Path, seams: &mut Vec<Value>) -> Result<()> {

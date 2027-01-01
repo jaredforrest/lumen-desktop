@@ -102,25 +102,8 @@ fn counts(ctx: &Context, image: &Path, colors: &[[i32; 3]]) -> Result<Vec<usize>
         &[&path(image), "-format", "%c", "histogram:info:"],
     )?;
     let mut totals = vec![0usize; colors.len()];
-    for line in histogram.lines() {
-        let Some((count, rest)) = line.trim().split_once(':') else {
-            continue;
-        };
-        let Some((_, tuple)) = rest.split_once('(') else {
-            continue;
-        };
-        let Some((tuple, _)) = tuple.split_once(')') else {
-            continue;
-        };
-        let channels = tuple
-            .split(',')
-            .take(3)
-            .map(|v| v.trim().parse::<i32>())
-            .collect::<std::result::Result<Vec<_>, _>>()?;
-        if channels.len() != 3 {
-            continue;
-        }
-        let count = count.trim().parse::<usize>()?;
+    crate::histogram::visit(&histogram, |count, channels| {
+        let count = count.parse::<usize>()?;
         for (index, target) in colors.iter().enumerate() {
             if channels
                 .iter()
@@ -130,6 +113,7 @@ fn counts(ctx: &Context, image: &Path, colors: &[[i32; 3]]) -> Result<Vec<usize>
                 totals[index] += count;
             }
         }
-    }
+        Ok(())
+    })?;
     Ok(totals)
 }

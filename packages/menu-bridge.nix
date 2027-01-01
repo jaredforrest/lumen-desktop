@@ -17,7 +17,14 @@ in pkgs.writeTextFile {
   text = ''
     #!${pkgs.nushell}/bin/nu
     def --wrapped main [...args] {
-      $env.PATH = ((${builtins.toJSON (pkgs.lib.makeBinPath [ pkgs.sway pkgs.coreutils ])} | split row ':') ++ $env.PATH)
+      $env.PATH = ((${
+        builtins.toJSON (
+          pkgs.lib.makeBinPath [
+            pkgs.sway
+            pkgs.coreutils
+          ]
+        )
+      } | split row ':') ++ $env.PATH)
       exec ${binary}/bin/lumen-menu-bridge ...$args
     }
   '';

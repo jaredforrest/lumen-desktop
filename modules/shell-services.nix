@@ -27,7 +27,9 @@
     };
     Service = {
       ExecStart = if cfg.diagnostics.profileLogin then
-        "${import ../packages/login-profile.nix { inherit pkgs; }}/bin/lumen-login-profile launch ${shellLauncher}/bin/lumen-desktop-shell ${pkgs.qt6.qtdeclarative}/bin/qmlprofiler ${pkgs.systemd}/bin/systemctl"
+        "${import ../packages/login-profile.nix { inherit pkgs; }}/bin/lumen-login-profile launch "
+        + "${shellLauncher}/bin/lumen-desktop-shell "
+        + "${pkgs.qt6.qtdeclarative}/bin/qmlprofiler ${pkgs.systemd}/bin/systemctl"
         else "${shellLauncher}/bin/lumen-desktop-shell";
       Restart = if recovery.supervise then "always" else "on-failure";
       TimeoutStopSec = lib.mkIf recovery.supervise 4;

@@ -46,7 +46,12 @@ import ./shell-launcher.nix {
     QT_QPA_PLATFORMTHEME = "gnome";
     # The shell reads GNOME fonts, icons and colours before its first GTK dialog.
     QGNOMEPLATFORM_DEFER_GTK = "1";
-    LUMEN_LAUNCH_QT_PLUGIN_PREFIX = "${services.shellTheme}/${pkgs.qt6.qtbase.qtPluginPrefix}:${services.qtTheme5}/${pkgs.qt5.qtbase.qtPluginPrefix}:${pkgs.qt6.qtmultimedia}/lib/qt-6/plugins:${pkgs.qt6.qtimageformats}/${pkgs.qt6.qtbase.qtPluginPrefix}";
+    LUMEN_LAUNCH_QT_PLUGIN_PREFIX = builtins.concatStringsSep ":" [
+      "${services.shellTheme}/${pkgs.qt6.qtbase.qtPluginPrefix}"
+      "${services.qtTheme5}/${pkgs.qt5.qtbase.qtPluginPrefix}"
+      "${pkgs.qt6.qtmultimedia}/lib/qt-6/plugins"
+      "${pkgs.qt6.qtimageformats}/${pkgs.qt6.qtbase.qtPluginPrefix}"
+    ];
     LUMEN_LAUNCH_QML_IMPORT_PREFIX = "${pkgs.qt6.qtmultimedia}/lib/qt-6/qml";
     QT_LINUX_ACCESSIBILITY_ALWAYS_ON = "1";
     QT_QPA_PLATFORM = "wayland";

@@ -116,7 +116,7 @@ fn held_tokens_must_match_a_registered_window_and_epoch() {
         23,
         Registration {
             owner: ":1.21".into(),
-            path: "/Menu".into(),
+            path: "/Menu".try_into().unwrap(),
             epoch: 3,
         },
     );

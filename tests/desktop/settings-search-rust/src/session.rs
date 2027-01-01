@@ -1,4 +1,7 @@
 use super::*;
+#[path = "../../fixture-support/private_bus.rs"]
+mod private_bus;
+
 pub(super) fn private_bus(
     vars: &mut BTreeMap<String, String>,
     out: &Path,
@@ -18,17 +21,12 @@ pub(super) fn private_bus(
         ),
     )?;
     let file = File::create(out.join("bus.log"))?;
-    let mut process = Command::new(env!("LUMEN_SETTINGS_SEARCH_DBUS_DAEMON"))
-        .arg("--nofork")
-        .arg("--print-address=1")
-        .arg(format!("--config-file={}", config.display()))
-        .env_clear()
-        .envs(&*vars)
-        .stdin(Stdio::null())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::from(file))
-        .process_group(0)
-        .spawn()?;
+    let mut process =
+        private_bus::daemon(env!("LUMEN_SETTINGS_SEARCH_DBUS_DAEMON"), &config, &*vars)
+            .stdin(Stdio::null())
+            .stderr(Stdio::from(file))
+            .process_group(0)
+            .spawn()?;
     let line = BufReader::new(process.stdout.take().ok_or("Bus stdout missing")?)
         .lines()
         .next()

@@ -87,7 +87,7 @@ impl LineService {
 
     pub fn request(&mut self, value: &Value) -> Result<Value, String> {
         self.start()?;
-        let running = self.running.as_mut().unwrap();
+        let running = self.running.as_mut().ok_or("The file service did not start")?;
         let result = (|| {
             serde_json::to_writer(&mut running.input, value)
                 .map_err(|_| "The file service stopped")?;

@@ -77,6 +77,7 @@ pub fn local_name(value: &str) -> Result<&str, String> {
 fn writable(path: &Path) -> bool {
     use std::ffi::CString;
     CString::new(path.as_os_str().as_bytes())
+        // SAFETY: The CString remains terminated through the W_OK check.
         .is_ok_and(|value| unsafe { libc::access(value.as_ptr(), libc::W_OK) } == 0)
 }
 

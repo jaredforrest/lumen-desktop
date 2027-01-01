@@ -24,7 +24,8 @@ export def cases [consumer: string, width: int, mode: string] {
     mut rows = []
     for scale in [1.0 1.15 1.3 1.5] {
         for view in $views {
-            $rows = ($rows | append {app: $consumer, width: $width, height: $height, mode: $mode, scale: $scale, view: $view})
+            $rows = ($rows
+                | append {app: $consumer, width: $width, height: $height, mode: $mode, scale: $scale, view: $view})
         }
     }
     $rows

@@ -83,5 +83,8 @@ Column {
     ControlRow {width:parent.width;text:"Add weekday schedule";
         enabled:!!root.profile && root.profile.schedules.length<16;onClicked:{let next=root.profile.schedules.slice();
             next.push({days:[0,1,2,3,4],start:540,end:1020});root.update("schedules",next);}}
-    PanelLabel {width:parent.width;wrapMode:Text.WordWrap;color:Theme.colors.muted;text:"End times earlier than start times continue overnight. Use schedules from Focus to enable automatic activation."}
+    PanelLabel {width:parent.width;wrapMode:Text.WordWrap;color:Theme.colors.muted;text:
+            "End times earlier than start times continue overnight. Use schedules from Focus to enable " +
+                "automatic activation."
+    }
 }

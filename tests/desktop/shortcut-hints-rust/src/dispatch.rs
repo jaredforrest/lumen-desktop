@@ -41,8 +41,7 @@ pub(super) fn dispatch(
 }
 pub(super) fn menu(
     options: &Options,
-    id: u64,
-    shell_pid: u32,
+    (id, shell_pid): (u64, u32),
     keyboard: &mut Keyboard,
     children: &mut Children,
     envs: &Environment,

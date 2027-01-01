@@ -104,7 +104,10 @@ Column {
                     enabled:parent.index<root.preferences.order.length-1;onClicked:root.move(parent.modelData,1)}
             }
         }
-        PanelLabel {width:parent.width;wrapMode:Text.WordWrap;text:"Show, hide and reorder supported controls. Hardware availability still determines whether a control can be used.";color:Theme.colors.muted}
+        PanelLabel {width:parent.width;wrapMode:Text.WordWrap;text:
+                "Show, hide and reorder supported controls. Hardware availability still determines whether a " +
+                    "control can be used.";
+            color:Theme.colors.muted}
     }
     Row {width:parent.width;spacing:8
         DialogButton {width:Math.min(parent.width/2-4,implicitWidth);text:root.editing?"Done":"Edit controls";

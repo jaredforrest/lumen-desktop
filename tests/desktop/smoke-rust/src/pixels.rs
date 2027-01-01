@@ -37,27 +37,20 @@ impl RgbImage {
                 && rect[3] <= self.height,
             "Invalid screenshot crop",
         )?;
-        let count = ((rect[2] - rect[0]) * (rect[3] - rect[1])) as f64;
-        let mut sums = [0.; 3];
-        let mut squares = [0.; 3];
-        for y in rect[1]..rect[3] {
-            for x in rect[0]..rect[2] {
-                let pixel = self.pixel(x, y);
-                for channel in 0..3 {
-                    let value = pixel[channel] as f64;
-                    sums[channel] += value;
-                    squares[channel] += value * value;
+        let [left, top, right, bottom] = rect;
+        let count = ((right - left) * (bottom - top)) as f64;
+        let mut channels = [Channel::default(); 3];
+        for y in top..bottom {
+            let row = y * self.width;
+            let crop = &self.bytes[(row + left) * 3..(row + right) * 3];
+            for rgb in crop.chunks_exact(3) {
+                for (channel, sample) in channels.iter_mut().zip(rgb) {
+                    channel.record(*sample);
                 }
             }
         }
-        let mut means = [0.; 3];
-        let mut deviations = [0.; 3];
-        for channel in 0..3 {
-            means[channel] = sums[channel] / count;
-            deviations[channel] = (squares[channel] / count - means[channel] * means[channel])
-                .max(0.)
-                .sqrt();
-        }
+        let means = channels.map(|channel| channel.sum / count);
+        let deviations = std::array::from_fn(|i| channels[i].deviation(means[i], count));
         Ok((means, deviations))
     }
     pub(super) fn equal_crop(&self, other: &Self, rect: [usize; 4]) -> Result<bool> {
@@ -77,4 +70,39 @@ impl RgbImage {
         }
         Ok(true)
     }
+}
+
+#[derive(Default, Clone, Copy)]
+struct Channel {
+    sum: f64,
+    squares: f64,
+}
+
+impl Channel {
+    fn record(&mut self, sample: u8) {
+        let value = f64::from(sample);
+        self.sum += value;
+        self.squares += value * value;
+    }
+    fn deviation(&self, mean: f64, count: f64) -> f64 {
+        (self.squares / count - mean * mean).max(0.).sqrt()
+    }
+}
+
+#[test]
+fn moments_respect_crop_stride_and_channel_order() -> Result<()> {
+    let image = RgbImage {
+        width: 3,
+        height: 2,
+        bytes: vec![
+            255, 255, 255, 1, 10, 30, 1, 18, 30, 0, 0, 0, 5, 10, 30, 5, 18, 30,
+        ],
+    };
+    let (mean, deviation) = image.moments([1, 0, 3, 2])?;
+    assert_eq!(mean, [3., 14., 30.]);
+    assert_eq!(deviation, [2., 4., 0.]);
+    for invalid in [[1, 0, 1, 2], [1, 1, 3, 0], [1, 0, 4, 2], [0, 0, 2, 3]] {
+        assert!(image.moments(invalid).is_err());
+    }
+    Ok(())
 }

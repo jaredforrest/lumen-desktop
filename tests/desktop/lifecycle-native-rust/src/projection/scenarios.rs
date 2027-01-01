@@ -7,7 +7,13 @@ pub(super) fn clear_journey(f: &mut Fixture, id: u64, folder: &std::path::Path) 
 
     let (count, log, pointer, node) = clear::prepare_click(f, id, folder)?;
 
-    clear::verify_press(f, id, folder, &log, pointer, &node, count)?;
+    clear::verify_press(
+        f,
+        id,
+        folder,
+        PointerDriver { log: &log, pointer },
+        (&node, count),
+    )?;
 
     let source = clear::launch_source(f, id)?;
 
@@ -37,8 +43,17 @@ pub(super) fn clear_readiness_probe(
 
     let (x, y) = readiness::press_pending(f, &pending, pointer, &log)?;
 
-    let (witness, observed) =
-        readiness::record(f, folder, target_pid, pid, id, &pending, previous, count)?;
+    let (witness, observed) = readiness::record(
+        f,
+        folder,
+        Target {
+            target_pid,
+            pid,
+            id,
+        },
+        &pending,
+        (previous, count),
+    )?;
 
     require(
         observed == count && !pointer_matches(&witness, previous, x, y, &pending),
@@ -46,7 +61,13 @@ pub(super) fn clear_readiness_probe(
     )?;
     paused.signal(libc::SIGCONT)?;
     drop(paused);
-    readiness::fresh_press(f, id, folder, pointer, &log, x, y, count)?;
+    readiness::fresh_press(
+        f,
+        id,
+        folder,
+        PointerDriver { pointer, log: &log },
+        Press { x, y, count },
+    )?;
 
     save(
         &f.options.output.join("result.json"),
@@ -111,7 +132,7 @@ pub(super) fn interaction_journey(
 
     stacking::wait_pointer(f)?;
 
-    let position = clicks::raise(f, id, folder, &other_folder, driver, ordinary)?;
+    let position = clicks::raise(f, id, (folder, &other_folder), driver, ordinary)?;
 
     clicks::return_focus(f, &other_folder, driver, ordinary, position)?;
 
@@ -128,8 +149,7 @@ pub(super) fn interaction_journey(
         id,
         ordinary,
         paired_source,
-        &paired_before,
-        &partner_before,
+        (&paired_before, &partner_before),
     )?;
 
     pair::leave(f, id, ordinary, &paired_before, &partner_before)?;

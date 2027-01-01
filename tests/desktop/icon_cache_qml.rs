@@ -2,10 +2,11 @@
 mod icon_cache_setup;
 mod private_qml_root;
 use icon_cache_setup::prepare;
-use std::os::unix::process::CommandExt;
+#[path = "offscreen_transport.rs"]
+mod transport;
 use std::{
     path::{Path, PathBuf},
-    process::{Command, Stdio},
+    process::Command,
     thread,
     time::{Duration, Instant},
 };
@@ -41,35 +42,20 @@ fn cached_icons_preserve_pixels_dates_and_fallbacks() {
     std::fs::remove_dir_all(root).unwrap();
 }
 fn render(root: &Path, cache_json: String, count: usize) {
-    let mut child = Command::new("quickshell")
+    let mut command = transport::quickshell(root);
+    command
         .args(["--no-duplicate", "--path", root.to_str().unwrap()])
-        .process_group(0)
-        .env("HOME", root.join("home"))
-        .env("XDG_RUNTIME_DIR", root.join("runtime"))
-        .env("XDG_CONFIG_HOME", root.join("config"))
-        .env("XDG_CACHE_HOME", root.join("cache"))
-        .env("XDG_DATA_HOME", root.join("data"))
         .env("XDG_STATE_HOME", root.join("state"))
         .env(
             "DBUS_SYSTEM_BUS_ADDRESS",
             format!("unix:path={}/no-system", root.display()),
         )
-        .env("QT_QPA_PLATFORM", "offscreen")
-        .env("QT_QPA_PLATFORMTHEME", "")
-        .env("QT_QUICK_BACKEND", "software")
-        .env("QT_ACCESSIBILITY", "0")
         .env("QT_LINUX_ACCESSIBILITY_ALWAYS_ON", "0")
-        .env("NO_AT_BRIDGE", "1")
-        .env("GTK_A11Y", "none")
         .env("PIPEWIRE_REMOTE", "absent")
-        .env("PULSE_SERVER", format!("unix:{}/absent", root.display()))
+        .env("PULSE_SERVER", format!("unix:{}/absent", root.display()));
+    let mut child = command
         .env("LUMEN_REFERENCE_ICON_CACHE", cache_json)
-        .env_remove("WAYLAND_DISPLAY")
-        .env_remove("DISPLAY")
         .env_remove("SWAYSOCK")
-        .env_remove("AT_SPI_BUS_ADDRESS")
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
         .spawn()
         .unwrap();
     let start = Instant::now();

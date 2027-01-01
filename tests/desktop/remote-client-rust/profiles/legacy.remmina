@@ -1,0 +1,10 @@
+[remmina]
+name=Disposable legacy clipboard
+protocol=VNC
+server=127.0.0.1:5906
+colordepth=32
+quality=9
+scale=1
+viewmode=1
+disableclipboard=0
+disablepasswordstoring=1

@@ -2,8 +2,14 @@
  SessionOptions {id:sessionOptions;executeActions:false}
  property var auditWindows:[]
  IpcHandler {target:"popoverAudit"
-  function open(name:string):void {root.claimPopup("");sessionOptions.visible=false;if(name==="session"){sessionOptions.executeActions=false;sessionOptions.show("reboot");sessionOptions.error="A deliberately long translated diagnostic describes why the application observation is unavailable. Save your documents and cancel to keep this session open.";}else root.showMenu(name,root.preferredOutput());}
-  function longLabels():void {for(const window of root.auditWindows){function scan(item){if(item.label!==undefined && item.label==="Displays")item.label="Display configuration and arrangement preferences";for(const child of item.children || [])scan(child);}scan(window.contentItem);}}
+  function open(name:string):void {root.claimPopup("");sessionOptions.visible=false;
+      if(name==="session"){sessionOptions.executeActions=false;sessionOptions.show("reboot");
+          sessionOptions.error="A deliberately long translated diagnostic describes why the application observation " +
+              "is unavailable. Save your documents and cancel to keep this session open.";
+      }else root.showMenu(name,root.preferredOutput());}
+  function longLabels():void {for(const window of root.auditWindows){function scan(item){if(item.label!==undefined &&
+          item.label==="Displays")item.label="Display configuration and arrangement preferences";
+          for(const child of item.children || [])scan(child);}scan(window.contentItem);}}
   function ready():bool{return true;}
   function state():string {
    function focusGeometry(item, window) {
@@ -24,7 +30,8 @@
    let focused=null,texts=[];
    for(const window of root.auditWindows.concat([sessionOptions])){if(!window.visible || !window.contentItem)continue;
     function scan(item){if(!item.visible)return;
-     if(item.text!==undefined && item.font!==undefined && item.width>0 && item.height>0)texts.push({text:String(item.text),size:item.font.pixelSize,width:item.width,height:item.height,truncated:!!item.truncated});
+     if(item.text!==undefined && item.font!==undefined && item.width>0 && item.height>0)texts.push({text:String(
+             item.text),size:item.font.pixelSize,width:item.width,height:item.height,truncated:!!item.truncated});
      if (item.activeFocus && item.activeFocusOnTab)
       focused = focusGeometry(item, window);
      for(const child of item.children || [])scan(child);

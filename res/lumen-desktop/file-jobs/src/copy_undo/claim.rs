@@ -1,7 +1,6 @@
 use super::{
     AsRawFd, DirBuilderExt, Facts, File, Identity, JobResult, OsStr, OsStrExt, Outcome, Path,
-    PathBuf, Record, Write, fs, manifest, message, quote_path, same_after_rename, trash, unix_date,
-    uuid,
+    PathBuf, Record, Write, fs, manifest, message, same_after_rename, trash, uuid,
 };
 use recovery::anchored_path;
 fn write_private(parent: &File, name: &str, bytes: &[u8]) -> JobResult<Facts> {
@@ -70,13 +69,9 @@ impl<'a> Claim<'a> {
         let stage = trash::directory(root.as_raw_fd(), OsStr::new(&stage_name), true)?;
         let stage_path = anchored_path(&stage)?;
         let original = record.parent.join(&record.name);
-        let info_text = format!(
-            "[Trash Info]\nPath={}\nDeletionDate={}\n",
-            quote_path(original.to_str().ok_or("Copy destination is not UTF-8")?),
-            unix_date()?
-        );
-        let record_facts = write_private(&stage, "record.trashinfo", info_text.as_bytes())?;
-        let recovery_facts = write_private(&stage,"RECOVERY.txt",format!("Recoverable Copy Undo staging. No automatic deletion is performed.\nOriginal copied destination: {}\nStaged payload: {}\nPlanned Trash payload: {}\nPlanned Trash record: {}\nIf data exists at either payload path, move it back only when the original destination is free. If it is recognized in Trash, use Put Back.\nThe original copy source was never changed.\n",original.display(),stage_path.join("data").display(),anchored_path(&files)?.join(&token).display(),anchored_path(&info)?.join(format!("{token}.trashinfo")).display()).as_bytes())?;
+        let record_facts = recovery::write_record(&stage, &original)?;
+        let recovery_facts =
+            recovery::write_note(&original, (&stage, &stage_path), &files, &info, &token)?;
         stage.sync_all().map_err(message)?;
         root.sync_all().map_err(message)?;
         Ok(Self {

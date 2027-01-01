@@ -37,8 +37,8 @@ pub(super) fn project(
         native_id(ctx, &grouped_peer["id"])?["lumen_state"]
     ]);
     assign(ctx, grouped, "all", None)?;
-    await_projection(ctx, grouped, true, true)?;
-    await_projection(ctx, grouped_peer, true, true)?;
+    await_projection(ctx, grouped, Projection::ACTIVE)?;
+    await_projection(ctx, grouped_peer, Projection::ACTIVE)?;
     Ok((grouped_before, peer_before, masks_before))
 }
 pub(super) fn placement_check(
@@ -46,8 +46,7 @@ pub(super) fn placement_check(
     grouped: &Value,
     grouped_peer: &Value,
     before_groups: Value,
-    grouped_before: Value,
-    peer_before: Value,
+    (grouped_before, peer_before): (Value, Value),
 ) -> Result<()> {
     need(
         ctx.tree()?["window_groups"] == before_groups,
@@ -83,6 +82,6 @@ pub(super) fn disable(ctx: &mut Context, grouped: &Value) -> Result<()> {
     save(&ctx.opt.output.join("grouped-native.json"), &native_grouped)?;
     let groups = ctx.tree()?["window_groups"].clone();
     ctx.checked(&format!("lumen_window groups {} off", groups["revision"]))?;
-    await_projection(ctx, grouped, true, true)?;
+    await_projection(ctx, grouped, Projection::ACTIVE)?;
     Ok(())
 }

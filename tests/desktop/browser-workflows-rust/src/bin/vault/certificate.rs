@@ -9,7 +9,7 @@ pub(super) fn generate_certificate(o: &Options) -> Result<(PathBuf, PathBuf, Pat
     let extensions = PathBuf::from("/home/fixture/fixture.ext");
     create_root(o, &ca_key, &ca)?;
     create_request(o, &key, &request, &extensions)?;
-    sign(o, &request, &ca, &ca_key, &extensions, &cert)?;
+    sign(o, &request, (&ca, &ca_key), &extensions, &cert)?;
     trust(o)?;
     Ok((cert, key, ca))
 }
@@ -62,30 +62,32 @@ fn create_request(o: &Options, key: &Path, request: &Path, extensions: &Path) ->
     }
     fs::write(
         &extensions,
-        "subjectAltName=IP:127.0.0.1,DNS:localhost\nbasicConstraints=critical,CA:FALSE\nextendedKeyUsage=serverAuth\nkeyUsage=digitalSignature,keyEncipherment\n",
+        "subjectAltName=IP:127.0.0.1,DNS:localhost\nbasicConstraints=critical,CA:FALSE\n\
+            extendedKeyUsage=serverAuth\nkeyUsage=digitalSignature,keyEncipherment\n",
     )?;
     Ok(())
 }
 fn sign(
     o: &Options,
     request: &Path,
-    ca: &Path,
-    ca_key: &Path,
+    (ca, ca_key): (&Path, &Path),
     extensions: &Path,
     cert: &Path,
 ) -> Result<()> {
-    let signed = Command::new(&o.tls_tool)
+    let mut launch = Command::new(&o.tls_tool);
+    launch
         .args(["x509", "-req", "-days", "1", "-CAcreateserial", "-in"])
         .arg(&request)
         .arg("-CA")
         .arg(&ca)
         .arg("-CAkey")
-        .arg(&ca_key)
+        .arg(&ca_key);
+    launch
         .arg("-extfile")
         .arg(&extensions)
         .arg("-out")
-        .arg(&cert)
-        .output()?;
+        .arg(&cert);
+    let signed = launch.output()?;
     if !signed.status.success() {
         return Err(fail("Disposable leaf signing failed"));
     }

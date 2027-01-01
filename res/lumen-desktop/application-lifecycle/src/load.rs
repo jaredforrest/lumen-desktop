@@ -1,7 +1,6 @@
 use super::{
-    HashSet, MAX_APP_IDS, MAX_PROCESSES, MetadataExt, ObservationStore,
-    OpenOptions, OpenOptionsExt, Read, Recovery, Result, Value, mru, valid_app_id, valid_identity,
-    windows,
+    HashSet, MAX_APP_IDS, MAX_PROCESSES, MetadataExt, ObservationStore, OpenOptions,
+    OpenOptionsExt, Read, Recovery, Result, Value, mru, valid_app_id, valid_identity, windows,
 };
 impl ObservationStore {
     pub fn load(&mut self) -> Vec<Value> {
@@ -80,6 +79,7 @@ impl ObservationStore {
             })?;
         let info = file.metadata().map_err(|error| error.to_string())?;
         if !info.is_file()
+            // SAFETY: getuid reads the real UID without taking pointers or requiring privileges..
             || info.uid() != unsafe { libc::getuid() }
             || info.mode() & 0o077 != 0
             || info.nlink() != 1
@@ -108,7 +108,9 @@ fn validate(rows: &[Value]) -> Result<()> {
             })
             .ok_or("Invalid recovery identity")?;
         if !valid_identity(&obj["identity"])
-            || !pids.insert(obj["identity"]["pid"].as_u64().unwrap())
+            || !obj["identity"]["pid"]
+                .as_u64()
+                .is_some_and(|pid| pids.insert(pid))
         {
             return Err("Invalid recovery identity".into());
         }

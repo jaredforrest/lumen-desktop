@@ -8,6 +8,8 @@ impl Viewer {
             return;
         };
         let event = gtk::gdk::Event::new(gtk::gdk::EventType::FocusChange);
+        // SAFETY: this fresh FocusChange event owns its union payload. Give it a full window
+        // reference for GDK to release with the event after synchronous delivery.
         unsafe {
             let raw: *mut gtk::gdk::ffi::GdkEvent = event.to_glib_none().0;
             (*raw).focus_change.window = gdk_window.to_glib_full();
@@ -18,20 +20,21 @@ impl Viewer {
     }
 
     pub(super) fn close(&self) {
-        if self.native {
-            if let Some(bridge) = self.bridge.as_ref() {
-                bridge.hide();
-            }
+        if let Some(bridge) = self.bridge.as_ref() {
+            bridge.hide();
         }
         self.window.close();
     }
 
+    fn caret_target(&self) -> Option<&serde_json::Value> {
+        self.target.as_ref().filter(|_| self.bridge.is_some())
+    }
     pub(super) fn toggle_expanded(self: &Rc<Self>) {
         let expanded = !self.expanded.get();
         self.expanded.set(expanded);
         self.state.borrow_mut()["expanded"] = json!(expanded);
         let _ = save_state(&self.state_path, &self.state.borrow());
-        let dimensions = target::viewer_dimensions(self.target.as_ref(), expanded, self.native);
+        let dimensions = target::viewer_dimensions(self.caret_target(), expanded);
         self.sidebar.set_no_show_all(!dimensions.sidebar);
         self.details.set_no_show_all(!dimensions.details);
         self.sidebar.set_visible(dimensions.sidebar);
@@ -41,7 +44,7 @@ impl Viewer {
         }
         self.window.resize(dimensions.width, dimensions.height);
         self.render();
-        if !self.native {
+        if self.bridge.is_none() {
             self.reposition();
         }
     }
@@ -56,8 +59,7 @@ impl Viewer {
     }
 
     pub(super) fn reposition(self: &Rc<Self>) {
-        let dimensions =
-            target::viewer_dimensions(self.target.as_ref(), self.expanded.get(), self.native);
+        let dimensions = target::viewer_dimensions(self.caret_target(), self.expanded.get());
         let (width, height) = (dimensions.width, dimensions.height);
         if let Err(error) = target::position_window(width, height) {
             eprintln!("Viewer placement: {error}");

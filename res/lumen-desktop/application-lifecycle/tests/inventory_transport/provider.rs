@@ -12,9 +12,7 @@ fn query_kind(stream: &mut std::os::unix::net::UnixStream) -> std::io::Result<u3
 pub(super) fn start(
     listener: UnixListener,
     provider_tree: Arc<Mutex<Value>>,
-    provider_commands: Arc<AtomicUsize>,
-    tree_injection: Arc<AtomicBool>,
-    command_injection: Arc<AtomicBool>,
+    signals: Arc<Signals>,
     events_tx: mpsc::Sender<UnixStream>,
 ) -> std::thread::JoinHandle<()> {
     std::thread::spawn(move || {
@@ -36,16 +34,16 @@ pub(super) fn start(
                 7 => json!({"native_focus_guard":2}),
                 4 => {
                     inject(
-                        &tree_injection,
+                        &signals.inject_tree,
                         &mut injected_events,
                         ["title", "new", "close"],
                     );
                     provider_tree.lock().unwrap().clone()
                 }
                 0 => {
-                    provider_commands.fetch_add(1, Ordering::SeqCst);
+                    signals.commands.fetch_add(1, Ordering::SeqCst);
                     inject(
-                        &command_injection,
+                        &signals.inject_command,
                         &mut injected_events,
                         ["focus", "new", "close"],
                     );

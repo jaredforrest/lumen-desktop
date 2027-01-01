@@ -2,14 +2,18 @@ use super::{
     Bridge, DirBuilderExt, Map, Path, PathBuf, ProfileResult, Value, atomic, fs,
     ini_read, ini_write, json, load, merge, object, partition, symlink,
 };
+pub(super) struct Roots {
+    pub(super) profile: PathBuf,
+    pub(super) state: PathBuf,
+    pub(super) cache: PathBuf,
+}
+
 impl Bridge {
     pub(super) fn new(
         app: &str,
         policies: Value,
         fields: Value,
-        profile: PathBuf,
-        state_root: PathBuf,
-        cache_root: PathBuf,
+        roots: Roots,
         cache_fields: Value,
     ) -> Self {
         Self {
@@ -17,9 +21,9 @@ impl Bridge {
             policies,
             fields,
             cache_fields,
-            profile,
-            state: state_root.join(app),
-            cache: cache_root.join(app),
+            profile: roots.profile,
+            state: roots.state.join(app),
+            cache: roots.cache.join(app),
         }
     }
 

@@ -21,7 +21,7 @@ impl Deletion<'_> {
             manifest_bytes: 0,
             deadline: *deadline,
         };
-        let current = capture(&files, &info, &captured.name, self.mount, &mut budget, None)?;
+        let current = capture((files, info), &captured.name, self.mount, &mut budget, None)?;
         if current != **captured {
             return Err("Trash contents changed after confirmation; review them again".into());
         }
@@ -98,12 +98,14 @@ impl Deletion<'_> {
             ..
         } = *self;
         let mut manifest = captured.tree.clone();
-        manifest[0].facts = moved;
+        manifest
+            .first_mut()
+            .ok_or("Missing captured Trash item")?
+            .facts = moved;
         self.outcome["state"] = json!("deleting");
         service.update_outcome(token, index, &self.outcome)?;
         delete_tree(
             &stage,
-            "data",
             &manifest,
             &service.stop,
             deadline,
@@ -136,15 +138,19 @@ impl Deletion<'_> {
         service.update_outcome(token, index, &self.outcome)?;
         let moved = self.stage_payload(&stage)?;
         let moved_meta = self.stage_record(&stage)?;
-        files.sync_all().map_err(|error| error.to_string())?;
-        info.sync_all().map_err(|error| error.to_string())?;
-        stage.sync_all().map_err(|error| error.to_string())?;
+        sync_stage(files, info, &stage)?;
         #[cfg(test)]
-        if let Some(hook) = service.after_stage.lock().unwrap().as_ref() {
+        if let Some(hook) = service
+            .after_stage
+            .lock()
+            .map_err(|_| "Trash staging hook interrupted")?
+            .as_ref()
+        {
             hook()?;
         }
         self.delete_staged(stage, moved, moved_meta)?;
         let stage = name(OsStr::new(&stage_name))?;
+        // SAFETY: The live recovery descriptor anchors the terminated stage name.
         if unsafe { libc::unlinkat(recovery.as_raw_fd(), stage.as_ptr(), libc::AT_REMOVEDIR) } != 0
         {
             return Err(std::io::Error::last_os_error().to_string());
@@ -154,4 +160,11 @@ impl Deletion<'_> {
         self.outcome["recoveryPath"] = json!("");
         Ok(())
     }
+}
+
+fn sync_stage(files: &File, info: &File, stage: &File) -> JobResult<()> {
+    files.sync_all().map_err(|error| error.to_string())?;
+    info.sync_all().map_err(|error| error.to_string())?;
+    stage.sync_all().map_err(|error| error.to_string())?;
+    Ok(())
 }

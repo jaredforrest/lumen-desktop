@@ -75,8 +75,7 @@ pub(super) fn keyboard(
     qml: &Path,
     ids: &[Value; 2],
     boxes: &[Value; 2],
-    key1: &str,
-    old_key2: String,
+    (key1, old_key2): (&str, String),
 ) -> Result<String> {
     let restored = minimized(ctx, &ids[1], false)?;
     need(
@@ -100,8 +99,7 @@ pub(super) fn pointer(
     qml: &Path,
     ids: &[Value; 2],
     boxes: &[Value; 2],
-    key1: &str,
-    key2: &str,
+    (key1, key2): (&str, &str),
 ) -> Result<String> {
     point(ctx, qml, key1)?;
     ctx.press()?;

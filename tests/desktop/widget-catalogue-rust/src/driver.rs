@@ -1,20 +1,5 @@
 use super::*;
 impl Fixture {
-    pub(super) fn command(&self, program: &str, args: &[&str]) -> Command {
-        let mut command = Command::new(program);
-        command.args(args).env_clear().envs(&self.env);
-        command
-    }
-    pub(super) fn call(&self, program: &str, args: &[&str]) -> Result<String> {
-        let output = self.command(program, args).output()?;
-        if !output.status.success() {
-            return Err(fail(format!(
-                "{program} {args:?}: {}",
-                String::from_utf8_lossy(&output.stderr)
-            )));
-        }
-        Ok(String::from_utf8(output.stdout)?.trim().to_owned())
-    }
     pub(super) fn launch(
         &mut self,
         program: &str,

@@ -8,11 +8,13 @@ extern "C" fn signal_stop(_: libc::c_int) {
 }
 
 fn controller(slot: &Mutex<Option<Arc<Trash>>>) -> JobResult<Arc<Trash>> {
-    let mut current = slot.lock().unwrap();
-    if current.is_none() {
-        *current = Some(Arc::new(Trash::new()?));
+    let mut current = slot.lock().map_err(|_| "Trash controller interrupted")?;
+    if let Some(trash) = current.as_ref() {
+        return Ok(Arc::clone(trash));
     }
-    Ok(Arc::clone(current.as_ref().unwrap()))
+    let trash = Arc::new(Trash::new()?);
+    *current = Some(Arc::clone(&trash));
+    Ok(trash)
 }
 
 fn validate_trash_request(action: &str, input: &Value) -> JobResult<()> {
@@ -76,7 +78,7 @@ fn request(jobs: &Arc<Jobs>, trash: &Mutex<Option<Arc<Trash>>>, input: &Value) -
         Some("job-start") => {
             if trash
                 .lock()
-                .unwrap()
+                .map_err(|_| "Trash controller interrupted")?
                 .as_ref()
                 .is_some_and(|trash| trash.busy())
             {
@@ -101,6 +103,7 @@ fn listen(path: &std::path::Path) -> JobResult<UnixListener> {
     Ok(listener)
 }
 pub(super) fn serve() -> JobResult<()> {
+    // SAFETY: Set scalar permission bits at startup before accepting jobs.
     unsafe {
         libc::umask(0o077);
         libc::signal(
@@ -136,7 +139,11 @@ pub(super) fn serve() -> JobResult<()> {
         }
     }
     jobs.cancel_all();
-    if let Some(trash) = trash.lock().unwrap().as_ref() {
+    if let Some(trash) = trash
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .take()
+    {
         let _ = trash.stop();
         trash.close();
     }

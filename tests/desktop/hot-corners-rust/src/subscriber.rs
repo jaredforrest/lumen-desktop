@@ -1,13 +1,7 @@
 use super::*;
 impl Subscriber {
     pub(super) fn new(socket: &Path) -> Result<Self> {
-        let mut stream = UnixStream::connect(socket)?;
-        let payload = br#"["tick"]"#;
-        let mut frame = b"i3-ipc".to_vec();
-        frame.extend_from_slice(&(payload.len() as u32).to_ne_bytes());
-        frame.extend_from_slice(&2u32.to_ne_bytes());
-        frame.extend_from_slice(payload);
-        stream.write_all(&frame)?;
+        let stream = subscribe_ticks(socket)?;
         Ok(Self {
             stream,
             buffer: Vec::new(),
@@ -76,4 +70,15 @@ impl Subscriber {
         }
         Ok(())
     }
+}
+
+fn subscribe_ticks(socket: &Path) -> Result<UnixStream> {
+    let mut stream = UnixStream::connect(socket)?;
+    let payload = br#"["tick"]"#;
+    let mut frame = b"i3-ipc".to_vec();
+    frame.extend_from_slice(&(payload.len() as u32).to_ne_bytes());
+    frame.extend_from_slice(&2u32.to_ne_bytes());
+    frame.extend_from_slice(payload);
+    stream.write_all(&frame)?;
+    Ok(stream)
 }

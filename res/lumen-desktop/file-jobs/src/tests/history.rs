@@ -53,6 +53,7 @@ fn copied_files_and_directories_preserve_colour_tags() {
     let value = br#"{"version":1,"tags":["green"]}"#;
     for path in [&source, &file] {
         let path = CString::new(path.as_os_str().as_bytes()).unwrap();
+        // SAFETY: The test path and attribute are terminated and value spans the stated bytes.
         if unsafe {
             libc::lsetxattr(
                 path.as_ptr(),
@@ -81,6 +82,7 @@ fn copied_files_and_directories_preserve_colour_tags() {
     for path in [target.join("source"), target.join("source/item")] {
         let path = CString::new(path.as_os_str().as_bytes()).unwrap();
         let mut read = [0_u8; 128];
+        // SAFETY: The terminated path and name outlive the write into the sized read array.
         let size = unsafe {
             libc::lgetxattr(
                 path.as_ptr(),

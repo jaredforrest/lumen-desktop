@@ -99,6 +99,7 @@ fn handle(data: &Value) -> ToolResult<Value> {
     match action {
         "cutout" => cutout(data["path"].as_str().ok_or("Missing path")?),
         "save-subject" => save_subject(
+            &subjects::subjects()?,
             data["source"].as_str().ok_or("Missing source")?,
             data["destination"].as_str().ok_or("Missing destination")?,
             data["overwrite"] == true,
@@ -106,6 +107,7 @@ fn handle(data: &Value) -> ToolResult<Value> {
         ),
         "copy-subject" => {
             let bytes = subject_bytes(
+                &subjects::subjects()?,
                 data["source"].as_str().ok_or("Missing source")?,
                 &data["sourceFacts"],
             )?;
@@ -128,7 +130,7 @@ fn text_action(action: &str, data: &Value) -> ToolResult<Value> {
     match action {
         "spelling" => check_spelling(text, request_language(&data["language"])?),
         "learn" => learn(text, request_language(&data["language"])?),
-        "detect" => Ok(detectors(text)),
+        "detect" => detectors(text),
         "copy" => {
             command(
                 "wl-copy",
@@ -142,6 +144,7 @@ fn text_action(action: &str, data: &Value) -> ToolResult<Value> {
     }
 }
 fn main() {
+    // SAFETY: umask takes a scalar mask before any private files are created.
     unsafe {
         libc::umask(0o077);
     }

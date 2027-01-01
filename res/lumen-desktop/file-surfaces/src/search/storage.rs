@@ -116,7 +116,7 @@ impl Index {
         let value = self
             .tags
             .lock()
-            .unwrap()
+            .map_err(|_| "File tags are unavailable")?
             .tag(&json!({"action":"index","path":path}))?;
         Ok(value["text"].as_str().unwrap_or("").to_owned())
     }

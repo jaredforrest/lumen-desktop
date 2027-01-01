@@ -61,7 +61,11 @@ fn run() -> Result<()> {
     fs::write(
         output.join("result.json"),
         serde_json::to_vec_pretty(
-            &json!({"passed":true,"cases":cases,"runtimeIpcBytes":runtime_ipc_bytes,"production":source,"quickshell":quickshell,"productionSha256":format!("{:x}",Sha256::digest(production.as_bytes())),"modelSha256":format!("{:x}",Sha256::digest(model)),"scope":"Unmodified production identity/command/commit bodies and model; actual offscreen QML with real QObjects. Synthetic broker and desktop-entry resolution; no native/XWayland client or compositor acceptance."}),
+            &json!({"passed":true,"cases":cases,"runtimeIpcBytes":runtime_ipc_bytes,"production":source,
+                "quickshell":quickshell,"productionSha256":format!("{:x}",Sha256::digest(production.as_bytes())),
+                "modelSha256":format!("{:x}",Sha256::digest(model)),"scope":"Unmodified production identity/\
+                command/commit bodies and model; actual offscreen QML with real QObjects. Synthetic broker and \
+                desktop-entry resolution; no native/XWayland client or compositor acceptance."}),
         )?,
     )?;
     Ok(())
@@ -117,13 +121,15 @@ fn execute(
     command
         .args(["-p"])
         .arg(output.join("shell.qml"))
-        .env_clear()
+        .env_clear();
+    command
         .env("LANG", "C.UTF-8")
         .env("HOME", output.join("home"))
         .env("XDG_RUNTIME_DIR", runtime.path())
         .env("XDG_CONFIG_HOME", output.join("config"))
         .env("XDG_CACHE_HOME", output.join("cache"))
-        .env("XDG_STATE_HOME", output.join("state"))
+        .env("XDG_STATE_HOME", output.join("state"));
+    command
         .env("QT_QPA_PLATFORM", "offscreen")
         .env("QT_QUICK_BACKEND", "software")
         .env("QT_QPA_PLATFORMTHEME", "")
@@ -133,7 +139,8 @@ fn execute(
             format!("unix:path={}/absent-bus", output.display()),
         )
         .env("NO_AT_BRIDGE", "1")
-        .env("GTK_A11Y", "none")
+        .env("GTK_A11Y", "none");
+    command
         .stdin(Stdio::null())
         .stdout(file.try_clone()?)
         .stderr(file);

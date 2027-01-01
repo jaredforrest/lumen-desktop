@@ -2,6 +2,13 @@
 (import ../../../packages/owned-rust.nix { inherit pkgs; }) {
   pname = "lumen-dialog-lifetime-fixture";
   version = "0.1.0";
-  src = ./.;
+  src = pkgs.lib.fileset.toSource {
+    root = ../.;
+    fileset = pkgs.lib.fileset.unions [
+      ./.
+      ../fixture-support/group_cleanup.rs
+    ];
+  };
+  sourceRoot = "source/dialog-lifetime-rust";
   cargoLock.lockFile = ./Cargo.lock;
 }

@@ -77,7 +77,12 @@ impl Native {
         self.pointer_click(left + (w / 2) as f64, top + (h / 2) as f64)
     }
     pub(super) fn history_ui(&mut self) -> Result<Vec<Value>> {
-        Ok(self.evaluate("(()=>{const roots=[document];while(roots.length){const root=roots.shift();const list=root.querySelector('history-list');if(list)return list.historyData_?.flatMap(row=>[row.url,...Object.keys(row.allTimestamps||{}).filter(value=>value.startsWith('http'))])||[];for(const node of root.querySelectorAll('*'))if(node.shadowRoot)roots.push(node.shadowRoot);}return null;})()")?.as_array().cloned().unwrap_or_default())
+        Ok(self.evaluate("(()=>{const roots=[document];\
+            while(roots.length){const root=roots.shift();const list=root.querySelector('history-list');\
+            if(list)return list.historyData_?.flatMap(row=>[row.url,\
+            ...Object.keys(row.allTimestamps||{}).filter(value=>value.startsWith('http'))])||[];\
+            for(const node of root.querySelectorAll('*'))if(node.shadowRoot)roots.push(node.shadowRoot);\
+            }return null;})()")?.as_array().cloned().unwrap_or_default())
     }
     pub(super) fn add_bookmark(&mut self, normal: &str) -> Result<Value> {
         self.navigate(&normal)?;

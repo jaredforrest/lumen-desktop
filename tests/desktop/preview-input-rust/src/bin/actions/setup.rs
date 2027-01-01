@@ -63,7 +63,8 @@ pub(super) fn documents(
     )?;
     fs::write(
         appdir.join("mimeinfo.cache"),
-        "[MIME Cache]\nimage/png=lumen-private-observer.desktop;\napplication/octet-stream=lumen-private-observer.desktop;\n",
+        "[MIME Cache]\nimage/png=lumen-private-observer.desktop;\napplication/\
+            octet-stream=lumen-private-observer.desktop;\n",
     )?;
     Ok((docs, one, two))
 }
@@ -104,7 +105,11 @@ pub(super) fn instrument(
     fs::write(
         out.join("instrumentation.json"),
         serde_json::to_vec_pretty(
-            &json!({"originalHelper":original,"observer":s(context),"scope":"Fixed OCR and extraction subprocess replaced by a private byte-reading Rust observer; UI, broker, source authority and child supervisor unchanged.","quickOriginalSha256":sha_bytes(original_qml.as_bytes()),"quickModifiedSha256":sha_bytes(modified.as_bytes()),"quickScope":"Only read-only actual Menu object exposure for native popup item geometry/status"}),
+            &json!({"originalHelper":original,"observer":s(context),"scope":"Fixed OCR and extraction subprocess \
+                replaced by a private byte-reading Rust observer; UI, broker, source authority and child \
+                supervisor unchanged.","quickOriginalSha256":sha_bytes(original_qml.as_bytes()),
+                "quickModifiedSha256":sha_bytes(modified.as_bytes()),"quickScope":"Only read-only actual Menu \
+                object exposure for native popup item geometry/status"}),
         )?,
     )?;
     Ok(())
@@ -133,21 +138,5 @@ pub(super) fn launch(
         "output HEADLESS-1 resolution 1280x900\nxwayland disable\nseat seat0 fallback true\nfocus_follows_mouse \
             no\ndefault_border none\nfor_window [app_id=\"org.quickshell\"] floating enable, move position 20 20\n",
     )?;
-    f.launch(
-        &s(&o.sway),
-        &["--unsupported-gpu", "-c", &s(&config)],
-        "sway.log",
-        false,
-    )?;
-    f.wait_sway(1)?;
-    f.launch("wtype", &["-s", "600000"], "keyboard.log", false)?;
-    let pointer = f.launch(
-        &s(&o.pointer),
-        &["pointer", "move", "0", "0"],
-        "pointer.log",
-        true,
-    )?;
-    let shell = f.launch("quickshell", &["-p", &s(qml)], "shell.log", false)?;
-    let shell_pid = f.child_pid(shell);
-    Ok((pointer, shell_pid))
+    super::pointer::launch(o, f, &config, qml)
 }

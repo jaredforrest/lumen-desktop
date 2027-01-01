@@ -46,6 +46,7 @@ fn listen(
             events: libc::POLLIN,
             revents: 0,
         };
+        // SAFETY: the event stream stays open and poll receives one writable descriptor.
         let status = unsafe { libc::poll(&mut descriptor, 1, 1000) };
         if status < 0 {
             if std::io::Error::last_os_error().kind() == std::io::ErrorKind::Interrupted {

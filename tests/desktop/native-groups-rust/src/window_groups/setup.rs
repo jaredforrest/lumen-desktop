@@ -20,29 +20,7 @@ pub(super) fn environment(
         fs::create_dir(&dir)?;
         vars.insert(name.into(), text(&dir));
     }
-    for name in [
-        "SWAYSOCK",
-        "WAYLAND_DISPLAY",
-        "DISPLAY",
-        "DBUS_SESSION_BUS_ADDRESS",
-        "AT_SPI_BUS_ADDRESS",
-    ] {
-        vars.remove(name);
-    }
-    for (name, value) in [
-        ("WLR_BACKENDS", "headless"),
-        ("WLR_HEADLESS_OUTPUTS", "2"),
-        ("WLR_RENDERER", if opt.effects { "gles2" } else { "pixman" }),
-        (
-            "WLR_RENDERER_FORCE_SOFTWARE",
-            if opt.effects { "1" } else { "0" },
-        ),
-        ("WLR_RENDERER_ALLOW_SOFTWARE", "1"),
-        ("LIBGL_ALWAYS_SOFTWARE", "1"),
-        ("WLR_LIBINPUT_NO_DEVICES", "1"),
-    ] {
-        vars.insert(name.into(), value.into());
-    }
+    crate::setup::isolated_renderer(&mut vars, opt.effects);
     vars.insert(
         "DBUS_SYSTEM_BUS_ADDRESS".into(),
         format!("unix:path={}", runtime.join("no-system-bus").display()),

@@ -18,22 +18,7 @@ Item {
         height:parent.height-y-64-(files.hostWindow.footerHeight-20)-(Theme.textRole("body")-13)-
             (files.hostWindow.service.currentJob?40:0)
         enabled:!files.hostWindow.service.busy
-        Row {
-            id:headings;visible:files.hostWindow.listMode;
-            width:Math.max(0,parent.width-files.hostWindow.selectionGutter-(listScrollBar.visible?listScrollBar.width:
-                0));height:Math.max(26,Theme.textRole("body")+12)
-            Repeater {
-                model:files.hostWindow.compactMetadata?[{key:"name",label:"Name",fraction:1}]:[{key:"name",label:"Name",
-                    fraction:0.55},{key:"modified",label:"Modified",fraction:0.27},{key:"size",label:"Size",
-                    fraction:0.18}]
-                ControlRow {required property var modelData;width:headings.width*modelData.fraction;height:Math.max(26,
-                    implicitHeight);topPadding:3;bottomPadding:3;
-                    text:modelData.label+(files.hostWindow.service.sort===modelData.key?
-                    (files.hostWindow.service.descending?" ↓":" ↑"):"");contentItem:PanelLabel {text:parent.text;
-                    elide:Text.ElideRight;verticalAlignment:Text.AlignVCenter}onClicked:files.hostWindow.sortBy(
-                    modelData.key)}
-            }
-        }
+        FilesListHeadings {id:headings; hostWindow:files.hostWindow; scrollbar:listScrollBar}
         ListView {
             section.property:files.hostWindow.service.groupBy==="kind"?"modelData.group":""
             section.delegate:PanelLabel {required property string section;width:list.width;height:30;text:section;
@@ -196,5 +181,7 @@ onClicked:files.hostWindow.choose(index,0);onDoubleClicked:files.hostWindow.open
             onBegan:files.hostWindow.cancelPendingPresentation();onPreviewed:paths=>files.hostWindow.bandPreviewPaths=
             paths;onCommitted:value=>files.hostWindow.commitBand(value);onCanceled:reason=>files.hostWindow.cancelBand(
             reason)}
-        PanelLabel {anchors.centerIn:parent;visible:files.hostWindow.service.rows.length===0;text:files.hostWindow.service.busy?"Loading…":files.hostWindow.service.query?"No matching items":"This folder is empty";color:Theme.colors.muted}
+        PanelLabel {anchors.centerIn:parent;visible:files.hostWindow.service.rows.length===0;
+            text:files.hostWindow.service.busy?"Loading…":files.hostWindow.service.query?
+                "No matching items":"This folder is empty";color:Theme.colors.muted}
     }

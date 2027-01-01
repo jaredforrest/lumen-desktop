@@ -1,35 +1,7 @@
 use super::*;
 
-impl Fixture {
-    pub(super) fn bus(&mut self) -> Result<()> {
-        let bus = self.opt.output.join("bus.conf");
-        let address = "unix:path=/run/fixture/preferred-zoom-bus";
-        fs::write(
-            &bus,
-            format!(
-                "<busconfig><type>session</type><listen>{address}</listen><auth>EXTERNAL</auth><policy context=\"default\"><allow own=\"*\"/><allow send_destination=\"*\"/><allow receive_sender=\"*\"/></policy></busconfig>"
-            ),
-        )?;
-        self.env.insert(
-            "DBUS_SYSTEM_BUS_ADDRESS".into(),
-            "unix:path=/run/fixture/no-system-bus".into(),
-        );
-        self.launch(
-            "dbus-daemon",
-            &["--nofork", &format!("--config-file={}", bus.display())],
-            "bus.log",
-            false,
-        )?;
-        wait("private bus", || {
-            Ok(Path::new("/run/fixture/preferred-zoom-bus")
-                .exists()
-                .then_some(()))
-        })?;
-        self.env
-            .insert("DBUS_SESSION_BUS_ADDRESS".into(), address.into());
-        Ok(())
-    }
-}
+#[path = "../../fixture-support/sandbox_bus.rs"]
+mod sandbox_bus;
 
 impl Fixture {
     pub(super) fn compositor(&mut self) -> Result<()> {
@@ -67,7 +39,9 @@ impl Fixture {
 
 impl Fixture {
     pub(super) fn start(&mut self) -> Result<()> {
-        self.bus()?;
+        sandbox_bus::start(self, "/run/fixture/preferred-zoom-bus", |fixture, args| {
+            fixture.launch("dbus-daemon", args, "bus.log", false)
+        })?;
 
         self.compositor()?;
 

@@ -20,9 +20,8 @@ pub(super) fn launch(fixture: &mut Fixture<'_>, aa: i64) -> Result<(usize, i64, 
 pub(super) fn reject(
     fixture: &mut Fixture<'_>,
     aa: i64,
-    parent_id: i64,
     before_a: &Value,
-    parent_client: usize,
+    (parent_client, parent_id): (usize, i64),
     dialog_id: i64,
 ) -> Result<()> {
     fixture.no(&format!("lumen_pair create {aa} {dialog_id}"))?;

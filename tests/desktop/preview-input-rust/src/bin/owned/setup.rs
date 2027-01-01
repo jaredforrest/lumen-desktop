@@ -39,7 +39,12 @@ pub(super) fn instrument(o: &Opt, f: &mut Session) -> Result<(PathBuf, PathBuf)>
     let state = assets.join("shell/OwnedPreviewState.qml");
     let (state_original, state_modified) = if state.exists() {
         let old = fs::read_to_string(&state)?;
-        let new=old.replace("    objectName:\"owned-preview-state\"","    objectName:\"owned-preview-state\"\n    property var fixtureAccepted:[]").replace("root.result=data;root.received(data);","root.fixtureAccepted=root.fixtureAccepted.concat([{id:data.id,path:data.sourcePath,token:data.sourceToken,duration:data.duration}]);root.result=data;root.received(data);");
+        let new = old
+            .replace("    objectName:\"owned-preview-state\"","    objectName:\"owned-preview-state\"\n    \
+            property var fixtureAccepted:[]")
+            .replace("root.result=data;root.received(data);","root.fixtureAccepted=root.fixtureAccepted.concat([{\
+            id:data.id,path:data.sourcePath,token:data.sourceToken,duration:data.duration}]);root.result=data;\
+            root.received(data);");
         ensure(new != old, "Owned state probe markers changed")?;
         fs::set_permissions(&state, fs::Permissions::from_mode(0o600))?;
         fs::write(&state, &new)?;
@@ -50,7 +55,12 @@ pub(super) fn instrument(o: &Opt, f: &mut Session) -> Result<(PathBuf, PathBuf)>
     fs::write(
         out.join("instrumentation.json"),
         serde_json::to_vec_pretty(
-            &json!({"launcher":s(&o.launcher),"originalSha256":sha_bytes(original.as_bytes()),"modifiedSha256":sha_bytes(modified.as_bytes()),"stateOriginalSha256":state_original.as_ref().map(|v|sha_bytes(v.as_bytes())),"stateModifiedSha256":state_modified.as_ref().map(|v|sha_bytes(v.as_bytes())),"roundtrip":true,"scope":"Hash-verified reversible actual Image/MediaPlayer activation and source-retirement gates; read-only status/accepted reply log. Provider, request, result and URI unchanged."}),
+            &json!({"launcher":s(&o.launcher),"originalSha256":sha_bytes(original.as_bytes()),
+                "modifiedSha256":sha_bytes(modified.as_bytes()),
+                "stateOriginalSha256":state_original.as_ref().map(|v|sha_bytes(v.as_bytes())),
+                "stateModifiedSha256":state_modified.as_ref().map(|v|sha_bytes(v.as_bytes())),"roundtrip":true,
+                "scope":"Hash-verified reversible actual Image/MediaPlayer activation and source-retirement \
+                gates; read-only status/accepted reply log. Provider, request, result and URI unchanged."}),
         )?,
     )?;
     Ok((out, assets))

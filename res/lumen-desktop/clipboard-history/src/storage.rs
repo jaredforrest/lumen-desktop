@@ -9,6 +9,7 @@ pub(super) fn private_directory(path: &Path) -> Result<()> {
         .create(path)
         .map_err(|error| error.to_string())?;
     let info = fs::symlink_metadata(path).map_err(|error| error.to_string())?;
+    // SAFETY: getuid takes no arguments and returns the real UID for the clipboard storage check.
     if !info.is_dir() || info.uid() != unsafe { libc::getuid() } {
         return Err("History directory is not a private owned directory".into());
     }
@@ -29,6 +30,7 @@ fn file(path: &Path, max: u64) -> Result<Option<File>> {
     };
     let info = opened.metadata().map_err(|error| error.to_string())?;
     if !info.is_file()
+        // SAFETY: getuid takes no arguments and returns the real UID for the clipboard storage check.
         || info.uid() != unsafe { libc::getuid() }
         || info.mode() & 0o077 != 0
         || info.len() > max

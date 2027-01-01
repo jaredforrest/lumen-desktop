@@ -107,7 +107,9 @@ impl Driver {
             ),
             (
                 "Poster.svg",
-                r##"<svg xmlns="http://www.w3.org/2000/svg" width="640" height="480"><rect width="640" height="480" fill="#336699"/><text x="40" y="240" fill="white" font-size="48">Studio</text></svg>"##,
+                "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"640\" height=\"480\"><rect width=\"640\" \
+                    height=\"480\" fill=\"#336699\"/><text x=\"40\" y=\"240\" fill=\"white\" font-size=\"48\">\
+                    Studio</text></svg>",
             ),
         ] {
             write(&studio.join(name), contents)?;

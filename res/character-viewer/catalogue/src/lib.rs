@@ -19,7 +19,7 @@ fn group_name(value: &str) -> &str {
     }
 }
 
-fn emoji_item(line: &str, group: &str) -> Option<Value> {
+fn emoji_item(line: &str, group: &str) -> Option<(String, Value)> {
     let (codes,description) = line.split_once(';')?;
     let description = description.trim();
     if !description.starts_with("fully-qualified") || group == "Component" { return None; }
@@ -32,7 +32,8 @@ fn emoji_item(line: &str, group: &str) -> Option<Value> {
     if name.is_empty() { return None; }
     let text: String = codes.split_whitespace().map(|code| u32::from_str_radix(code,16).ok().and_then(char::from_u32))
         .collect::<Option<String>>()?;
-    Some(json!({"text":text,"name":name,"group":group}))
+    let item = json!({"text":text,"name":name,"group":group});
+    Some((text, item))
 }
 
 fn skipped_category(ch: char) -> bool {
@@ -54,9 +55,8 @@ pub fn catalogue(source: &str) -> Value {
     let mut group = String::new();
     for line in source.lines() {
         if let Some(value) = line.strip_prefix("# group: ") { group=group_name(value).to_owned(); }
-        let Some(item) = emoji_item(line,&group) else { continue };
-        let text = item["text"].as_str().unwrap();
-        variants.entry(base_key(text)).or_default().push(item.clone());
+        let Some((text, item)) = emoji_item(line,&group) else { continue };
+        variants.entry(base_key(&text)).or_default().push(item.clone());
         if !text.chars().any(|ch| matches!(ch as u32,0x1f3fb..=0x1f3ff)) { records.push(item); }
     }
     let mut added = HashSet::new();

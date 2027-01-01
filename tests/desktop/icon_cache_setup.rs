@@ -106,7 +106,11 @@ fn prepare_fallback(root: &Path, files: &[PathBuf]) {
     )
     .unwrap();
     fs::write(fallback.join("calendar.svg"), "not an SVG").unwrap();
-    fs::write(fallback.join("fonted.svg"),r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><text x="10" y="80">Runtime font</text></svg>"##).unwrap();
+    fs::write(
+        fallback.join("fonted.svg"),
+        "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 192 192\">\
+            <text x=\"10\" y=\"80\">Runtime font</text></svg>",
+    ).unwrap();
 }
 fn render_jobs(root: &Path, reference: &Path, files: &[PathBuf]) -> Vec<String> {
     let mut jobs = Vec::new();

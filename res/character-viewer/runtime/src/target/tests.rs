@@ -26,7 +26,7 @@ fn narrow_caret_target_hides_expanded_panes() {
     let area = json!({"width":900,"height":410});
     let target = json!({"rect":{"width":500}});
     assert_eq!(
-        dimensions_for(&area, Some(&target), true, true),
+        dimensions_for(&area, Some(&target), true),
         Dimensions {
             width: 476,
             height: 410,
@@ -35,7 +35,7 @@ fn narrow_caret_target_hides_expanded_panes() {
         }
     );
     assert_eq!(
-        dimensions_for(&area, None, true, false),
+        dimensions_for(&area, None, true),
         Dimensions {
             width: 740,
             height: 410,

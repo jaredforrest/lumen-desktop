@@ -42,38 +42,34 @@ impl Harness {
         }))
         .to_path_buf();
         let live_before = fs::metadata(&live).ok().map(|v| v.ino());
+        let tools = self.reader_tools()?;
         let ReaderTools {
             tool,
             orca,
-            dispatcher,
-            schema_compiler,
             reader_command,
             lock_client,
-        } = self.reader_tools()?;
+            ..
+        } = &tools;
         let source = self.setup_accessibility()?;
         let (events, event_stop, event_handle) = self.capture_events()?;
-        let (speech, fixture) = self.install_reader(
-            &tool,
-            &orca,
-            &dispatcher,
-            &schema_compiler,
-            &reader_command,
-            &lock_client,
-            &source,
-        )?;
-        let (orca_pid, _session, protocol) = self.run_reader(&orca, &speech, &fixture)?;
+        let (speech, fixture) = self.install_reader(&tools, &source)?;
+        let (orca_pid, _session, protocol) = self.run_reader(orca, &speech, &fixture)?;
         let mut checks =
-            self.exercise_input(&tool, &reader_command, &lock_client, &fixture, &protocol)?;
+            self.exercise_input(tool, reader_command, lock_client, &fixture, &protocol)?;
         self.finish_reader(
-            &live,
-            &live_before,
-            &tool,
-            &events,
-            &event_stop,
-            event_handle,
-            &fixture,
+            ReaderRun {
+                live: &live,
+                live_before: &live_before,
+                tool,
+                fixture: &fixture,
+                protocol: &protocol,
+            },
+            Capture {
+                events: &events,
+                event_stop: &event_stop,
+                event_handle,
+            },
             orca_pid,
-            &protocol,
             &mut checks,
         )?;
         Ok(())
@@ -92,3 +88,30 @@ mod runtime;
 mod speech;
 mod transport;
 mod workflows;
+
+#[derive(Clone, Copy)]
+struct ReaderRun<'a> {
+    live: &'a Path,
+    live_before: &'a Option<u64>,
+    tool: &'a Path,
+    fixture: &'a Path,
+    protocol: &'a Path,
+}
+struct Capture<'a> {
+    events: &'a Arc<Mutex<Vec<Value>>>,
+    event_stop: &'a Arc<AtomicBool>,
+    event_handle: thread::JoinHandle<()>,
+}
+struct Transcript<'a> {
+    utterances: &'a [String],
+    ordered: &'a [&'static str; 9],
+    positions: &'a [usize],
+    captured: &'a [Value],
+}
+
+struct CommandTools<'a> {
+    tool: &'a Path,
+    reader_command: &'a Option<PathBuf>,
+    lock_client: &'a Option<PathBuf>,
+    protocol: &'a Path,
+}

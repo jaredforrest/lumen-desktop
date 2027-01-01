@@ -53,15 +53,13 @@ pub struct Dimensions {
     pub details:bool,
 }
 
-fn dimensions_for(area:&Value,target:Option<&Value>,expanded:bool,native:bool)->Dimensions {
+fn dimensions_for(area:&Value,target:Option<&Value>,expanded:bool)->Dimensions {
     let area_width=area["width"].as_i64().unwrap_or(740).clamp(1,10_000) as i32;
     let area_height=area["height"].as_i64().unwrap_or(1000).clamp(1,10_000) as i32;
     let mut available_width=area_width;
-    if native {
-        if let Some(target)=target {
+    if let Some(target)=target {
             let target_width=target["rect"]["width"].as_i64().unwrap_or(i64::from(area_width));
             available_width=available_width.min((target_width-24).max(352).min(10_000) as i32);
-        }
     }
     let wide=available_width>=680;
     Dimensions {
@@ -72,12 +70,12 @@ fn dimensions_for(area:&Value,target:Option<&Value>,expanded:bool,native:bool)->
     }
 }
 
-pub fn viewer_dimensions(target:Option<&Value>,expanded:bool,native:bool)->Dimensions {
+pub fn viewer_dimensions(target:Option<&Value>,expanded:bool)->Dimensions {
     let area=run("swaymsg",&["-r","-t","get_workspaces"],Duration::from_secs(3))
         .ok().and_then(|raw|serde_json::from_slice::<Value>(&raw).ok())
         .and_then(|workspaces|workspaces.as_array().and_then(|items|
             items.iter().find(|item|item["focused"]==true).map(|item|item["rect"].clone())));
-    dimensions_for(area.as_ref().unwrap_or(&serde_json::json!({"width":740,"height":1000})),target,expanded,native)
+    dimensions_for(area.as_ref().unwrap_or(&serde_json::json!({"width":740,"height":1000})),target,expanded)
 }
 
 fn app_id() -> &'static str {
@@ -153,8 +151,9 @@ fn copy(text:&str) -> Result<(),String> {run("wl-copy",&["--",text],Duration::fr
 
 fn insert_with<F>(text:&str,target:Option<&Value>,copy_only:bool,mut command:F) -> Result<(),String>
 where F:FnMut(&str,&[&str])->Result<Vec<u8>,String> {
-    if copy_only || target.is_none() { return command("wl-copy",&["--",text]).map(|_|()); }
-    let target=target.unwrap();
+    let Some(target) = target.filter(|_| !copy_only) else {
+        return command("wl-copy",&["--",text]).map(|_|());
+    };
     let id=target["id"].as_u64().filter(|id|*id>0).ok_or("Invalid original window identity")?;
     let selector=format!("[con_id={id}] focus");
     command("swaymsg",&[&selector])?;

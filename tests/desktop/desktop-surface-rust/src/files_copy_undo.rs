@@ -33,17 +33,21 @@ pub fn run(f: &mut Fixture, qml: &Path, peer: &Path, folder: &Path, incoming: &P
     let output = folder.join(original.file_name().ok_or("Incoming basename")?);
     let payload = b"Native Copy Undo retains the original source.\n";
     fs::write(&original, payload)?;
-    let receipt = copy::send(f, qml, peer, &original, &output, payload)?;
+    let receipt = copy::send(f, (qml, peer), &original, &output, payload)?;
     let before = copy::verify_copy(f, qml)?;
     focus_and_undo(f, qml, &output, &before)?;
     let after = recovery::verify_undo(f, qml, &original, &output, payload)?;
     let (undo, recovery, trash) = recovery::locate(f, payload, &after)?;
     let (info, record) = recovery::check_record(&output, &recovery, &trash)?;
-    recovery::verify_message(f, &after, &undo, &recovery, &info, &record)?;
+    recovery::verify_message(f, &after, &undo, (&recovery, &info), &record)?;
     recovery::select(f, qml, &recovery)?;
     let restored = recovery::restore(f, qml, &output)?;
     recovery::verify_restored(
-        f, folder, &original, &output, payload, &receipt, &recovery, &info, &restored,
+        f,
+        folder,
+        (&original, &output, payload),
+        (&recovery, &info),
+        (&receipt, &restored),
     )?;
     println!(
         "PASS native Copy, physical Files Ctrl+Z, standard Trash and selected-token Put Back service outcome"

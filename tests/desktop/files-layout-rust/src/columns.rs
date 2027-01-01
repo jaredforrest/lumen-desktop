@@ -29,7 +29,7 @@ pub(super) fn setup(fixture: &Fixture, node: &Value) -> Result<()> {
 pub(super) fn resize(fixture: &Fixture, children: &mut Children, pointer: usize) -> Result<()> {
     fixture.ipc("columnStart", &[])?;
     let point = fixture.point("files-column-resize-0", 0.5, 0.5)?;
-    fixture.drag(children, pointer, point, 50.0, 0.0, false)?;
+    fixture.drag(children, pointer, point, (50.0, 0.0), false)?;
     wait("pointer column width", || {
         Ok(split_state(fixture)
             .ok()
@@ -108,7 +108,7 @@ pub(super) fn escape(
 ) -> Result<()> {
     let original = fs::read(pref)?;
     let point = fixture.point("files-column-resize-0", 0.5, 0.5)?;
-    fixture.drag(children, pointer, point, -45.0, 0.0, true)?;
+    fixture.drag(children, pointer, point, (-45.0, 0.0), true)?;
     require(
         split_state(fixture)?["preferredColumns"][0] == saved_column && fs::read(pref)? == original,
         "Canceled column resize changed saved preference",

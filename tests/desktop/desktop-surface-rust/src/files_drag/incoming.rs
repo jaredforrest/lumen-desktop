@@ -3,8 +3,7 @@ use super::*;
 pub(super) fn check_copy(
     f: &mut Fixture,
     folder: &std::path::Path,
-    qml: &std::path::Path,
-    peer_qml: &std::path::Path,
+    (qml, peer_qml): (&std::path::Path, &std::path::Path),
     name: &str,
     original: &std::path::Path,
 ) -> Result<()> {
@@ -25,8 +24,7 @@ pub(super) fn check_copy(
 pub(super) fn check_refusal(
     f: &mut Fixture,
     folder: &std::path::Path,
-    qml: &std::path::Path,
-    peer_qml: &std::path::Path,
+    (qml, peer_qml): (&std::path::Path, &std::path::Path),
     action: u32,
     name: &str,
 ) -> Result<()> {
@@ -41,11 +39,9 @@ pub(super) fn check_refusal(
 
 pub(super) fn actions(
     f: &mut Fixture,
-    folder: &std::path::Path,
-    incoming: &std::path::Path,
-    qml: &std::path::Path,
+    (folder, incoming): (&std::path::Path, &std::path::Path),
+    (qml, peer_qml): (&std::path::Path, &std::path::Path),
     gtk: bool,
-    peer_qml: &std::path::Path,
     ledger: &mut Ledger,
 ) -> Result<()> {
     for (name, action) in [
@@ -58,23 +54,22 @@ pub(super) fn actions(
         let uri = file_uri(&original);
         let receipt = offer(
             f,
-            qml,
-            peer_qml,
+            (qml, peer_qml),
             name,
-            &uri,
-            "text/uri-list",
-            action,
-            None,
-            false,
-            None,
+            crate::files_drag::Transfer {
+                payload: &uri,
+                mime: "text/uri-list",
+                action,
+            },
+            crate::files_drag::DropPlan::default(),
         )?;
         // GTK's pinned Wayland backend maps GDK_LINK to the native Copy action.
         let copies = action == 1 || (gtk && action == 4);
         if copies {
             ledger.expected_jobs += 1;
-            incoming::check_copy(f, folder, qml, peer_qml, name, &original)?;
+            incoming::check_copy(f, folder, (qml, peer_qml), name, &original)?;
         } else {
-            incoming::check_refusal(f, folder, qml, peer_qml, action, name)?;
+            incoming::check_refusal(f, folder, (qml, peer_qml), action, name)?;
         }
         require(
             fs::read_to_string(&original)? == format!("disposable {name}"),
@@ -83,7 +78,9 @@ pub(super) fn actions(
         ledger
             .source_snapshots
             .push((original, format!("disposable {name}")));
-        ledger.results.push(json!({"case":"incoming","requested_action":action,
+        ledger
+            .results
+            .push(json!({"case":"incoming","requested_action":action,
                     "gtk_link_translates_to_copy":gtk && action==4,"receipt":receipt,
                     "destination_exists":folder.join(name).exists(),"source_retained":true}));
     }
@@ -94,23 +91,25 @@ pub(super) fn cancel(
     f: &mut Fixture,
     folder: &std::path::Path,
     incoming: &std::path::Path,
-    qml: &std::path::Path,
-    peer_qml: &std::path::Path,
+    (qml, peer_qml): (&std::path::Path, &std::path::Path),
     ledger: &mut Ledger,
 ) -> Result<()> {
     let canceled = incoming.join("escape.txt");
     fs::write(&canceled, "retained after Escape")?;
     let receipt = offer(
         f,
-        qml,
-        peer_qml,
+        (qml, peer_qml),
         "escape",
-        &file_uri(&canceled),
-        "text/uri-list",
-        1,
-        None,
-        true,
-        None,
+        crate::files_drag::Transfer {
+            payload: &file_uri(&canceled),
+            mime: "text/uri-list",
+            action: 1,
+        },
+        crate::files_drag::DropPlan {
+            target: None,
+            cancel: true,
+            spring: None,
+        },
     )?;
     require(
         receipt["peer"]["action"] == 0 && !folder.join("escape.txt").exists(),
@@ -127,8 +126,7 @@ pub(super) fn invalid(
     f: &mut Fixture,
     folder: &std::path::Path,
     incoming: &std::path::Path,
-    qml: &std::path::Path,
-    peer_qml: &std::path::Path,
+    (qml, peer_qml): (&std::path::Path, &std::path::Path),
     ledger: &mut Ledger,
 ) -> Result<()> {
     let opaque = incoming.join("non-uri.txt");
@@ -153,7 +151,11 @@ pub(super) fn invalid(
         ),
     ] {
         let receipt = offer(
-            f, qml, peer_qml, label, &payload, mime, 1, None, false, None,
+            f,
+            (qml, peer_qml),
+            label,
+            crate::files_drag::Transfer::copy(&payload, mime),
+            crate::files_drag::DropPlan::default(),
         )?;
         if receipt["peer"]["action"] == 1 {
             wait_true("invalid URI consumer error", || {

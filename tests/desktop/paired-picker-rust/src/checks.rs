@@ -5,9 +5,7 @@ impl Picker<'_> {
         options: &Options,
         out: &Path,
         grim: &Path,
-        cid: i64,
-        bid: i64,
-        rid: i64,
+        (cid, bid, rid): (i64, i64, i64),
     ) -> Result<()> {
         self.create(options, cid, bid)?;
         self.management(out, grim, cid, bid)?;

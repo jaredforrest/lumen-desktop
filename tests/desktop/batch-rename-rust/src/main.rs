@@ -3,21 +3,15 @@ use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use std::collections::BTreeMap;
 use std::env;
-use std::error::Error;
 use std::fs::{self, File};
 use std::io::Write;
-use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
-use std::process::{Child, Command, Stdio};
+use std::process::{Child, Command};
 use std::thread;
 use std::time::{Duration, Instant};
-type Result<T> = std::result::Result<T, Box<dyn Error>>;
-fn fail(message: impl Into<String>) -> Box<dyn Error> {
-    message.into().into()
-}
-fn require(ok: bool, message: &str) -> Result<()> {
-    if ok { Ok(()) } else { Err(fail(message)) }
-}
+#[path = "../../fixture-support/files_session.rs"]
+mod files_session;
+use files_session::{Result, fail, nodes, require};
 struct Options {
     launcher: PathBuf,
     sway: PathBuf,
@@ -46,7 +40,7 @@ fn call(program: &str, args: &[&str], envs: &BTreeMap<String, String>) -> Result
     Ok(String::from_utf8(output.stdout)?.trim().to_owned())
 }
 struct Children(Vec<Child>);
-use discovery::{first_match, first_wayland, nodes, wait};
+use discovery::wait;
 struct Fixture {
     envs: BTreeMap<String, String>,
     qml: PathBuf,
@@ -117,8 +111,15 @@ fn launch(
     fixture: Fixture,
     children: &mut Children,
 ) -> Result<(Fixture, usize)> {
-    desktop::file_jobs(runtime, &fixture, children)?;
-    let fixture = desktop::compositor(options, runtime, fixture, children)?;
+    files_session::jobs("file operations socket", runtime, &fixture, children)?;
+    let mut fixture = fixture;
+    files_session::compositor(
+        "Wayland name missing",
+        options,
+        runtime,
+        &mut fixture,
+        children,
+    )?;
     desktop::window(&fixture, children)?;
     let pointer = desktop::input(options, &fixture, children)?;
     Ok((fixture, pointer))
@@ -162,6 +163,8 @@ fn report(
     asset_hashes(assets, Path::new(""), &mut hashes)?;
     let source_hash = sha(concat!(
         include_str!("main.rs"),
+        include_str!("../../fixture-support/files_session.rs"),
+        include_str!("../../fixture-support/group_cleanup.rs"),
         include_str!("arguments.rs"),
         include_str!("children.rs"),
         include_str!("desktop.rs"),
@@ -187,3 +190,6 @@ fn report(
     println!("PASS native Files batch rename preview, confirmation and atomic rejection");
     Ok(())
 }
+
+#[path = "../../fixture-support/headless.rs"]
+mod headless;

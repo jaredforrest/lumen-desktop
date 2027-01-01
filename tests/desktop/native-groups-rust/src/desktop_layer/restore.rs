@@ -22,9 +22,11 @@ pub(super) fn dismiss(ctx: &mut Context, layer_path: &std::path::Path) -> Result
 
 pub(super) fn send_key(
     ctx: &mut Context,
-    source: &Value,
-    remaining: &Value,
-    child: &Value,
+    LayerViews {
+        source,
+        remaining,
+        child,
+    }: LayerViews<'_>,
     before_outputs: &Value,
     layer_path: &std::path::Path,
     restored: &Value,

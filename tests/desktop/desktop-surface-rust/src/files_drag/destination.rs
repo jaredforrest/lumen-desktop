@@ -4,8 +4,7 @@ pub(super) fn conflict(
     f: &mut Fixture,
     folder: &std::path::Path,
     incoming: &std::path::Path,
-    qml: &std::path::Path,
-    peer_qml: &std::path::Path,
+    (qml, peer_qml): (&std::path::Path, &std::path::Path),
     ledger: &mut Ledger,
 ) -> Result<()> {
     let collision = incoming.join("collision.txt");
@@ -13,15 +12,14 @@ pub(super) fn conflict(
     fs::write(folder.join("collision.txt"), "original destination")?;
     let receipt = offer(
         f,
-        qml,
-        peer_qml,
+        (qml, peer_qml),
         "conflict-skip",
-        &file_uri(&collision),
-        "text/uri-list",
-        1,
-        None,
-        false,
-        None,
+        crate::files_drag::Transfer {
+            payload: &file_uri(&collision),
+            mime: "text/uri-list",
+            action: 1,
+        },
+        crate::files_drag::DropPlan::default(),
     )?;
     ledger.expected_jobs += 1;
     wait_true("conflict job completed", || {
@@ -67,10 +65,8 @@ pub(super) fn create(
 
 pub(super) fn drop_into_folder(
     f: &mut Fixture,
-    folder: &std::path::Path,
-    incoming: &std::path::Path,
-    qml: &std::path::Path,
-    peer_qml: &std::path::Path,
+    (folder, incoming): (&std::path::Path, &std::path::Path),
+    (qml, peer_qml): (&std::path::Path, &std::path::Path),
     ledger: &mut Ledger,
     destination: &std::path::Path,
 ) -> Result<()> {
@@ -80,15 +76,18 @@ pub(super) fn drop_into_folder(
         fs::write(&original, &text)?;
         let receipt = offer(
             f,
-            qml,
-            peer_qml,
+            (qml, peer_qml),
             label,
-            &file_uri(&original),
-            "text/uri-list",
-            1,
-            Some(destination),
-            false,
-            if spring { Some(destination) } else { None },
+            crate::files_drag::Transfer {
+                payload: &file_uri(&original),
+                mime: "text/uri-list",
+                action: 1,
+            },
+            crate::files_drag::DropPlan {
+                target: Some(destination),
+                cancel: false,
+                spring: if spring { Some(destination) } else { None },
+            },
         )?;
         ledger.expected_jobs += 1;
         wait_true("folder destination copy", || {

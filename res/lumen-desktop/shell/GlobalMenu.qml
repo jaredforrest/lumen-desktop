@@ -40,7 +40,9 @@ Item {
         return null;
     }
     function openMenu(id,x,screen,context) {
-        if(context)invokingContext=context;else if(!path.length)invokingContext={window:shell.active,hasWindow:!!shell.active,files:shell.filesWindow || null,epoch:shell.focusEpoch || 0,appName:shell.activeName,exportState:state};
+        if(context)invokingContext=context;else if(!path.length)invokingContext={
+            window:shell.active,hasWindow:!!shell.active,files:shell.filesWindow || null,
+            epoch:shell.focusEpoch || 0,appName:shell.activeName,exportState:state};
         const closing=path[0]===id && output===screen;
         shell.claimPopup("exported");output=screen || Quickshell.screens.find(s=>s.name===shell.preferredOutput()) ||
             Quickshell.screens[0];
@@ -48,14 +50,21 @@ Item {
         if(path.length)command("open",id);
     }
     property var highlighted: ({})
-    function capture(depth,id){const n=node(id,state.menu),parent=node(path[depth],state.menu);return path.length>depth && parent && parent.children.includes(n) && n && n.enabled && n.visible && !n.separator?{token:state.token,revision:state.revision,state:state,node:n,depth:depth,id:id,path:path.slice(0,depth+1)}:null;}
+    function capture(depth,id){const n=node(id,state.menu),parent=node(path[depth],state.menu);
+        return path.length>depth && parent && parent.children.includes(
+            n) && n && n.enabled && n.visible && !n.separator?{token:state.token,
+            revision:state.revision,state:state,node:n,depth:depth,id:id,path:path.slice(0,depth+1)}:null;}
     function invokingAlive(){return !invokingContext || !invokingContext.hasWindow ||
             (invokingContext.window && shell.windows.includes(invokingContext.window));}
-    function valid(intent){return invokingAlive() && intent && intent.state===state && intent.token===state.token && intent.revision===state.revision && node(intent.id,state.menu)===intent.node && intent.node.enabled && intent.node.visible && !intent.node.separator && intent.path.every((id,i)=>path[i]===id);}
+    function valid(intent){return invokingAlive() && intent && intent.state===state && intent.token===state.token &&
+            intent.revision===state.revision && node(intent.id,state.menu)===intent.node && intent.node.enabled &&
+            intent.node.visible && !intent.node.separator && intent.path.every((id,i)=>path[i]===id);}
     function hover(depth,id){selection=null;const copy=Object.assign({},highlighted);copy[depth]=id;highlighted=copy;}
     function select(depth,id) {selection=capture(depth,id);const copy=Object.assign({},highlighted);copy[depth]=id;
         highlighted=copy;}
-    function activateIntent(intent){if(!valid(intent) || intent.node.submenu)return;path=[];bridge.write(JSON.stringify({action:"activate_when_focused",token:intent.token,id:intent.id,revision:intent.revision})+"\n");}
+    function activateIntent(intent){if(!valid(intent) || intent.node.submenu)return;
+        path=[];bridge.write(JSON.stringify({
+            action:"activate_when_focused",token:intent.token,id:intent.id,revision:intent.revision})+"\n");}
     function step(delta) {
         const depth=path.length-1,c=cards.itemAt(depth);if(!c)return;
         const rows=c.rows.filter(n=>n.enabled && !n.separator);if(!rows.length)return;
@@ -73,7 +82,9 @@ Item {
         if(intent.node.submenu){openChild(depth,intent.id,c.rowY(intent.id),intent);
             Qt.callLater(()=>{if(path[depth+1]===intent.id)step(1);});}else activateIntent(intent);
     }
-    function back() {if(path.length>1){blockClosedHover(path.length-2,path[path.length-1]);path=path.slice(0,-1);const depth=path.length-1;select(depth,highlighted[depth]);const c=cards.itemAt(depth);if(c)c.focusItem(highlighted[depth]);}else path=[];}
+    function back() {if(path.length>1){blockClosedHover(path.length-2,path[path.length-1]);
+            path=path.slice(0,-1);const depth=path.length-1;select(depth,highlighted[depth]);
+            const c=cards.itemAt(depth);if(c)c.focusItem(highlighted[depth]);}else path=[];}
     function switchTop(delta) {const bar=output?shell.bars[output.name]:null;if(bar)bar.switchHeading(delta,path[0]);}
     property var hoverBlock:null
     property var hoverPosition:({known:false,x:0,y:0})
@@ -106,7 +117,8 @@ Item {
     property var pathY: []
     property var selected: path.length ? node(path[path.length-1],state.menu) : null
     function shortcut(value) {
-        return (value || "").split(" / ").map(v=>v.split("+").map(k=>({Control:"⌃",Ctrl:"⌃",Shift:"⇧",Alt:"⌥",Super:"⌘",Meta:"⌘"}[k] || k)).join("")).join(" / ");
+        return (value || "").split(" / ").map(v=>v.split("+").map(k=>({
+                Control:"⌃",Ctrl:"⌃",Shift:"⇧",Alt:"⌥",Super:"⌘",Meta:"⌘"}[k] || k)).join("")).join(" / ");
     }
     function symbolFor(value) {
         const text=label(value).toLowerCase();
@@ -123,7 +135,9 @@ Item {
         return "";
     }
     function widthFor(n) {
-        return n ? Math.max(220,Math.min(Math.round(410*Theme.textScale),n.children.filter(c=>c.visible).reduce((w,c)=>Math.max(w,menuMetrics.advanceWidth(label(c.label))+menuMetrics.advanceWidth(shortcut(c.shortcut))+76),0))) : 220;
+        return n ? Math.max(220,Math.min(Math.round(410*Theme.textScale),
+                n.children.filter(c=>c.visible).reduce((w,c)=>Math.max(w,
+                menuMetrics.advanceWidth(label(c.label))+menuMetrics.advanceWidth(shortcut(c.shortcut))+76),0))) : 220;
     }
     function closeBelow(depth) { if(path.length>depth+1)path=path.slice(0,depth+1); }
     function openChild(depth,id,y,intent) {
@@ -149,52 +163,16 @@ Item {
     IpcHandler {
         target:"globalmenu"
         function status():string {return JSON.stringify(root.state);}
-        function open(id:int):void {root.openMenu(id,120,Quickshell.screens.find(s=>s.name===root.shell.preferredOutput()) || Quickshell.screens[0]);}
-        function openOn(id:int,x:int,outputName:string):void {root.openMenu(id,x,Quickshell.screens.find(s=>s.name===outputName));}
+        function open(id:int):void {root.openMenu(id,120,
+                Quickshell.screens.find(s=>s.name===root.shell.preferredOutput()) || Quickshell.screens[0]);}
+        function openOn(id:int,x:int,outputName:string):void {
+            root.openMenu(id,x,Quickshell.screens.find(s=>s.name===outputName));}
         function expand(depth:int,id:int,y:int):void {root.openChild(depth,id,y);}
-        function layout():string {let result=[];for(let i=0;i<cards.count;i++){const c=cards.itemAt(i);if(c)result.push({id:root.path[i],x:c.x,y:c.y,width:c.width,height:c.height,rows:c.debugRows()});}return JSON.stringify(result);}
+        function layout():string {let result=[];for(let i=0;i<cards.count;i++){const c=cards.itemAt(i);
+                if(c)result.push({id:root.path[i],x:c.x,y:c.y,width:c.width,height:c.height,rows:c.debugRows()
+                });}return JSON.stringify(result);}
         function activate(id:int):void {root.activateItem(id);}
     }
-    PanelWindow {
-        id:popup
-        screen:root.output
-        visible:root.path.length>0 && root.selected!==null
-        anchors {top:true;bottom:true;left:true;right:true}
-        exclusionMode:ExclusionMode.Ignore
-        mask:Region {y:Theme.barHeight;width:popup.width;height:popup.height-Theme.barHeight}
-        color:"transparent"
-        WlrLayershell.namespace:"global-menu-prototype-popup"
-        WlrLayershell.layer:WlrLayer.Overlay
-        // Release the layer before dispatching an app action; bridge still validates its focus token.
-        WlrLayershell.keyboardFocus:WlrKeyboardFocus.Exclusive
-        FocusScope {
-            anchors.fill:parent;focus:true
-            HoverHandler {blocking:false;onPointChanged:if(hovered)root.trackHoverPointer(point.position.x,point.position.y);onHoveredChanged:if(!hovered)root.hoverBlock=null}
-            Keys.onEscapePressed:root.back()
-            Keys.onDownPressed:root.step(1)
-            Keys.onUpPressed:root.step(-1)
-            Keys.onReturnPressed:root.enterItem()
-            Keys.onEnterPressed:root.enterItem()
-            Keys.onRightPressed:{const n=root.node(root.highlighted[root.path.length-1],root.state.menu);if(n && n.submenu)root.enterItem();else if(root.path.length===1)root.switchTop(1);}
-            Keys.onLeftPressed:{if(root.path.length>1)root.back();else root.switchTop(-1);}
-        MouseArea {anchors.fill:parent;onClicked:root.path=[]}
-        Repeater {
-            id:cards;model:root.path
-            MenuCard {
-                required property int modelData
-                required property int index
-                host:root;menuNode:root.node(modelData,root.state.menu);depth:index
-                availableHeight:Math.max(40,popup.height-Theme.barHeight-100)
-                maximumWidth:popup.width-16
-                x:{
-                    if(index===0)return Math.max(8,Math.min(root.menuX,popup.width-width-8));
-                    const previous=cards.itemAt(index-1);
-                    if(!previous)return 8;
-                    return previous.x+previous.width+width+4<=popup.width-8?previous.x+previous.width+4:Math.max(8,previous.x-width-4);
-                }
-                y:Math.max(Theme.barHeight+1,Math.min(index===0?Theme.barHeight+1:(root.pathY[index] || Theme.barHeight+1),popup.height-height-92))
-            }
-        }
-        }
-    }
+    readonly property alias cards: popup.menuCards
+    GlobalMenuPopup { id:popup; controller:root }
 }

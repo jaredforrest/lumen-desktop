@@ -4,7 +4,8 @@ pkgs.python3.override {
   packageOverrides = final: previous: {
     dbus-python = previous.dbus-python.overrideAttrs (old: {
       src = assert old.version == "1.4.0"; pkgs.fetchzip {
-        url = "https://codeload.github.com/jaredforrest/dbus-python/legacy.tar.gz/3d2feac9b9ac75a7d0253c8cd2e65e8646bcb27e";
+        url = "https://codeload.github.com/jaredforrest/dbus-python/legacy.tar.gz/"
+          + "3d2feac9b9ac75a7d0253c8cd2e65e8646bcb27e";
         extension = "tar.gz";
         hash = "sha256-0W5GjLf4C7XC+7K1w7TJhBVslkr5WdA3A2cREj43eSM=";
       };

@@ -5,7 +5,10 @@ Column {
     required property var service
     width:parent ? parent.width : 400;spacing:10
     PanelLabel {text:"Menu bar and clock";font.weight:Font.DemiBold}
-    PanelLabel {width:parent.width;wrapMode:Text.WordWrap;text:"Hold Super and drag a status item to move it. Keyboard: focus an item and press Control Shift Left or Right. The clock stays at the right edge.";color:Theme.colors.muted}
+    PanelLabel {width:parent.width;wrapMode:Text.WordWrap;text:
+            "Hold Super and drag a status item to move it. Keyboard: focus an item and press Control Shift Left " +
+                "or Right. The clock stays at the right edge.";
+        color:Theme.colors.muted}
     DesktopComboBox {objectName:"menu-visibility";width:parent.width;
         model:["Always visible","Visible on desktop","Visible in full screen","Automatically hide everywhere"];
         currentIndex:["always","desktop","fullscreen","auto_hide"].indexOf(root.service.menuBarPreferences.visibility ||

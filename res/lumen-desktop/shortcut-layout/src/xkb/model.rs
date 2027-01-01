@@ -11,34 +11,33 @@ impl Model {
         }
         let context = context()?;
         let map = parse(&context, text)?;
-        let min = unsafe { xkb_keymap_min_keycode(map.0) };
-        let max = unsafe { xkb_keymap_max_keycode(map.0) };
-        let layouts = unsafe { xkb_keymap_num_layouts(map.0) };
+        // SAFETY: All three bounds are queried on the same live successfully parsed map.
+        let (min, max, layouts) = unsafe {
+            (xkb_keymap_min_keycode(map.0), xkb_keymap_max_keycode(map.0), xkb_keymap_num_layouts(map.0))
+        };
         if max > 1023 || min > max || layouts > 8 || layout >= layouts {
             return Err("Keyboard layout exceeds observation limits".into());
         }
+        // SAFETY: The parsed map remains alive throughout state construction and use.
         let state = State(unsafe { xkb_state_new(map.0) });
         if state.0.is_null() {
             return Err("Keyboard state unavailable".into());
         }
         let mut result = Self::default();
         for code in min..=max {
+            // SAFETY: code lies in the mapped range and the map outlives the returned name.
             let name = unsafe { xkb_keymap_key_get_name(map.0, code) };
             if name.is_null() {
                 continue;
             }
+            // SAFETY: The non-null name is a terminated string owned by the live immutable map.
             let name = unsafe { CStr::from_ptr(name) }
                 .to_str()
                 .map_err(|_| "Invalid keyboard key name")?;
             if name.len() > 64 {
                 return Err("Keyboard key name exceeds limits".into());
             }
-            unsafe { xkb_state_update_mask(state.0, 0, 0, 0, 0, 0, layout) };
-            let group = unsafe { xkb_state_key_get_layout(state.0, code) };
-            let mut base = ptr::null();
-            let count =
-                unsafe { xkb_keymap_key_get_syms_by_level(map.0, code, group, 0, &mut base) };
-            let label = syms(base, count)
+            let label = base_symbols(&state, &map, code, 0, layout)
                 .first()
                 .map(|symbol| symbol_name(*symbol))
                 .filter(|s| !s.is_empty())
@@ -64,22 +63,22 @@ impl Model {
                     xkb_mask |= 1u32 << index
                 }
             }
-            unsafe { xkb_state_update_mask(state.0, xkb_mask, 0, 0, 0, 0, layout) };
-            let group = unsafe { xkb_state_key_get_layout(state.0, code) };
-            let mut pointer = ptr::null();
-            let count =
-                unsafe { xkb_keymap_key_get_syms_by_level(map.0, code, group, 0, &mut pointer) };
-            for sym in syms(pointer, count) {
+            for sym in base_symbols(state, map, code, xkb_mask, layout) {
                 self.symbols
                     .entry((sym, mask))
                     .or_default()
                     .insert((code as u16, mask));
             }
+            let mut pointer = ptr::null();
+            // SAFETY: The state is live and pointer is a writable output for its symbol array.
             let count = unsafe { xkb_state_key_get_syms(state.0, code, &mut pointer) };
+            // SAFETY: Copy the state-owned result before any further XKB call.
+            let symbols = unsafe { syms(pointer, count) };
             // Deliberately mirrors the pinned Sway consumed-mask operation.
+            // SAFETY: The same state and code are queried with XKB mode zero.
             let consumed = unsafe { xkb_state_key_get_consumed_mods2(state.0, code, 0) };
             let translated = mask & !(consumed as u8);
-            for sym in syms(pointer, count) {
+            for sym in symbols {
                 self.symbols
                     .entry((sym, translated))
                     .or_default()
@@ -132,5 +131,17 @@ impl Model {
             .collect::<Vec<_>>();
         values.truncate(8);
         values
+    }
+}
+
+fn base_symbols(state: &State, map: &Map, code: u32, mask: u32, layout: u32) -> Vec<u32> {
+    let mut pointer = ptr::null();
+    // SAFETY: The private state belongs to this live map. Apply the checked layout
+    // and copy the returned level-zero array before changing the state again.
+    unsafe {
+        xkb_state_update_mask(state.0, mask, 0, 0, 0, 0, layout);
+        let group = xkb_state_key_get_layout(state.0, code);
+        let count = xkb_keymap_key_get_syms_by_level(map.0, code, group, 0, &mut pointer);
+        syms(pointer, count)
     }
 }

@@ -1,4 +1,6 @@
 //! Real service/client endpoints, isolated files and ordinary personal Trash recovery.
+#[path = "fixtures/isolated.rs"]
+mod isolated;
 use serde_json::{Value, json};
 use std::{
     fs,
@@ -22,12 +24,8 @@ impl Service {
         for folder in ["runtime", "home", "source", "target", "state", "data"] {
             fs::create_dir(root.join(folder)).unwrap();
         }
-        let child = Command::new(env!("CARGO_BIN_EXE_lumen-file-jobs"))
+        let child = isolated::command(env!("CARGO_BIN_EXE_lumen-file-jobs"), &root)
             .arg("serve")
-            .env("HOME", root.join("home"))
-            .env("XDG_RUNTIME_DIR", root.join("runtime"))
-            .env("XDG_STATE_HOME", root.join("state"))
-            .env("XDG_DATA_HOME", root.join("data"))
             .stdout(Stdio::null())
             .stderr(Stdio::piped())
             .spawn()

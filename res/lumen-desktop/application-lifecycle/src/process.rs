@@ -1,3 +1,5 @@
+#[path = "../../runtime-support/process.rs"]
+mod procfs;
 use super::{AsRawFd, FromRawFd, MetadataExt, OwnedFd, PathBuf, Result, Value, fs, json};
 pub fn process_identity(pid: u32) -> Result<Value> {
     identify_process(pid, false)
@@ -10,39 +12,12 @@ fn identify_process(pid: u32, source_only: bool) -> Result<Value> {
         return Err("Invalid application process".into());
     }
     let root = PathBuf::from(format!("/proc/{pid}"));
-    if fs::metadata(&root)
-        .map_err(|error| error.to_string())?
-        .uid()
-        != unsafe { libc::getuid() }
-    {
-        return Err("Application process has an unexpected owner".into());
-    }
-    let raw = fs::read_to_string(root.join("stat")).map_err(|error| error.to_string())?;
-    let fields = raw
-        .rsplit_once(')')
-        .ok_or("Invalid process identity")?
-        .1
-        .split_whitespace()
-        .collect::<Vec<_>>();
-    if fields.len() < 20 || fields[0] == "Z" {
-        return Err("Application process has already exited".into());
-    }
-    let start = fields[19]
-        .parse::<u64>()
-        .map_err(|_| "Invalid process identity")?;
-    let status = fs::read_to_string(root.join("status")).map_err(|error| error.to_string())?;
-    let uids = status
-        .lines()
-        .find_map(|line| line.strip_prefix("Uid:"))
-        .map(|line| line.split_whitespace().collect::<Vec<_>>())
-        .unwrap_or_default();
-    if uids.len() != 4
-        || uids
-            .iter()
-            .any(|uid| uid.parse::<u32>().ok() != Some(unsafe { libc::getuid() }))
-    {
-        return Err("Privileged application processes cannot be observed here".into());
-    }
+    let start = procfs::verified_start(
+        &root,
+        // SAFETY: getuid reads the real UID without taking pointers or requiring privileges..
+        || unsafe { libc::getuid() },
+        "Privileged application processes cannot be observed here",
+    )?;
     let executable = root.join("exe");
     let resolved = fs::canonicalize(&executable).map_err(|error| error.to_string())?;
     if !source_only
@@ -56,10 +31,12 @@ fn identify_process(pid: u32, source_only: bool) -> Result<Value> {
     Ok(json!({"pid":pid,"start":start,"device":info.dev(),"inode":info.ino()}))
 }
 pub(super) fn pidfd(pid: u32) -> Result<OwnedFd> {
+    // SAFETY: pidfd_open receives the Linux pid argument and zero flags, without pointers.
     let fd = unsafe { libc::syscall(libc::SYS_pidfd_open, pid as libc::pid_t, 0) };
     if fd < 0 {
         return Err(std::io::Error::last_os_error().to_string());
     }
+    // SAFETY: A successful pidfd_open produces a fresh descriptor taken exactly once.
     Ok(unsafe { OwnedFd::from_raw_fd(fd as i32) })
 }
 pub(super) fn exited(fd: &OwnedFd) -> bool {
@@ -68,6 +45,7 @@ pub(super) fn exited(fd: &OwnedFd) -> bool {
         events: libc::POLLIN,
         revents: 0,
     };
+    // SAFETY: entry is one writable initialized pollfd referencing the borrowed pidfd.
     (unsafe { libc::poll(&mut entry, 1, 0) }) != 0
 }
 pub fn valid_app_id(value: &str) -> bool {

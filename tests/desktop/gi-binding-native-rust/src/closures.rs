@@ -12,30 +12,38 @@ fn private_bus(output: &Path) -> Result<i32> {
             private.path().display()
         ),
     )?;
-    let status = Command::new("dbus-run-session")
+    let mut launch = Command::new("dbus-run-session");
+    launch
         .arg(format!("--config-file={}", bus.display()))
         .arg("--")
         .arg(env::current_exe()?)
         .args(["closures", "--output"])
         .arg(output)
-        .arg("--inside")
+        .arg("--inside");
+    launch
         .env("HOME", private.path())
         .env("XDG_RUNTIME_DIR", private.path())
         .env(
             "DBUS_SYSTEM_BUS_ADDRESS",
             format!("unix:path={}/no-system-bus", private.path().display()),
-        )
-        .status()?;
+        );
+    let status = launch.status()?;
     Ok(status.code().unwrap_or(1))
 }
 
-pub(super) fn closures(output: &Path, inside: bool, serve: bool) -> Result<i32> {
-    if serve {
-        closure_server(&output.join("owner"))?;
-        return Ok(0);
-    }
-    if !inside {
-        return private_bus(output);
+pub(super) enum Mode {
+    Serve,
+    Inside,
+    PrivateBus,
+}
+pub(super) fn closures(output: &Path, mode: Mode) -> Result<i32> {
+    match mode {
+        Mode::Serve => {
+            closure_server(&output.join("owner"))?;
+            return Ok(0);
+        }
+        Mode::PrivateBus => return private_bus(output),
+        Mode::Inside => {}
     }
     let owner_file = output.join("owner");
     let log = File::create(output.join("server.log"))?;

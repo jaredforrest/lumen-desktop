@@ -1,5 +1,5 @@
 use super::{
-    AsRawFd, Command, Duration, Instant, OpenOptions, OpenOptionsExt, Path, Read, Result, Stdio,
+    Command, Duration, Instant, OpenOptions, OpenOptionsExt, Path, Read, Result, Stdio,
     Utc, Write, fs, json, private_write, status, thread, validate_local_discovery,
 };
 pub(super) fn sync_failure(diagnostic: &str) -> &'static str {
@@ -73,7 +73,14 @@ fn run_command(command: &mut Command, timeout: Duration, discovery: bool) -> Res
     }
 }
 
-pub(super) fn run_sync(settings: &Path, discover: bool, quiet: bool) -> Result<()> {
+pub(super) enum SyncMode {
+    Existing,
+    Discover,
+    QuietDiscovery,
+}
+
+pub(super) fn run_sync(settings: &Path, mode: SyncMode) -> Result<()> {
+    let quiet = matches!(mode, SyncMode::QuietDiscovery);
     let config = settings.join("vdirsyncer.conf");
     if !config.is_file() {
         return Err("iCloud is not configured. Run lumen-icloud-setup setup in a terminal.".into());
@@ -85,12 +92,12 @@ pub(super) fn run_sync(settings: &Path, discover: bool, quiet: bool) -> Result<(
         .mode(0o600)
         .open(settings.join("sync.lock"))
         .map_err(|e| e.to_string())?;
-    if unsafe { libc::flock(lock.as_raw_fd(), libc::LOCK_EX | libc::LOCK_NB) } != 0 {
+    if lock.try_lock().is_err() {
         return Err("An iCloud sync is already running".into());
     }
     let mut result = status(settings);
     let outcome = (|| -> Result<()> {
-        if discover {
+        if !matches!(mode, SyncMode::Existing) {
             validate_local_discovery(&config)?;
             if !quiet {
                 println!(

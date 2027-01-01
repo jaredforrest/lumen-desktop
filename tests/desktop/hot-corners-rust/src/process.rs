@@ -38,27 +38,12 @@ impl Children {
         }
     }
 }
+#[path = "../../fixture-support/group_cleanup.rs"]
+mod group_cleanup;
+
 impl Drop for Children {
     fn drop(&mut self) {
-        for child in self.0.iter_mut().rev() {
-            if child.try_wait().ok().flatten().is_none() {
-                unsafe { libc::killpg(child.id() as i32, libc::SIGTERM) };
-            }
-        }
-        for child in self.0.iter_mut().rev() {
-            let deadline = Instant::now() + Duration::from_secs(3);
-            loop {
-                if child.try_wait().ok().flatten().is_some() {
-                    break;
-                }
-                if Instant::now() >= deadline {
-                    unsafe { libc::killpg(child.id() as i32, libc::SIGKILL) };
-                    let _ = child.wait();
-                    break;
-                }
-                thread::sleep(Duration::from_millis(25));
-            }
-        }
+        group_cleanup::stop(&mut self.0, Duration::from_secs(3));
     }
 }
 pub(super) fn wait<T>(
@@ -75,24 +60,6 @@ pub(super) fn wait<T>(
         }
         thread::sleep(Duration::from_millis(30));
     }
-}
-pub(super) fn first_match(folder: &Path, prefix: &str) -> Result<Option<PathBuf>> {
-    Ok(fs::read_dir(folder)?
-        .filter_map(|entry| entry.ok().map(|entry| entry.path()))
-        .find(|path| {
-            path.file_name()
-                .is_some_and(|name| name.to_string_lossy().starts_with(prefix))
-        }))
-}
-pub(super) fn first_wayland(folder: &Path) -> Result<Option<PathBuf>> {
-    Ok(fs::read_dir(folder)?
-        .filter_map(|entry| entry.ok().map(|entry| entry.path()))
-        .find(|path| {
-            path.file_name().is_some_and(|name| {
-                let name = name.to_string_lossy();
-                name.starts_with("wayland-") && !name.ends_with(".lock")
-            })
-        }))
 }
 pub(super) fn call(
     program: &str,

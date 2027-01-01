@@ -44,9 +44,8 @@ pub(super) fn scale(
 
 pub(super) fn unscale(
     fixture: &Fixture,
-    pref: &std::path::Path,
+    (pref, original): (&std::path::Path, &[u8]),
     checks: &mut Vec<&'static str>,
-    original: &[u8],
     node: &Value,
     saved_column: i64,
 ) -> Result<()> {

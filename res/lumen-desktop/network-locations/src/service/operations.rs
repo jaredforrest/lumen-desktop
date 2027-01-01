@@ -1,6 +1,7 @@
+use super::authentication::watch_authentication;
 use super::{
-    CancellableExt, FileEnumeratorExt, MountOperationExt, ObjectExt, Operation, Rc, Result, Shared,
-    Value, changed, from_glib_full, gtk_init_check, gtk_mount_operation_new, json, response,
+    CancellableExt, FileEnumeratorExt, ObjectExt, Operation, Rc, Result, Shared, Value, changed,
+    from_glib_full, gtk_init_check, gtk_mount_operation_new, json, response,
 };
 fn reason(error: &glib::Error) -> &'static str {
     match error.kind::<gio::IOErrorEnum>() {
@@ -23,6 +24,7 @@ fn operation(anonymous_fixture: bool) -> Result<gio::MountOperation> {
     if anonymous_fixture {
         return Ok(gio::MountOperation::new());
     }
+    // SAFETY: On the GTK thread, argv and parent are optional. The checked constructor returns a full reference.
     unsafe {
         if gtk_init_check(std::ptr::null_mut(), std::ptr::null_mut()) == 0 {
             return Err("A graphical session is required for network authentication");
@@ -109,32 +111,49 @@ pub(super) fn finish(shared: &Shared, id: i64, result: std::result::Result<Value
     response(id, op.action, value);
     changed(shared);
 }
+pub(super) fn begin_mount(
+    shared: &Shared,
+    id: i64,
+    action: &'static str,
+    connection: &str,
+) -> Result<(gio::Cancellable, gio::MountOperation)> {
+    let anonymous = shared.borrow().anonymous_fixture;
+    let mount = operation(anonymous)?;
+    let cancel = begin(shared, id, action, connection, Some(mount.clone()))?;
+    Ok((cancel, mount))
+}
+
 pub(super) fn begin(
     shared: &Shared,
     id: i64,
     action: &'static str,
     connection: &str,
-    seconds: u32,
-    toolkit: bool,
+    mount: Option<gio::MountOperation>,
 ) -> Result<gio::Cancellable> {
-    let (generation, anonymous_fixture) = {
-        let backend = shared.borrow();
-        (
-            backend
-                .connection(connection)
-                .ok_or("This network location is no longer known")?
-                .generation,
-            backend.anonymous_fixture,
-        )
+    let generation = shared
+        .borrow()
+        .connection(connection)
+        .ok_or("This network location is no longer known")?
+        .generation;
+    let seconds = match action {
+        "browse" => 8,
+        "disconnect" => 30,
+        _ => 120,
     };
-    let mount = if toolkit {
-        Some(operation(anonymous_fixture)?)
-    } else {
-        None
-    };
+    let cancellable = gio::Cancellable::new();
+    let token = cancellable.clone();
     let weak = Rc::downgrade(shared);
     let timer = glib::timeout_add_seconds_local(seconds, move || {
         if let Some(shared) = weak.upgrade() {
+            let mut backend = shared.borrow_mut();
+            let Some(op) = backend.operations.get_mut(&id) else {
+                return glib::ControlFlow::Break;
+            };
+            if op.cancellable != token {
+                return glib::ControlFlow::Break;
+            }
+            op.timer.take();
+            drop(backend);
             cancel(
                 &shared,
                 id,
@@ -144,9 +163,8 @@ pub(super) fn begin(
         glib::ControlFlow::Break
     });
     if let Some(mount) = &mount {
-        watch_authentication(shared, id, mount);
+        watch_authentication(shared, id, mount, &cancellable);
     }
-    let cancellable = gio::Cancellable::new();
     shared.borrow_mut().operations.insert(
         id,
         Operation {
@@ -157,40 +175,9 @@ pub(super) fn begin(
             toolkit: mount,
             timer: Some(timer),
             enumerator: None,
-            target: None,
             rows: Vec::new(),
             scanned: 0,
         },
     );
     Ok(cancellable)
-}
-fn authenticating(shared: &Shared, id: i64) {
-    let connection = {
-        let backend = shared.borrow();
-        if !backend.alive(id) {
-            return;
-        }
-        backend.operations[&id].connection.clone()
-    };
-    if let Some(entry) = shared.borrow_mut().connection_mut(&connection) {
-        entry.state = "authenticating";
-    }
-    changed(shared);
-}
-
-fn watch_authentication(shared: &Shared, id: i64, mount: &gio::MountOperation) {
-    let weak = Rc::downgrade(shared);
-    mount.connect_ask_password(move |_, _, _, _, _| {
-        if let Some(shared) = weak.upgrade() {
-            authenticating(&shared, id);
-        }
-    });
-    // GTK owns the question dialog and its answers; this signal only changes public state.
-    let weak = Rc::downgrade(shared);
-    mount.connect_local("ask-question", false, move |_| {
-        if let Some(shared) = weak.upgrade() {
-            authenticating(&shared, id);
-        }
-        None
-    });
 }

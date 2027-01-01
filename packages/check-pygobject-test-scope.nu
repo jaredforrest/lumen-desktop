@@ -5,19 +5,7 @@ def fail [message: string] {
 
 def main [source: path] {
   let root = ($source | path expand)
-  let project = (open --raw ($root | path join 'subprojects/gobject-introspection-tests/meson.build'))
-  for item in [
-    { target: libwarnlib, constructor: library }
-    { target: warnlib_gir, constructor: 'gnome.generate_gir' }
-  ] {
-    let constructor = ($item.constructor | str replace --all '.' '\.')
-    let pattern = (['(?ms)^' $item.target ' = ' $constructor '\((?<body>.*?)^\)'] | str join)
-    let blocks = ($project | parse --regex $pattern)
-    if ($blocks | length) != 1 { fail 'Review standalone warning-fixture target changes' }
-    let count = (($blocks | get 0.body | split row 'build_by_default: false' | length) - 1)
-    if $count != 1 { fail 'Review standalone warning-fixture target changes' }
-  }
-
+  check-standalone $root
   let bindings = (open --raw ($root | path join 'tests/meson.build'))
   let dependencies = ($bindings | parse --regex '(?ms)^test_deps = \[(?<body>.*?)\]')
   if ($dependencies | length) != 1 { fail 'Review binding-test dependency declaration changes' }
@@ -40,4 +28,19 @@ def main [source: path] {
     fail 'Upstream tests must remain enabled by default'
   }
   print 'Verified standalone scanner fixture remains explicitly buildable; binding test dependencies unchanged'
+}
+
+def check-standalone [root: path] {
+  let project = (open --raw ($root | path join 'subprojects/gobject-introspection-tests/meson.build'))
+  for item in [
+    { target: libwarnlib, constructor: library }
+    { target: warnlib_gir, constructor: 'gnome.generate_gir' }
+  ] {
+    let constructor = ($item.constructor | str replace --all '.' '\.')
+    let pattern = (['(?ms)^' $item.target ' = ' $constructor '\((?<body>.*?)^\)'] | str join)
+    let blocks = ($project | parse --regex $pattern)
+    if ($blocks | length) != 1 { fail 'Review standalone warning-fixture target changes' }
+    let count = (($blocks | get 0.body | split row 'build_by_default: false' | length) - 1)
+    if $count != 1 { fail 'Review standalone warning-fixture target changes' }
+  }
 }

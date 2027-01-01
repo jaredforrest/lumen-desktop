@@ -117,7 +117,7 @@ impl<'a> Scene<'a> {
             painted += 1;
             let x = (px as f64 + 0.5 - left as f64) / scale;
             let y = (py as f64 + 0.5 - top as f64) / scale;
-            let outside = self.outside(x, y, px, py, radius, effects)?;
+            let outside = self.outside((x, y), (px, py), radius, effects)?;
             if outside && violations.len() < 30 {
                 violations.push(json!([px, py]));
             }
@@ -126,10 +126,8 @@ impl<'a> Scene<'a> {
     }
     fn outside(
         &self,
-        x: f64,
-        y: f64,
-        px: i64,
-        py: i64,
+        (x, y): (f64, f64),
+        (px, py): (i64, i64),
         radius: f64,
         effects: bool,
     ) -> Result<bool> {
@@ -139,8 +137,9 @@ impl<'a> Scene<'a> {
             scale,
             ..
         } = *self;
-        let mut outside = outside_frame(x, y, surface_width, surface_height, radius, 1.0 / scale)
-            .map_err(|e| fail(format!("Frame oracle: {e:?}")))?;
+        let mut outside =
+            outside_frame((x, y), (surface_width, surface_height), radius, 1.0 / scale)
+                .map_err(|e| fail(format!("Frame oracle: {e:?}")))?;
         if effects {
             outside |= self.outside_compositor(px, py)?;
         }
@@ -163,8 +162,13 @@ impl<'a> Scene<'a> {
         let outer_height = number(&box_rect["height"])? + number(&current["deco_rect"]["height"])?;
         let fx = (px as f64 + 0.5 - raster_origin(outer_x, scale)? as f64) / scale;
         let fy = (py as f64 + 0.5 - raster_origin(outer_y, scale)? as f64) / scale;
-        outside_frame(fx, fy, outer_width, outer_height, frame_radius, 1.0 / scale)
-            .map_err(|e| fail(format!("Compositor frame oracle: {e:?}")))
+        outside_frame(
+            (fx, fy),
+            (outer_width, outer_height),
+            frame_radius,
+            1.0 / scale,
+        )
+        .map_err(|e| fail(format!("Compositor frame oracle: {e:?}")))
     }
 }
 fn radius(status: &Value) -> Result<f64> {

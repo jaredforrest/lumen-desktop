@@ -8,6 +8,7 @@ struct Progress {
     unreadable: usize,
     limited: bool,
     watched: HashSet<PathBuf>,
+    pending: Vec<PathBuf>,
 }
 impl Index {
     pub fn scan(&self) {
@@ -19,12 +20,12 @@ impl Index {
             mut unreadable,
             limited,
             watched,
+            ..
         } = progress;
         if result.is_err() {
             unreadable += 1;
         }
-        {
-            let mut status = self.status.lock().unwrap();
+        if let Ok(mut status) = self.status.lock() {
             status.count = count;
             status.unreadable = unreadable;
             status.limited = limited;
@@ -35,7 +36,7 @@ impl Index {
         (self.emit)(self.status());
     }
     fn walk(&self, generation: i64, progress: &mut Progress) -> Result<()> {
-        let mut stack = self
+        progress.pending = self
             .roots
             .iter()
             .rev()
@@ -44,7 +45,7 @@ impl Index {
             .collect::<Vec<_>>();
         let mut db = self.connect()?;
         let mut batch = Vec::new();
-        while let Some(directory) = stack.pop() {
+        while let Some(directory) = progress.pending.pop() {
             if self.closed.load(Ordering::SeqCst) {
                 return Ok(());
             }
@@ -58,9 +59,7 @@ impl Index {
                     continue;
                 }
             };
-            self.scan_entries(
-                entries, &mut stack, progress, &mut db, &mut batch, generation,
-            )?;
+            self.scan_entries(entries, progress, &mut db, &mut batch, generation)?;
             if progress.limited {
                 break;
             }
@@ -81,7 +80,6 @@ impl Index {
     fn scan_entries(
         &self,
         entries: fs::ReadDir,
-        stack: &mut Vec<PathBuf>,
         progress: &mut Progress,
         db: &mut Connection,
         batch: &mut Vec<IndexRow>,
@@ -116,11 +114,11 @@ impl Index {
             ));
             progress.count += 1;
             if kind.is_dir() {
-                stack.push(path);
+                progress.pending.push(path);
             }
             if batch.len() >= 500 {
                 Self::write_batch(db, batch)?;
-                self.status.lock().unwrap().count = progress.count;
+                self.status.lock().map_err(|_| "Search status is unavailable")?.count = progress.count;
                 (self.emit)(self.status());
             }
             if progress.count >= LIMIT {

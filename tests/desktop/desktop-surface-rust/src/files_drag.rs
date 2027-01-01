@@ -57,19 +57,24 @@ fn peer_command(f: &Fixture, path: &Path, method: &str, args: &[&str]) -> Result
         Ok(peer(f, path)?["configGeneration"] == generation)
     })
 }
+pub(crate) use transfer::{DropPlan, Transfer};
 pub(super) fn offer(
     f: &mut Fixture,
-    qml: &Path,
-    peer_path: &Path,
+    (qml, peer_path): (&Path, &Path),
     label: &str,
-    payload: &str,
-    mime: &str,
-    action: u32,
-    target: Option<&Path>,
-    cancel: bool,
-    spring: Option<&Path>,
+    data: Transfer<'_>,
+    DropPlan {
+        target,
+        cancel,
+        spring,
+    }: DropPlan<'_>,
 ) -> Result<Value> {
-    let previous = transfer::prepare(f, qml, peer_path, payload, mime, action, target)?;
+    let Transfer {
+        action,
+        mime,
+        payload,
+    } = data;
+    let previous = transfer::prepare(f, (qml, peer_path), data, target)?;
     let current = state(f, qml)?;
     let title = current["title"].as_str().ok_or("Owned Files title")?;
     let (files_x, files_y) = origin(f, title)?;
@@ -81,8 +86,8 @@ pub(super) fn offer(
             .join(format!("incoming-{label}-prepared.json")),
         &json!({"files":current,"target_folder":target,"target_point":{"x":dx,"y":dy}}),
     )?;
-    transfer::hover(f, files_x, files_y, peer_x, peer_y, dx, dy)?;
-    transfer::release(f, qml, peer_path, cancel, spring, previous)?;
+    transfer::hover(f, (files_x, files_y), (peer_x, peer_y), (dx, dy))?;
+    transfer::release(f, (qml, peer_path), cancel, spring, previous)?;
     let receipt = json!({"case":label,"requested_action":action,"mime":mime,"payload":payload,"peer":peer(f,peer_path)?,
             "files":state(f,qml)?});
     save(
@@ -135,25 +140,21 @@ pub fn run(options: Options) -> Result<()> {
     let mut ledger = Ledger::default();
     outgoing::outbound(
         &mut f,
-        &source,
-        &second,
-        &qml,
-        &peer_qml,
+        (&source, &second),
+        (&qml, &peer_qml),
         &expected,
         &mut ledger,
     )?;
     incoming::actions(
         &mut f,
-        &folder,
-        &incoming,
-        &qml,
+        (&folder, &incoming),
+        (&qml, &peer_qml),
         gtk,
-        &peer_qml,
         &mut ledger,
     )?;
-    incoming::cancel(&mut f, &folder, &incoming, &qml, &peer_qml, &mut ledger)?;
-    incoming::invalid(&mut f, &folder, &incoming, &qml, &peer_qml, &mut ledger)?;
-    folder_drops(&mut f, &folder, &incoming, &qml, &peer_qml, &mut ledger)?;
+    incoming::cancel(&mut f, &folder, &incoming, (&qml, &peer_qml), &mut ledger)?;
+    incoming::invalid(&mut f, &folder, &incoming, (&qml, &peer_qml), &mut ledger)?;
+    folder_drops(&mut f, &folder, &incoming, (&qml, &peer_qml), &mut ledger)?;
     report::job_history(&mut f, &folder, &qml, gtk, &ledger)?;
     report::retained(&mut f, gtk, &peer_qml, &ledger)?;
     report::write(&mut f, &qml, &ledger)
@@ -168,15 +169,14 @@ fn folder_drops(
     f: &mut Fixture,
     folder: &std::path::Path,
     incoming: &std::path::Path,
-    qml: &std::path::Path,
-    peer_qml: &std::path::Path,
+    (qml, peer_qml): (&std::path::Path, &std::path::Path),
     ledger: &mut Ledger,
 ) -> Result<()> {
-    destination::conflict(f, folder, incoming, qml, peer_qml, ledger)?;
+    destination::conflict(f, folder, incoming, (qml, peer_qml), ledger)?;
 
     let destination = destination::create(f, folder, qml)?;
 
-    destination::drop_into_folder(f, folder, incoming, qml, peer_qml, ledger, &destination)?;
+    destination::drop_into_folder(f, (folder, incoming), (qml, peer_qml), ledger, &destination)?;
 
     Ok(())
 }

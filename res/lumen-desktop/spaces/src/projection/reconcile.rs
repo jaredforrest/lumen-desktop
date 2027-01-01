@@ -13,12 +13,11 @@ pub fn reconcile<R: Into<CommandOutcome>>(
         return Err("Native projection inventory exceeds limit".into());
     }
     let before = existing.cloned().unwrap_or_default();
-    let mut managed = before.clone();
     let live: HashMap<_, _> = observed
         .iter()
         .filter_map(|node| node["id"].as_u64().map(|id| (id.to_string(), node)))
         .collect();
-    clear(policy, &before, &mut managed, &live, epoch, command)?;
+    let mut managed = clear(policy, &before, &live, epoch, command)?;
     apply(policy, observed, &mut managed, epoch, command)?;
     if managed != before {
         policy.state["managed_projection"] = json!(managed);
@@ -30,11 +29,11 @@ type Claims = serde_json::Map<String, Value>;
 fn clear<R: Into<CommandOutcome>>(
     policy: &Policy,
     before: &Claims,
-    managed: &mut Claims,
     live: &HashMap<String, &Value>,
     epoch: &str,
     command: &mut impl FnMut(&str) -> Result<R>,
-) -> Result<()> {
+) -> Result<Claims> {
+    let mut managed = before.clone();
     for (key, record) in before {
         let Some(node) = live.get(key) else {
             managed.remove(key);
@@ -64,7 +63,7 @@ fn clear<R: Into<CommandOutcome>>(
             // Keep ownership through native suspension; never move/ungroup/restore.
         }
     }
-    Ok(())
+    Ok(managed)
 }
 fn apply<R: Into<CommandOutcome>>(
     policy: &mut Policy,

@@ -20,7 +20,10 @@ Column {
     Connections {target:root.service;function onGenerationChanged(){root.synchronize();}
         function onBindingsChanged(){Qt.callLater(root.synchronize);}}
     PanelLabel {text:"Configured Shortcuts";font.weight:Font.DemiBold}
-    PanelLabel {width:parent.width;wrapMode:Text.Wrap;color:Theme.colors.muted;text:root.service.editable?"Changes rebuild the authoritative configuration. Apply succeeds only when the effective map confirms the change.":"Read-only configuration. Shortcut editing requires an explicitly wired consumer configuration."}
+    PanelLabel {width:parent.width;wrapMode:Text.Wrap;color:Theme.colors.muted;text:root.service.editable?
+            "Changes rebuild the authoritative configuration. Apply succeeds only when the effective map " +
+                "confirms the change.":
+            "Read-only configuration. Shortcut editing requires an explicitly wired consumer configuration."}
     PanelLabel {width:parent.width;wrapMode:Text.Wrap;color:Theme.colors.muted;text:root.service.boundary}
     PanelLabel {width:parent.width;wrapMode:Text.Wrap;color:Theme.colors.muted;
         visible:root.service.configuredEditable && !root.service.runtimeConfirmed;text:root.service.runtimeDetail}

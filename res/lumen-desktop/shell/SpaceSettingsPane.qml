@@ -29,7 +29,10 @@ Column {
         enabled:!worker.running && !!root.policy
         onActivated:index=>root.send("primaryDisplay",choices[index].identity)
     }
-    PanelLabel {width:parent.width;wrapMode:Text.WordWrap;color:Theme.colors.muted;text:"Linked contexts keep existing desktops and windows. The Dock appears on the main display; Window Groups and new paired layouts on other displays require separate spaces."}
+    PanelLabel {width:parent.width;wrapMode:Text.WordWrap;color:Theme.colors.muted;text:
+            "Linked contexts keep existing desktops and windows. The Dock appears on the main display; Window " +
+                "Groups and new paired layouts on other displays require separate spaces."
+    }
     PanelLabel {visible:worker.running;width:parent.width;wrapMode:Text.WordWrap;text:"Applying display preferences…"}
     PanelLabel {visible:!!(root.error || root.state.error);width:parent.width;wrapMode:Text.WordWrap;
         text:root.error || root.state.error || "";color:Theme.colors.muted}

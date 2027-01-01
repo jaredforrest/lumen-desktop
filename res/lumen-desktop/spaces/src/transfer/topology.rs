@@ -25,7 +25,7 @@ pub(super) fn topology(tree: &Value) -> Result<Vec<u8>> {
                     normalize(child, depth + 1, ids)?;
                 }
                 if key == "floating_nodes" {
-                    children.sort_by_key(|child| child["id"].as_u64().unwrap());
+                    children.sort_by_key(|child| child["id"].as_u64());
                 }
             }
         }
@@ -36,7 +36,9 @@ pub(super) fn topology(tree: &Value) -> Result<Vec<u8>> {
     guard::canonical_topology(&normalized)
 }
 fn frame(node: &mut Value) -> Result<()> {
-    node.as_object_mut().unwrap().remove("lumen_transfer_frame");
+    node.as_object_mut()
+        .ok_or("Invalid native transfer node")?
+        .remove("lumen_transfer_frame");
     if node["pid"].as_i64().is_some_and(|pid| pid > 0) {
         let mut frame = Vec::new();
         for (index, key) in ["x", "y", "width", "height"].into_iter().enumerate() {

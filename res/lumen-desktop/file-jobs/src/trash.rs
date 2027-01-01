@@ -137,8 +137,14 @@ pub struct Trash {
 }
 
 impl Trash {
+    fn state(&self) -> JobResult<std::sync::MutexGuard<'_, Inner>> {
+        self.inner
+            .lock()
+            .map_err(|_| "Trash state was interrupted; restart before continuing".into())
+    }
+
     pub fn status(&self) -> JobResult<Value> {
-        let inner = self.inner.lock().unwrap();
+        let inner = self.state()?;
         bounded_public(Self::status_payload(
             &inner.history,
             inner.active.is_some(),
@@ -148,13 +154,13 @@ impl Trash {
 
     pub fn cancel(&self, value: &Value) -> JobResult<Value> {
         let token = token_value(value)?;
-        self.inner.lock().unwrap().pending.remove(token);
+        self.state()?.pending.remove(token);
         Ok(json!({"cancelled":true}))
     }
 
     pub fn inspect(&self, value: &Value) -> JobResult<Value> {
         let token = token_value(value)?;
-        let inner = self.inner.lock().unwrap();
+        let inner = self.state()?;
         let operation = inner
             .history
             .iter()
@@ -169,12 +175,17 @@ impl Trash {
     }
 
     pub fn busy(&self) -> bool {
-        self.inner.lock().unwrap().active.is_some()
+        self.state().map_or(true, |inner| inner.active.is_some())
     }
 
     pub fn close(&self) {
         self.stop.store(true, Ordering::SeqCst);
-        if let Some(worker) = self.worker.lock().unwrap().take() {
+        if let Some(worker) = self
+            .worker
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .take()
+        {
             let _ = worker.join();
         }
     }

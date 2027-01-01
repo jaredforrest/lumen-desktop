@@ -99,6 +99,14 @@ where
         (self.validate)(path, key).map_err(|_| changed())?;
         Ok(())
     }
+    fn directory<'a>(&self, state: &'a mut super::State) -> Result<&'a Path, crate::captured::Unavailable> {
+        let directory = match &mut state.directory {
+            Some(directory) => directory,
+            slot @ None => slot.insert(private_directory(self.runtime.as_deref())?),
+        };
+        Ok(directory.path())
+    }
+
     pub fn capture(
         &self,
         path: &Path,
@@ -106,10 +114,10 @@ where
         lease: Option<&str>,
     ) -> Result<PathBuf, crate::captured::Unavailable> {
         let lease = lease.unwrap_or(&self.provider_lease);
-        let mut state = self.state.lock().unwrap();
-        Self::live(&state, lease)?;
+        let mut state = self.lock_state()?;
+        Self::live(&mut state, lease)?;
         if let Some(copy) = state.copies.get(key).cloned() {
-            Self::attach(&mut state, lease, key);
+            Self::attach(&mut state, lease, key)?;
             return Ok(copy);
         }
         let changed = || failure("source_changed", "The selected preview changed");
@@ -120,10 +128,7 @@ where
                 "The private preview working set is full",
             ));
         }
-        if state.directory.is_none() {
-            state.directory = Some(private_directory(self.runtime.as_deref())?);
-        }
-        let dir = state.directory.as_ref().unwrap().path();
+        let dir = self.directory(&mut state)?;
         let mut temporary = Self::temporary_copy(path, dir)?;
         let size = std::io::copy(
             &mut std::io::Read::by_ref(&mut source).take(MAX_SOURCE + 1),
@@ -138,7 +143,7 @@ where
         state.total += size;
         state.sizes.insert(key.to_owned(), size);
         state.copies.insert(key.to_owned(), copy.clone());
-        Self::attach(&mut state, lease, key);
+        Self::attach(&mut state, lease, key)?;
         Ok(copy)
     }
 }

@@ -18,6 +18,7 @@ fn boot_time() -> f64 {
         tv_sec: 0,
         tv_nsec: 0,
     };
+    // SAFETY: The initialized timespec stays writable for the whole clock query.
     unsafe {
         libc::clock_gettime(libc::CLOCK_BOOTTIME, &mut stamp);
     }
@@ -28,7 +29,9 @@ mod storage;
 use profiles::{default_profiles, profile};
 fn local_day_minute() -> (u64, u64) {
     let mut now: libc::time_t = 0;
+    // SAFETY: Linux tm contains integer fields and a nullable zone pointer, all valid at zero.
     let mut local: libc::tm = unsafe { std::mem::zeroed() };
+    // SAFETY: The input timestamp and destination tm are distinct live locals for localtime_r.
     unsafe {
         libc::time(&mut now);
         libc::localtime_r(&now, &mut local);

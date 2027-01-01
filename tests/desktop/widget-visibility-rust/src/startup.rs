@@ -2,33 +2,7 @@ use super::*;
 impl Driver {
     pub(super) fn start(&mut self) -> Result<()> {
         self.compositor()?;
-        let sock = wait("Sway IPC", || {
-            first_file(&self.runtime, "sway-ipc", ".lock")
-        })?;
-        let display = wait("Wayland display", || {
-            first_file(&self.runtime, "wayland-", ".lock")
-        })?;
-        self.vars
-            .insert("SWAYSOCK".into(), sock.display().to_string());
-        self.vars.insert(
-            "WAYLAND_DISPLAY".into(),
-            display
-                .file_name()
-                .ok_or("Display name missing")?
-                .to_string_lossy()
-                .into(),
-        );
-        self.launch(Path::new("wtype"), &["-s", "120000"], "keyboard.log")?;
-        self.pointer = Some(Managed::launch(
-            &self.opt.pointer_tool,
-            &["pointer", "move", "0", "0"],
-            &self.vars,
-            &self.out.join("pointer.log"),
-            true,
-        )?);
-        self.command("m 0.5 0.5")?;
-        let qml = self.qml.to_str().ok_or("Non-UTF8 QML path")?.to_owned();
-        self.launch(Path::new("quickshell"), &["-p", &qml], "shell.log")?;
+        self.launch_controls(120000)?;
         self.wait_for("six loaded widgets", || {
             let state = self.state()?;
             Ok(rows(&state)?.len() == 6 && all_rows(&state, |row| row["loaded"] == true)?)
@@ -54,15 +28,9 @@ impl Driver {
                 move position 1000 700\n",
         )?;
         let sway = resolve_command(&self.opt.sway, self.vars.get("PATH").ok_or("PATH missing")?)?;
-        self.launch(
-            &sway,
-            &[
-                "--unsupported-gpu",
-                "-c",
-                config.to_str().ok_or("Non-UTF8 Sway config")?,
-            ],
-            "sway.log",
-        )?;
+        self.start_sway(&sway, &config)?;
         Ok(())
     }
 }
+#[path = "../../fixture-support/controls/physical.rs"]
+mod physical;

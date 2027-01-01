@@ -1,6 +1,4 @@
-use super::{
-    ATTRIBUTE, AsRawFd, CString, File, IDS, MAX_RAW, Path, Result, TAGS, Value, cpath, json,
-};
+use super::{ATTRIBUTE, AsRawFd, File, IDS, MAX_RAW, Path, Result, TAGS, Value, cpath, json};
 pub(super) fn missing(code: i32) -> bool {
     code == libc::ENODATA
 }
@@ -10,8 +8,9 @@ pub(super) fn unsupported(code: i32) -> bool {
 
 pub(super) fn read_raw_path(path: &Path) -> std::io::Result<Option<Vec<u8>>> {
     let path = cpath(path).map_err(std::io::Error::other)?;
-    let attribute = CString::new(ATTRIBUTE).unwrap();
+    let attribute = ATTRIBUTE;
     let mut raw = vec![0_u8; MAX_RAW + 1];
+    // SAFETY: Both C strings outlive the call and raw has raw.len() writable bytes.
     let length = unsafe {
         libc::lgetxattr(
             path.as_ptr(),
@@ -20,20 +19,13 @@ pub(super) fn read_raw_path(path: &Path) -> std::io::Result<Option<Vec<u8>>> {
             raw.len(),
         )
     };
-    if length < 0 {
-        let error = std::io::Error::last_os_error();
-        if error.raw_os_error().is_some_and(missing) {
-            return Ok(None);
-        }
-        return Err(error);
-    }
-    raw.truncate(length as usize);
-    Ok(Some(raw))
+    finish_read(raw, length)
 }
 
 pub(super) fn read_raw_fd(file: &File) -> std::io::Result<Option<Vec<u8>>> {
-    let attribute = CString::new(ATTRIBUTE).unwrap();
+    let attribute = ATTRIBUTE;
     let mut raw = vec![0_u8; MAX_RAW + 1];
+    // SAFETY: File owns the fd, ATTRIBUTE is terminated and the output length matches raw.
     let length = unsafe {
         libc::fgetxattr(
             file.as_raw_fd(),
@@ -42,6 +34,10 @@ pub(super) fn read_raw_fd(file: &File) -> std::io::Result<Option<Vec<u8>>> {
             raw.len(),
         )
     };
+    finish_read(raw, length)
+}
+
+fn finish_read(mut raw: Vec<u8>, length: isize) -> std::io::Result<Option<Vec<u8>>> {
     if length < 0 {
         let error = std::io::Error::last_os_error();
         if error.raw_os_error().is_some_and(missing) {

@@ -1,6 +1,6 @@
 use super::{
-    BTreeSet, DatePerhapsTime, DateTime, Duration, NaiveDate, NaiveTime, Tz,
-    end_for, local, localize,
+    BTreeSet, DatePerhapsTime, DateTime, Duration, NaiveDate, NaiveTime, Tz, end_for, local,
+    localize,
 };
 pub(super) struct Expansion {
     pub(super) starts: Vec<DateTime<Tz>>,
@@ -32,11 +32,11 @@ impl Expansion {
 pub(super) fn expand(
     view: &icalendar::CalendarEvent<'_>,
     start_value: DatePerhapsTime,
-    tz: Tz,
-    lo: DateTime<Tz>,
-    hi: DateTime<Tz>,
+    range: super::MonthRange,
     limit: usize,
 ) -> Option<Expansion> {
+    let super::MonthRange { lo, hi } = range;
+    let tz = lo.timezone();
     let event = view.event();
     let all_day = matches!(start_value, DatePerhapsTime::Date(_));
     let base_start = local(start_value, tz)?;

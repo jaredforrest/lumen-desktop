@@ -2,6 +2,7 @@ use super::{
     Broker, ConnectInfo, Decision, Form, HeaderMap, Html, Instant, IntoResponse, Phase, Response,
     Shared, SocketAddr, State, StatusCode,
 };
+use axum::http::HeaderValue;
 pub(super) fn escaped(s: &str) -> String {
     s.replace('&', "&amp;")
         .replace('<', "&lt;")
@@ -19,15 +20,18 @@ fn sheet(content: String) -> Response {
         ("x-content-type-options", "nosniff"),
         (
             "content-security-policy",
-            "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; form-action 'self'; base-uri 'none'",
+            "default-src 'none'; style-src 'unsafe-inline'; \
+             frame-ancestors 'none'; form-action 'self'; base-uri 'none'",
         ),
     ] {
-        r.headers_mut().insert(k, v.parse().unwrap());
+        r.headers_mut().insert(k, HeaderValue::from_static(v));
     }
     r
 }
 fn page(b: &Broker) -> Response {
-    let g = b.gate.lock().unwrap();
+    let Ok(g) = b.state() else {
+        return StatusCode::SERVICE_UNAVAILABLE.into_response();
+    };
     let p = &b.policy;
     match g.phase {
         Phase::Pending if Instant::now() < g.deadline => {
@@ -44,7 +48,8 @@ fn page(b: &Broker) -> Response {
                 r#"<h1>{}</h1><p>{}</p>
             <form method="post" style="display:block;border:0">
             <input type="hidden" name="token" value="{}">
-            <input aria-label="Approval code" placeholder="6-digit code" name="code" type="text" inputmode="numeric" autocomplete="off" required pattern="[0-9]{{6}}" maxlength="6">
+            <input aria-label="Approval code" placeholder="6-digit code" name="code" type="text"
+                   inputmode="numeric" autocomplete="off" required pattern="[0-9]{{6}}" maxlength="6">
             <time>{hint}<br>Expires in {} min.</time>
             <div style="display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--line)">
             <button name="choice" value="deny" formnovalidate>Don’t Allow</button>
@@ -58,7 +63,7 @@ fn page(b: &Broker) -> Response {
         Phase::Running => {
             let mut r = sheet("<h1>Approved</h1><p>Waiting for the result…</p>".into());
             r.headers_mut()
-                .insert("refresh", "3; url=/".parse().unwrap());
+                .insert("refresh", HeaderValue::from_static("3; url=/"));
             r
         }
         phase => {
@@ -99,9 +104,13 @@ pub(super) async fn submit(
     if !headers_ok(&h, b.policy.listen, true) || !b.policy.verify(addr).await {
         return StatusCode::FORBIDDEN.into_response();
     }
-    let accepted = b.gate.lock().unwrap().decide(&d, Instant::now());
-    if !accepted && b.gate.lock().unwrap().token != d.token {
-        return StatusCode::FORBIDDEN.into_response();
+    {
+        let Ok(mut gate) = b.state() else {
+            return StatusCode::SERVICE_UNAVAILABLE.into_response();
+        };
+        if !gate.decide(&d, Instant::now()) && gate.token != d.token {
+            return StatusCode::FORBIDDEN.into_response();
+        }
     }
     page(&b)
 }

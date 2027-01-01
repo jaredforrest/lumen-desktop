@@ -24,6 +24,11 @@ let
       src = fetchSource "scenefx" "integration";
     };
   } else pkgs.sway-unwrapped.override { inherit (pkgs) json_c; wlroots_0_20 = alignedWlroots; };
+  transferTest = builtins.concatStringsSep " " [
+    "${pkgs.stdenv.cc}/bin/cc -std=c11 -Wall -Wextra -Werror -pedantic"
+    "-Iinclude -I${pkgs.json_c.dev}/include/json-c test/lumen_transfer_policy_test.c"
+    "-L${pkgs.json_c}/lib -Wl,-rpath,${pkgs.json_c}/lib -ljson-c -o .lumen-transfer-boundary-test"
+  ];
   expectedVersion = if effects then "0.6.1" else "1.12";
 in
 assert pkgs.lib.assertMsg (compositor.version == expectedVersion && pkgs.wlroots_0_20.version == "0.20.2" &&
@@ -34,7 +39,7 @@ builtins.seq variant (pkgs.sway.override {
   sway-unwrapped = compositor.overrideAttrs (old: {
     src = fetchSource repo variant;
     postPatch = (old.postPatch or "") + pkgs.lib.optionalString (nativeFocusGuard && displaySpaces) ''
-      ${pkgs.stdenv.cc}/bin/cc -std=c11 -Wall -Wextra -Werror -pedantic -Iinclude -I${pkgs.json_c.dev}/include/json-c test/lumen_transfer_policy_test.c -L${pkgs.json_c}/lib -Wl,-rpath,${pkgs.json_c}/lib -ljson-c -o .lumen-transfer-boundary-test
+      ${transferTest}
       ./.lumen-transfer-boundary-test
     '';
     mesonFlags = (old.mesonFlags or [ ]) ++ [ "-Dwerror=true" ];

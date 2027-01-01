@@ -37,7 +37,12 @@
     name = "lumen-lock-launcher-fixture";
     inherit system;
     builder = "${pkgs.nushell}/bin/nu";
-    args = [ "${../tests/auth/lock_launcher.nu}" "${launcher}/bin/lumen-lock-launcher" "${fakeQuickshell}/bin/quickshell" "${fakeSwaylock}/bin/swaylock" ];
+    args = [
+      "${../tests/auth/lock_launcher.nu}"
+      "${launcher}/bin/lumen-lock-launcher"
+      "${fakeQuickshell}/bin/quickshell"
+      "${fakeSwaylock}/bin/swaylock"
+    ];
     PATH = pkgs.lib.makeBinPath [ pkgs.nushell pkgs.coreutils ];
   };
   private-bus = builtins.derivation {

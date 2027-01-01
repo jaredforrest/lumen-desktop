@@ -16,10 +16,8 @@ pub(super) fn previous(
 }
 pub(super) fn epoch(
     options: &Options,
-    restored: &Value,
-    prior: &Value,
-    second_runtime: &Path,
-    previous_runtime: &Path,
+    (restored, prior): (&Value, &Value),
+    (second_runtime, previous_runtime): (&Path, &Path),
     old_record: Vec<u8>,
     envs: &Environment,
 ) -> Result<()> {

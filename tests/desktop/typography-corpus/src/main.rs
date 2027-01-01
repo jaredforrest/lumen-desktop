@@ -80,11 +80,12 @@ fn run() -> Result<()> {
         let palette = probe::palette(mode, &values, &appearance)?;
         for scale in [1_u32, 2] {
             probe::render(
-                mode,
-                scale,
-                &args,
-                &output,
-                &values,
+                (mode, scale),
+                Context {
+                    args: &args,
+                    output: &output,
+                    values: &values,
+                },
                 &requested,
                 &mut results,
                 &palette,
@@ -116,3 +117,9 @@ fn main() {
 mod environment;
 mod metrics;
 mod probe;
+
+struct Context<'a> {
+    args: &'a Args,
+    output: &'a std::path::Path,
+    values: &'a Environment,
+}

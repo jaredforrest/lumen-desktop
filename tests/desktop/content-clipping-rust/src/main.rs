@@ -194,3 +194,6 @@ use scene::Scene;
 fn main() -> Result<()> {
     run(Options::parse()?)
 }
+
+#[path = "../../fixture-support/headless.rs"]
+mod headless;

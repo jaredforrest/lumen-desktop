@@ -49,7 +49,7 @@ pub fn plan(
         &mut keys,
         &mut new_id,
     )?;
-    assign::retain(&mut cohorts, &previous, &output_keys, desktops);
+    assign::retain(&mut cohorts, &previous, &output_keys, desktops)?;
     Ok(json!({"cohorts":cohorts,"created":created,"provenance":std::mem::take(&mut previous)}))
 }
 fn identities(desktops: &[Value]) -> Result<HashSet<String>> {
@@ -105,18 +105,18 @@ fn validate(previous: &[Value]) -> Result<()> {
     Ok(())
 }
 fn disconnected(previous: Vec<Value>, keys: &HashSet<String>) -> Result<Value> {
-    let cohorts: Vec<Value> = previous
-        .iter()
-        .filter_map(|cohort| {
-            let members = cohort["members"]
-                .as_object()
-                .unwrap()
-                .iter()
-                .filter(|(_, key)| key.as_str().is_some_and(|key| keys.contains(key)))
-                .map(|(output, key)| (output.clone(), key.clone()))
-                .collect::<serde_json::Map<String, Value>>();
-            (!members.is_empty()).then(|| json!({"id":cohort["id"],"members":members}))
-        })
-        .collect();
-    return Ok(json!({"cohorts":cohorts,"created":[],"provenance":previous}));
+    let mut cohorts = Vec::new();
+    for cohort in &previous {
+        let members = cohort["members"]
+            .as_object()
+            .ok_or("Invalid cohort members")?
+            .iter()
+            .filter(|(_, key)| key.as_str().is_some_and(|key| keys.contains(key)))
+            .map(|(output, key)| (output.clone(), key.clone()))
+            .collect::<serde_json::Map<String, Value>>();
+        if !members.is_empty() {
+            cohorts.push(json!({"id":cohort["id"],"members":members}));
+        }
+    }
+    Ok(json!({"cohorts":cohorts,"created":[],"provenance":previous}))
 }

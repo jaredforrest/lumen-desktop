@@ -10,7 +10,15 @@ use std::process::{Child, ChildStdin, ChildStdout, Command, Stdio};
 use std::time::{Duration, Instant};
 pub type Event = (&'static str, u32, u32);
 use codes::{modifier, plain};
-pub use codes::{special, text_events};
+pub use codes::text_events;
+
+// F10 is a browser-only shortcut.
+pub fn special(name: &str) -> Option<u32> {
+    match name {
+        "F10" => None,
+        _ => codes::special(name),
+    }
+}
 fn ready(fd: i32) -> Result<()> {
     let mut poll = libc::pollfd {
         fd,
@@ -153,4 +161,5 @@ impl Drop for PhysicalKeyboard {
         let _ = self.close();
     }
 }
+#[path = "../../browser-workflows-rust/src/keyboard/keys.rs"]
 mod codes;

@@ -8,7 +8,7 @@ pub(super) async fn check(standard: &Proxy<'_>, ui: &Proxy<'_>) {
     .await
     .unwrap();
     wait_policy(&ui, "Fixture", "silent").await;
-    let silent = notify(&standard, "Fixture", 0, "Silent", "", &[], None).await;
+    let silent = notify(&standard, "Fixture", 0, ("Silent", "", &[]), None).await;
     assert_eq!(
         snapshot(&ui).await["rows"]
             .as_array()
@@ -26,7 +26,7 @@ pub(super) async fn check(standard: &Proxy<'_>, ui: &Proxy<'_>) {
     .unwrap();
     wait_policy(&ui, "Fixture", "off").await;
     let count = snapshot(&ui).await["rows"].as_array().unwrap().len();
-    notify(&standard, "Fixture", 0, "Off", "", &[], None).await;
+    notify(&standard, "Fixture", 0, ("Off", "", &[]), None).await;
     assert_eq!(snapshot(&ui).await["rows"].as_array().unwrap().len(), count);
     let before = snapshot(&ui).await;
     assert!(
@@ -61,9 +61,7 @@ async fn focus(standard: &Proxy<'_>, ui: &Proxy<'_>) {
         &standard,
         "chat",
         0,
-        "Blocked banner",
-        "",
-        &[],
+        ("Blocked banner", "", &[]),
         Some("chat"),
     )
     .await;
@@ -80,9 +78,7 @@ async fn focus(standard: &Proxy<'_>, ui: &Proxy<'_>) {
         &standard,
         "calendar",
         0,
-        "Allowed banner",
-        "",
-        &[],
+        ("Allowed banner", "", &[]),
         Some("calendar"),
     )
     .await;

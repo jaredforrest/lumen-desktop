@@ -18,6 +18,7 @@ pub unsafe extern "C" fn registry(
     if op != u32::from(wl_registry::EVT_GLOBAL_OPCODE) {
         return 0;
     }
+    // SAFETY: wl_registry.global carries a uint then a non-null string valid through this dispatch.
     let (name, interface) = unsafe { ((*args).u, CStr::from_ptr((*args.add(1)).s)) };
     STATE.with_borrow_mut(|s| match interface.to_bytes() {
         b"wl_seat" if s.seat.is_null() => s.seat = wire::bind(object, name, true),

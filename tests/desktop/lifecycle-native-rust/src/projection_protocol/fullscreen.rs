@@ -84,8 +84,7 @@ pub(super) fn reject_modal(
     f: &mut Fixture,
     primary: u64,
     id: u64,
-    client: usize,
-    log: &std::path::Path,
+    Client { client, log }: Client<'_>,
     origin: &Value,
 ) -> Result<()> {
     request(f, "workspace 3", None)?;

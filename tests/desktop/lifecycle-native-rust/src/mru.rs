@@ -103,7 +103,15 @@ pub fn run(options: Options) -> Result<()> {
     let retained = instances(&initial, IDS[1])?;
     save(&f.options.output.join("mru-before.json"), &initial)?;
     exercise_restarts(
-        &mut f, expected, &retained, desktop, &children, &qml, &initial,
+        &mut f,
+        expected,
+        &retained,
+        Session {
+            desktop,
+            children: &children,
+            qml: &qml,
+        },
+        &initial,
     )?;
     exercise_stale_commit(&mut f, &initial, &children)?;
     stale::check_shutdown(&mut f)?;
@@ -122,13 +130,20 @@ mod restore;
 mod setup;
 mod stale;
 
+struct Session<'a> {
+    desktop: usize,
+    children: &'a [usize],
+    qml: &'a std::path::Path,
+}
 fn exercise_restarts(
     f: &mut Fixture,
     expected: [&'static str; 3],
     retained: &Value,
-    desktop: usize,
-    children: &[usize],
-    qml: &std::path::Path,
+    Session {
+        desktop,
+        children,
+        qml,
+    }: Session<'_>,
     initial: &Value,
 ) -> Result<()> {
     restore::cancel_preview(f, expected)?;

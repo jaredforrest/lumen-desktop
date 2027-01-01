@@ -6,10 +6,10 @@ fn position(
     h: i64,
     v: i64,
 ) -> Result<(Value, Value)> {
-    move_window(ctx, &pair.target_id, ox + 220, oy + 180, 300, 230)?;
+    move_window(ctx, &pair.target_id, (ox + 220, oy + 180), (300, 230))?;
     let target_node = ack(ctx, &pair.target_id, &pair.target_path)?;
     let target_frame = frame(&target_node)?;
-    move_window(ctx, &pair.neighbor_id, ox + 10, oy + 20, 184, 154)?;
+    move_window(ctx, &pair.neighbor_id, (ox + 10, oy + 20), (184, 154))?;
     let neighbor_node = ack(ctx, &pair.neighbor_id, &pair.neighbor_path)?;
     let neighbor_frame = frame(&neighbor_node)?;
     let nx = if h < 0 {
@@ -26,7 +26,7 @@ fn position(
     } else {
         target_frame.y
     };
-    move_window(ctx, &pair.neighbor_id, nx, ny, 184, 154)?;
+    move_window(ctx, &pair.neighbor_id, (nx, ny), (184, 154))?;
     let neighbor_node = ack(ctx, &pair.neighbor_id, &pair.neighbor_path)?;
     focus(ctx, &pair.target_id)?;
     let target_node = ack(ctx, &pair.target_id, &pair.target_path)?;
@@ -46,15 +46,23 @@ fn acknowledge(ctx: &Context, pair: &Pair, before: Edges, h: i64, v: i64) -> Res
     })?;
     Ok(after_node)
 }
+pub(super) struct Display<'a> {
+    pub origin: (i64, i64),
+    pub output: &'a str,
+    pub scale: f64,
+}
 pub(super) fn resize(
     ctx: &mut Context,
     pair: &Pair,
-    origin: (i64, i64),
+    display: Display<'_>,
     direction: (&str, i64, i64),
-    output: &str,
-    scale: f64,
     rapid: bool,
 ) -> Result<Value> {
+    let Display {
+        origin,
+        output,
+        scale,
+    } = display;
     let (label, h, v) = direction;
     let (target_node, neighbor_node) = position(ctx, pair, origin, h, v)?;
     let before = edges(frame(&target_node)?);
@@ -68,7 +76,7 @@ pub(super) fn resize(
                 "point":{"x":x,"y":y},"before":captured(&target_node),"neighbor":captured(&neighbor_node),
                 "inputMode":if rapid {"two-motion-rapid-release"} else {"single-motion"}}),
     )?;
-    drag(ctx, x, y, h * 32, v * 24, rapid)?;
+    drag(ctx, (x, y), (h * 32, v * 24), rapid)?;
     let after_node = acknowledge(ctx, pair, before, h, v)?;
     let after = edges(frame(&after_node)?);
     need(
@@ -79,8 +87,7 @@ pub(super) fn resize(
         ctx,
         pair,
         neighbor_before,
-        target_counts,
-        neighbor_counts,
+        (target_counts, neighbor_counts),
         label,
     )?;
     Ok(
@@ -94,8 +101,7 @@ fn verify_isolation(
     ctx: &Context,
     pair: &Pair,
     neighbor_before: Frame,
-    target_counts: (i64, i64),
-    neighbor_counts: (i64, i64),
+    (target_counts, neighbor_counts): ((i64, i64), (i64, i64)),
     label: &str,
 ) -> Result<()> {
     need(
@@ -106,4 +112,33 @@ fn verify_isolation(
         format!("Neighbor or client input leaked during {label}"),
     )?;
     Ok(())
+}
+
+pub(super) const DIRECTIONS: [(&str, i64, i64); 8] = [
+    ("left", -1, 0),
+    ("right", 1, 0),
+    ("top", 0, -1),
+    ("bottom", 0, 1),
+    ("top-left", -1, -1),
+    ("top-right", 1, -1),
+    ("bottom-left", -1, 1),
+    ("bottom-right", 1, 1),
+];
+
+fn still(before: Edges, after: Edges, h: i64, v: i64) -> bool {
+    let horizontal = if h < 0 {
+        (after.right - before.right).abs() <= 1
+    } else if h > 0 {
+        (after.left - before.left).abs() <= 1
+    } else {
+        (after.left - before.left).abs() <= 1 && (after.right - before.right).abs() <= 1
+    };
+    let vertical = if v < 0 {
+        (after.bottom - before.bottom).abs() <= 1
+    } else if v > 0 {
+        (after.top - before.top).abs() <= 1
+    } else {
+        (after.top - before.top).abs() <= 1 && (after.bottom - before.bottom).abs() <= 1
+    };
+    horizontal && vertical
 }

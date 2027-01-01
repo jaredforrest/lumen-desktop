@@ -38,20 +38,7 @@ fn run(options: &Options) -> Result<()> {
     Ok(())
 }
 fn main() {
-    let result = (|| -> Result<()> {
-        let options = options()?;
-        if options.run {
-            run(&options)
-        } else if options.inside {
-            inner_with_timeout(&options, 60)
-        } else {
-            outer(&options)
-        }
-    })();
-    if let Err(error) = result {
-        eprintln!("FAIL Settings shortcut typography: {error}");
-        std::process::exit(1);
-    }
+    acceptance("Settings shortcut typography", run);
 }
 
 fn launch(options: &Options) -> Result<std::process::Output> {

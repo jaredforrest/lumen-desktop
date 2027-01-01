@@ -8,14 +8,38 @@ FloatingWindow {
  required property var shell
  property string query:""
  readonly property var topics:[
-  {title:"Find an app or file",body:"Open Search from the menu-bar magnifying glass. Type a name, use the arrow keys to select a result, then press Return.",action:"search"},
-  {title:"Use the Dock",body:"Click an icon to open or focus an app. Right-click to see its windows. Shift-click opens a new window where supported.",action:"dock"},
-  {title:"Manage windows",body:"Red closes the window. Yellow minimizes it to the Dock. Green fills or restores its size; use the Window menu for Full Screen.",action:"overview"},
-  {title:"Browse and preview files",body:"Open Files, choose a file, then press Space for Quick Look. Escape closes the preview. The File menu provides file actions.",action:"files"},
-  {title:"Calendar and notifications",body:"Click the menu-bar clock or press Super+N. Use Edit Widgets to choose the calendar layout. Open Calendar for editing.",action:"calendar"},
-  {title:"Change appearance",body:"System Settings contains Appearance, Desktop & Dock and Accessibility. Reduce Motion and automatic scroll bars apply to desktop controls.",action:"settings"},
-  {title:"Remote keyboard shortcuts",body:"Super means your Windows key. Your local computer or VNC viewer may intercept it. Configure your viewer to send special keys; the menu commands remain available.",action:""},
-  {title:"Application menus",body:"Apps that export their menus show commands in the menu bar. Other apps keep their own menus; their app-specific Help remains inside the app.",action:""}
+  {title:"Find an app or file",body:
+          "Open Search from the menu-bar magnifying glass. Type a name, use the arrow keys to select a result, " +
+              "then press Return.",
+      action:"search"},
+  {title:"Use the Dock",body:
+          "Click an icon to open or focus an app. Right-click to see its windows. Shift-click opens a new " +
+              "window where supported.",
+      action:"dock"},
+  {title:"Manage windows",body:
+          "Red closes the window. Yellow minimizes it to the Dock. Green fills or restores its size; use the " +
+              "Window menu for Full Screen.",
+      action:"overview"},
+  {title:"Browse and preview files",body:
+          "Open Files, choose a file, then press Space for Quick Look. Escape closes the preview. The File menu " +
+              "provides file actions.",
+      action:"files"},
+  {title:"Calendar and notifications",body:
+          "Click the menu-bar clock or press Super+N. Use Edit Widgets to choose the calendar layout. Open " +
+              "Calendar for editing.",
+      action:"calendar"},
+  {title:"Change appearance",body:
+          "System Settings contains Appearance, Desktop & Dock and Accessibility. Reduce Motion and automatic " +
+              "scroll bars apply to desktop controls.",
+      action:"settings"},
+  {title:"Remote keyboard shortcuts",body:
+          "Super means your Windows key. Your local computer or VNC viewer may intercept it. Configure your " +
+              "viewer to send special keys; the menu commands remain available.",
+      action:""},
+  {title:"Application menus",body:
+          "Apps that export their menus show commands in the menu bar. Other apps keep their own menus; their " +
+              "app-specific Help remains inside the app.",
+      action:""}
  ]
  readonly property var matches:topics.filter(t=>(t.title+" "+t.body).toLowerCase().includes(query.toLowerCase()))
  function show(){visible=true;Qt.callLater(()=>{search.forceActiveFocus();

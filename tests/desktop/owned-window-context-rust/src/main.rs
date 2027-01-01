@@ -36,12 +36,17 @@ struct Options {
     inside: bool,
 }
 mod checks;
+struct Managed(Child);
 mod process;
 mod session;
 mod setup;
 mod shell;
 use checks::{ready, state};
-use process::*;
+#[path = "../../fixture-support/owned_process.rs"]
+mod owned_process;
+#[path = "../../fixture-support/owned_session.rs"]
+mod owned_session;
+use owned_process::*;
 use session::*;
 use setup::run;
 type Environment = BTreeMap<String, String>;
@@ -51,6 +56,9 @@ fn main() -> Result<()> {
     if options.inside {
         run(options)
     } else {
-        private_session()
+        owned_session::private_session("lown", "owned-window")
     }
 }
+
+#[path = "../../fixture-support/managed_launch.rs"]
+mod managed_launch;

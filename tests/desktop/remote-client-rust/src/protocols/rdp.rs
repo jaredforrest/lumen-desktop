@@ -73,7 +73,7 @@ fn start(f: &mut Harness) -> Result<(bool, usize, PathBuf)> {
     let server = rdp_start(f, &sam_file, "rdp-server.log")?;
     fs::write(
         &f.profile,
-        "[remmina]\nname=Disposable RDP\nprotocol=RDP\nserver=localhost:3395\nusername=fixture\nsecurity=nla\ncolordepth=32\nsound=off\nmicrophone=0\nresolution_mode=0\nresolution_width=1280\nresolution_height=720\nscale=1\nviewmode=1\ncert_ignore=0\n",
+        include_str!("../../profiles/rdp.remmina"),
     )?;
     f.connect()?;
     Ok((wrong, server, sam_file))

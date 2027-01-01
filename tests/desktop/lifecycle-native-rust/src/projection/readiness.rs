@@ -26,7 +26,7 @@ pub(super) fn configure_target(
     request(f, "seat seat0 cursor set 0 0", None)?;
     let previous = pointer_witness(folder)?["sequence"].as_u64().unwrap_or(0);
     lock::pointer(f, pointer, &log, 11, "m 100 160\n")?;
-    wait_pointer_witness(f, folder, previous, 100, 160, id, "probe-initial")?;
+    wait_pointer_witness(f, folder, previous, (100, 160), (id, "probe-initial"))?;
     Ok((pointer, log))
 }
 
@@ -132,12 +132,13 @@ pub(super) fn press_pending(
 pub(super) fn record(
     f: &mut Fixture,
     folder: &std::path::Path,
-    target_pid: u64,
-    pid: u32,
-    id: u64,
+    Target {
+        target_pid,
+        pid,
+        id,
+    }: Target,
     pending: &Value,
-    previous: u64,
-    count: usize,
+    (previous, count): (u64, usize),
 ) -> Result<(Value, usize)> {
     let witness = pointer_witness(folder)?;
     let observed = clicks(folder)?;
@@ -161,17 +162,14 @@ pub(super) fn fresh_press(
     f: &mut Fixture,
     id: u64,
     folder: &std::path::Path,
-    pointer: usize,
-    log: &std::path::Path,
-    x: i64,
-    y: i64,
-    count: usize,
+    PointerDriver { pointer, log }: PointerDriver<'_>,
+    Press { x, y, count }: Press,
 ) -> Result<()> {
     // Re-enter after the held participant is runnable; no deadline changes or sleeps.
     lock::pointer(f, pointer, log, 13, "m -20 -20\n")?;
     let previous = pointer_witness(folder)?["sequence"].as_u64().unwrap_or(0);
     lock::pointer(f, pointer, log, 14, "m 20 20\n")?;
-    wait_pointer_witness(f, folder, previous, x, y, id, "probe-ready")?;
+    wait_pointer_witness(f, folder, previous, (x, y), (id, "probe-ready"))?;
     lock::pointer(f, pointer, log, 15, "p\nr\n")?;
     wait_true("fresh exact GTK recipient receives physical press", || {
         Ok(clicks(folder)? == count + 1 && focused(f)? == id)

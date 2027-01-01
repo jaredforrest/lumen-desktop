@@ -52,10 +52,12 @@ fn launch(root: &Path) -> Result<(Value, PathBuf)> {
         .arg("--output")
         .arg(&output)
         .arg("--launcher")
-        .arg(env::current_exe()?)
+        .arg(env::current_exe()?);
+    child
         .env("PATH", format!("{}:{}", bin.display(), env::var("PATH")?))
         .env("ICON_BOOTSTRAP_CAPTURE", &capture)
-        .env("HOME", &host)
+        .env("HOME", &host);
+    child
         .env("DISPLAY", ":host")
         .env("WAYLAND_DISPLAY", "host-wayland")
         .env("SWAYSOCK", "host-sway")

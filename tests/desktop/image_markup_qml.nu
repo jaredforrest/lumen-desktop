@@ -14,7 +14,8 @@ let palette = (open ($repository | path join res lumen-desktop appearance palett
 let appearance = ($sandbox | path join appearance.json)
 {font: $palette.font, palette: $palette.dark, preferences: {}} | to json | save $appearance
 let qml = ($sandbox | path join shell.qml)
-(open --raw ($repository | path join tests desktop image_markup_qml.qml) | str replace --all '__IMAGE_PATH__' $image) | save $qml
+(open --raw ($repository | path join tests desktop image_markup_qml.qml)
+    | str replace --all '__IMAGE_PATH__' $image) | save $qml
 let run = (with-env {
     HOME: ($sandbox | path join home)
     XDG_RUNTIME_DIR: ($sandbox | path join runtime)
@@ -35,7 +36,15 @@ let log = ($run.stdout + $run.stderr)
 if $run.exit_code != 0 or not ($log | str contains IMAGE_MARKUP_QT_PASS) {
     error make {msg: $'Image markup Qt test failed: ($log)'}
 }
-for marker in [IMAGE_MARKUP_QT_FAIL 'TypeError:' 'ReferenceError:' 'Binding loop' 'Cannot assign' 'Failed to load configuration' 'Could not attach Keys'] {
+for marker in [
+    IMAGE_MARKUP_QT_FAIL
+    'TypeError:'
+    'ReferenceError:'
+    'Binding loop'
+    'Cannot assign'
+    'Failed to load configuration'
+    'Could not attach Keys'
+] {
     if ($log | str contains $marker) { error make {msg: $'Image markup Qt warning: ($log)'} }
 }
 rm --recursive --force $sandbox

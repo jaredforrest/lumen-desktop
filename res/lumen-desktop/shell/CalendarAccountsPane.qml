@@ -13,7 +13,10 @@ Column {
     DialogButton {width:parent.width;text:"Manage Google Accounts…";
         onClicked:AppLaunch.run(["lumen-google-calendar-setup"])}
     PanelLabel {text:"iCloud";font.weight:Font.DemiBold}
-    PanelLabel {width:parent.width;wrapMode:Text.WordWrap;text:"Download calendars and contacts using an Lumen app-specific password. Your password is saved in the desktop keyring. iCloud calendars are read-only here.";color:Theme.colors.muted}
+    PanelLabel {width:parent.width;wrapMode:Text.WordWrap;text:
+            "Download calendars and contacts using an Lumen app-specific password. Your password is saved in " +
+                "the desktop keyring. iCloud calendars are read-only here.";
+        color:Theme.colors.muted}
     DesktopTextField {id:email;width:parent.width;placeholderText:"Lumen Account email";
         Accessible.name:"Lumen Account email";enabled:!setup.running;selectByMouse:true;color:Theme.colors.text;
         placeholderTextColor:Theme.colors.muted;background:Rectangle {radius:6;color:Theme.colors.field;

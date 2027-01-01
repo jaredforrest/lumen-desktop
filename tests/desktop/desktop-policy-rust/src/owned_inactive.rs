@@ -76,7 +76,12 @@ pub fn run(ctx: &mut Context, native: bool) -> Result<()> {
             let pid = ctx.children[clients[kind]].0.id();
             let target = activate(ctx, kind, is_utility, pid)?;
             let snapshots = snapshots(ctx)?;
-            focus::inspect(&snapshots, &folder, mode, native, is_utility)?;
+            focus::inspect(
+                &snapshots,
+                &folder,
+                mode,
+                focus::Presentation { native, is_utility },
+            )?;
             let (before, after) = focus::tab(ctx, kind, is_utility, keyboard_index)?;
             let name = format!(
                 "{mode}-{}-{kind}{}.png",

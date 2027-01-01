@@ -12,7 +12,9 @@ let
     command = "${clipboardHistoryRust}/bin/lumen-clipboard-history";
     runtimeInputs = [ clipboardObserver pkgs.wl-clipboard pkgs.systemd pkgs.coreutils ];
     setup = ''
-      $env.LUMEN_CLIPBOARD_RETENTION_SECONDS = ($env.LUMEN_CLIPBOARD_RETENTION_SECONDS? | default "${toString clipboardRetentionSeconds}")
+      $env.LUMEN_CLIPBOARD_RETENTION_SECONDS = ($env.LUMEN_CLIPBOARD_RETENTION_SECONDS? | default "${
+        toString clipboardRetentionSeconds
+      }")
       $env.LUMEN_CLIPBOARD_MAX_ITEMS = ($env.LUMEN_CLIPBOARD_MAX_ITEMS? | default "${toString clipboardMaxItems}")
     '';
   };

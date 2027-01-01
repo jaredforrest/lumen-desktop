@@ -12,6 +12,14 @@ use std::process::{Child, Command, Stdio};
 use std::thread;
 use std::time::{Duration, Instant};
 
+const WAIT_SECS: u64 = 12;
+const POLL_MS: u64 = 30;
+const SUITE: &str = "Window relationships";
+const COMMAND_TIMEOUT: &str = "4s";
+#[path = "../../fixture-support/input_children.rs"]
+mod input_children;
+use input_children::{call, first_file, wait};
+const TRIM_OUTPUT: bool = false;
 type Result<T> = std::result::Result<T, Box<dyn Error>>;
 fn fail(message: impl Into<String>) -> Box<dyn Error> {
     message.into().into()
@@ -41,31 +49,6 @@ struct Options {
 }
 struct Children(Vec<Child>);
 impl Children {
-    fn launch(
-        &mut self,
-        program: &Path,
-        args: &[&str],
-        values: &BTreeMap<String, String>,
-        log: &Path,
-        interactive: bool,
-    ) -> Result<usize> {
-        let file = File::create(log)?;
-        let child = Command::new(program)
-            .args(args)
-            .env_clear()
-            .envs(values)
-            .stdin(if interactive {
-                Stdio::piped()
-            } else {
-                Stdio::null()
-            })
-            .stdout(Stdio::from(file.try_clone()?))
-            .stderr(Stdio::from(file))
-            .process_group(0)
-            .spawn()?;
-        self.0.push(child);
-        Ok(self.0.len() - 1)
-    }
     fn send(&mut self, index: usize, command: &str) -> Result<()> {
         let input = self.0[index]
             .stdin
@@ -77,28 +60,12 @@ impl Children {
         Ok(())
     }
 }
+#[path = "../../fixture-support/group_cleanup.rs"]
+mod group_cleanup;
+
 impl Drop for Children {
     fn drop(&mut self) {
-        for child in self.0.iter_mut().rev() {
-            if child.try_wait().ok().flatten().is_none() {
-                unsafe {
-                    libc::killpg(child.id() as i32, libc::SIGTERM);
-                }
-            }
-        }
-        for child in self.0.iter_mut().rev() {
-            let deadline = Instant::now() + Duration::from_secs(3);
-            while child.try_wait().ok().flatten().is_none() {
-                if Instant::now() >= deadline {
-                    unsafe {
-                        libc::killpg(child.id() as i32, libc::SIGKILL);
-                    }
-                    let _ = child.wait();
-                    break;
-                }
-                thread::sleep(Duration::from_millis(25));
-            }
-        }
+        group_cleanup::stop(&mut self.0, Duration::from_secs(3));
     }
 }
 struct Fixture<'a> {

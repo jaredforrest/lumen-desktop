@@ -19,10 +19,8 @@ pub(super) fn capacity(
     capture_refusal(&mut p, source, archive, &source_hash, &saved)?;
     restore_refusal(
         &mut p,
-        source,
-        archive,
-        &source_hash,
-        &saved,
+        (source, archive),
+        (&source_hash, &saved),
         retained,
         &before,
     )?;
@@ -36,12 +34,7 @@ pub(super) fn capacity(
         "Oversized disk archive refuses before parsing",
     ])
 }
-fn evict(
-    p: &mut Provider,
-    source: &Path,
-    archive: &Path,
-    source_hash: &str,
-) -> Result<Value> {
+fn evict(p: &mut Provider, source: &Path, archive: &Path, source_hash: &str) -> Result<Value> {
     let mut first = Value::Null;
     let mut value = Value::Null;
     for index in 0..2 {
@@ -104,10 +97,8 @@ fn capture_refusal(
 }
 fn restore_refusal(
     p: &mut Provider,
-    source: &Path,
-    archive: &Path,
-    source_hash: &str,
-    saved: &[u8],
+    (source, archive): (&Path, &Path),
+    (source_hash, saved): (&str, &[u8]),
     retained: Value,
     before: &str,
 ) -> Result<()> {

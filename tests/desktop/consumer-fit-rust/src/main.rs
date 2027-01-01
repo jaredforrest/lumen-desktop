@@ -85,7 +85,11 @@ fn asset_hashes(root: &Path) -> Result<Value> {
 }
 type Environment = BTreeMap<String, String>;
 use driver::*;
-use process::*;
+#[path = "../../fixture-support/owned_process.rs"]
+mod owned_process;
+#[path = "../../fixture-support/owned_session.rs"]
+mod owned_session;
+use owned_process::*;
 use session::*;
 use setup::run;
 fn main() -> Result<()> {
@@ -100,7 +104,7 @@ fn main() -> Result<()> {
     if options.inside {
         run(options)
     } else {
-        private_session()
+        owned_session::private_session("lfit", "consumer-fit")
     }
 }
 mod cases;
@@ -109,3 +113,6 @@ mod process;
 mod provenance;
 mod session;
 mod setup;
+
+#[path = "../../fixture-support/managed_launch.rs"]
+mod managed_launch;

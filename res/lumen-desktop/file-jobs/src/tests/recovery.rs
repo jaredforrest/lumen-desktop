@@ -2,12 +2,23 @@ use super::*;
 #[test]
 fn trash_restore_preserves_collisions_and_long_names() {
     let root = env::temp_dir().join(format!("jobs-trash-{}", uuid().unwrap()));
+    fs::create_dir(&root).unwrap();
+    let result = std::process::Command::new(env::current_exe().unwrap())
+        .args(["--exact", "tests::recovery::isolated_trash_case"])
+        .env("XDG_DATA_HOME", root.join("data"))
+        .env("LUMEN_TRASH_CASE", &root)
+        .status().unwrap();
+    assert!(result.success());
+    assert!(root.join("verified").exists());
+    fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
+fn isolated_trash_case() {
+    let Some(root) = env::var_os("LUMEN_TRASH_CASE").map(PathBuf::from) else { return; };
+    assert_eq!(env::var_os("XDG_DATA_HOME"), Some(root.join("data").into_os_string()));
     let source = root.join("source");
     fs::create_dir_all(&source).unwrap();
-    let previous = env::var_os("XDG_DATA_HOME");
-    unsafe {
-        env::set_var("XDG_DATA_HOME", root.join("data"));
-    }
     let jobs = Arc::new(Jobs::new(None));
     let item = source.join("a");
     fs::write(&item, b"recover").unwrap();
@@ -44,16 +55,8 @@ fn trash_restore_preserves_collisions_and_long_names() {
         "complete"
     );
     assert_eq!(fs::read(&long).unwrap(), b"long");
-    if let Some(value) = previous {
-        unsafe {
-            env::set_var("XDG_DATA_HOME", value);
-        }
-    } else {
-        unsafe {
-            env::remove_var("XDG_DATA_HOME");
-        }
-    }
-    fs::remove_dir_all(root).unwrap();
+    fs::write(root.join("verified"), b"ok").unwrap();
+
 }
 
 #[test]

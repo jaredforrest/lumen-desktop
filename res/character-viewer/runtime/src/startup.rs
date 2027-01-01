@@ -2,8 +2,8 @@ use super::{
     Bridge, Duration, ErrorKind, IconThemeExt, PathBuf, Rc, RefCell, Slot, Value, Viewer,
     appearance, daemon, target,
 };
-pub(super) fn initialize() {
-    gtk::init().expect("GTK display is unavailable");
+pub(super) fn initialize() -> Result<(), String> {
+    gtk::init().map_err(|e| format!("GTK display is unavailable: {e}"))?;
     appearance::register_font();
     if let (Some(theme), Some(path)) = (
         gtk::IconTheme::default(),
@@ -12,10 +12,14 @@ pub(super) fn initialize() {
         theme.append_search_path(&PathBuf::from(path));
     }
     appearance::install();
+    Ok(())
 }
-pub(super) fn serve(data: Value, state_path: PathBuf) {
-    let server = daemon::start().expect("Cannot start character viewer daemon");
-    initialize();
+pub(super) fn serve(data: Value, state_path: PathBuf) -> Result<(), String> {
+    let server = daemon::start()?;
+    if let Err(error) = initialize() {
+        daemon::remove_socket(&server.path);
+        return Err(error);
+    }
     let bridge = match Bridge::load() {
         Ok(bridge) => Some(bridge),
         Err(error) => {
@@ -43,6 +47,7 @@ pub(super) fn serve(data: Value, state_path: PathBuf) {
     });
     gtk::main();
     daemon::remove_socket(&socket_path);
+    Ok(())
 }
 fn watch_input(slot: &Slot, bridge: &Option<Rc<Bridge>>) {
     if let Some(input) = bridge.as_ref() {
@@ -51,7 +56,7 @@ fn watch_input(slot: &Slot, bridge: &Option<Rc<Bridge>>) {
         input.on_change(move || {
             let current = slot.borrow().as_ref().cloned();
             let Some(viewer) = current else { return };
-            if viewer.native
+            if viewer.bridge.is_some()
                 && (!input_for_change.active() || input_for_change.epoch() != viewer.generation)
             {
                 gtk::glib::idle_add_local_once(move || viewer.close());
@@ -67,7 +72,10 @@ fn handle(
     state_path: &PathBuf,
 ) {
     let visible = slot.borrow().is_some();
-    let native = slot.borrow().as_ref().is_some_and(|viewer| viewer.native);
+    let native = slot
+        .borrow()
+        .as_ref()
+        .is_some_and(|viewer| viewer.bridge.is_some());
     let available = bridge.as_ref().is_some_and(|bridge| bridge.available());
     let active = bridge.as_ref().is_some_and(|bridge| bridge.active());
     let slot = slot.clone();
@@ -88,15 +96,16 @@ fn handle(
                     target,
                     Some(slot.clone()),
                     bridge.clone(),
-                    false,
                 );
                 *slot.borrow_mut() = Some(viewer);
             }
             true
         },
-        available,
-        active,
-        visible,
-        native,
+        daemon::Status {
+            available,
+            active,
+            visible,
+            native,
+        },
     );
 }

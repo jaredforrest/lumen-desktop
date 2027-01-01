@@ -1,10 +1,12 @@
 use super::*;
 
 pub(super) fn geometry(
-    runtime: &Path,
-    root: &Path,
-    source: &std::path::Path,
-    builder: &std::path::Path,
+    Settings {
+        runtime,
+        root,
+        source,
+        builder,
+    }: Settings<'_>,
 ) -> Result<()> {
     let defaults = invoke(runtime, root, source, builder, &["sync"])?;
     require(
@@ -43,14 +45,13 @@ pub(super) fn geometry(
     Ok(())
 }
 
-pub(super) fn shortcuts(
-    runtime: &Path,
-    root: &Path,
-    source: &std::path::Path,
-    builder: &std::path::Path,
-    empty: &Value,
-    mapped: &Value,
-) -> Result<()> {
+pub(super) fn shortcuts(settings: Settings<'_>, empty: &Value, mapped: &Value) -> Result<()> {
+    let Settings {
+        runtime,
+        root,
+        source,
+        builder,
+    } = settings;
     let changed = invoke(
         runtime,
         root,
@@ -68,10 +69,7 @@ pub(super) fn shortcuts(
         "Typed shortcut transaction failed",
     )?;
     reject_shortcut(
-        runtime,
-        root,
-        source,
-        builder,
+        settings,
         empty,
         &json!({"rebindings":{"window.fullscreen.toggle":null}}),
     )?;
@@ -80,16 +78,18 @@ pub(super) fn shortcuts(
         json!({"rebindings":{"window.fullscreen.toggle":"--release Super_L"}}),
         json!({"rebindings":{"window.fullscreen.toggle":"Control+x exec invalid"}}),
     ] {
-        reject_shortcut(runtime, root, source, builder, mapped, &invalid)?;
+        reject_shortcut(settings, mapped, &invalid)?;
     }
     Ok(())
 }
 
 pub(super) fn restore(
-    runtime: &Path,
-    root: &Path,
-    source: &std::path::Path,
-    builder: &std::path::Path,
+    Settings {
+        runtime,
+        root,
+        source,
+        builder,
+    }: Settings<'_>,
     current: &std::path::Path,
     mapped: &Value,
 ) -> Result<()> {
@@ -110,10 +110,12 @@ pub(super) fn restore(
 }
 
 pub(super) fn disable(
-    runtime: &Path,
-    root: &Path,
-    source: &std::path::Path,
-    builder: &std::path::Path,
+    Settings {
+        runtime,
+        root,
+        source,
+        builder,
+    }: Settings<'_>,
     empty: &Value,
     mapped: &Value,
 ) -> Result<()> {

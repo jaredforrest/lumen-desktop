@@ -67,27 +67,33 @@ pub fn synchronize(
         .collect();
     let packet = json!({"version":1,"session":native["session"],"separateDisplays":desired["separateDisplays"],
         "primary":chosen_name,"outputs":captured,"cohorts":cohorts});
-    register(
-        policy,
-        query,
-        native,
-        &desired,
+    let registration = Registration {
+        desired: &desired,
         chosen_name,
-        &preferred,
-        &chosen_key,
-        packet,
-    )
+        preferred: &preferred,
+        chosen_key: &chosen_key,
+    };
+    register(policy, query, native, registration, packet)
+}
+struct Registration<'a> {
+    desired: &'a Value,
+    chosen_name: &'a str,
+    preferred: &'a str,
+    chosen_key: &'a str,
 }
 fn register(
     policy: &mut Policy,
     query: &mut impl FnMut(&[&str]) -> Result<Value>,
     native: &Value,
-    desired: &Value,
-    chosen_name: &str,
-    preferred: &str,
-    chosen_key: &str,
+    registration: Registration<'_>,
     packet: Value,
 ) -> Result<Value> {
+    let Registration {
+        desired,
+        chosen_name,
+        preferred,
+        chosen_key,
+    } = registration;
     if packet.to_string().len() > 65536 {
         return Err("Display contexts exceed the native configuration budget".into());
     }

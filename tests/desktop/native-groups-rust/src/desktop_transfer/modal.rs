@@ -4,8 +4,7 @@ pub(super) fn restore(
     ctx: &mut Context,
     id: &Value,
     source: &Value,
-    old_width: i64,
-    old_height: i64,
+    (old_width, old_height): (i64, i64),
     client: usize,
 ) -> Result<()> {
     ctx.write(client, "unparent\n")?;
@@ -17,9 +16,15 @@ pub(super) fn restore(
                 .then_some(()))
         },
     )?;
-    ctx.sway(&format!("[con_id={id}] floating enable; [con_id={id}] resize set width {old_width} px height \
+    ctx.sway(
+        &format!(
+            "[con_id={id}] floating enable; [con_id={id}] resize set width {old_width} px height \
         {old_height} px; [con_id={id}] move position {} px {} px; [con_id={id}] move container to \
-        workspace 2", source["rect"][0], source["rect"][1]), true)?;
+        workspace 2",
+            source["rect"][0], source["rect"][1]
+        ),
+        true,
+    )?;
     wait(
         "independent floating root restored after tiled family proof",
         || {

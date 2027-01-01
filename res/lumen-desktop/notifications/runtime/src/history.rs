@@ -144,7 +144,7 @@ fn quarantine(file: &Path) -> Result<()> {
         fs::create_dir(&dir).map_err(|e| e.to_string())?;
         fs::set_permissions(&dir, fs::Permissions::from_mode(0o700)).map_err(|e| e.to_string())?;
         for image in images {
-            let copied = dir.join(image.file_name().unwrap());
+            let copied = dir.join(image.file_name().ok_or("Invalid notification image path")?);
             fs::copy(&image, &copied).map_err(|e| e.to_string())?;
             fs::set_permissions(copied, fs::Permissions::from_mode(0o600))
                 .map_err(|e| e.to_string())?;

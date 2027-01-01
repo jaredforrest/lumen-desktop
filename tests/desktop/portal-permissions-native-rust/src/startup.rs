@@ -24,22 +24,7 @@ impl Driver {
     }
     pub(super) fn start(&mut self) -> Result<()> {
         self.compositor()?;
-        let sock = wait("Sway IPC", || {
-            first_file(&self.runtime, "sway-ipc", ".lock")
-        })?;
-        let display = wait("Wayland display", || {
-            first_file(&self.runtime, "wayland-", ".lock")
-        })?;
-        self.vars
-            .insert("SWAYSOCK".into(), sock.display().to_string());
-        self.vars.insert(
-            "WAYLAND_DISPLAY".into(),
-            display
-                .file_name()
-                .ok_or("Display name missing")?
-                .to_string_lossy()
-                .into(),
-        );
+        self.discover_display()?;
         let ready = self.out.join("provider-ready");
         let provider = fs::canonicalize(&self.opt.provider)?;
         self.launch(
@@ -74,15 +59,7 @@ impl Driver {
                 pixel 0\n",
         )?;
         let sway = resolve_command(&self.opt.sway, self.vars.get("PATH").ok_or("PATH missing")?)?;
-        self.launch(
-            &sway,
-            &[
-                "--unsupported-gpu",
-                "-c",
-                config.to_str().ok_or("Non-UTF8 Sway config")?,
-            ],
-            "sway.log",
-        )?;
+        self.start_sway(&sway, &config)?;
         Ok(())
     }
 }

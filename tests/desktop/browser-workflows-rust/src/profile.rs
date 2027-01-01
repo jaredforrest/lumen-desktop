@@ -36,7 +36,10 @@ pub fn download_rows(profile: &Path) -> Result<Vec<Value>> {
         let Some(conn) = open(profile)? else {
             return Ok(Vec::new());
         };
-        let mut query=conn.prepare("SELECT id,guid,current_path,target_path,received_bytes,total_bytes,state,interrupt_reason FROM downloads ORDER BY id")?;
+        let mut query = conn.prepare(
+            "SELECT id,guid,current_path,target_path,\
+            received_bytes,total_bytes,state,interrupt_reason FROM downloads ORDER BY id",
+        )?;
         let rows=query.query_map([],|row|Ok(json!({"id":row.get::<_,i64>(0)?,"guid":row.get::<_,String>(1)?,
                     "current_path":fsdecode(row.get_ref(2)?),"target_path":fsdecode(row.get_ref(3)?),
                     "received_bytes":row.get::<_,i64>(4)?,"total_bytes":row.get::<_,i64>(5)?,"state":row.get::<_,

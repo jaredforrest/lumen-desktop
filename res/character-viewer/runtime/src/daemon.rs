@@ -2,16 +2,11 @@
 use serde_json::json;
 use std::fs::{self, File, OpenOptions};
 use std::io::{Read, Write};
-use std::os::fd::AsRawFd;
 use std::os::unix::fs::{FileTypeExt, MetadataExt, PermissionsExt};
 use std::os::unix::fs::OpenOptionsExt;
 use std::os::unix::net::{UnixListener, UnixStream};
 use std::path::{Path, PathBuf};
 use std::time::Duration;
-
-unsafe extern "C" { fn flock(fd: i32, operation: i32) -> i32; }
-const LOCK_EX: i32 = 2;
-const LOCK_NB: i32 = 4;
 
 pub struct Server {
     pub listener: UnixListener,
@@ -22,6 +17,7 @@ pub struct Server {
 fn runtime_dir() -> Result<PathBuf, String> {
     let path=PathBuf::from(std::env::var_os("XDG_RUNTIME_DIR").ok_or("XDG_RUNTIME_DIR is unset")?);
     let meta=fs::metadata(&path).map_err(|error|error.to_string())?;
+    // SAFETY: getuid reads the real UID by value without caller storage.
     if !meta.is_dir() || meta.uid()!=unsafe { getuid() } {return Err("Invalid runtime directory owner".into());}
     Ok(path)
 }
@@ -54,9 +50,10 @@ pub fn start() -> Result<Server,String> {
     let lock_path=root.join(format!("{}-character-input.lock",instance()));
     let lock=OpenOptions::new().write(true).create(true).truncate(false).open(lock_path)
         .map_err(|error|error.to_string())?;
-    if unsafe { flock(lock.as_raw_fd(),LOCK_EX|LOCK_NB) }!=0 {return Err("Viewer daemon already running".into());}
+    if lock.try_lock().is_err() {return Err("Viewer daemon already running".into());}
     let path=path()?;
     if let Ok(meta)=fs::symlink_metadata(&path) {
+        // SAFETY: getuid takes no arguments and returns the real UID for the socket ownership check.
         if !meta.file_type().is_socket() || meta.uid()!=unsafe {getuid()}
         {return Err("Unsafe viewer socket path".into());}
         fs::remove_file(&path).map_err(|error|error.to_string())?;
@@ -71,12 +68,20 @@ pub fn standalone_lock()->Result<Option<File>,String> {
     let path=runtime_dir()?.join(format!("{}-character-viewer.lock",instance()));
     let lock=OpenOptions::new().write(true).create(true).mode(0o600).open(path)
         .map_err(|error|error.to_string())?;
-    if unsafe {flock(lock.as_raw_fd(),LOCK_EX|LOCK_NB)}!=0 {return Ok(None);}
+    if lock.try_lock().is_err() {return Ok(None);}
     Ok(Some(lock))
 }
 
-pub fn receive(mut client:UnixStream, mut show:impl FnMut()->bool,
-    available:bool,active:bool,visible:bool,native:bool) {
+#[derive(Default)]
+pub struct Status {
+    pub available: bool,
+    pub active: bool,
+    pub visible: bool,
+    pub native: bool,
+}
+
+pub fn receive(mut client:UnixStream, mut show:impl FnMut()->bool, status: Status) {
+    let Status {available, active, visible, native} = status;
     let _=client.set_read_timeout(Some(Duration::from_millis(200)));
     let _=client.set_write_timeout(Some(Duration::from_millis(200)));
     let mut buffer=[0u8;32];
@@ -99,7 +104,8 @@ mod tests {
     fn status_reply_is_json_and_does_not_show() {
         let (mut client,server)=UnixStream::pair().unwrap();
         client.write_all(b"status").unwrap();
-        receive(server,||panic!("status must not show a window"),true,true,true,true);
+        let status = Status {available:true, active:true, visible:true, native:true};
+        receive(server,||panic!("status must not show a window"),status);
         let mut reply=String::new();client.read_to_string(&mut reply).unwrap();
         assert_eq!(serde_json::from_str::<serde_json::Value>(&reply).unwrap()["visible"],true);
     }
@@ -108,7 +114,7 @@ mod tests {
         let (mut client,server)=UnixStream::pair().unwrap();
         client.write_all(b"show").unwrap();
         let mut calls=0;
-        receive(server,||{calls+=1;true},false,false,false,false);
+        receive(server,||{calls+=1;true},Status::default());
         let mut reply=String::new();client.read_to_string(&mut reply).unwrap();
         assert_eq!(reply,"ok");
         assert_eq!(calls,1);

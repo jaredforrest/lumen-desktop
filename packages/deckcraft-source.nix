@@ -20,12 +20,12 @@ in pkgs.rustPlatform.buildRustPackage {
   buildInputs = [ pkgs.wayland pkgs.libxkbcommon pkgs.libGL pkgs.alsa-lib ];
   cargoBuildFlags = [ "--package" "deckcraft" "--package" "deckcraft-cli" ];
   cargoTestFlags = [ "--package" "deckcraft-ui-egui" "--lib" "pdf_output" ];
-  postCheck = ''
-    cargo test --offline --profile release --target ${pkgs.stdenv.hostPlatform.rust.rustcTarget} --package deckcraft-engine --lib persistent_history -j "$NIX_BUILD_CORES"
-    cargo test --offline --profile release --target ${pkgs.stdenv.hostPlatform.rust.rustcTarget} --package deckcraft-ui-egui --lib persistent_history -j "$NIX_BUILD_CORES"
-    cargo test --offline --profile release --target ${pkgs.stdenv.hostPlatform.rust.rustcTarget} --package deckcraft-engine --lib lumen_atomic_output -j "$NIX_BUILD_CORES"
-    cargo test --offline --profile release --target ${pkgs.stdenv.hostPlatform.rust.rustcTarget} --package deckcraft-engine --lib output_formats -j "$NIX_BUILD_CORES"
-  '';
+  postCheck = (import ./craft-post-check.nix { inherit pkgs; }) [
+    { package = "deckcraft-engine"; test = "persistent_history"; }
+    { package = "deckcraft-ui-egui"; test = "persistent_history"; }
+    { package = "deckcraft-engine"; test = "lumen_atomic_output"; }
+    { package = "deckcraft-engine"; test = "output_formats"; }
+  ];
   CRAFT_FONTS_DIR = fonts;
   CRAFT_FONTS_REQUIRED = "1";
   RUSTFLAGS = "-D warnings";

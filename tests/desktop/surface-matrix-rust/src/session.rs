@@ -1,29 +1,41 @@
 use super::*;
+#[derive(Default)]
+struct Parsed {
+    output: Option<PathBuf>,
+    launcher: Option<PathBuf>,
+    sway: PathBuf,
+    source: PathBuf,
+    theme: Option<String>,
+    native_frame: String,
+    inside: bool,
+}
 impl Options {
     pub(super) fn parse() -> Result<Self> {
         let source = env::current_dir()?.join("res/lumen-desktop");
         Self::arguments(source)
     }
-    fn arguments(mut source: PathBuf) -> Result<Self> {
-        let mut output = None;
-        let mut launcher = None;
-        let mut sway = PathBuf::from("sway");
-        let mut theme = None;
-        let mut native_frame = "off".to_owned();
-        let mut inside = false;
+    fn arguments(source: PathBuf) -> Result<Self> {
+        let mut parsed = Parsed {
+            source,
+            sway: PathBuf::from("sway"),
+            native_frame: "off".to_owned(),
+            ..Parsed::default()
+        };
         let mut args = env::args_os().skip(1);
         while let Some(arg) = args.next() {
             match arg.to_str() {
                 Some("--output") => {
-                    output = Some(PathBuf::from(args.next().ok_or("Missing output")?))
+                    parsed.output = Some(PathBuf::from(args.next().ok_or("Missing output")?))
                 }
                 Some("--launcher") => {
-                    launcher = Some(PathBuf::from(args.next().ok_or("Missing launcher")?))
+                    parsed.launcher = Some(PathBuf::from(args.next().ok_or("Missing launcher")?))
                 }
-                Some("--sway") => sway = PathBuf::from(args.next().ok_or("Missing sway")?),
-                Some("--source") => source = PathBuf::from(args.next().ok_or("Missing source")?),
+                Some("--sway") => parsed.sway = PathBuf::from(args.next().ok_or("Missing sway")?),
+                Some("--source") => {
+                    parsed.source = PathBuf::from(args.next().ok_or("Missing source")?)
+                }
                 Some("--theme") => {
-                    theme = Some(
+                    parsed.theme = Some(
                         args.next()
                             .ok_or("Missing theme")?
                             .to_string_lossy()
@@ -31,13 +43,13 @@ impl Options {
                     )
                 }
                 Some("--native-frame") => {
-                    native_frame = args
+                    parsed.native_frame = args
                         .next()
                         .ok_or("Missing native frame")?
                         .to_string_lossy()
                         .into_owned()
                 }
-                Some("--inside") => inside = true,
+                Some("--inside") => parsed.inside = true,
                 _ => {
                     return Err(fail(format!(
                         "Unknown surface matrix option: {}",
@@ -46,17 +58,18 @@ impl Options {
                 }
             }
         }
-        Self::resolve(output, launcher, sway, source, theme, native_frame, inside)
+        Self::resolve(parsed)
     }
-    fn resolve(
-        output: Option<PathBuf>,
-        launcher: Option<PathBuf>,
-        sway: PathBuf,
-        source: PathBuf,
-        theme: Option<String>,
-        native_frame: String,
-        inside: bool,
-    ) -> Result<Self> {
+    fn resolve(parsed: Parsed) -> Result<Self> {
+        let Parsed {
+            output,
+            launcher,
+            sway,
+            source,
+            theme,
+            native_frame,
+            inside,
+        } = parsed;
         let theme = theme.ok_or("--theme required")?;
         require(
             theme == "dark" || theme == "light",
@@ -132,17 +145,20 @@ pub(super) fn outer(options: &Options) -> Result<()> {
             root.path().display()
         ),
     )?;
-    let status = Command::new("dbus-run-session")
+    let mut launch = Command::new("dbus-run-session");
+    launch
         .arg(format!("--config-file={}", bus_config.display()))
         .arg("--")
-        .arg(env::current_exe()?)
+        .arg(env::current_exe()?);
+    launch
         .arg("--inside")
         .arg("--output")
         .arg(&options.output)
         .arg("--launcher")
         .arg(&options.launcher)
         .arg("--sway")
-        .arg(&options.sway)
+        .arg(&options.sway);
+    launch
         .arg("--source")
         .arg(&options.source)
         .arg("--theme")
@@ -150,8 +166,8 @@ pub(super) fn outer(options: &Options) -> Result<()> {
         .arg("--native-frame")
         .arg(&options.native_frame)
         .env_clear()
-        .envs(env)
-        .status()?;
+        .envs(env);
+    let status = launch.status()?;
     require(
         status.success(),
         format!("Surface matrix private session exited {status}"),

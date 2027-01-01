@@ -13,7 +13,7 @@ fn projected_fit_uses_effective_area_without_rewriting_origin() {
     assert_eq!(row.workspace.as_ref().unwrap()["id"], 1);
     assert_eq!(row.presentation_workspace.as_ref().unwrap()["id"], 2);
     assert_eq!(fingerprint(&tree, &row).unwrap()["area"]["workspace"], 1);
-    let refused = fit(&row, 600, 400, 100, 100, None).unwrap();
+    let refused = fit(&row, (600, 400), (100, 100), None).unwrap();
     assert_eq!(refused.0["supported"], false);
     assert_eq!(
         refused.0["reason"],
@@ -36,7 +36,7 @@ fn fit_uses_exact_qualified_identity() {
         presentation_workspace: None,
         floating: true,
     };
-    let (result, command) = fit(&row, 600, 400, 100, 100, None).unwrap();
+    let (result, command) = fit(&row, (600, 400), (100, 100), None).unwrap();
     assert_eq!(result["changed"], true);
     let command = command.unwrap();
     assert!(command.contains("con_id=7 pid=11"));
@@ -60,7 +60,7 @@ fn ambiguous_or_tiled_windows_fail_closed() {
         floating: false,
     };
     assert_eq!(
-        fit(&row, 100, 100, 1, 1, None).unwrap().0["supported"],
+        fit(&row, (100, 100), (1, 1), None).unwrap().0["supported"],
         false
     );
 }
@@ -76,7 +76,7 @@ fn native_padding_margins_and_minimum_are_explicit() {
         presentation_workspace: None,
         floating: true,
     };
-    let (result, command) = fit(&row, 928, 570, 480, 320, None).unwrap();
+    let (result, command) = fit(&row, (928, 570), (480, 320), None).unwrap();
     assert_eq!(result["changed"], false);
     assert!(command.is_none());
     assert_eq!(result["paddingWidth"], 2);
@@ -85,7 +85,7 @@ fn native_padding_margins_and_minimum_are_explicit() {
     row.node["rect"]["height"] = json!(901);
     row.node["window_rect"]["width"] = json!(1200);
     row.node["window_rect"]["height"] = json!(900);
-    let (result, command) = fit(&row, 928, 570, 480, 320, None).unwrap();
+    let (result, command) = fit(&row, (928, 570), (480, 320), None).unwrap();
     assert_eq!(
         (
             result["clientWidth"].as_i64(),
@@ -100,12 +100,12 @@ fn native_padding_margins_and_minimum_are_explicit() {
     );
     row.workspace.as_mut().unwrap()["rect"]["height"] = json!(300);
     assert_eq!(
-        fit(&row, 928, 570, 480, 320, None).unwrap().0["supported"],
+        fit(&row, (928, 570), (480, 320), None).unwrap().0["supported"],
         false
     );
     row.workspace.as_mut().unwrap()["rect"]["height"] = json!(560);
     row.workspace.as_mut().unwrap()["rect"]["width"] = json!(800);
-    let (result, _) = fit(&row, 1888, 1340, 480, 320, Some((32, 100))).unwrap();
+    let (result, _) = fit(&row, (1888, 1340), (480, 320), Some((32, 100))).unwrap();
     assert_eq!(result["outerWidth"], 768);
     assert_eq!(result["outerHeight"], 460);
 }

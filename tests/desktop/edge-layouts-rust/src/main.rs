@@ -13,6 +13,14 @@ use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::thread;
 use std::time::{Duration, Instant};
+const WAIT_SECS: u64 = 10;
+const POLL_MS: u64 = 30;
+const SUITE: &str = "Edge layouts";
+const COMMAND_TIMEOUT: &str = "5s";
+#[path = "../../fixture-support/input_children.rs"]
+mod input_children;
+use input_children::{call, first_file, wait};
+const TRIM_OUTPUT: bool = true;
 type Result<T> = std::result::Result<T, Box<dyn Error>>;
 fn fail(message: impl Into<String>) -> Box<dyn Error> {
     message.into().into()
@@ -43,7 +51,7 @@ use environment::{environment, immutable_file, namespaces, program};
 use outer::outer;
 use private::private_session;
 struct Children(Vec<Child>);
-use support::{call, find_node, first_file, wait};
+use support::find_node;
 struct Subscriber {
     stream: UnixStream,
     buffer: Vec<u8>,

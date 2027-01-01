@@ -23,7 +23,10 @@ let
     executable = true;
     text = "#!${pkgs.nushell}/bin/nu\n" + ''
       def --wrapped main [...args] {
-        ${lib.optionalString (runtimeInputs != [ ]) ''$env.PATH = ((${builtins.toJSON (lib.makeBinPath runtimeInputs)} | split row ':') ++ $env.PATH)''}
+        ${
+          lib.optionalString (runtimeInputs != [ ])
+            "$env.PATH = ((${builtins.toJSON (lib.makeBinPath runtimeInputs)} | split row ':') ++ $env.PATH)"
+        }
         ${body}
       }
     '';

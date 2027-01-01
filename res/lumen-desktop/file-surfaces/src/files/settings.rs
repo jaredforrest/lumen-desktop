@@ -1,5 +1,5 @@
 use super::{
-    AsRawFd, MetadataExt, OpenOptions, OpenOptionsExt, Path, PermissionsExt, Read, Value, Write,
+    MetadataExt, OpenOptions, OpenOptionsExt, Path, PermissionsExt, Read, Value, Write,
     fs, json,
 };
 /// Strict persistent Files preferences, serialized with a per-file lock.
@@ -33,6 +33,7 @@ fn lock(parent: &Path, file: &Path) -> Result<fs::File, String> {
     let parent_info = fs::symlink_metadata(parent).map_err(|error| error.to_string())?;
     if !parent_info.is_dir()
         || parent_info.file_type().is_symlink()
+        // SAFETY: geteuid reads effective credentials without taking pointers or changing them..
         || parent_info.uid() != unsafe { libc::geteuid() }
     {
         return Err("Files preference directory is unavailable".into());
@@ -45,7 +46,7 @@ fn lock(parent: &Path, file: &Path) -> Result<fs::File, String> {
         .mode(0o600)
         .open(file.with_extension("lock"))
         .map_err(|error| error.to_string())?;
-    if unsafe { libc::flock(lock.as_raw_fd(), libc::LOCK_EX) } != 0 {
+    if lock.lock().is_err() {
         return Err("Files preferences are busy".into());
     }
     Ok(lock)

@@ -3,8 +3,7 @@ impl Fixture {
     pub(super) fn record_case(
         &mut self,
         scale: f64,
-        width: i64,
-        height: i64,
+        (width, height): (i64, i64),
         bottom: bool,
         identity: i64,
         frame_radius: f64,

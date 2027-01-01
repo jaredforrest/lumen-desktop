@@ -9,7 +9,10 @@ Column {
     spacing:10
     WallpaperSettingsState {id:owned;active:root.active && root.service===owned}
     PanelLabel {width:parent.width;text:"Wallpaper";font.weight:Font.DemiBold}
-    PanelLabel {width:parent.width;wrapMode:Text.Wrap;text:"Choose a still PNG or JPEG, up to 64 million pixels. Files stay in their original location. Disconnected or unreadable images use the installed background.";color:Theme.colors.muted}
+    PanelLabel {width:parent.width;wrapMode:Text.Wrap;text:
+            "Choose a still PNG or JPEG, up to 64 million pixels. Files stay in their original location. " +
+                "Disconnected or unreadable images use the installed background.";
+        color:Theme.colors.muted}
     DesktopComboBox {objectName:"wallpaper-scope";width:parent.width;
         model:["Default for all displays"].concat(root.service.outputs.map(item=>item.name));
         currentIndex:root.output?root.service.outputs.findIndex(item=>item.identity===root.selected)+1:0;
@@ -35,7 +38,10 @@ Column {
     DialogButton {objectName:"wallpaper-reset";text:root.selected?"Use default background":"Use installed background";
         enabled:!root.service.busy;width:Math.min(implicitWidth,parent.width);
         onClicked:root.service.choose(root.selected?"display":"default",root.selected,null)}
-    PanelLabel {width:parent.width;wrapMode:Text.Wrap;text:"Display overrides remain saved when a display disconnects. Desktop-specific images are currently unavailable. Images are never downloaded automatically.";color:Theme.colors.muted}
+    PanelLabel {width:parent.width;wrapMode:Text.Wrap;text:
+            "Display overrides remain saved when a display disconnects. Desktop-specific images are currently " +
+                "unavailable. Images are never downloaded automatically.";
+        color:Theme.colors.muted}
     Repeater {model:root.service.disconnected
         PanelLabel {required property var modelData;width:root.width;wrapMode:Text.WrapAnywhere;
             text:"Saved disconnected display: "+modelData.identity+"\n"+modelData.image;color:Theme.colors.muted}

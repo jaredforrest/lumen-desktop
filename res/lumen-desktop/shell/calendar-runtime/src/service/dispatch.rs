@@ -102,13 +102,11 @@ fn finish(
             }
         }
         Err(problem) if mutation["mutationSuccess"] == true => {
-            for (key, value) in
-                json!({"events":[],"monthEvents":[],"total":0,"days":[],"warning":""})
-                    .as_object()
-                    .unwrap()
-            {
-                result[key] = value.clone();
+            for field in ["events", "monthEvents", "days"] {
+                result[field] = json!([]);
             }
+            result["total"] = json!(0);
+            result["warning"] = json!("");
             mutation["mutationWarning"] = json!(
                 "The calendar service saved the change, but the local view could not refresh. Sync again."
             );

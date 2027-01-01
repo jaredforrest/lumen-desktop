@@ -27,6 +27,7 @@ fn query(kind: &str) -> Result<Value> {
 fn endpoint() -> Result<(String, u64, u64, i64, i64)> {
     let path = env::var("SWAYSOCK").map_err(|_| "Compositor socket is unavailable")?;
     let info = fs::symlink_metadata(&path).map_err(|error| error.to_string())?;
+    // SAFETY: getuid takes no arguments and returns the real UID for the display socket check.
     if !info.file_type().is_socket() || info.uid() != unsafe { libc::getuid() } {
         return Err("Compositor endpoint is not an owned socket".into());
     }

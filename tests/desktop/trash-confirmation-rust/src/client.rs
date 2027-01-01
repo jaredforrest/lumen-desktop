@@ -26,19 +26,19 @@ impl Fixture {
         Ok(serde_json::from_str(&self.ipc("state", &[])?)?)
     }
     pub(super) fn window(&self) -> Result<Option<Value>> {
+        self.find_window(|row| {
+            row["app_id"] == "org.quickshell"
+                && row["name"]
+                    .as_str()
+                    .is_some_and(|name| name.starts_with("Files"))
+        })
+    }
+    fn find_window(&self, matches: impl Fn(&Value) -> bool) -> Result<Option<Value>> {
         let tree: Value =
             serde_json::from_str(&call("swaymsg", &["-r", "-t", "get_tree"], &self.envs)?)?;
         let mut found = Vec::new();
         nodes(&tree, &mut found);
-        Ok(found
-            .into_iter()
-            .find(|row| {
-                row["app_id"] == "org.quickshell"
-                    && row["name"]
-                        .as_str()
-                        .is_some_and(|name| name.starts_with("Files"))
-            })
-            .cloned())
+        Ok(found.into_iter().find(|row| matches(row)).cloned())
     }
     pub(super) fn key(&self, args: &[&str]) -> Result<()> {
         call("wtype", args, &self.envs)?;

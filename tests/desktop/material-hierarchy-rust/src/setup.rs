@@ -15,7 +15,10 @@ impl Fixture {
         )?;
         let qml = out.join("hierarchy.qml");
         let qml_text = fs::read_to_string("/source/tests/desktop/material_fixture/hierarchy.qml")?;
-        fs::write(&qml,qml_text.replace("persistViewPreferences:true", "persistViewPreferences:false").replace("ready:service.ready", "filesError:service.error,serviceReady:service.ready,serviceBusy:service.busy,rowCount:service.rows.length,servicePath:service.path,ready:service.ready"))?;
+        fs::write(&qml, qml_text
+            .replace("persistViewPreferences:true", "persistViewPreferences:false")
+            .replace("ready:service.ready", "filesError:service.error,serviceReady:service.ready,serviceBusy:\
+            service.busy,rowCount:service.rows.length,servicePath:service.path,ready:service.ready"))?;
         let palette: Value =
             serde_json::from_slice(&fs::read(assets.join("appearance/palette.json"))?)?;
         let appearance = out.join("appearance.json");

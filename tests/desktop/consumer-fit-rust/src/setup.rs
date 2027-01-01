@@ -28,30 +28,10 @@ pub(super) fn run(options: Options) -> Result<()> {
     Ok(())
 }
 fn environment(options: &Options) -> Result<Environment> {
-    let mut vars = launcher_environment(&options.launcher)?;
+    let mut vars = owned_session::desktop_environment(options)?;
     for (key, value) in [
-        ("WLR_BACKENDS", "headless"),
         ("WLR_HEADLESS_OUTPUTS", "2"),
-        (
-            "WLR_RENDERER",
-            if options.effects { "gles2" } else { "pixman" },
-        ),
-        (
-            "WLR_RENDERER_FORCE_SOFTWARE",
-            if options.effects { "1" } else { "0" },
-        ),
-        ("WLR_RENDERER_ALLOW_SOFTWARE", "1"),
-        ("LIBGL_ALWAYS_SOFTWARE", "1"),
-        ("WLR_LIBINPUT_NO_DEVICES", "1"),
-        ("QT_QPA_PLATFORM", "wayland"),
-        ("QT_QPA_PLATFORMTHEME", "generic"),
-        ("QT_QUICK_BACKEND", "software"),
-        ("QT_ACCESSIBILITY", "0"),
-        ("NO_AT_BRIDGE", "1"),
         ("GTK_A11Y", "none"),
-        ("LUMEN_FILE_SERVICE", "0"),
-        ("LUMEN_LAUNCH_SCOPES", "0"),
-        ("LUMEN_NATIVE_WINDOW_ACTIONS", "0"),
         ("LUMEN_NATIVE_WINDOW_CONTROLS", "1"),
         (
             "LUMEN_UNIFIED_OWNED_HEADERS",
@@ -60,16 +40,9 @@ fn environment(options: &Options) -> Result<Environment> {
     ] {
         vars.insert(key.into(), value.into());
     }
-    for key in [
-        "DISPLAY",
-        "WAYLAND_DISPLAY",
-        "SWAYSOCK",
-        "AT_SPI_BUS_ADDRESS",
-    ] {
-        vars.remove(key);
-    }
     Ok(vars)
 }
+
 fn appearance(vars: &mut Environment, out: &Path) -> Result<PathBuf> {
     let assets = out.join("assets");
     copy_tree(

@@ -12,9 +12,7 @@ pub(super) async fn check(
         &standard,
         "Fixture",
         0,
-        "Private subject",
-        "Private body",
-        &["open", "Open"],
+        ("Private subject", "Private body", &["open", "Open"]),
         None,
     )
     .await;
@@ -117,9 +115,7 @@ async fn replace(standard: &Proxy<'_>, ui: &Proxy<'_>) -> (u32, Value, Value) {
         &standard,
         "Fixture",
         0,
-        "First delivery",
-        "Body",
-        &["open", "Open"],
+        ("First delivery", "Body", &["open", "Open"]),
         None,
     )
     .await;
@@ -128,9 +124,7 @@ async fn replace(standard: &Proxy<'_>, ui: &Proxy<'_>) -> (u32, Value, Value) {
         &standard,
         "Fixture",
         replacement,
-        "Replacement delivery",
-        "Body",
-        &["open", "Open again"],
+        ("Replacement delivery", "Body", &["open", "Open again"]),
         None,
     )
     .await;

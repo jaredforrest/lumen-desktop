@@ -8,7 +8,7 @@ use std::{
     path::PathBuf,
     time::{Duration, Instant},
 };
-use wayland_client::{Connection, Dispatch, QueueHandle, WEnum, protocol::wl_registry};
+use wayland_client::{Connection, QueueHandle, WEnum, protocol::wl_registry};
 use wayland_protocols_wlr::foreign_toplevel::v1::client::{
     zwlr_foreign_toplevel_handle_v1 as handle, zwlr_foreign_toplevel_manager_v1 as foreign,
 };
@@ -157,3 +157,8 @@ fn finish(output: &std::path::Path, target: &str, state: &State, passed: bool) -
     )?;
     return Ok(());
 }
+
+type ClientState = State;
+#[path = "../../wayland-fixtures/src/dispatch.rs"]
+mod event_dispatch;
+use event_dispatch::FixtureEvent;

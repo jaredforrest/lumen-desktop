@@ -1,6 +1,7 @@
 #!/usr/bin/env nu
 let repository = ($env.FILE_PWD | path join .. .. | path expand)
-let fixture_package = (^nix build ($repository + '#test-desktop-policy-fixture') --no-link --print-out-paths | lines | last)
+let fixture_package = (^nix build ($repository + '#test-desktop-policy-fixture') --no-link --print-out-paths
+    | lines | last)
 let fixture_binary = ($fixture_package | path join bin lumen-desktop-policy-fixture)
 let sandbox = (^mktemp -d -t lumen-saver-queue.XXXXXX | str trim)
 cp ($repository | path join res lumen-desktop shell ScreenSaverState.qml) ($sandbox | path join ScreenSaverState.qml)
@@ -30,10 +31,15 @@ let run = (with-env {
     GTK_A11Y: none
 } { ^timeout 15s quickshell -p $sandbox | complete })
 let log = ($run.stdout + $run.stderr)
-if $run.exit_code != 0 or not ($log | str contains QUEUE_PASS) or ($log | str contains QUEUE_FAIL) or ($log | str contains ReferenceError) or ($log | str contains TypeError) {
+if ($run.exit_code != 0 or
+    not ($log | str contains QUEUE_PASS) or
+    ($log | str contains QUEUE_FAIL) or
+    ($log | str contains ReferenceError) or
+    ($log | str contains TypeError)) {
     error make {msg: $'Screen saver QML queue failed: ($log)'}
 }
-let requests = (open --raw ($sandbox | path join requests.jsonl) | lines | where {|line| $line != ''} | each {|line| $line | from json})
+let requests = (open --raw ($sandbox | path join requests.jsonl)
+    | lines | where {|line| $line != ''} | each {|line| $line | from json})
 let expected = [
     {action: status}
     {action: set, key: enabled, value: false}

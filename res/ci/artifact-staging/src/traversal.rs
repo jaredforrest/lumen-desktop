@@ -4,16 +4,19 @@ use super::{
 };
 pub(super) fn open_child(parent: &fs::File, name: &OsStr, flags: i32) -> io::Result<fs::File> {
     let name = CString::new(name.as_bytes())?;
+    // SAFETY: parent and the C name live through openat. Supply a mode even if creation flags are added.
     let fd = unsafe {
         libc::openat(
             parent.as_raw_fd(),
             name.as_ptr(),
             flags | libc::O_CLOEXEC | libc::O_NOFOLLOW | libc::O_NONBLOCK,
+            0o600u32,
         )
     };
     if fd < 0 {
         return Err(io::Error::last_os_error());
     }
+    // SAFETY: openat returned a fresh nonnegative descriptor and this File takes sole ownership.
     Ok(unsafe { fs::File::from_raw_fd(fd) })
 }
 pub(super) fn read_names(
@@ -43,82 +46,81 @@ pub(super) fn copy_bounded(
     }
     Ok(copied)
 }
-pub(super) fn walk(
-    parent: &fs::File,
-    name: &OsStr,
-    relative: &Path,
-    stage: &Path,
-    limits: Limits,
-    report: &mut Report,
-    depth: usize,
-) -> Result<()> {
-    if depth > limits.depth {
-        return Err("Artifact traversal budget exceeded".into());
-    }
-    let identity = open_child(parent, name, libc::O_PATH)?;
-    let metadata = identity.metadata()?;
-    let kind = metadata.file_type();
-    if kind.is_dir() {
-        let directory = open_child(parent, name, libc::O_RDONLY | libc::O_DIRECTORY)?;
-        let current = directory.metadata()?;
-        if current.dev() != metadata.dev() || current.ino() != metadata.ino() {
-            return Err("Artifact directory changed during staging".into());
-        }
-        let children = read_names(&directory, limits, report)?;
-        for child in children {
-            walk(
-                &directory,
-                &child,
-                &relative.join(&child),
-                stage,
-                limits,
-                report,
-                depth + 1,
-            )?;
-        }
-    } else if kind.is_file() {
-        copy_file(parent, name, relative, stage, limits, report, &metadata)?;
-    } else {
-        record_skip(kind, relative, limits, report)?;
-    }
-    Ok(())
+pub(super) struct Stage<'a> {
+    pub(super) directory: &'a Path,
+    pub(super) limits: Limits,
+    pub(super) report: Report,
 }
-fn copy_file(
-    parent: &fs::File,
-    name: &OsStr,
-    relative: &Path,
-    stage: &Path,
-    limits: Limits,
-    report: &mut Report,
-    metadata: &fs::Metadata,
-) -> Result<()> {
-    if report.files >= limits.files.saturating_sub(2)
-        || metadata.len()
-            > limits
+
+impl Stage<'_> {
+    pub(super) fn walk(
+        &mut self,
+        parent: &fs::File,
+        name: &OsStr,
+        relative: &Path,
+        depth: usize,
+    ) -> Result<()> {
+        if depth > self.limits.depth {
+            return Err("Artifact traversal budget exceeded".into());
+        }
+        let identity = open_child(parent, name, libc::O_PATH)?;
+        let metadata = identity.metadata()?;
+        let kind = metadata.file_type();
+        if kind.is_dir() {
+            let directory = open_child(parent, name, libc::O_RDONLY | libc::O_DIRECTORY)?;
+            let current = directory.metadata()?;
+            if current.dev() != metadata.dev() || current.ino() != metadata.ino() {
+                return Err("Artifact directory changed during staging".into());
+            }
+            let children = read_names(&directory, self.limits, &mut self.report)?;
+            for child in children {
+                self.walk(&directory, &child, &relative.join(&child), depth + 1)?;
+            }
+        } else if kind.is_file() {
+            self.copy_file(parent, name, relative, &metadata)?;
+        } else {
+            record_skip(kind, relative, self.limits, &mut self.report)?;
+        }
+        Ok(())
+    }
+    fn copy_file(
+        &mut self,
+        parent: &fs::File,
+        name: &OsStr,
+        relative: &Path,
+        metadata: &fs::Metadata,
+    ) -> Result<()> {
+        let limits = self.limits;
+        let report = &mut self.report;
+        if report.files >= limits.files.saturating_sub(2)
+            || metadata.len()
+                > limits
+                    .bytes
+                    .saturating_sub(report.bytes.saturating_add(report.metadata_bytes))
+        {
+            return Err(format!("Artifact file/byte budget exceeded at {relative:?}").into());
+        }
+        let target = self.directory.join(relative);
+        fs::create_dir_all(target.parent().ok_or("Artifact has no parent")?)?;
+        let mut source = open_child(parent, name, libc::O_RDONLY)?;
+        let current = source.metadata()?;
+        if !current.is_file() || current.dev() != metadata.dev() || current.ino() != metadata.ino()
+        {
+            return Err("Artifact file changed during staging".into());
+        }
+        let mut target = fs::File::create(target)?;
+        let copied = copy_bounded(
+            &mut source,
+            &mut target,
+            limits
                 .bytes
-                .saturating_sub(report.bytes.saturating_add(report.metadata_bytes))
-    {
-        return Err(format!("Artifact file/byte budget exceeded at {relative:?}").into());
+                .saturating_sub(report.bytes.saturating_add(report.metadata_bytes)),
+        )?;
+        target.set_permissions(metadata.permissions())?;
+        report.files += 1;
+        report.bytes += copied;
+        Ok(())
     }
-    let target = stage.join(relative);
-    fs::create_dir_all(target.parent().ok_or("Artifact has no parent")?)?;
-    let mut source = open_child(parent, name, libc::O_RDONLY)?;
-    let current = source.metadata()?;
-    if !current.is_file() || current.dev() != metadata.dev() || current.ino() != metadata.ino() {
-        return Err("Artifact file changed during staging".into());
-    }
-    let mut target = fs::File::create(target)?;
-    let copied = copy_bounded(
-        &mut source,
-        &mut target,
-        limits
-            .bytes
-            .saturating_sub(report.bytes.saturating_add(report.metadata_bytes)),
-    )?;
-    target.set_permissions(metadata.permissions())?;
-    report.files += 1;
-    report.bytes += copied;
-    Ok(())
 }
 fn record_skip(
     kind: fs::FileType,

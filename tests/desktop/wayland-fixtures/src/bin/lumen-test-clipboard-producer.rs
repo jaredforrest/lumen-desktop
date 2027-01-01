@@ -1,7 +1,7 @@
 use device::ZwlrDataControlDeviceV1 as Device;
 use std::{fs::File, io::Write, time::Duration};
 use wayland_client::{
-    Connection, Dispatch, QueueHandle, delegate_noop,
+    Connection, QueueHandle, delegate_noop,
     globals::{GlobalListContents, registry_queue_init},
     protocol::{wl_registry, wl_seat::WlSeat},
 };
@@ -42,25 +42,23 @@ impl Producer {
 delegate_noop!(Producer: ignore Manager);
 delegate_noop!(Producer: ignore WlSeat);
 delegate_noop!(Producer: ignore Offer);
-impl Dispatch<wl_registry::WlRegistry, GlobalListContents> for Producer {
-    fn event(
-        _: &mut Self,
+impl FixtureEvent<GlobalListContents> for wl_registry::WlRegistry {
+    fn apply(
+        _: &mut Producer,
         _: &wl_registry::WlRegistry,
         _: wl_registry::Event,
         _: &GlobalListContents,
-        _: &Connection,
-        _: &QueueHandle<Self>,
+        _: &QueueHandle<Producer>,
     ) {
     }
 }
-impl Dispatch<Device, ()> for Producer {
-    fn event(
-        _: &mut Self,
+impl FixtureEvent<()> for Device {
+    fn apply(
+        _: &mut Producer,
         _: &Device,
         event: device::Event,
         _: &(),
-        _: &Connection,
-        _: &QueueHandle<Self>,
+        _: &QueueHandle<Producer>,
     ) {
         if let device::Event::DataOffer { id } = event {
             id.destroy();
@@ -68,15 +66,8 @@ impl Dispatch<Device, ()> for Producer {
     }
     wayland_client::event_created_child!(Producer, Device, [device::EVT_DATA_OFFER_OPCODE => (Offer, ())]);
 }
-impl Dispatch<Source, ()> for Producer {
-    fn event(
-        state: &mut Self,
-        _: &Source,
-        event: Event,
-        _: &(),
-        _: &Connection,
-        _: &QueueHandle<Self>,
-    ) {
+impl FixtureEvent<()> for Source {
+    fn apply(state: &mut Producer, _: &Source, event: Event, _: &(), _: &QueueHandle<Producer>) {
         match event {
             Event::Send { mime_type, fd } => {
                 println!("send {mime_type}");
@@ -141,3 +132,8 @@ fn offers_and_payloads() {
     assert_eq!(Producer::new(b"@oversize", 0).text.len(), 262145);
     assert_eq!(Producer::new(b"\xff", 0).content("text/plain"), b"\xff");
 }
+
+type ClientState = Producer;
+#[path = "../dispatch.rs"]
+mod event_dispatch;
+use event_dispatch::FixtureEvent;

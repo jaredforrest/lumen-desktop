@@ -1,8 +1,16 @@
 use super::{
     Budget, CONFIRM_SECONDS, Duration, File, HashSet, Identity, Inner, Instant, JobResult,
-    MAX_ITEMS, OsStr, PREPARE_SECONDS, Path, Plan, Trash, Value, bounded_names, capture,
-    json, limits, selected_identity, token,
+    MAX_ITEMS, OsStr, PREPARE_SECONDS, Path, Plan, Trash, Value, bounded_names, capture, json,
+    limits, selected_identity, token,
 };
+struct Preparation {
+    files: File,
+    info: File,
+    roots: [Identity; 3],
+    budget: Budget,
+    now: Instant,
+}
+
 impl Trash {
     fn selected_items(
         &self,
@@ -53,7 +61,7 @@ impl Trash {
         {
             return Err("Select at least one Trash item".into());
         }
-        let mut inner = self.inner.lock().unwrap();
+        let mut inner = self.state()?;
         if inner.active.is_some() {
             return Err("Wait for the current deletion or stop it first".into());
         }
@@ -86,24 +94,40 @@ impl Trash {
         if selected.len() > MAX_ITEMS {
             return Err("Trash selection exceeds the item limit; nothing was changed".into());
         }
-        self.prepare_plan(&mut inner, mode, files, info, roots, budget, selected, now)
+        let preparation = Preparation {
+            files,
+            info,
+            roots,
+            budget,
+            now,
+        };
+        self.prepare_plan(&mut inner, mode, selected, preparation)
     }
 
     fn prepare_plan(
         &self,
         inner: &mut Inner,
         mode: &str,
-        files: File,
-        info: File,
-        roots: [Identity; 3],
-        mut budget: Budget,
         selected: Vec<(String, Option<(u64, u64)>)>,
-        now: Instant,
+        preparation: Preparation,
     ) -> JobResult<Value> {
+        let Preparation {
+            files,
+            info,
+            roots,
+            mut budget,
+            now,
+        } = preparation;
         let items = selected
             .into_iter()
             .map(|(name, expected)| {
-                capture(&files, &info, &name, roots[0].mount, &mut budget, expected)
+                capture(
+                    (&files, &info),
+                    &name,
+                    roots[0].mount,
+                    &mut budget,
+                    expected,
+                )
             })
             .collect::<JobResult<Vec<_>>>()?;
         let outcomes = items

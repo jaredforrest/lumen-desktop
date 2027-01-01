@@ -73,7 +73,21 @@ FloatingWindow {
                 model:["English (United Kingdom)","English (United States)"];currentIndex:root.language==="en_US"?1:0;
                 Accessible.name:"Text language";enabled:!worker.running;
                 onActivated:index=>root.send({action:"language",value:index===1?"en_US":"en_GB"})}
-            PanelLabel {visible:!["Fonts","Colours"].includes(root.page);width:parent.width;wrapMode:Text.WordWrap;font.pixelSize:Theme.textRole("label");color:Theme.colors.muted;text:root.page==="Dictation"?"Record speech locally, review the transcript, then insert it into the original window.":root.page==="Spelling"?"Check spelling in your chosen English variant and keep a personal dictionary. Corrections are applied only when chosen.":root.page==="Services"?"Copy, share or find actions in your text. Links open only when you choose them.":root.page==="Shortcuts"?"Bind an exported menu command to Super+Alt+F1–F12. Commands run only in the matching focused app.":root.page==="Replacements"?"Expand abbreviations after a space in supported native Wayland text fields. Password fields are excluded. Use Insert in other apps.":root.page==="Dictionary"?"Look up an English word using the local WordNet dictionary.":"Read text locally using your chosen English voice. No text is sent to a server."}
+            PanelLabel {visible:!["Fonts","Colours"].includes(root.page);width:parent.width;wrapMode:Text.WordWrap;
+                font.pixelSize:Theme.textRole("label");color:Theme.colors.muted;text:root.page==="Dictation"?
+                    "Record speech locally, review the transcript, then insert it into the original window.":
+                    root.page==="Spelling"?
+                    "Check spelling in your chosen English variant and keep a personal dictionary. " +
+                        "Corrections are applied only when chosen.":
+                    root.page==="Services"?
+                    "Copy, share or find actions in your text. Links open only when you choose them.":
+                    root.page==="Shortcuts"?
+                    "Bind an exported menu command to Super+Alt+F1–F12. Commands run only in the matching focused app.":
+                    root.page==="Replacements"?
+                    "Expand abbreviations after a space in supported native Wayland text fields. " +
+                        "Password fields are excluded. Use Insert in other apps.":
+                    root.page==="Dictionary"?"Look up an English word using the local WordNet dictionary.":
+                    "Read text locally using your chosen English voice. No text is sent to a server."}
             CreativeTools {visible:["Fonts","Colours"].includes(root.page);width:parent.width;page:root.page;
                 onCopyRequested:value=>root.send({action:"copy",text:value})}
             ControlRow {visible:!["Shortcuts","Fonts","Colours"].includes(root.page);width:parent.width;
@@ -134,7 +148,11 @@ FloatingWindow {
                 }
             }
             Row {visible:root.page==="Replacements";width:parent.width;spacing:8
-                DesktopTextField {id:name;width:parent.width-108;height:Math.max(30,Theme.textRole("body")+16);color:Theme.colors.text;font.family:Theme.font;font.pixelSize:Theme.textRole("body");placeholderText:"Abbreviation or name";placeholderTextColor:Theme.colors.muted;Accessible.name:"Replacement name";background:Rectangle {radius:6;color:Theme.colors.field;border.color:parent.activeFocus?Theme.colors.accent:Theme.hairline}}
+                DesktopTextField {id:name;width:parent.width-108;height:Math.max(30,Theme.textRole("body")+16);
+                    color:Theme.colors.text;font.family:Theme.font;font.pixelSize:Theme.textRole("body");
+                    placeholderText:"Abbreviation or name";placeholderTextColor:Theme.colors.muted;
+                    Accessible.name:"Replacement name";background:Rectangle {radius:6;
+                        color:Theme.colors.field;border.color:parent.activeFocus?Theme.colors.accent:Theme.hairline}}
                 DialogButton {width:100;text:"Save";enabled:!!name.text && !!input.text && !worker.running;
                     onClicked:root.send({action:"save",name:name.text,text:input.text})}
             }
@@ -156,25 +174,7 @@ FloatingWindow {
                     font.pixelSize:Theme.textRole("body");wrapMode:TextEdit.Wrap;selectByMouse:true;
                     Accessible.name:"Dictionary definition";background:Rectangle {color:"transparent"}}
             }
-            Column {visible:root.page==="Shortcuts";width:parent.width;spacing:10
-                PanelLabel {width:parent.width;text:"Application: "+root.targetApp;wrapMode:Text.WordWrap}
-                DesktopComboBox {id:slot;width:parent.width;model:Array.from({length:12},(_,i)=>"⌘⌥F"+(i+1));
-                    Accessible.name:"Menu shortcut slot"}
-                DesktopTextField {width:parent.width;height:Math.max(32,Theme.textRole("body")+16);readOnly:true;placeholderText:"Click here, then press ⌘⌥F1–F12";placeholderTextColor:Theme.colors.muted;Accessible.name:"Capture application shortcut";color:Theme.colors.text;font.family:Theme.font;font.pixelSize:Theme.textRole("body");background:Rectangle {radius:6;color:Theme.colors.field;border.color:parent.activeFocus?Theme.colors.accent:Theme.hairline}
-                    Keys.onPressed:event=>{if(InputOwnership.textOwns(event,root.contentItem.Window.window)){event.accepted=false;return;}if((event.modifiers & Qt.MetaModifier) && (event.modifiers & Qt.AltModifier) && event.key>=Qt.Key_F1 && event.key<=Qt.Key_F12){slot.currentIndex=event.key-Qt.Key_F1;text="⌘⌥F"+(slot.currentIndex+1);event.accepted=true;}}
-                }
-                DesktopComboBox {width:parent.width;model:["Choose an application command…"].concat(root.menuCommands);
-                    enabled:root.menuCommands.length>0;Accessible.name:"Application command";
-                    onActivated:index=>{if(index>0)menuPath.text=root.menuCommands[index-1];}}
-                PanelLabel {width:parent.width;
-                    text:root.menuCommands.length?"Choose a command above or enter its menu path below.":
-                        "This app does not export menu commands. Shortcuts need an app with an exported menu.";
-                    wrapMode:Text.WordWrap;font.pixelSize:Theme.textRole("metadata");color:Theme.colors.muted}
-                DesktopTextField {id:menuPath;width:parent.width;height:Math.max(32,Theme.textRole("body")+16);color:Theme.colors.text;font.family:Theme.font;font.pixelSize:Theme.textRole("body");placeholderText:"Exact menu path, e.g. File/Save";placeholderTextColor:Theme.colors.muted;Accessible.name:"Menu command path";background:Rectangle {radius:6;color:Theme.colors.field;border.color:parent.activeFocus?Theme.colors.accent:Theme.hairline}}
-                DialogButton {width:parent.width;text:"Save Application Shortcut";enabled:!!menuPath.text;
-                    onClicked:root.send({action:"save-shortcut",slot:slot.currentIndex+1,app:root.targetApp,
-                            path:menuPath.text})}
-            }
+            TextShortcutEditor { tools: root }
             StatusMessage {width:parent.width;text:root.error;severity:root.severity}
         }
         }
@@ -191,10 +191,5 @@ FloatingWindow {
         onTriggered:root.send({action:"insert",text:text,target:root.target})}
     Process {id:cancelCapture;stdinEnabled:true;command:["lumen-text-tools"];
         onStarted:write(JSON.stringify({action:"dictation-cancel"})+"\n")}
-    Process {
-        id:worker;stdinEnabled:true
-        command:["lumen-text-tools"]
-        onStarted:write(JSON.stringify(root.request)+"\n")
-        stdout:StdioCollector {onStreamFinished:{try{const data=JSON.parse(text);root.error=data.error || data.message || "";root.severity=data.error?"error":data.message?"success":"info";if(data.snippets)root.snippets=data.snippets;if(data.language)root.language=data.language;if(data.automaticReplacements!==undefined)root.automaticReplacements=data.automaticReplacements;if(data.recording!==undefined){root.recording=data.recording;if(root.recording && !root.visible){cancelCapture.running=true;root.recording=false;}}if(root.request.action==="dictation-finish" || root.request.action==="dictation-cancel")root.recording=false;if(data.spelling){root.spelling=data.spelling;if(!data.spelling.length){root.error="No spelling errors found";root.severity="success";}}if(data.actions)root.detected=data.actions;if(data.text!==undefined)input.text=data.text;if(data.definition!==undefined)root.definition=data.definition;if(data.error && !root.visible)root.visible=true;}catch(e){root.error="Text tools could not complete the request";root.severity="error";}}}
-    }
+    TextToolsWorker {id: worker; tools: root; field: input; cancellation: cancelCapture}
 }

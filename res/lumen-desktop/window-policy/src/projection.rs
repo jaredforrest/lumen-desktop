@@ -72,9 +72,6 @@ fn validate_metadata(v: &Value) -> Result<()> {
     .iter()
     .all(|k| o.contains_key(*k))
         || v["version"] != 1
-        || !["enabled", "supported", "projected"]
-            .iter()
-            .all(|k| o.get(*k).is_some_and(Value::is_boolean))
         || !(v["reason"].is_null()
             || v["reason"]
                 .as_str()
@@ -111,9 +108,15 @@ pub fn parse(node: &Value) -> Result<Option<Projection>> {
     };
     validate_metadata(v)?;
     let p = Projection {
-        enabled: v["enabled"].as_bool().unwrap(),
-        supported: v["supported"].as_bool().unwrap(),
-        projected: v["projected"].as_bool().unwrap(),
+        enabled: v["enabled"]
+            .as_bool()
+            .ok_or("Invalid projection metadata")?,
+        supported: v["supported"]
+            .as_bool()
+            .ok_or("Invalid projection metadata")?,
+        projected: v["projected"]
+            .as_bool()
+            .ok_or("Invalid projection metadata")?,
         revision: decimal(&v["revision"], false)?,
         origin_workspace: place(&v["origin_workspace"])?,
         origin_output: place(&v["origin_output"])?,
@@ -126,7 +129,11 @@ pub fn parse(node: &Value) -> Result<Option<Projection>> {
 pub fn workspace(node: &Value, structural: &str) -> Result<String> {
     Ok(match parse(node)? {
         Some(p) if p.enabled && !p.supported => return Err("Unsupported projection scope".into()),
-        Some(p) if p.enabled => p.effective_workspace.unwrap().name,
+        Some(p) if p.enabled => {
+            p.effective_workspace
+                .ok_or("Unsupported projection scope")?
+                .name
+        }
         _ => structural.into(),
     })
 }
@@ -157,6 +164,9 @@ mod tests {
         for (key, value) in [
             ("version", json!(2)),
             ("supported", json!(false)),
+            ("supported", json!(1)),
+            ("projected", json!("yes")),
+            ("enabled", Value::Null),
             ("revision", json!("01")),
             ("revision", json!("18446744073709551616")),
             ("effective_workspace", Value::Null),

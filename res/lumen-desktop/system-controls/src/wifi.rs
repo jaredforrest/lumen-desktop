@@ -20,23 +20,25 @@ fn nm(args: &[&str]) -> Result<String> {
 }
 // nmcli escapes both ':' and '\\', including inside arbitrary SSIDs.
 fn fields(line: &str) -> Vec<String> {
-    let mut result = vec![String::new()];
+    let mut result = Vec::new();
+    let mut field = String::new();
     let mut escaped = false;
     for c in line.chars() {
         if escaped {
-            result.last_mut().unwrap().push(c);
+            field.push(c);
             escaped = false;
         } else if c == '\\' {
             escaped = true;
         } else if c == ':' {
-            result.push(String::new());
+            result.push(std::mem::take(&mut field));
         } else {
-            result.last_mut().unwrap().push(c);
+            field.push(c);
         }
     }
     if escaped {
-        result.last_mut().unwrap().push('\\');
+        field.push('\\');
     }
+    result.push(field);
     result
 }
 fn interface() -> Result<(String, String)> {
@@ -147,6 +149,12 @@ pub fn control(action_name: &str, id: Option<&str>) -> Result<Value> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn empty_and_escaped_fields() {
+        assert_eq!(fields(""), [""]);
+        assert_eq!(fields(r":Café\:::"), ["", "Café:", "", ""]);
+        assert_eq!(fields(r"open\"), [r"open\"]);
+    }
     #[test]
     fn escaped_names_and_access_points() {
         let data = "*:Cafe\\: upstairs:AA\\:BB\\:CC\\:DD\\:EE\\:FF:72:WPA2\n:Cafe\\: \

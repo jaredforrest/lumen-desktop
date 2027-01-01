@@ -101,7 +101,9 @@ impl Drop for RecoveryLease {
         // Closing our descriptor alone can leave this open-file-description
         // lock held by a concurrent fork until its CLOEXEC descriptor closes.
         // The lease belongs to this store's lifetime, not that transient copy.
+        // SAFETY: getpid is async-signal-safe even in the forked lease holder.
         if unsafe { libc::getpid() } == self.owner_pid {
+            // SAFETY: Only the creating process unlocks its still-owned descriptor.
             unsafe { libc::flock(self.file.as_raw_fd(), libc::LOCK_UN) };
         }
     }

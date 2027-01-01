@@ -1,37 +1,6 @@
 use super::*;
 
-fn copy_tree(source: &Path, target: &Path) -> Result<()> {
-    fs::create_dir_all(target)?;
-    for row in fs::read_dir(source)? {
-        let row = row?;
-        let path = row.path();
-        let destination = target.join(row.file_name());
-        if path.is_dir() {
-            copy_tree(&path, &destination)?;
-        } else if path.is_file() {
-            fs::copy(path, destination)?;
-        }
-    }
-    Ok(())
-}
-
-pub(super) fn environment(options: &Options) -> Result<BTreeMap<String, String>> {
-    let raw = Command::new(&options.launcher)
-        .arg("--print-env0")
-        .output()?;
-    require(raw.status.success(), "Launcher environment failed")?;
-    let mut values = env::vars().collect::<BTreeMap<_, _>>();
-    for row in raw.stdout.split(|byte| *byte == 0) {
-        if let Some(index) = row.iter().position(|byte| *byte == b'=') {
-            values.insert(
-                String::from_utf8(row[..index].to_vec())?,
-                String::from_utf8(row[index + 1..].to_vec())?,
-            );
-        }
-    }
-    Ok(values)
-}
-
+use super::shell_assets::copy_tree;
 pub(super) fn settings(options: &Options, values: &mut BTreeMap<String, String>) -> Result<()> {
     for (key, value) in [
         ("WLR_BACKENDS", "headless"),
@@ -116,12 +85,24 @@ pub(super) fn instrument(
     )?;
     let menu_file = assets.join("shell/MenuBar.qml");
     let menu = fs::read_to_string(&menu_file)?;
-    fs::write(menu_file, menu.replace("    id: bar", "    id: bar\n    function pointerAudit(){return \
-        {hovered:barHover.hovered,brand:brandButton.pointerAudit()};}"))?;
+    fs::write(
+        menu_file,
+        menu.replace(
+            "    id: bar",
+            "    id: bar\n    function pointerAudit(){return \
+        {hovered:barHover.hovered,brand:brandButton.pointerAudit()};}",
+        ),
+    )?;
     let button_file = assets.join("shell/MenuButton.qml");
     let button = fs::read_to_string(&button_file)?;
-    fs::write(button_file, button.replace("    id: button", "    id: button\n    function pointerAudit(){return \
-        {inside:mouse.containsMouse,x:mouse.mouseX,y:mouse.mouseY};}"))?;
+    fs::write(
+        button_file,
+        button.replace(
+            "    id: button",
+            "    id: button\n    function pointerAudit(){return \
+        {inside:mouse.containsMouse,x:mouse.mouseX,y:mouse.mouseY};}",
+        ),
+    )?;
     let client = options.output.join("client.qml");
     fs::write(&client, include_str!("../client.qml"))?;
     Ok((qml, client))

@@ -5,7 +5,6 @@ use std::collections::BTreeSet;
 use std::env;
 use std::fs::{self, File, OpenOptions};
 use std::io::Write;
-use std::os::fd::AsRawFd;
 use std::os::unix::fs::{DirBuilderExt, OpenOptionsExt, symlink};
 use std::os::unix::process::{CommandExt, ExitStatusExt};
 use std::path::{Path, PathBuf};
@@ -15,7 +14,7 @@ use std::thread;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 type ProfileResult<T> = Result<T, String>;
-static CHILD_PID: AtomicI32 = AtomicI32::new(0);
+static PENDING_SIGNALS: AtomicI32 = AtomicI32::new(0);
 
 mod data;
 mod ini;
@@ -93,9 +92,11 @@ fn configured_bridge(app: &str) -> ProfileResult<Bridge> {
         app,
         policies,
         fields,
-        profile,
-        xdg("XDG_STATE_HOME", ".local/state")?.join("lumen-desktop/apps"),
-        xdg("XDG_CACHE_HOME", ".cache")?.join("lumen-desktop/profiles"),
+        projection::Roots {
+            profile,
+            state: xdg("XDG_STATE_HOME", ".local/state")?.join("lumen-desktop/apps"),
+            cache: xdg("XDG_CACHE_HOME", ".cache")?.join("lumen-desktop/profiles"),
+        },
         cache_fields,
     );
 

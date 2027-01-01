@@ -21,8 +21,8 @@ pub(super) fn outer(options: &Options) -> Result<()> {
     cmd.arg(format!("--config-file={}", config.display()))
         .arg("--")
         .arg(env::current_exe()?)
-        .arg("--inside")
-        .arg("--sway")
+        .arg("--inside");
+    cmd.arg("--sway")
         .arg(&options.sway)
         .arg("--output")
         .arg(&options.output)

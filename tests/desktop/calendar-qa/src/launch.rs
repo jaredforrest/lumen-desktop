@@ -42,7 +42,8 @@ fn sandbox(source: &Path, output: &Path, path: OsString) -> Command {
         .arg("/source")
         .arg("--bind")
         .arg(&output)
-        .arg("/artifacts")
+        .arg("/artifacts");
+    command
         .args([
             "--dev",
             "/dev",
@@ -130,23 +131,27 @@ fn private_session(args: &Args, assets: &Path, output: &Path, launcher: &Path) -
             Mode::Window => "window",
             Mode::Popover => "popover",
             Mode::Toggle => "toggle",
-        })
+        });
+    command
         .args(["--inside", "--assets"])
         .arg(assets)
         .arg("--output")
         .arg(&output)
         .arg("--launcher")
-        .arg(launcher)
+        .arg(launcher);
+    command
         .env("XDG_RUNTIME_DIR", &runtime)
         .env("XDG_CONFIG_HOME", output.join("config"))
         .env("XDG_STATE_HOME", output.join("state"))
         .env("XDG_CACHE_HOME", output.join("cache"))
-        .env("XDG_DATA_HOME", output.join("data"))
+        .env("XDG_DATA_HOME", output.join("data"));
+    command
         .env_remove("DISPLAY")
         .env_remove("WAYLAND_DISPLAY")
         .env_remove("SWAYSOCK")
         .env_remove("DBUS_SESSION_BUS_ADDRESS")
-        .env_remove("AT_SPI_BUS_ADDRESS")
+        .env_remove("AT_SPI_BUS_ADDRESS");
+    command
         .env("QT_ACCESSIBILITY", "0")
         .env("QT_LINUX_ACCESSIBILITY_ALWAYS_ON", "0")
         .env("NO_AT_BRIDGE", "1")

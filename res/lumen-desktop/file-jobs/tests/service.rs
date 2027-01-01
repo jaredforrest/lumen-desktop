@@ -1,3 +1,5 @@
+#[path = "fixtures/isolated.rs"]
+mod isolated;
 use serde_json::{Value, json};
 use std::fs::{self, OpenOptions};
 use std::io::Write;
@@ -31,6 +33,7 @@ struct Service(Option<Child>);
 impl Drop for Service {
     fn drop(&mut self) {
         if let Some(mut child) = self.0.take() {
+            // SAFETY: The fixture owns this unreaped child and sends a scalar termination signal.
             unsafe {
                 libc::kill(child.id() as i32, libc::SIGTERM);
             }
@@ -119,6 +122,7 @@ fn client_exit_does_not_stop_running_job() {
     );
     assert_eq!(fs::read(source.join("payload")).unwrap(), b"retained");
     let mut child = service.0.take().unwrap();
+    // SAFETY: The service child is still owned here and is reaped after signaling.
     unsafe {
         libc::kill(child.id() as i32, libc::SIGTERM);
     }

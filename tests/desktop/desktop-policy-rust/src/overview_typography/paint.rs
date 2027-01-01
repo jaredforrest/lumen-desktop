@@ -1,32 +1,4 @@
 use super::*;
-fn count_ink(histogram: &str, rgb: [u8; 3]) -> Result<usize> {
-    let mut pixels = 0usize;
-    for line in histogram.lines() {
-        let Some((count, rest)) = line.trim().split_once(':') else {
-            continue;
-        };
-        let Some((_, tuple)) = rest.split_once('(') else {
-            continue;
-        };
-        let Some((tuple, _)) = tuple.split_once(')') else {
-            continue;
-        };
-        let channels = tuple
-            .split(',')
-            .take(3)
-            .map(|part| part.trim().parse::<i32>())
-            .collect::<std::result::Result<Vec<_>, _>>()?;
-        if channels.len() == 3
-            && channels
-                .iter()
-                .enumerate()
-                .all(|(index, value)| (value - rgb[index] as i32).abs() <= 32)
-        {
-            pixels += count.trim().parse::<usize>()?;
-        }
-    }
-    Ok(pixels)
-}
 fn color(text: &Value) -> Result<[u8; 3]> {
     let color = text["color"]
         .as_str()
@@ -89,7 +61,7 @@ pub(super) fn painted(ctx: &Context, shell_pid: u32, name: &str) -> Result<Value
             "histogram:info:",
         ],
     )?;
-    let pixels = count_ink(&histogram, rgb)?;
+    let pixels = crate::histogram::ink(&histogram, rgb, 32)?;
     need(
         pixels >= 4 && (pixels as f64) < (width * height) as f64 * 0.6,
         format!("Overview focused text not painted: {name} {pixels}"),

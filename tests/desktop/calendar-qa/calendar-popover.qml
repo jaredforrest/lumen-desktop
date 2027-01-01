@@ -80,8 +80,10 @@ ShellRoot {
    return "PASS date rollover, manual browsing, leap years, locale offsets, month navigation and provider colors";
   }
   function focusGrid():void {find(card(),"calendar-grid").forceActiveFocus();}
-  function preferences(style:string,first:bool,show:bool):void {panel.setPreference("style",style);
-      panel.setPreference("calendarFirst",first);panel.setPreference("calendarVisible",show);}
+  function preferences(style:string,order:string,show:bool):void {
+      if (!["calendar-first","notifications-first"].includes(order)) throw Error("Unknown panel order");
+      panel.setPreference("style",style);
+      panel.setPreference("calendarFirst",order==="calendar-first");panel.setPreference("calendarVisible",show);}
   function today():void {card().goToday();}
   function collapse():void {const top=find(panel,"notification-card");
       if(top && !top.expandStack)panel.children.filter(x=>x.expandedGroups!==undefined).forEach(x=>x.expandedGroups=

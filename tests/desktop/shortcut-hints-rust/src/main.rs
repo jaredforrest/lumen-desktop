@@ -40,6 +40,7 @@ struct Keyboard {
 }
 type Environment = BTreeMap<String, String>;
 use checks::inner;
+use copy_assets::{call, copy_tree};
 use driver::*;
 use options::options;
 use process::*;
@@ -90,6 +91,12 @@ mod environment;
 mod epoch;
 mod options;
 mod process;
+use wayland_sockets::{first_match, first_wayland};
+#[path = "../../fixture-support/copy_assets.rs"]
+mod copy_assets;
+#[path = "../../fixture-support/wayland_sockets.rs"]
+mod wayland_sockets;
+
 mod rebind;
 mod session;
 mod startup;

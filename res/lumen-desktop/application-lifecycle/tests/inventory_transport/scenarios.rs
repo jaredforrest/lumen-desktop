@@ -1,12 +1,12 @@
 use super::*;
 pub(super) fn observed(
+    broker: &mut Broker,
     commands: &AtomicUsize,
     events_rx: mpsc::Receiver<UnixStream>,
-    rx: &mpsc::Receiver<Value>,
-    input: &mut ChildStdin,
     request: &impl Fn(&str, Value) -> Value,
     observation: &Value,
 ) -> (UnixStream, Value) {
+    let Broker { input, rx, .. } = broker;
     let mut invoke = |id: &str, witness: Value| {
         writeln!(input, "{}", request(id, witness)).unwrap();
         input.flush().unwrap();
@@ -90,14 +90,17 @@ fn queue(events: &mut UnixStream) {
     .unwrap();
 }
 pub(super) fn queued(
-    broker: &Owned,
+    transport: &mut Broker,
     commands: &AtomicUsize,
     events: &mut UnixStream,
-    rx: &mpsc::Receiver<Value>,
-    input: &mut ChildStdin,
     request: &impl Fn(&str, Value) -> Value,
     observed: &Value,
 ) -> Value {
+    let Broker {
+        process: broker,
+        rx,
+        input,
+    } = transport;
     pause(broker);
     queue(events);
     writeln!(
@@ -135,14 +138,17 @@ pub(super) fn queued(
     second
 }
 pub(super) fn buffered(
-    commands: &AtomicUsize,
-    inject_tree: &AtomicBool,
-    inject_command: &AtomicBool,
-    rx: &mpsc::Receiver<Value>,
-    input: &mut ChildStdin,
+    broker: &mut Broker,
+    signals: &Signals,
     request: &impl Fn(&str, Value) -> Value,
     second: &Value,
 ) -> Value {
+    let Broker { input, rx, .. } = broker;
+    let Signals {
+        commands,
+        inject_tree,
+        inject_command,
+    } = signals;
     inject_tree.store(true, Ordering::SeqCst);
     writeln!(
         input,

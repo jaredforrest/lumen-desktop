@@ -70,11 +70,10 @@ fn retire(
 }
 pub(super) fn response(
     session: &PreviewSession,
-    request: &Value,
+    (id, request): (u64, &Value),
     capabilities: &mut HashMap<u64, String>,
     workers: &Arc<Mutex<HashMap<u64, Worker>>>,
 ) -> Value {
-    let id = request["id"].as_u64().unwrap();
     let action = request["action"].as_str().unwrap_or("");
     let mut value = match action {
         "preview" => preview(session, request, id, capabilities),
@@ -82,8 +81,8 @@ pub(super) fn response(
         "cancel-action" => {
             let target = request["target"].as_u64();
             let mut accepted = false;
-            if let Some(target) = target {
-                if let Some(worker) = workers.lock().unwrap().get(&target) {
+            if let (Some(target), Ok(running)) = (target, workers.lock()) {
+                if let Some(worker) = running.get(&target) {
                     accepted = worker.capability == request["capability"].as_str().unwrap_or("")
                         && matches!(worker.operation.as_str(), "ocr" | "cutout" | "image-markup");
                     if accepted {

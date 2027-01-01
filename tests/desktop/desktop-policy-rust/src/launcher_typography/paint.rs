@@ -1,32 +1,4 @@
 use super::*;
-pub(super) fn ink(histogram: &str, rgb: [u8; 3]) -> Result<usize> {
-    let mut pixels = 0usize;
-    for line in histogram.lines() {
-        let Some((count, rest)) = line.trim().split_once(':') else {
-            continue;
-        };
-        let Some((_, tuple)) = rest.split_once('(') else {
-            continue;
-        };
-        let Some((tuple, _)) = tuple.split_once(')') else {
-            continue;
-        };
-        let channels = tuple
-            .split(',')
-            .take(3)
-            .map(|v| v.trim().parse::<i32>())
-            .collect::<std::result::Result<Vec<_>, _>>()?;
-        if channels.len() == 3
-            && channels
-                .iter()
-                .enumerate()
-                .all(|(i, v)| (v - rgb[i] as i32).abs() <= 32)
-        {
-            pixels += count.trim().parse::<usize>()?
-        }
-    }
-    Ok(pixels)
-}
 fn measure(ctx: &Context, capture: &Path, body: &Value, text: &Value) -> Result<Option<Value>> {
     let rect = &text["rect"];
     let x = (body["x"].as_f64().unwrap_or(0.) + rect["x"].as_f64().unwrap_or(0.)).round() as i64;
@@ -57,7 +29,7 @@ fn measure(ctx: &Context, capture: &Path, body: &Value, text: &Value) -> Result<
             "histogram:info:",
         ],
     )?;
-    let pixels = ink(&histogram, rgb)?;
+    let pixels = crate::histogram::ink(&histogram, rgb, 32)?;
     Ok(Some(
         json!({"text":text["text"],"inkPixels":pixels,"cropPixels":w*h,"rect":rect}),
     ))

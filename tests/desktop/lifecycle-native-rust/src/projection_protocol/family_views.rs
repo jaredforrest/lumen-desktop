@@ -18,8 +18,7 @@ pub(super) fn present_modal(
     client: usize,
     id: u64,
     log: &std::path::Path,
-    before: &Value,
-    owner_before: &Value,
+    (before, owner_before): (&Value, &Value),
 ) -> Result<(Value, Value, Value)> {
     send(f, client, log, "modal", "foreground-family-modal")?;
     let child = wait("real owned modal mapped", || {

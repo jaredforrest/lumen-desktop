@@ -26,8 +26,8 @@ pub fn unlock() -> Result<Value> {
         }
     }
     let result = launcher
-        .arg("foot")
         .args([
+            "foot",
             "--app-id=lumen-vault-unlock",
             "--title=Unlock Bitwarden for Wi-Fi sync",
         ])

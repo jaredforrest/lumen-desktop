@@ -52,22 +52,7 @@ impl Driver {
         }
         args.extend_from_slice(&["-c", conf_text]);
         self.launch(&sway, &args, "sway")?;
-        let sock = wait("Sway IPC", || {
-            first_file(&self.runtime, "sway-ipc", ".lock")
-        })?;
-        let display = wait("Wayland display", || {
-            first_file(&self.runtime, "wayland-", ".lock")
-        })?;
-        self.vars
-            .insert("SWAYSOCK".into(), sock.display().to_string());
-        self.vars.insert(
-            "WAYLAND_DISPLAY".into(),
-            display
-                .file_name()
-                .ok_or("Display name missing")?
-                .to_string_lossy()
-                .into(),
-        );
+        self.vars.extend(display_environment(&self.runtime)?);
         Ok(())
     }
     fn appearance(&mut self) -> Result<()> {
@@ -128,4 +113,48 @@ impl Driver {
         }
         Ok(())
     }
+}
+
+// Sway IPC needs an absolute path. Wayland resolves its socket relative to
+// XDG_RUNTIME_DIR. Wait for each independently and skip both kinds of lock.
+fn display_environment(runtime: &Path) -> Result<[(String, String); 2]> {
+    let socket = |label: &str, prefix: &str| wait(label, || first_file(runtime, prefix, ".lock"));
+    let ipc = socket("Sway IPC", "sway-ipc")?;
+    let display = socket("Wayland display", "wayland-")?;
+    let name = display.file_name().ok_or("Display name missing")?;
+    Ok([
+        ("SWAYSOCK".into(), ipc.display().to_string()),
+        (
+            "WAYLAND_DISPLAY".into(),
+            name.to_string_lossy().into_owned(),
+        ),
+    ])
+}
+
+#[test]
+fn ipc_path_and_relative_wayland_display() -> Result<()> {
+    let nonce = SystemTime::now().duration_since(UNIX_EPOCH)?.as_nanos();
+    let dir = env::temp_dir().join(format!("smoke-display-{}-{nonce}", std::process::id()));
+    fs::create_dir(&dir)?;
+    let files = [
+        "sway-ipc.lock",
+        "wayland-0.lock",
+        "wayland-1",
+        "sway-ipc.1.sock",
+    ];
+    for name in files {
+        File::create(dir.join(name))?;
+    }
+    let endpoints = display_environment(&dir);
+    for name in files {
+        fs::remove_file(dir.join(name))?;
+    }
+    fs::remove_dir(&dir)?;
+    let env = BTreeMap::from(endpoints?);
+    assert_eq!(
+        env["SWAYSOCK"],
+        dir.join("sway-ipc.1.sock").display().to_string()
+    );
+    assert_eq!(env["WAYLAND_DISPLAY"], "wayland-1");
+    Ok(())
 }

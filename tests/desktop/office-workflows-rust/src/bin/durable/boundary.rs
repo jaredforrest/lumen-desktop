@@ -18,26 +18,16 @@ pub(super) fn outer(mut o: Options) -> Result<()> {
         &[o.writer.clone(), exe.clone()],
     )
     .map_err(|e| error(e.to_string()))?;
-    let exe = if exe.starts_with(&source) {
-        Path::new("/source").join(exe.strip_prefix(&source)?)
-    } else {
-        exe
-    };
-    let status = Command::new("lumen-application-isolation")
-        .args(["run", "--source"])
-        .arg(&source)
-        .arg("--output")
-        .arg(&o.output)
-        .arg("--")
-        .arg(exe)
+    let mut command = shared::isolated(&source, &o.output, exe)?;
+    command
         .arg("--inside")
         .arg("--app")
         .arg(&o.app)
         .arg("--provider-cli")
         .arg(&o.writer)
         .arg("--output")
-        .arg("/artifacts")
-        .status();
+        .arg("/artifacts");
+    let status = command.status();
     frozen
         .finish(
             &o.output,
@@ -48,24 +38,6 @@ pub(super) fn outer(mut o: Options) -> Result<()> {
         status?.success(),
         "Isolated provider history fixture failed",
     );
-}
-pub(super) fn verify_logs(o: &Options) -> Result<()> {
-    for entry in fs::read_dir(&o.output)? {
-        let path = entry?.path();
-        if path
-            .file_name()
-            .is_some_and(|n| n.to_string_lossy().starts_with("provider-"))
-        {
-            let log = fs::read_to_string(path)?;
-            ensure(
-                !["warning:", "ResourceWarning", "Exception ignored"]
-                    .iter()
-                    .any(|word| log.contains(word)),
-                "Provider warning emitted",
-            )?;
-        }
-    }
-    Ok(())
 }
 
 pub(super) fn options() -> Result<Options> {

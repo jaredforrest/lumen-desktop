@@ -12,7 +12,7 @@ pub(super) fn family_bounds(f: &mut Fixture) -> Result<()> {
     let members = bounds::collect(f, pid)?;
     let before = bounds::verify_members(f, &members)?;
     let raised = bounds::raise(f, id, &members, &before)?;
-    let overflow = bounds::overflow(f, client, &log, pid, id, &raised)?;
+    let overflow = bounds::overflow(f, Client { client, log: &log }, pid, id, &raised)?;
     bounds::verify_overflow(f, id, &origin, &overflow)?;
     bounds::refuse_overflow(f, &overflow)?;
     save(
@@ -24,7 +24,13 @@ pub(super) fn family(f: &mut Fixture, primary: u64) -> Result<()> {
     let (client, id, log) = launch(f, false, "family-protocol")?;
     let (child_id, owner) = modal_family(f, id, client, &log)?;
     let owned_id = owned_family(f, id, client, &log, child_id)?;
-    let background_id = background_modal(f, id, client, &log, primary, owned_id, &owner)?;
+    let background_id = background_modal(
+        f,
+        id,
+        Client { client, log: &log },
+        primary,
+        (owned_id, &owner),
+    )?;
     utility_child(f, id, client, &log, background_id)?;
     save(
         &f.options.output.join("result.json"),
@@ -38,7 +44,7 @@ pub(super) fn run(f: &mut Fixture, primary: u64) -> Result<()> {
     let (client, id, log) = launch(f, false, "ordinary-protocol")?;
     let origin = fullscreen::project(f, id, primary)?;
     fullscreen::modal(f, id, client, &log)?;
-    fullscreen::reject_modal(f, primary, id, client, &log, &origin)?;
+    fullscreen::reject_modal(f, primary, id, Client { client, log: &log }, &origin)?;
     fullscreen::foreground(f, client, &log, id, &origin)?;
     fullscreen::explicit(f, id, &origin)?;
     fullscreen::move_output(f, id)?;
@@ -74,7 +80,7 @@ fn modal_family(
     let (before, owner_before) = family_views::focus_owner(f, id)?;
 
     let (child, owner, current) =
-        family_views::present_modal(f, client, id, log, &before, &owner_before)?;
+        family_views::present_modal(f, client, id, log, (&before, &owner_before))?;
 
     family_views::verify_owner(&child, &owner, &current)?;
 
@@ -106,11 +112,9 @@ fn owned_family(
 fn background_modal(
     f: &mut Fixture,
     id: u64,
-    client: usize,
-    log: &std::path::Path,
+    Client { client, log }: Client<'_>,
     primary: u64,
-    owned_id: u64,
-    owner: &Value,
+    (owned_id, owner): (u64, &Value),
 ) -> Result<u64> {
     let (background, background_focus) = background::present(f, client, log, primary, owned_id)?;
 
@@ -143,4 +147,9 @@ fn utility_child(
     utility::independent(f, id, utility_id)?;
 
     Ok(())
+}
+
+struct Client<'a> {
+    client: usize,
+    log: &'a std::path::Path,
 }

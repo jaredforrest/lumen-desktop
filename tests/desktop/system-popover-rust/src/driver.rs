@@ -1,22 +1,8 @@
 use super::*;
+#[path = "../../fixture-support/controls/process.rs"]
+mod process;
 
 impl Driver {
-    pub(super) fn call(&self, program: &str, args: &[&str]) -> Result<String> {
-        let output = Command::new(program)
-            .args(args)
-            .env_clear()
-            .envs(&self.vars)
-            .output()?;
-        require(
-            output.status.success(),
-            format!(
-                "{program} {:?}: {}",
-                args,
-                String::from_utf8_lossy(&output.stderr)
-            ),
-        )?;
-        Ok(String::from_utf8(output.stdout)?.trim().into())
-    }
     pub(super) fn ipc(&self, method: &str, args: &[&str]) -> Result<String> {
         let mut words = vec![
             "-p",
@@ -38,15 +24,6 @@ impl Driver {
         mut probe: impl FnMut() -> Result<bool>,
     ) -> Result<()> {
         wait(label, || probe().map(|value| value.then_some(())))?;
-        Ok(())
-    }
-    pub(super) fn launch(&mut self, program: &Path, args: &[&str], name: &str) -> Result<()> {
-        self.processes.push(Managed::launch(
-            program,
-            args,
-            &self.vars,
-            &self.out.join(name),
-        )?);
         Ok(())
     }
 }

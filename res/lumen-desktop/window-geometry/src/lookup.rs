@@ -1,12 +1,16 @@
 use super::{Result, Row, Value};
+struct Target<'a> {
+    app: &'a str,
+    title: &'a str,
+    pid: u32,
+    container: u64,
+}
+
 fn walk(
     node: &Value,
     workspace: Option<&Value>,
     floating: bool,
-    app: &str,
-    title: &str,
-    pid: u32,
-    container: u64,
+    target: &Target<'_>,
     matches: &mut Vec<Row>,
 ) {
     let workspace = if node["type"] == "workspace" {
@@ -15,10 +19,10 @@ fn walk(
         workspace
     };
     let floating = floating || node["type"] == "floating_con";
-    if node["app_id"] == app
-        && node["name"] == title
-        && node["pid"].as_u64() == Some(pid as u64)
-        && (container == 0 || node["id"].as_u64() == Some(container))
+    if node["app_id"] == target.app
+        && node["name"] == target.title
+        && node["pid"].as_u64() == Some(target.pid as u64)
+        && (target.container == 0 || node["id"].as_u64() == Some(target.container))
     {
         matches.push(Row {
             node: node.clone(),
@@ -30,16 +34,20 @@ fn walk(
     for kind in ["nodes", "floating_nodes"] {
         if let Some(children) = node[kind].as_array() {
             for child in children {
-                walk(
-                    child, workspace, floating, app, title, pid, container, matches,
-                );
+                walk(child, workspace, floating, target, matches);
             }
         }
     }
 }
 pub(super) fn matching(tree: &Value, app: &str, title: &str, pid: u32, container: u64) -> Vec<Row> {
     let mut rows = Vec::new();
-    walk(tree, None, false, app, title, pid, container, &mut rows);
+    let target = Target {
+        app,
+        title,
+        pid,
+        container,
+    };
+    walk(tree, None, false, &target, &mut rows);
     rows
 }
 pub(super) fn exact(tree: &Value, app: &str, title: &str, pid: u32, container: u64) -> Result<Row> {

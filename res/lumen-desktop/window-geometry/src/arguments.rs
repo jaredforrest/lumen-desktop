@@ -1,17 +1,21 @@
 use super::{Args, Result, owned_geometry};
 type Options = std::collections::HashMap<String, String>;
-fn options() -> Result<(Options, bool, bool)> {
+#[derive(Default)]
+struct Flags {
+    watch: bool,
+    restore_owned: bool,
+}
+fn options() -> Result<(Options, Flags)> {
     let mut values = std::collections::HashMap::new();
-    let mut watch = false;
-    let mut restore_owned = false;
+    let mut flags = Flags::default();
     let mut input = std::env::args().skip(1);
     while let Some(key) = input.next() {
         if key == "--watch" {
-            watch = true;
+            flags.watch = true;
             continue;
         }
         if key == "--restore-owned" {
-            restore_owned = true;
+            flags.restore_owned = true;
             continue;
         }
         if !key.starts_with("--") {
@@ -19,7 +23,7 @@ fn options() -> Result<(Options, bool, bool)> {
         }
         values.insert(key, input.next().ok_or("Missing geometry value")?);
     }
-    Ok((values, watch, restore_owned))
+    Ok((values, flags))
 }
 fn number(values: &Options, key: &str, default: i64) -> Result<i64> {
     values
@@ -27,11 +31,7 @@ fn number(values: &Options, key: &str, default: i64) -> Result<i64> {
         .map(|value| value.parse::<i64>().map_err(|_| format!("Invalid {key}")))
         .unwrap_or(Ok(default))
 }
-fn validate(
-    values: &Options,
-    watch: bool,
-    restore_owned: bool,
-) -> Result<(u64, Option<String>, i64)> {
+fn validate(values: &Options, flags: &Flags) -> Result<(u64, Option<String>, i64)> {
     let number = |key, default| number(values, key, default);
     let margin_width = values.get("--margin-width");
     let margin_height = values.get("--margin-height");
@@ -50,11 +50,11 @@ fn validate(
     let owner_key = values.get("--owner-key").cloned();
     if let Some(key) = &owner_key {
         owned_geometry::owner_key(key)?;
-        if !watch {
+        if !flags.watch {
             return Err("Owned registration requires the geometry observer".into());
         }
     }
-    if restore_owned && owner_key.is_none() {
+    if flags.restore_owned && owner_key.is_none() {
         return Err("Owned restoration requires an explicit registered owner".into());
     }
     let observer_token = number("--observer-token", 0)?;
@@ -64,8 +64,12 @@ fn validate(
     Ok((container as u64, owner_key, observer_token))
 }
 pub(super) fn arguments() -> Result<Args> {
-    let (values, watch, restore_owned) = options()?;
-    let (container, owner_key, observer_token) = validate(&values, watch, restore_owned)?;
+    let (values, flags) = options()?;
+    let (container, owner_key, observer_token) = validate(&values, &flags)?;
+    let Flags {
+        watch,
+        restore_owned,
+    } = flags;
     let number = |key, default| number(&values, key, default);
     let text = |key: &str| {
         values

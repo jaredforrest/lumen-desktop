@@ -1,29 +1,16 @@
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
 use std::env;
-use std::error::Error;
 use std::ffi::OsString;
 use std::fs::{self, File};
 use std::os::unix::fs::{PermissionsExt, symlink};
 use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
-use std::thread;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
-pub type Result<T> = std::result::Result<T, Box<dyn Error>>;
-pub fn fail(message: impl Into<String>) -> Box<dyn Error> {
-    message.into().into()
-}
-pub fn require(ok: bool, message: impl Into<String>) -> Result<()> {
-    if ok { Ok(()) } else { Err(fail(message)) }
-}
-pub fn pause(ms: u64) {
-    thread::sleep(Duration::from_millis(ms));
-}
-pub fn save(path: &Path, value: &Value) -> Result<()> {
-    fs::write(path, format!("{}\n", serde_json::to_string_pretty(value)?))?;
-    Ok(())
-}
+#[path = "../../fixture-support/harness_checks.rs"]
+mod checks;
+pub use checks::{Result, fail, pause, require, save};
 pub fn read(path: &Path) -> Result<Value> {
     Ok(serde_json::from_slice(&fs::read(path)?)?)
 }

@@ -35,14 +35,10 @@ fn parse_style(stroke: &Value) -> Result<(Tool, Rgba<u8>, f64), Unavailable> {
         Some("rectangle") => Tool::Rectangle,
         _ => return Err(invalid()),
     };
-    let raw = stroke["color"].as_str().ok_or_else(invalid)?.as_bytes();
-    if raw.len() != 7 || raw[0] != b'#' || !raw[1..].iter().all(u8::is_ascii_hexdigit) {
-        return Err(invalid());
-    }
-    let hex = |index| {
-        u8::from_str_radix(std::str::from_utf8(&raw[index..index + 2]).unwrap(), 16).unwrap()
-    };
-    let color = Rgba([hex(1), hex(3), hex(5), 255]);
+    let raw = stroke["color"].as_str().and_then(|value| value.strip_prefix('#')).ok_or_else(invalid)?;
+    let mut rgb = [0_u8; 3];
+    hex::decode_to_slice(raw, &mut rgb).map_err(|_| invalid())?;
+    let color = Rgba([rgb[0], rgb[1], rgb[2], 255]);
     let width = number(&stroke["width"])
         .filter(|width| (0.001..=0.05).contains(width))
         .ok_or_else(invalid)?;

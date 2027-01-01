@@ -20,7 +20,13 @@ fn fixture(events: Vec<&str>) -> tempfile::TempDir {
 #[test]
 fn oneoff_and_vendor_fields_keep_editable_london_row() {
     let root = fixture(vec![
-        "BEGIN:VEVENT\nUID:fixture\nDTSTART:20261008T080000Z\nDTEND:20261008T090000Z\nSUMMARY:Appointment\nX-EVOLUTION-CALDAV-ETAG:version-one\nEND:VEVENT\n",
+        "BEGIN:VEVENT\n\
+         UID:fixture\n\
+         DTSTART:20261008T080000Z\n\
+         DTEND:20261008T090000Z\n\
+         SUMMARY:Appointment\n\
+         X-EVOLUTION-CALDAV-ETAG:version-one\n\
+         END:VEVENT\n",
     ]);
     let (rows, days) = read_cached(
         root.path(),
@@ -41,8 +47,21 @@ fn oneoff_and_vendor_fields_keep_editable_london_row() {
 }
 #[test]
 fn weekly_exception_and_detached_override() {
-    let master = "BEGIN:VEVENT\nUID:fixture\nDTSTART:20261001T080000Z\nDTEND:20261001T090000Z\nRRULE:FREQ=WEEKLY;COUNT=4\nEXDATE:20261015T080000Z\nSUMMARY:Master\nEND:VEVENT\n";
-    let moved = "BEGIN:VEVENT\nUID:fixture\nRECURRENCE-ID:20261008T080000Z\nDTSTART:20261008T110000Z\nDTEND:20261008T120000Z\nSUMMARY:Moved\nEND:VEVENT\n";
+    let master = "BEGIN:VEVENT\n\
+                  UID:fixture\n\
+                  DTSTART:20261001T080000Z\n\
+                  DTEND:20261001T090000Z\n\
+                  RRULE:FREQ=WEEKLY;COUNT=4\n\
+                  EXDATE:20261015T080000Z\n\
+                  SUMMARY:Master\n\
+                  END:VEVENT\n";
+    let moved = "BEGIN:VEVENT\n\
+                 UID:fixture\n\
+                 RECURRENCE-ID:20261008T080000Z\n\
+                 DTSTART:20261008T110000Z\n\
+                 DTEND:20261008T120000Z\n\
+                 SUMMARY:Moved\n\
+                 END:VEVENT\n";
     let root = fixture(vec![master, moved]);
     let (rows, days) = read_cached(
         root.path(),
@@ -67,7 +86,13 @@ fn weekly_exception_and_detached_override() {
 fn all_day_end_is_exclusive_and_attendee_events_are_protected() {
     let day =
         "BEGIN:VEVENT\nUID:day\nDTSTART;VALUE=DATE:20261008\nDTEND;VALUE=DATE:20261010\nSUMMARY:Two days\nEND:VEVENT\n";
-    let attendee = "BEGIN:VEVENT\nUID:guest\nDTSTART:20261008T080000Z\nDTEND:20261008T090000Z\nATTENDEE:mailto:fixture@example.org\nSUMMARY:Invitation\nEND:VEVENT\n";
+    let attendee = "BEGIN:VEVENT\n\
+                    UID:guest\n\
+                    DTSTART:20261008T080000Z\n\
+                    DTEND:20261008T090000Z\n\
+                    ATTENDEE:mailto:fixture@example.org\n\
+                    SUMMARY:Invitation\n\
+                    END:VEVENT\n";
     let root = fixture(vec![day, attendee]);
     let (rows, days) = read_cached(
         root.path(),

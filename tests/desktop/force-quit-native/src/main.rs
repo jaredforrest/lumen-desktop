@@ -146,7 +146,8 @@ fn main_inner() -> Result<i32> {
         .arg("--sway")
         .arg(&options.sway)
         .arg("--wtype")
-        .arg(&options.wtype)
+        .arg(&options.wtype);
+    child
         .arg("--shell-source")
         .arg(&options.source)
         .arg("--output")

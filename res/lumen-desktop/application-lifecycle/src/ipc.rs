@@ -4,6 +4,7 @@ use super::{
 };
 pub fn epoch(path: &Path) -> Result<String> {
     let info = fs::symlink_metadata(path).map_err(|error| error.to_string())?;
+    // SAFETY: getuid reads the real UID without taking pointers or requiring privileges..
     if !info.file_type().is_socket() || info.uid() != unsafe { libc::getuid() } {
         return Err("Compositor endpoint is not an owned socket".into());
     }

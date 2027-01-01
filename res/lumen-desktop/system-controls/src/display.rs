@@ -1,5 +1,5 @@
 use super::{
-    AsRawFd, OpenOptions, OpenOptionsExt, Path, PathBuf, PermissionsExt, Result, Value, env, fs,
+    OpenOptions, OpenOptionsExt, Path, PathBuf, PermissionsExt, Result, Value, env, fs,
     json, run,
 };
 fn boottime() -> f64 {
@@ -7,6 +7,7 @@ fn boottime() -> f64 {
         tv_sec: 0,
         tv_nsec: 0,
     };
+    // SAFETY: time is a writable timespec for CLOCK_BOOTTIME and remains initialized on error.
     unsafe {
         libc::clock_gettime(libc::CLOCK_BOOTTIME, &mut time);
     }
@@ -16,6 +17,7 @@ fn cache_path() -> PathBuf {
     let runtime = env::var_os("XDG_RUNTIME_DIR")
         .map(PathBuf::from)
         .unwrap_or_else(env::temp_dir);
+    // SAFETY: getuid returns the per-user cache owner by value and takes no arguments.
     runtime.join(format!("lumen-ddc-{}.json", unsafe { libc::getuid() }))
 }
 fn locked<T>(file: &Path, action: impl FnOnce() -> Result<T>) -> Result<T> {
@@ -27,7 +29,7 @@ fn locked<T>(file: &Path, action: impl FnOnce() -> Result<T>) -> Result<T> {
         .open(&lock)
         .map_err(|e| e.to_string())?;
     fs::set_permissions(lock, fs::Permissions::from_mode(0o600)).map_err(|e| e.to_string())?;
-    if unsafe { libc::flock(handle.as_raw_fd(), libc::LOCK_EX) } != 0 {
+    if handle.lock().is_err() {
         return Err("Display cache is unavailable".into());
     }
     action()

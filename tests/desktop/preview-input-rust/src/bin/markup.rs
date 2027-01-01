@@ -17,22 +17,30 @@ struct Opt {
     output: PathBuf,
     effects: bool,
 }
+#[derive(Default)]
+struct Parsed {
+    launcher: Option<PathBuf>,
+    sway: Option<PathBuf>,
+    pointer: Option<PathBuf>,
+    keyboard: Option<PathBuf>,
+    output: Option<PathBuf>,
+    effects: bool,
+}
 impl Opt {
     fn parse() -> Result<Self> {
-        let (mut launcher, mut sway, mut pointer, mut keyboard, mut output, mut effects) =
-            (None, None, None, None, None, false);
+        let mut parsed = Parsed::default();
         let mut args = env::args_os().skip(1);
         while let Some(arg) = args.next() {
             let mut next = || -> Result<PathBuf> {
                 Ok(PathBuf::from(args.next().ok_or("missing argument value")?))
             };
             match arg.to_str() {
-                Some("--launcher") => launcher = Some(next()?),
-                Some("--sway") => sway = Some(next()?),
-                Some("--pointer-tool") => pointer = Some(next()?),
-                Some("--keyboard") => keyboard = Some(next()?),
-                Some("--output") => output = Some(next()?),
-                Some("--effects") => effects = true,
+                Some("--launcher") => parsed.launcher = Some(next()?),
+                Some("--sway") => parsed.sway = Some(next()?),
+                Some("--pointer-tool") => parsed.pointer = Some(next()?),
+                Some("--keyboard") => parsed.keyboard = Some(next()?),
+                Some("--output") => parsed.output = Some(next()?),
+                Some("--effects") => parsed.effects = true,
                 _ => {
                     return Err(fail(format!(
                         "Unknown markup argument: {}",
@@ -41,16 +49,17 @@ impl Opt {
                 }
             }
         }
-        Self::resolve(launcher, sway, pointer, keyboard, output, effects)
+        Self::resolve(parsed)
     }
-    fn resolve(
-        launcher: Option<PathBuf>,
-        sway: Option<PathBuf>,
-        pointer: Option<PathBuf>,
-        keyboard: Option<PathBuf>,
-        output: Option<PathBuf>,
-        effects: bool,
-    ) -> Result<Self> {
+    fn resolve(parsed: Parsed) -> Result<Self> {
+        let Parsed {
+            launcher,
+            sway,
+            pointer,
+            keyboard,
+            output,
+            effects,
+        } = parsed;
         Ok(Self {
             launcher: launcher.ok_or("launcher")?,
             sway: sway.ok_or("sway")?,
@@ -61,7 +70,8 @@ impl Opt {
         })
     }
 }
-use images::{close_colour, node, oriented, patch};
+use images::{close_colour, oriented, patch};
+use lumen_preview_input_fixtures::preview_node as node;
 struct Test {
     f: Session,
     o: Opt,

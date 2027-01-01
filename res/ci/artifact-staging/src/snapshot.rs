@@ -1,7 +1,7 @@
-use super::traversal::{read_names, walk};
+use super::traversal::{Stage, read_names};
 use super::{
-    Limits, MetadataExt, OpenOptionsExt, OsStrExt, Path, Report, Result, destination_parent,
-    fs, io, matches, patterns,
+    Limits, MetadataExt, OpenOptionsExt, OsStrExt, Path, Report, Result, destination_parent, fs,
+    io, matches, patterns,
 };
 pub(super) fn stage(root: &Path, includes: &str, output: &Path, limits: Limits) -> Result<Report> {
     let policy = patterns(includes)?;
@@ -13,7 +13,15 @@ pub(super) fn stage(root: &Path, includes: &str, output: &Path, limits: Limits) 
     }
     let temporary = parent.join(format!(".lumen-artifact-stage-{}", std::process::id()));
     fs::create_dir(&temporary)?;
-    let result = collect(&root, &policy, includes, &temporary, &output, limits);
+    let stage = Stage {
+        directory: &temporary,
+        limits,
+        report: Report {
+            metadata_bytes: includes.len() as u64 + 512,
+            ..Report::default()
+        },
+    };
+    let result = collect(&root, &policy, includes, &output, stage);
     if result.is_err() {
         let _ = fs::remove_dir_all(temporary);
     }
@@ -23,26 +31,26 @@ fn collect(
     root: &Path,
     policy: &[&str],
     includes: &str,
-    temporary: &Path,
     output: &Path,
-    limits: Limits,
+    mut stage: Stage<'_>,
 ) -> Result<Report> {
-    let mut report = Report {
-        metadata_bytes: includes.len() as u64 + 512,
-        ..Report::default()
-    };
-    if report.metadata_bytes > limits.bytes {
+    if stage.report.metadata_bytes > stage.limits.bytes {
         return Err("Artifact manifest byte budget exceeded".into());
     }
     let artifacts = root.join("artifacts");
     match fs::symlink_metadata(&artifacts) {
         Ok(meta) if meta.file_type().is_dir() => {
-            copy_selected(&artifacts, &meta, policy, temporary, limits, &mut report)?;
+            copy_selected(&artifacts, &meta, policy, &mut stage)?;
         }
         Ok(_) => return Err("Original artifacts root is not a real directory".into()),
         Err(error) if error.kind() == io::ErrorKind::NotFound => {}
         Err(error) => return Err(error.into()),
     }
+    let Stage {
+        directory: temporary,
+        limits,
+        report,
+    } = stage;
     if report.files == 0 {
         return Err(format!(
             "No regular fixture evidence selected ({} special entries omitted)",
@@ -58,9 +66,7 @@ fn copy_selected(
     artifacts: &Path,
     meta: &fs::Metadata,
     policy: &[&str],
-    temporary: &Path,
-    limits: Limits,
-    report: &mut Report,
+    stage: &mut Stage<'_>,
 ) -> Result<()> {
     let directory = fs::OpenOptions::new()
         .read(true)
@@ -70,20 +76,12 @@ fn copy_selected(
     if current.dev() != meta.dev() || current.ino() != meta.ino() {
         return Err("Artifact root changed during staging".into());
     }
-    for name in read_names(&directory, limits, report)? {
+    for name in read_names(&directory, stage.limits, &mut stage.report)? {
         if policy
             .iter()
             .any(|pattern| matches(name.as_bytes(), pattern))
         {
-            walk(
-                &directory,
-                &name,
-                &Path::new("artifacts").join(&name),
-                temporary,
-                limits,
-                report,
-                0,
-            )?;
+            stage.walk(&directory, &name, &Path::new("artifacts").join(&name), 0)?;
         }
     }
     Ok(())

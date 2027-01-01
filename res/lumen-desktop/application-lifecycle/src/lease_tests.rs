@@ -10,6 +10,7 @@ struct Forked { pid: Option<libc::pid_t>, control: UnixStream }
 impl Forked {
     fn running(&mut self) -> std::io::Result<bool> {
         let Some(pid) = self.pid else { return Ok(false); };
+        // SAFETY: The tracked child has not been reaped and null discards status.
         let result = unsafe { libc::waitpid(pid, std::ptr::null_mut(), libc::WNOHANG) };
         if result == 0 { return Ok(true); }
         if result == pid {
@@ -30,8 +31,10 @@ impl Forked {
         let pid = self.pid.take().unwrap();
         // The child has an independent three-second bound as well. Always reap,
         // including when an assertion unwinds before the normal release.
+        // SAFETY: pid is the unreaped fixture child, so it cannot yet be reused.
         unsafe { libc::kill(pid, libc::SIGKILL); }
         loop {
+            // SAFETY: Wait for this child only and discard its exit status with null.
             let result = unsafe { libc::waitpid(pid, std::ptr::null_mut(), 0) };
             if result >= 0 || std::io::Error::last_os_error().kind() != std::io::ErrorKind::Interrupted { break; }
         }
@@ -45,12 +48,14 @@ fn fork_holder(store: &mut ObservationStore, drop_child_lease: bool) -> Forked {
     let parent_fd = parent.as_raw_fd();
     let child_fd = child.as_raw_fd();
     let lease = &raw mut store.lock;
+    // SAFETY: The child takes the syscall-only branch and terminates via _exit.
     let pid = unsafe { libc::fork() };
     assert!(pid >= 0);
     if pid == 0 {
         // After a multithreaded fork use only async-signal-safe syscalls. This
         // exact lease destructor performs getpid/flock/close, with no heap
         // fields or allocation. Do not drop the surrounding store in the child.
+        // SAFETY: lease is exclusive in the fork copy. _exit prevents a second drop or socket close.
         unsafe {
             libc::close(parent_fd);
             if drop_child_lease { std::ptr::drop_in_place(lease); }
@@ -105,6 +110,7 @@ fn fork_cleanup_does_not_signal_after_reaping_or_echild() {
         if external_reap {
             let pid = holder.pid.unwrap();
             loop {
+                // SAFETY: WNOHANG targets the fixture child and no status storage is requested.
                 let result = unsafe { libc::waitpid(pid, std::ptr::null_mut(), libc::WNOHANG) };
                 if result == pid { break; }
                 assert_eq!(result, 0);

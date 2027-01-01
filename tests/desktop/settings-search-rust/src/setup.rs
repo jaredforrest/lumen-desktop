@@ -90,14 +90,14 @@ fn environment(opt: &Options) -> Result<Environment> {
 }
 fn assets(out: &Path, runtime: &Path, vars: &mut Environment) -> Result<(&'static Path, PathBuf)> {
     let assets = out.join("assets");
-    copy_tree(
-        Path::new(
-            vars.get("LUMEN_DESKTOP_ASSETS")
-                .ok_or("Installed assets missing")?,
-        ),
-        &assets,
-    )?;
+    let installed = vars
+        .get("LUMEN_DESKTOP_ASSETS")
+        .ok_or("Installed assets missing")?;
+    copy_tree(Path::new(installed), &assets)?;
     for name in [
+        "SettingsNotifications.qml",
+        "SettingsWindowGroups.qml",
+        "SettingsWindowControls.qml",
         "SettingsWindow.qml",
         "SettingsAppearance.qml",
         "SettingsDesktop.qml",

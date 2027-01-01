@@ -14,6 +14,19 @@ use std::{
     },
     time::{Duration, Instant},
 };
+#[derive(Default)]
+struct Signals {
+    commands: AtomicUsize,
+    inject_tree: AtomicBool,
+    inject_command: AtomicBool,
+}
+
+struct Broker {
+    process: Owned,
+    input: ChildStdin,
+    rx: mpsc::Receiver<Value>,
+}
+
 struct Owned(Child);
 impl Drop for Owned {
     fn drop(&mut self) {
@@ -54,30 +67,13 @@ fn real_broker_requires_current_inventory_and_observed_revision_before_dispatch(
     let tree = Arc::new(Mutex::new(
         json!({"type":"root","nodes":[{"type":"workspace","name":"one","nodes":[node]}]}),
     ));
-    let commands = Arc::new(AtomicUsize::new(0));
-    let inject_tree = Arc::new(AtomicBool::new(false));
-    let inject_command = Arc::new(AtomicBool::new(false));
+    let signals = Arc::new(Signals::default());
     let (events_tx, events_rx) = mpsc::channel();
-    let provider = provider::start(
-        listener,
-        tree.clone(),
-        commands.clone(),
-        inject_tree.clone(),
-        inject_command.clone(),
-        events_tx,
-    );
-    let (broker, mut input, rx, reader) = launch(&socket, &directory);
-    let events = exercise(
-        &broker,
-        &mut input,
-        &rx,
-        events_rx,
-        &commands,
-        &inject_tree,
-        &inject_command,
-    );
-    drop(input);
-    drop(broker);
+    let provider = provider::start(listener, tree, signals.clone(), events_tx);
+    let (mut broker, reader) = launch(&socket, &directory);
+    let events = exercise(&mut broker, events_rx, &signals);
+    drop(broker.input);
+    drop(broker.process);
     drop(events);
     provider.join().unwrap();
     reader.join().unwrap();
@@ -86,12 +82,7 @@ fn real_broker_requires_current_inventory_and_observed_revision_before_dispatch(
 fn launch(
     socket: &std::path::Path,
     directory: &std::path::Path,
-) -> (
-    Owned,
-    ChildStdin,
-    mpsc::Receiver<Value>,
-    std::thread::JoinHandle<()>,
-) {
+) -> (Broker, std::thread::JoinHandle<()>) {
     let mut broker = Owned(
         Command::new(env!("CARGO_BIN_EXE_lumen-application-lifecycle"))
             .env("SWAYSOCK", &socket)
@@ -115,46 +106,36 @@ fn launch(
             }
         }
     });
-    (broker, input, rx, reader)
+    (
+        Broker {
+            process: broker,
+            input,
+            rx,
+        },
+        reader,
+    )
 }
 fn exercise(
-    broker: &Owned,
-    input: &mut ChildStdin,
-    rx: &mpsc::Receiver<Value>,
+    broker: &mut Broker,
     events_rx: mpsc::Receiver<UnixStream>,
-    commands: &AtomicUsize,
-    inject_tree: &AtomicBool,
-    inject_command: &AtomicBool,
+    signals: &Signals,
 ) -> UnixStream {
-    let initial = wait_value(&rx, |v| {
+    let initial = wait_value(&broker.rx, |v| {
         v["nativeObservation"]["captures"]
             .as_array()
             .is_some_and(|a| a.len() == 1)
     });
     let observation = initial["nativeObservation"].clone();
-    let request = |id: &str, witness: Value| json!({"action":"focus_native","requestId":id,
+    let request = |id: &str, witness: Value| {
+        json!({"action":"focus_native","requestId":id,
             "capture":observation["captures"][0],"initialFocus":observation["source"],"switchSpace":true,
-            "inventoryWitness":witness});
+            "inventoryWitness":witness})
+    };
     let (mut events, observed) =
-        scenarios::observed(&commands, events_rx, &rx, input, &request, &observation);
-    let second = scenarios::queued(
-        &broker,
-        &commands,
-        &mut events,
-        &rx,
-        input,
-        &request,
-        &observed,
-    );
-    let second = scenarios::buffered(
-        &commands,
-        &inject_tree,
-        &inject_command,
-        &rx,
-        input,
-        &request,
-        &second,
-    );
+        scenarios::observed(broker, &signals.commands, events_rx, &request, &observation);
+    let second = scenarios::queued(broker, &signals.commands, &mut events, &request, &observed);
+    let second = scenarios::buffered(broker, signals, &request, &second);
+    let Broker { input, rx, .. } = broker;
     // An incomplete queued event must retire the real observer before a later
     // native command; header waiting cannot block forever or skip the stream.
     events.write_all(b"i3-").unwrap();
@@ -169,6 +150,6 @@ fn exercise(
     .unwrap();
     input.flush().unwrap();
     wait_value(&rx, |v| v["available"] == false);
-    assert_eq!(commands.load(Ordering::SeqCst), 2);
+    assert_eq!(signals.commands.load(Ordering::SeqCst), 2);
     events
 }

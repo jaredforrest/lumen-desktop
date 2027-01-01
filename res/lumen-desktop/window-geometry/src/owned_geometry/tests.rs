@@ -51,7 +51,7 @@ fn restore_is_bounded_by_live_area_and_rejects_altered_roles() {
         floating: true,
     };
     let saved = json!({"output":"HEADLESS-1","x":600,"y":500,"width":1200,"height":900});
-    let plan = restore_plan(&row, &saved, 480, 320, 32, 32)
+    let plan = restore_plan(&row, &saved, (480, 320), (32, 32))
         .unwrap()
         .unwrap();
     assert_eq!(
@@ -77,7 +77,7 @@ fn restore_is_bounded_by_live_area_and_rejects_altered_roles() {
         let mut altered = row.clone();
         altered.node[field] = value;
         assert!(
-            restore_plan(&altered, &saved, 480, 320, 0, 0)
+            restore_plan(&altered, &saved, (480, 320), (0, 0))
                 .unwrap()
                 .is_none()
         );

@@ -39,7 +39,7 @@ fn run(options: &Options) -> Result<()> {
     let mut values = setup::environment(options, &manifest_path, root, &socket)?;
     let config = root.join("config/lumen-desktop");
     let initial = &manifest["states"][0];
-    let refused = setup::read_only(&manifest, helper, root, &values, &config, initial)?;
+    let refused = setup::read_only(&manifest, (helper, root), &values, &config, initial)?;
     let mut evidence = vec![json!({"case":"read-only opt-in","response":refused})];
     let editor = Editor {
         manifest: &manifest,

@@ -36,7 +36,7 @@ fn next_path(args: &mut impl Iterator<Item = OsString>, message: &'static str) -
 
 fn arguments(
     mut args: impl Iterator<Item = OsString>,
-) -> Result<(PathBuf, PathBuf, bool, bool, bool, Vec<OsString>)> {
+) -> Result<(PathBuf, PathBuf, Policy, Vec<OsString>)> {
     let mut source = None;
     let mut output = None;
     let mut software = false;
@@ -63,9 +63,7 @@ fn arguments(
     Ok((
         source.ok_or("Missing source")?,
         output.ok_or("Missing output")?,
-        software,
-        pty,
-        ssh,
+        Policy { software, pty, ssh },
         command,
     ))
 }
@@ -97,15 +95,15 @@ fn real_main() -> Result<i32> {
     let mut args = env::args_os().skip(1);
     match args.next().as_deref() {
         Some(value) if value == "run" => {
-            let (source, output, software, pty, ssh, command) = arguments(args)?;
-            run(&source, &output, &command, software, pty, ssh)
+            let (source, output, policy, command) = arguments(args)?;
+            run(&source, &output, &command, policy)
         }
         Some(value) if value == "inside-graphics" => {
             inside_graphics(args)?;
             Ok(0)
         }
         Some(value) if value == "probe" => {
-            let (source, output, _, _, ssh, command) = arguments(args)?;
+            let (source, output, Policy { ssh, .. }, command) = arguments(args)?;
             if ssh {
                 return Err(malformed("SSH fixture is supported by run only"));
             }

@@ -4,6 +4,7 @@ fn process_start(pid: u32) -> Result<u64> {
         return Err("reader_unavailable".into());
     }
     let path = format!("/proc/{pid}");
+    // SAFETY: geteuid takes no arguments and returns the effective UID for the procfs owner check.
     if fs::metadata(&path).map_err(|_| "reader_unavailable")?.uid() != unsafe { libc::geteuid() } {
         return Err("reader_unavailable".into());
     }
@@ -60,6 +61,7 @@ impl Reader {
         .await
         .map_err(|_| "provider_timeout")?
         .map_err(|_| "reader_unavailable")?;
+        // SAFETY: geteuid returns a scalar for comparison with the bus credential.
         if uid != unsafe { libc::geteuid() } {
             return Err("reader_unavailable".into());
         }

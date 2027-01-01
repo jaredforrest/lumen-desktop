@@ -12,6 +12,7 @@ impl Control {
             .map_err(|error| error.to_string())?;
         let info = file.metadata().map_err(|error| error.to_string())?;
         if !info.is_file()
+            // SAFETY: getuid reads the real UID without taking pointers or requiring privileges..
             || info.uid() != unsafe { libc::getuid() }
             || info.mode() & 0o077 != 0
             || info.len() > 131072

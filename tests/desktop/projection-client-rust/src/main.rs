@@ -8,7 +8,7 @@ use std::{
     time::{Duration, Instant},
 };
 use wayland_client::{
-    Connection, Dispatch, QueueHandle, delegate_noop,
+    Connection, QueueHandle, delegate_noop,
     protocol::{wl_buffer, wl_compositor, wl_output, wl_registry, wl_shm, wl_shm_pool, wl_surface},
 };
 use wayland_protocols::xdg::{
@@ -52,7 +52,15 @@ fn run() -> Result<()> {
         return Err(error.into());
     }
     let _file = buffer::allocate(&mut state, &qh)?;
-    state.window(&qh, 0, fixed, false, "org.example.ProjectionProtocol")?;
+    state.window(
+        &qh,
+        0,
+        WindowOptions {
+            fixed,
+            modal: false,
+        },
+        "org.example.ProjectionProtocol",
+    )?;
     queue.roundtrip(&mut state)?;
     queue.roundtrip(&mut state)?;
     println!(
@@ -71,5 +79,15 @@ fn main() {
 }
 mod buffer;
 mod commands;
+#[derive(Default)]
+struct WindowOptions {
+    fixed: bool,
+    modal: bool,
+}
 mod dispatch;
 mod events;
+
+type ClientState = State;
+#[path = "../../wayland-fixtures/src/dispatch.rs"]
+mod event_dispatch;
+use event_dispatch::FixtureEvent;

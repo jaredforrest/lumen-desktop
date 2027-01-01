@@ -3,11 +3,11 @@ use serde_json::{Value, json};
 use std::ffi::CString;
 use std::fs::File;
 use std::io::{BufRead, Write};
-use std::os::fd::{AsRawFd, FromRawFd};
+use std::os::fd::AsRawFd;
 use std::os::unix::ffi::OsStrExt;
 use std::path::Path;
 
-const ATTRIBUTE: &str = "user.lumen.tags.v1";
+const ATTRIBUTE: &std::ffi::CStr = c"user.lumen.tags.v1";
 const MAX_RAW: usize = 4096;
 const IDS: [&str; 7] = ["red", "orange", "yellow", "green", "blue", "purple", "grey"];
 const TAGS: [(&str, &str, &str); 7] = [

@@ -1,39 +1,50 @@
 use super::*;
+#[derive(Default)]
+struct Parsed {
+    scenario: Option<String>,
+    output: Option<PathBuf>,
+    launcher: Option<PathBuf>,
+    sway: Option<PathBuf>,
+    lock_client: Option<PathBuf>,
+    frame_tool: Option<PathBuf>,
+    effects: bool,
+    inside: bool,
+}
 impl Options {
     pub(super) fn parse() -> Result<Self> {
-        let mut scenario = None;
-        let mut output = None;
-        let mut launcher = None;
-        let mut sway = None;
-        let mut lock_client = None;
-        let mut frame_tool = None;
-        let mut effects = false;
-        let mut inside = false;
+        let mut parsed = Parsed::default();
         let mut args = env::args_os().skip(1);
         while let Some(arg) = args.next() {
             match arg.to_str() {
                 Some("lock" | "recovery" | "focus-presentation") => {
-                    scenario = Some(arg.to_string_lossy().into_owned())
+                    parsed.scenario = Some(arg.to_string_lossy().into_owned())
                 }
                 Some("--output") => {
-                    output = Some(PathBuf::from(args.next().ok_or("Missing output")?))
+                    parsed.output = Some(PathBuf::from(args.next().ok_or("Missing output")?))
                 }
                 Some("--launcher") => {
-                    launcher = Some(PathBuf::from(args.next().ok_or("Missing launcher")?))
+                    parsed.launcher = Some(PathBuf::from(args.next().ok_or("Missing launcher")?))
                 }
-                Some("--sway") => sway = Some(PathBuf::from(args.next().ok_or("Missing sway")?)),
+                Some("--sway") => {
+                    parsed.sway = Some(PathBuf::from(args.next().ok_or("Missing sway")?))
+                }
                 Some("--lock-client") => {
-                    lock_client = Some(PathBuf::from(args.next().ok_or("Missing lock client")?))
+                    parsed.lock_client =
+                        Some(PathBuf::from(args.next().ok_or("Missing lock client")?))
                 }
                 Some("--frame-tool") => {
-                    frame_tool = Some(PathBuf::from(args.next().ok_or("Missing frame tool")?))
+                    parsed.frame_tool =
+                        Some(PathBuf::from(args.next().ok_or("Missing frame tool")?))
                 }
-                Some("--effects") => effects = true,
-                Some("--inside") => inside = true,
+                Some("--effects") => parsed.effects = true,
+                Some("--inside") => parsed.inside = true,
                 _ => return Err(fail(format!("Unknown argument {}", arg.to_string_lossy()))),
             }
         }
-        Self::resolve(
+        Self::resolve(parsed)
+    }
+    fn resolve(parsed: Parsed) -> Result<Self> {
+        let Parsed {
             scenario,
             output,
             launcher,
@@ -42,18 +53,7 @@ impl Options {
             frame_tool,
             effects,
             inside,
-        )
-    }
-    fn resolve(
-        scenario: Option<String>,
-        output: Option<PathBuf>,
-        launcher: Option<PathBuf>,
-        sway: Option<PathBuf>,
-        lock_client: Option<PathBuf>,
-        frame_tool: Option<PathBuf>,
-        effects: bool,
-        inside: bool,
-    ) -> Result<Self> {
+        } = parsed;
         let output = output.ok_or("Missing output")?;
         let output = if output.is_absolute() {
             output

@@ -27,10 +27,7 @@ fn shortcuts_reject_invalid_slots_before_settings_write() {
 fn snippet_storage_preserves_literal_text() {
     let root = env::temp_dir().join(format!("text-tools-test-{}", std::process::id()));
     fs::create_dir(&root).unwrap();
-    let previous = env::var_os("XDG_STATE_HOME");
-    unsafe {
-        env::set_var("XDG_STATE_HOME", &root);
-    }
+    let handle = |data: &Value| dispatch(data, || Ok(root.join("lumen-desktop/content/snippets.json")));
     let payload = "Literal $HOME `command`\nSecond line";
     assert_eq!(
         handle(&json!({"action":"save","name":";test","text":payload})).unwrap()["snippets"][0]["text"],
@@ -40,14 +37,5 @@ fn snippet_storage_preserves_literal_text() {
         handle(&json!({"action":"delete","name":";test"})).unwrap()["snippets"],
         json!([])
     );
-    if let Some(value) = previous {
-        unsafe {
-            env::set_var("XDG_STATE_HOME", value);
-        }
-    } else {
-        unsafe {
-            env::remove_var("XDG_STATE_HOME");
-        }
-    }
     fs::remove_dir_all(root).unwrap();
 }

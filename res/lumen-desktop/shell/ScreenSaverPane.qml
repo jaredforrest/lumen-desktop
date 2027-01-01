@@ -5,7 +5,10 @@ Column {
     signal previewRequested()
     spacing:10
     PanelLabel {width:parent.width;text:"Screen Saver";font.weight:Font.DemiBold}
-    PanelLabel {width:parent.width;wrapMode:Text.Wrap;text:"A decorative idle display. Security locking, password requirements, display power and their existing timeouts remain controlled by the host configuration.";color:Theme.colors.muted}
+    PanelLabel {width:parent.width;wrapMode:Text.Wrap;text:
+            "A decorative idle display. Security locking, password requirements, display power and their " +
+                "existing timeouts remain controlled by the host configuration.";
+        color:Theme.colors.muted}
     SettingsToggle {objectName:"screen-saver-enabled";width:parent.width;text:"Start after inactivity";
         detail:"Respects compositor idle inhibitors, including supported presentation and media inhibitors.";
         checked:root.service.preferences.enabled;enabled:!root.service.busy;
@@ -24,5 +27,10 @@ Column {
         enabled:root.service.permitted && !root.service.busy;width:Math.min(implicitWidth,parent.width);
         onClicked:root.previewRequested()}
     StatusMessage {width:parent.width;text:root.service.error;severity:"error"}
-    PanelLabel {width:parent.width;wrapMode:Text.Wrap;text:root.service.permitted?"Press a key or move the pointer to dismiss. If the host locks, its real authentication screen takes precedence.":"Preview and automatic activation require known native unlocked-session status. A locked or unavailable session cannot start this decoration.";color:Theme.colors.muted}
+    PanelLabel {width:parent.width;wrapMode:Text.Wrap;text:root.service.permitted?
+            "Press a key or move the pointer to dismiss. If the host locks, its real authentication screen " +
+                "takes precedence.":
+            "Preview and automatic activation require known native unlocked-session status. A locked or " +
+                "unavailable session cannot start this decoration.";
+        color:Theme.colors.muted}
 }

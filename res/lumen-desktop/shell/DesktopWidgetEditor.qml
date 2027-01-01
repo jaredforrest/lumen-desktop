@@ -27,7 +27,10 @@ Column {
     readonly property var displays:[{key:"*",label:"Every display"}].concat(
         Quickshell.screens.map(screen=>({key:screen.name,label:screen.name})))
     PanelLabel {width:parent.width;text:"Desktop widget catalogue";Accessible.ignored:true;font.weight:Font.DemiBold}
-    PanelLabel {width:parent.width;text:"Calendar and local time widgets. Right-click a desktop widget to return here. Move its handle by pointer or keyboard.";wrapMode:Text.Wrap;color:Theme.colors.muted;font.pixelSize:Theme.textSize(11)}
+    PanelLabel {width:parent.width;text:
+            "Calendar and local time widgets. Right-click a desktop widget to return here. Move its handle by " +
+                "pointer or keyboard.";
+        wrapMode:Text.Wrap;color:Theme.colors.muted;font.pixelSize:Theme.textSize(11)}
     Flow {width:parent.width;spacing:8
         DialogButton {id:addCalendar;objectName:"widget-add-calendar";text:"Add Calendar";
             enabled:root.service.desktopItems.length<16;onClicked:root.service.addWidget("calendar")}

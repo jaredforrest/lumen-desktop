@@ -10,47 +10,46 @@ pub(super) fn modifier(name: &str) -> Option<u32> {
     })
 }
 pub fn special(name: &str) -> Option<u32> {
-    const KEYS: &[(&str, u32)] = &[
-        ("Escape", 1),
-        ("Return", 28),
-        ("Tab", 15),
-        ("BackSpace", 14),
-        ("Delete", 111),
+    const NAVIGATION: &[(&str, u32)] = &[
         ("Left", 105),
         ("Right", 106),
         ("Up", 103),
         ("Down", 108),
         ("Home", 102),
         ("End", 107),
+    ];
+    const CONTROL: &[(&str, u32)] = &[
+        ("Escape", 1),
+        ("Return", 28),
+        ("Tab", 15),
+        ("BackSpace", 14),
+        ("Delete", 111),
         ("F11", 87),
         ("F12", 88),
         ("space", 57),
         ("minus", 12),
     ];
-    KEYS.iter()
-        .find(|(key, _)| *key == name)
-        .map(|(_, code)| *code)
+    NAVIGATION
+        .iter()
+        .chain(CONTROL)
+        .find_map(|(key, code)| (*key == name).then_some(*code))
 }
 
 pub(super) fn plain(character: char) -> Option<u32> {
-    let code = match character {
-        '1'..='9' => (character as u32 - '1' as u32) + 2,
-        '0' => 11,
-        '-' => 12,
-        '=' => 13,
-        '[' => 26,
-        ']' => 27,
-        ';' => 39,
-        '\'' => 40,
-        '`' => 41,
-        '\\' => 43,
-        ',' => 51,
-        '.' => 52,
-        '/' => 53,
-        ' ' => 57,
-        _ => return letter(character),
-    };
-    Some(code)
+    // Evdev positions along each US keyboard row.
+    for (keys, start) in [
+        ("1234567890-=", 2),
+        ("qwertyuiop[]", 16),
+        ("asdfghjkl;'", 30),
+        ("`", 41),
+        ("\\zxcvbnm,./", 43),
+        (" ", 57),
+    ] {
+        if let Some(offset) = keys.find(character) {
+            return Some(start + offset as u32);
+        }
+    }
+    None
 }
 fn character_event(character: char) -> Result<(u32, u32)> {
     if let Some(code) = plain(character) {
@@ -58,17 +57,16 @@ fn character_event(character: char) -> Result<(u32, u32)> {
     }
     let shifted = "!@#$%^&*()_+{}:\"~|<>?";
     let underlying = "1234567890-=[];'`\\,./";
-    if let Some(index) = shifted.find(character) {
-        return Ok((
-            plain(underlying.chars().nth(index).ok_or("shift map")?).ok_or("shift code")?,
-            1,
-        ));
+    let key = shifted
+        .chars()
+        .zip(underlying.chars())
+        .find_map(|(symbol, key)| (symbol == character).then_some(key));
+    if let Some(key) = key {
+        return Ok((plain(key).ok_or("shift code")?, 1));
     }
     if character.is_ascii_uppercase() {
-        return Ok((
-            plain(character.to_ascii_lowercase()).ok_or("letter code")?,
-            1,
-        ));
+        let letter = character.to_ascii_lowercase();
+        return Ok((plain(letter).ok_or("letter code")?, 1));
     }
     Err(fail(
         "Use the private clipboard for non-US text; no layout guessing",
@@ -82,13 +80,4 @@ pub fn text_events(value: &str) -> Result<Vec<Event>> {
     }
     events.push(("m", 0, 0));
     Ok(events)
-}
-
-fn letter(character: char) -> Option<u32> {
-    for (letters, start) in [("qwertyuiop", 16), ("asdfghjkl", 30), ("zxcvbnm", 44)] {
-        if let Some(index) = letters.find(character) {
-            return Some(start + index as u32);
-        }
-    }
-    None
 }

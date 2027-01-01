@@ -145,7 +145,7 @@ pub fn run(ctx: &mut Context) -> Result<()> {
             "output HEADLESS-1 resolution 1200x900"
         })?;
         for mode in ["light", "dark"] {
-            run_mode(ctx, &mut keyboard, mode, small, &palette, &mut checks)?;
+            run_mode(ctx, &mut keyboard, (mode, small), &palette, &mut checks)?;
         }
     }
     let log = fs::read_to_string(ctx.opt.output.join("launcher-shell.log"))?;
@@ -177,8 +177,7 @@ pub fn run(ctx: &mut Context) -> Result<()> {
 fn run_mode(
     ctx: &mut Context,
     keyboard: &mut Keyboard,
-    mode: &str,
-    small: bool,
+    (mode, small): (&str, bool),
     palette: &Value,
     checks: &mut Vec<Value>,
 ) -> Result<()> {

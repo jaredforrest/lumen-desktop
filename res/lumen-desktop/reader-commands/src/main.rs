@@ -1,4 +1,5 @@
 //! Typed Orca commands, pinned to one local owner and native unlock generation.
+#[path = "../../runtime-support/lock.rs"]
 mod lock;
 use lock::LockAuthority;
 use serde_json::{Value, json};
@@ -21,6 +22,7 @@ fn monotonic() -> f64 {
         tv_sec: 0,
         tv_nsec: 0,
     };
+    // SAFETY: CLOCK_MONOTONIC writes one timespec into initialized stack storage.
     unsafe {
         libc::clock_gettime(libc::CLOCK_MONOTONIC, &mut stamp);
     }

@@ -1,9 +1,9 @@
 use super::{
-    CString, Datelike, FetchError, Instant, MAX_RESPONSE, NaiveDate, NaiveTime, Object, ObjectList,
-    TimeZone, TimedCall, Tz, Utc, Value, discover_with_deadline, e_cal_client_connect_sync,
-    e_cal_client_get_object_list_sync, e_client_is_online, e_client_is_readonly,
-    e_client_refresh_sync, e_source_registry_check_enabled, e_source_registry_new_sync,
-    e_source_registry_ref_source, fetch_error, json, ptr,
+    CString, FetchError, Instant, MAX_RESPONSE, NaiveDate, Object, ObjectList, TimedCall, Tz, Utc,
+    Value, discover_with_deadline, e_cal_client_connect_sync, e_cal_client_get_object_list_sync,
+    e_client_is_online, e_client_is_readonly, e_client_refresh_sync,
+    e_source_registry_check_enabled, e_source_registry_new_sync, e_source_registry_ref_source,
+    fetch_error, json, ptr,
 };
 /// Fetch a bounded month from EDS. The caller is responsible for caching and
 /// generation checks before publishing the result.
@@ -26,28 +26,15 @@ fn verify(uid: &str, deadline: Option<Instant>) -> Result<(), FetchError> {
     Ok(())
 }
 fn month_query(month: NaiveDate, tz: Tz) -> Result<CString, FetchError> {
-    let next = if month.month() == 12 {
-        NaiveDate::from_ymd_opt(month.year() + 1, 1, 1)
-    } else {
-        NaiveDate::from_ymd_opt(month.year(), month.month() + 1, 1)
-    }
-    .ok_or("Invalid calendar month")?;
-    let lo = tz
-        .from_local_datetime(&month.and_time(NaiveTime::MIN))
-        .earliest()
-        .ok_or("Invalid calendar month")?
-        .with_timezone(&Utc);
-    let hi = tz
-        .from_local_datetime(&next.and_time(NaiveTime::MIN))
-        .earliest()
-        .ok_or("Invalid calendar month")?
-        .with_timezone(&Utc);
+    let range = crate::MonthRange::new(month, tz).ok_or("Invalid calendar month")?;
+    let lo = range.lo.with_timezone(&Utc);
+    let hi = range.hi.with_timezone(&Utc);
     let query = CString::new(format!(
         "(or (occur-in-time-range? (make-time \"{}\") (make-time \"{}\")) (has-recurrences?))",
         lo.format("%Y%m%dT%H%M%SZ"),
         hi.format("%Y%m%dT%H%M%SZ")
     ))
-    .unwrap();
+    .map_err(|_| "Invalid calendar query")?;
     Ok(query)
 }
 

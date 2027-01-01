@@ -19,6 +19,7 @@ fn now() -> f64 {
         tv_sec: 0,
         tv_nsec: 0,
     };
+    // SAFETY: time is an exclusive, aligned timespec for this clock query.
     if unsafe { libc::clock_gettime(libc::CLOCK_BOOTTIME, &mut time) } != 0 {
         return 0.0;
     }
@@ -56,6 +57,7 @@ impl Control {
             .create(&directory)
             .map_err(|error| error.to_string())?;
         let info = fs::symlink_metadata(&directory).map_err(|error| error.to_string())?;
+        // SAFETY: getuid reads the real UID without taking pointers or requiring privileges..
         if !info.is_dir() || info.uid() != unsafe { libc::getuid() } {
             return Err("Invalid confirmation directory".into());
         }
@@ -73,11 +75,12 @@ impl Control {
             .open(self.directory.join("lock"))
             .map_err(|error| error.to_string())?;
         let info = lock.metadata().map_err(|error| error.to_string())?;
+        // SAFETY: getuid reads the real UID without taking pointers or requiring privileges..
         if !info.is_file() || info.uid() != unsafe { libc::getuid() } || info.mode() & 0o077 != 0 {
             return Err("Invalid confirmation lock".into());
         }
-        if unsafe { libc::flock(lock.as_raw_fd(), libc::LOCK_EX) } != 0 {
-            return Err(std::io::Error::last_os_error().to_string());
+        if let Err(error) = lock.lock() {
+            return Err(error.to_string());
         }
         work()
     }

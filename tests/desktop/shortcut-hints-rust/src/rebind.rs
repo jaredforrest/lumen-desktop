@@ -81,10 +81,8 @@ pub(super) fn old_binding(
 }
 pub(super) fn reload(
     options: &Options,
-    invalid: &Value,
-    default_runtime: &Value,
-    config: &Path,
-    valid_rebound_configuration: String,
+    (invalid, default_runtime): (&Value, &Value),
+    (config, valid_rebound_configuration): (&Path, String),
     envs: &Environment,
     after: &Value,
 ) -> Result<()> {

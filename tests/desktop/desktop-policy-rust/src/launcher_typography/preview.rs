@@ -100,7 +100,7 @@ fn capture(ctx: &Context, mode: &str, end: &Value) -> Result<usize> {
             "histogram:info:",
         ],
     )?;
-    let pixels = paint::ink(&histogram, rgb)?;
+    let pixels = crate::histogram::ink(&histogram, rgb, 32)?;
     need(
         pixels >= 4 && (pixels as i64) < width * 24 * 6 / 10,
         "Final preview text has no bounded ink",

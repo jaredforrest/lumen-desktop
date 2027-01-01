@@ -77,7 +77,13 @@ FloatingWindow {
     onKeyActiveChanged:observeOwnedFocus()
     onReturnToChanged:if(keyActive)observeOwnedFocus()
     Component.onDestruction:if(returnTo && returnTo.shell.ownedContext)returnTo.shell.ownedContext.close(root)
-    function show(value,owner){if(owner && owner.shell.claimPopup)owner.shell.claimPopup("");markup.close();path=value;subjectPath="";subjectMessage="";actionMessage="";chooserIntent=null;menuIntent=null;subjectSave.close();subjectSaveIntent=null;openWith.close();recognized.close();subjectPopup.close();page=1;returnTo=owner;selectedIdentity=owner && owner.current && owner.current.path===value?owner.current.identity:null;visible=true;previewState.request(path,page,selectedIdentity,null);if(owner)owner.shell.focusOwnedWindow("Quick Look");Qt.callLater(()=>{content.forceActiveFocus();if(content.Window.window)content.Window.window.requestActivate();});}
+    function show(value,owner){if(owner && owner.shell.claimPopup)owner.shell.claimPopup("");markup.close();path=value;
+        subjectPath="";subjectMessage="";actionMessage="";chooserIntent=null;menuIntent=null;subjectSave.close();
+        subjectSaveIntent=null;openWith.close();recognized.close();subjectPopup.close();page=1;returnTo=owner;
+        selectedIdentity=owner && owner.current && owner.current.path===value?owner.current.identity:null;
+        visible=true;previewState.request(path,page,selectedIdentity,null);
+        if(owner)owner.shell.focusOwnedWindow("Quick Look");Qt.callLater(()=>{content.forceActiveFocus();
+            if(content.Window.window)content.Window.window.requestActivate();});}
     function saveSubject(captured){if(captured){subjectSaveIntent=JSON.parse(JSON.stringify(captured));
             subjectSave.open();}}
     function subjectAction(action,intent,destination){
@@ -129,17 +135,13 @@ FloatingWindow {
                         ["image","media"].includes(root.result.type));
                 onTriggered:{if(previewState.actionOperation==="ocr")previewState.cancelContent();
                     else root.recognize(root.menuIntent);}}
-            MenuItem {text:previewState.actionOperation==="cutout"?"Cancel Extraction":"Lift Subject…";enabled:previewState.actionOperation==="cutout" || (!!root.menuIntent && !previewState.actionBusy && (root.result.mime || "").startsWith("image/"));onTriggered:{if(previewState.actionOperation==="cutout")previewState.cancelContent();else root.extract(root.menuIntent);}}
+            MenuItem {text:previewState.actionOperation==="cutout"?"Cancel Extraction":"Lift Subject…";
+                enabled:previewState.actionOperation==="cutout" || (
+                    !!root.menuIntent && !previewState.actionBusy && (root.result.mime || "").startsWith("image/"));
+                onTriggered:{if(previewState.actionOperation==="cutout")previewState.cancelContent();
+                    else root.extract(root.menuIntent);}}
         }
-        Popup {id:openWith;onClosed:root.chooserIntent=null;parent:content;anchors.centerIn:parent;
-            width:Math.min(380,content.width-32);height:Math.min(360,content.height-32);modal:true;focus:true;padding:12
-            background:Rectangle {radius:12;color:Theme.colors.background;border.color:Theme.outline}
-            contentItem:ListView {clip:true;model:root.applications;ScrollBar.vertical:DesktopScrollBar {}
-                delegate:CapturedActionButton {required property var modelData;width:ListView.view.width;text:modelData.name;selection:root.chooserIntent?Object.assign({},root.chooserIntent,{application:modelData.id}):null;enabled:!!selection && !previewState.actionBusy;onActivatedIntent:captured=>{previewState.invoke(captured,"open-with",{},captured.application);openWith.close();}}
-                PanelLabel {width:parent.width;visible:root.applications.length===0;
-                    text:"No applications registered for this file";wrapMode:Text.WordWrap}
-            }
-        }
+        QuickLookApplications { id: openWith; parent: content; owner: root; service: previewState }
         PanelLabel {x:110;y:42;width:parent.width-140;text:root.actionMessage;visible:!!text;elide:Text.ElideRight;
             color:Theme.colors.muted;textRole:"metadata"}
         Popup {id:subjectPopup;parent:content;anchors.centerIn:parent;width:Math.min(600,content.width-24);
@@ -163,22 +165,7 @@ FloatingWindow {
                     color:Theme.colors.muted}
             }
         }
-        Popup {id:recognized;parent:content;anchors.centerIn:parent;width:Math.min(580,content.width-24);
-            height:Math.min(380,content.height-24);modal:true;focus:true;padding:16
-            background:Rectangle {radius:12;color:Theme.colors.background;border.color:Theme.outline}
-            contentItem:Column {spacing:10
-                PanelLabel {text:"Recognized Text";font.weight:Font.DemiBold}
-                ScrollView {width:parent.width;height:recognized.height-115
-                    TextArea {text:root.ocrText;readOnly:true;selectByMouse:true;wrapMode:TextEdit.Wrap;
-                        color:Theme.colors.text;font.family:Theme.font;Accessible.name:"Recognized text";
-                        background:Rectangle {color:Theme.colors.field;radius:6}}
-                }
-                Row {spacing:8
-                    DialogButton {text:"Copy";onClicked:Quickshell.execDetached(["wl-copy","--",root.ocrText])}
-                    DialogButton {text:"Done";onClicked:recognized.close()}
-                }
-            }
-        }
+        QuickLookText { id: recognized; parent: content; owner: root }
         FilePreview {id:previewContent;resourceRetirement:previewState.resourceRetirement;x:20;y:62;
             width:parent.width-40;height:parent.height-78;result:root.result;active:root.visible;
             loading:previewState.busy;onPageRequested:number=>{root.page=number;root.refresh();}}
@@ -193,6 +180,13 @@ FloatingWindow {
         property string requestFacts;property var request;stdinEnabled:true
         command:[Quickshell.env("LUMEN_CONTEXT_TOOLS") || "lumen-context-tools"]
         onStarted:write(JSON.stringify(request)+"\n")
-        stdout:StdioCollector {onStreamFinished:{if(!root.visible || root.path!==subject.requestPath || !previewState.actionSelection || subject.requestCapability!==previewState.actionSelection.capability || root.subjectPath!==subject.requestSource || JSON.stringify(root.subjectFacts)!==subject.requestFacts)return;try{const data=JSON.parse(text);root.subjectMessage=data.error || data.message || "";if(data.subject){root.subjectPath=data.subject;subjectSave.currentFile="file://"+Quickshell.env("HOME")+"/Pictures/"+encodeURIComponent(root.path.split("/").pop().replace(/\.[^.]+$/,"")+"-subject.png");}subjectPopup.open();}catch(e){root.subjectMessage="Unable to extract subject";subjectPopup.open();}}}
+        stdout:StdioCollector {onStreamFinished:{if(!root.visible || root.path!==subject.requestPath ||
+                !previewState.actionSelection || subject.requestCapability!==previewState.actionSelection.capability ||
+                root.subjectPath!==subject.requestSource || JSON.stringify(
+                root.subjectFacts)!==subject.requestFacts)return;try{const data=JSON.parse(text);
+                root.subjectMessage=data.error || data.message || "";if(data.subject){root.subjectPath=data.subject;
+                subjectSave.currentFile="file://"+Quickshell.env("HOME")+"/Pictures/"+encodeURIComponent(
+                root.path.split("/").pop().replace(/\.[^.]+$/,"")+"-subject.png");
+                }subjectPopup.open();}catch(e){root.subjectMessage="Unable to extract subject";subjectPopup.open();}}}
     }
 }

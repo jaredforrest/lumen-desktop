@@ -7,7 +7,7 @@ impl Service {
         let path = files::local_path(required(request, "path")?)?;
         match action {
             "set-tags" => {
-                self.tags.lock().unwrap().tag(&json!({"action":"write","path":path,"tags":request["tags"],
+                self.tag(&json!({"action":"write","path":path,"tags":request["tags"],
                             "identity":request["identity"]}))?;
                 Ok(json!({"ok":true,"selected":path}))
             }
@@ -52,11 +52,7 @@ impl Service {
     }
     fn open(&self, path: &Path) -> Result<Value, String> {
         let info = fs::symlink_metadata(&path).map_err(|_| "This item is no longer available")?;
-        let state = self
-            .tags
-            .lock()
-            .unwrap()
-            .tag(&json!({"action":"describe-link","path":path,"mode":info.mode()}))?;
+        let state = self.tag(&json!({"action":"describe-link","path":path,"mode":info.mode()}))?;
         if state["linkStatus"] == "broken" {
             return Err(state["linkError"]
                 .as_str()

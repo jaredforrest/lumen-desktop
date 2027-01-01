@@ -25,18 +25,7 @@ pub(super) fn populated_calendar(input: &str) -> Result<String> {
     {
         return Err("Review calendar rejects mutations".into());
     }
-    let month = request["month"].as_str().ok_or("Missing review month")?;
-    let date = request["selectedDate"]
-        .as_str()
-        .ok_or("Missing review date")?;
-    if !month.is_ascii()
-        || !date.is_ascii()
-        || month.len() < 7
-        || date.len() != 10
-        || !date.starts_with(&month[..7])
-    {
-        return Err("Review calendar requires a selected date in the requested month".into());
-    }
+    let (month, date) = selection(&request)?;
     let prefix = &month[..7];
     let mut days = vec![2, 4, 8, 12, 18, 22, 27];
     days.push(date[8..].parse::<u32>()?);
@@ -61,7 +50,7 @@ pub(super) fn populated_calendar(input: &str) -> Result<String> {
                 "notes":"Synthetic release-review event. No personal account is connected.","editable":false}));
         }
     }
-    events.push(json!({"id":"review-residency","title":"Studio residency","calendar":"Personal","calendarId":"Personal","provider":"Sample","date":format!("{prefix}-02"),"endDate":format!("{prefix}-05"),"startTime":"00:00","endTime":"23:59","allDay":true,"location":"Studio","notes":"Synthetic multi-day event.","editable":false}));
+    events.push(residency(prefix));
     let selected: Vec<_> = events
         .iter()
         .filter(|event| {
@@ -74,6 +63,30 @@ pub(super) fn populated_calendar(input: &str) -> Result<String> {
         "{}\n",
         json!({"configured":true,"events":selected,"monthEvents":events,
         "total":selected.len(),"month":month,"date":date,"timezone":"Europe/London",
-        "lastSuccess":format!("{date}T08:00:00Z"),"providers":[{"id":"sample","name":"Sample calendars","configured":true}]})
+        "lastSuccess":format!("{date}T08:00:00Z"),"providers":[{"id":"sample","name":"Sample calendars",
+            "configured":true}]})
     ))
+}
+
+fn residency(prefix: &str) -> Value {
+    json!({"id":"review-residency","title":"Studio residency","calendar":"Personal",
+        "calendarId":"Personal","provider":"Sample","date":format!("{prefix}-02"),
+        "endDate":format!("{prefix}-05"),"startTime":"00:00","endTime":"23:59","allDay":true,"location":"Studio",
+        "notes":"Synthetic multi-day event.","editable":false})
+}
+
+fn selection(request: &Value) -> Result<(&str, &str)> {
+    let month = request["month"].as_str().ok_or("Missing review month")?;
+    let date = request["selectedDate"]
+        .as_str()
+        .ok_or("Missing review date")?;
+    if !month.is_ascii()
+        || !date.is_ascii()
+        || month.len() < 7
+        || date.len() != 10
+        || !date.starts_with(&month[..7])
+    {
+        return Err("Review calendar requires a selected date in the requested month".into());
+    }
+    Ok((month, date))
 }

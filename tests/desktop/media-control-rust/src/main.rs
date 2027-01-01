@@ -15,16 +15,15 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use zbus::blocking::{Connection as BusConnection, Proxy};
 use zbus::zvariant::{OwnedObjectPath, OwnedValue};
 type Result<T> = std::result::Result<T, Box<dyn Error>>;
-fn fail(message: impl Into<String>) -> Box<dyn Error> {
-    message.into().into()
-}
-fn require(ok: bool, message: impl Into<String>) -> Result<()> {
-    if ok { Ok(()) } else { Err(fail(message)) }
-}
-use support::{
-    copy_tree, first_file, launcher_environment, number, pause, read_json, resolve_command,
-    save_json, wait,
-};
+#[path = "../../fixture-support/controls/helpers.rs"]
+mod helpers;
+use helpers::{fail, number, pause, read_json, require, save_json};
+#[path = "../../fixture-support/controls/asset_tree.rs"]
+mod asset_tree;
+use asset_tree::copy_tree;
+#[path = "../../fixture-support/controls/runtime.rs"]
+mod runtime;
+use runtime::{first_file, launcher_environment, resolve_command, wait};
 struct Options {
     launcher: PathBuf,
     sway: PathBuf,
@@ -127,5 +126,4 @@ mod services;
 mod session;
 mod setup;
 mod startup;
-mod support;
 mod transport;

@@ -1,5 +1,5 @@
 use super::{
-    AsRawFd, OpenOptions, OpenOptionsExt, PathBuf, Result, Value, Write, env, fs, json, language,
+    OpenOptions, OpenOptionsExt, PathBuf, Result, Value, Write, env, fs, json, language,
     output, required,
 };
 pub(super) fn settings() -> Result<Value> {
@@ -11,16 +11,16 @@ pub(super) fn set_section(section: &str, value: &Value) -> Result<Value> {
     serde_json::from_str(&output(&bin, &["set", section, &value.to_string()], 3600)?)
         .map_err(|e| e.to_string())
 }
-fn state_path() -> Result<PathBuf> {
+pub(super) fn state_path() -> Result<PathBuf> {
     let home = env::var_os("HOME").ok_or("HOME is missing")?;
     Ok(env::var_os("XDG_STATE_HOME")
         .map(PathBuf::from)
         .unwrap_or_else(|| PathBuf::from(home).join(".local/state"))
         .join("lumen-desktop/content/snippets.json"))
 }
-fn snippets(value: Option<&Value>) -> Result<Value> {
-    let path = state_path()?;
-    fs::create_dir_all(path.parent().unwrap()).map_err(|e| e.to_string())?;
+fn snippets(path: &std::path::Path, value: Option<&Value>) -> Result<Value> {
+    fs::create_dir_all(path.parent().ok_or("Missing snippets directory")?)
+        .map_err(|e| e.to_string())?;
     let lock_path = path.with_extension("lock");
     let lock = OpenOptions::new()
         .write(true)
@@ -28,7 +28,7 @@ fn snippets(value: Option<&Value>) -> Result<Value> {
         .mode(0o600)
         .open(lock_path)
         .map_err(|e| e.to_string())?;
-    if unsafe { libc::flock(lock.as_raw_fd(), libc::LOCK_EX) } != 0 {
+    if lock.lock().is_err() {
         return Err("Snippet lock failed".into());
     }
     if let Some(value) = value {
@@ -42,9 +42,9 @@ fn snippets(value: Option<&Value>) -> Result<Value> {
         file.write_all(value.to_string().as_bytes())
             .map_err(|e| e.to_string())?;
         file.sync_all().map_err(|e| e.to_string())?;
-        fs::rename(temp, &path).map_err(|e| e.to_string())?;
+        fs::rename(temp, path).map_err(|e| e.to_string())?;
     }
-    let data = fs::read(&path)
+    let data = fs::read(path)
         .ok()
         .and_then(|bytes| serde_json::from_slice::<Value>(&bytes).ok())
         .unwrap_or_else(|| json!([]));
@@ -62,11 +62,11 @@ pub(super) fn options(action: &str, data: &Value) -> Result<Value> {
         options = set_section("textTools", &options)?["textTools"].clone();
     }
     Ok(
-        json!({"snippets":snippets(None)?,"automaticReplacements":options["automaticReplacements"],
+        json!({"snippets":snippets(&state_path()?, None)?,"automaticReplacements":options["automaticReplacements"],
                 "language":options["language"].as_str().unwrap_or("en_GB")}),
     )
 }
-pub(super) fn save(data: &Value) -> Result<Value> {
+pub(super) fn save(data: &Value, path: impl FnOnce() -> Result<PathBuf>) -> Result<Value> {
     let name = required(data, "name")?.trim();
     let content = required(data, "text")?;
     if name.is_empty()
@@ -76,16 +76,18 @@ pub(super) fn save(data: &Value) -> Result<Value> {
     {
         return Err("Provide a short name and 1–8,192 characters of replacement text".into());
     }
-    let mut rows = snippets(None)?.as_array().cloned().unwrap_or_default();
+    let path = path()?;
+    let mut rows = snippets(&path, None)?.as_array().cloned().unwrap_or_default();
     rows.retain(|row| row["name"] != name);
     rows.push(json!({"name":name,"text":content}));
     if rows.len() > 100 {
         return Err("Keep no more than 100 replacements".into());
     }
-    Ok(json!({"snippets":snippets(Some(&json!(rows)))?}))
+    Ok(json!({"snippets":snippets(&path, Some(&json!(rows)))?}))
 }
-pub(super) fn delete(data: &Value) -> Result<Value> {
-    let mut rows = snippets(None)?.as_array().cloned().unwrap_or_default();
+pub(super) fn delete(data: &Value, path: impl FnOnce() -> Result<PathBuf>) -> Result<Value> {
+    let path = path()?;
+    let mut rows = snippets(&path, None)?.as_array().cloned().unwrap_or_default();
     rows.retain(|row| row["name"] != data["name"]);
-    Ok(json!({"snippets":snippets(Some(&json!(rows)))?}))
+    Ok(json!({"snippets":snippets(&path, Some(&json!(rows)))?}))
 }

@@ -62,17 +62,18 @@ pub(super) fn outer(options: &Options) -> Result<()> {
     let parent_net = fs::read_link("/proc/self/ns/net")?
         .to_string_lossy()
         .into_owned();
-    let status = Command::new("timeout")
+    let mut command = Command::new("timeout");
+    command
         .arg("45s")
         .arg(boundary)
         .args(["run", "--source"])
         .arg(source)
         .arg("--output")
         .arg(output)
-        .arg("--")
+        .arg("--");
+    let status = command
         .arg(env::current_exe()?)
-        .arg("--inside")
-        .arg("--pipewire")
+        .args(["--inside", "--pipewire"])
         .arg(pipewire)
         .arg("--observer")
         .arg(observer)

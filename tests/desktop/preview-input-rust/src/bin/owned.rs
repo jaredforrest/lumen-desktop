@@ -132,7 +132,7 @@ fn gallery_checks(t: &mut Test) -> Result<()> {
         let mut previous = Vec::<PathBuf>::new();
         for (path, color, rgb) in &large {
             let resource = gallery::load(t, surface, path, color, &mut previous)?;
-            let loaded = gallery::decode(t, surface, color, rgb, &mut previous, &resource)?;
+            let loaded = gallery::decode(t, surface, (color, rgb), &mut previous, &resource)?;
             let bytes = gallery::working_set(&resource)?;
             proof.push(json!({"surface":surface,"path":s(path),"source":s(&resource),"pixel":rgb,"workingBytes":bytes,
                         "state":loaded}))
@@ -152,9 +152,7 @@ fn gallery_checks(t: &mut Test) -> Result<()> {
         t,
         &out,
         &large,
-        &held,
-        &image_retirement,
-        &playing,
+        (&held, &image_retirement, &playing),
         &old_media,
     )?;
     leases::report(t, &out)?;

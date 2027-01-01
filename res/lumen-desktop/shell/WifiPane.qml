@@ -110,7 +110,12 @@ Column {
         contentItem:Column {spacing:12;width:joinDialog.width-28
             PanelLabel {width:parent.width;text:"Join “"+(root.joining.name || "")+"”";wrapMode:Text.WordWrap;
                 font.weight:Font.DemiBold}
-            PanelLabel {width:parent.width;text:root.joining.enterprise?"Configure this network in Advanced Wi-Fi Settings.":root.vault.state==="desktop"?"Saved passwords stay on this machine. Use Bitwarden Desktop to import a password.":"Leave blank to use the saved password. New passwords sync to Bitwarden when unlocked; Wi-Fi stays available offline.";wrapMode:Text.WordWrap;color:Theme.colors.muted;font.pixelSize:11}
+            PanelLabel {width:parent.width;text:root.joining.enterprise?
+                    "Configure this network in Advanced Wi-Fi Settings.":root.vault.state==="desktop"?
+                    "Saved passwords stay on this machine. Use Bitwarden Desktop to import a password.":
+                    "Leave blank to use the saved password. New passwords sync to Bitwarden when unlocked; " +
+                        "Wi-Fi stays available offline.";
+                wrapMode:Text.WordWrap;color:Theme.colors.muted;font.pixelSize:11}
             DesktopTextField {id:password;objectName:"wifi-password";width:parent.width;
                 visible:!root.joining.enterprise;echoMode:TextInput.Password;placeholderText:"Password";
                 Accessible.name:"Wi-Fi password";onAccepted:join.clicked()}

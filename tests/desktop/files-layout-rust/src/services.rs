@@ -1,30 +1,6 @@
 use super::*;
 
-pub(super) fn jobs(
-    runtime: &std::path::Path,
-    fixture: &Fixture,
-    children: &mut Children,
-) -> Result<()> {
-    let file_jobs = fixture
-        .envs
-        .get("LUMEN_FILE_JOBS_BIN")
-        .ok_or("File jobs binary missing")?;
-    children.launch(
-        file_jobs,
-        &["serve"],
-        &fixture.envs,
-        &fixture.out.join("file-jobs.log"),
-        false,
-    )?;
-    wait("Files operations socket", || {
-        Ok(runtime
-            .join("lumen-file-operations.sock")
-            .exists()
-            .then_some(()))
-    })?;
-    Ok(())
-}
-
+use files_session::{first_match, first_wayland};
 pub(super) fn compositor(
     options: &Options,
     runtime: &std::path::Path,

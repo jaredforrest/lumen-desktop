@@ -1,6 +1,5 @@
 use std::env;
 use std::fs::OpenOptions;
-use std::os::fd::AsRawFd;
 use std::os::unix::fs::OpenOptionsExt;
 use std::os::unix::process::CommandExt;
 use std::path::PathBuf;
@@ -8,11 +7,6 @@ use std::process::{self, Command};
 use std::thread;
 use std::time::Duration;
 
-unsafe extern "C" {
-    fn flock(fd: i32, operation: i32) -> i32;
-}
-
-const LOCK_EX: i32 = 2;
 const O_NOFOLLOW: i32 = 0o400000;
 
 fn run(quickshell: &str, swaylock: &str, qml: &str) -> Result<i32, String> {
@@ -26,9 +20,7 @@ fn run(quickshell: &str, swaylock: &str, qml: &str) -> Result<i32, String> {
         .custom_flags(O_NOFOLLOW)
         .open(&lock_path)
         .map_err(|error| format!("Cannot open lock startup file: {error}"))?;
-    if unsafe { flock(lock.as_raw_fd(), LOCK_EX) } != 0 {
-        return Err(format!("Cannot serialize lock startup: {}", std::io::Error::last_os_error()));
-    }
+    lock.lock().map_err(|error| format!("Cannot serialize lock startup: {error}"))?;
 
     let started = Command::new(quickshell)
         .args(["--no-duplicate", "--daemonize", "--path", qml])

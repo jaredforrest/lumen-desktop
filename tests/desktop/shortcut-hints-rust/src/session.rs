@@ -42,7 +42,8 @@ pub(super) fn outer(options: &Options) -> Result<()> {
         .arg(format!("--config-file={}", config.display()))
         .arg("--")
         .arg(env::current_exe()?)
-        .arg("--inside")
+        .arg("--inside");
+    command
         .arg("--launcher")
         .arg(&options.launcher)
         .arg("--fixtures")
@@ -50,7 +51,8 @@ pub(super) fn outer(options: &Options) -> Result<()> {
         .arg("--sway")
         .arg(&options.sway)
         .arg("--keyboard")
-        .arg(&options.keyboard)
+        .arg(&options.keyboard);
+    command
         .arg("--output")
         .arg(&options.output)
         .env_clear()

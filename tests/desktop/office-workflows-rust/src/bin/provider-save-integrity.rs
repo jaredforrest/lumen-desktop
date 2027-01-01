@@ -89,13 +89,15 @@ fn outer(mut o: Options) -> Result<()> {
     } else {
         exe
     };
-    let status = Command::new("lumen-application-isolation")
+    let mut command = Command::new("lumen-application-isolation");
+    command
         .arg("run")
         .arg("--source")
         .arg(&source)
         .arg("--output")
         .arg(&o.output)
-        .arg("--")
+        .arg("--");
+    command
         .arg(exe_inside)
         .arg("--inside")
         .arg("--wordcraft")
@@ -103,10 +105,9 @@ fn outer(mut o: Options) -> Result<()> {
         .arg("--gridcraft")
         .arg(&o.grid)
         .arg("--deckcraft")
-        .arg(&o.deck)
-        .arg("--output")
-        .arg("/artifacts")
-        .status()?;
+        .arg(&o.deck);
+    command.args(["--output", "/artifacts"]);
+    let status = command.status()?;
     ensure(
         status.success(),
         format!("Provider fixture failed: {status}"),
@@ -132,38 +133,44 @@ fn inside(o: Options) -> Result<()> {
     let mut records = Vec::new();
     provider(
         &o,
-        "wordcraft",
         &o.writer,
         &corpus.writer,
-        "docx",
-        ".tmp",
-        ("text.insert", json!({"text":"Edited copy marker"})),
-        "word/document.xml",
+        publication::Format {
+            app: "wordcraft",
+            extension: "docx",
+            suffix: ".tmp",
+            edit: ("text.insert", json!({"text":"Edited copy marker"})),
+            main: "word/document.xml",
+        },
         &mut records,
     )?;
     provider(
         &o,
-        "gridcraft",
         &o.grid,
         &corpus.grid,
-        "xlsx",
-        ".sctmp",
-        (
-            "cell.set",
-            json!({"cell":"A1","input":"Edited copy marker"}),
-        ),
-        "xl/workbook.xml",
+        publication::Format {
+            app: "gridcraft",
+            extension: "xlsx",
+            suffix: ".sctmp",
+            edit: (
+                "cell.set",
+                json!({"cell":"A1","input":"Edited copy marker"}),
+            ),
+            main: "xl/workbook.xml",
+        },
         &mut records,
     )?;
     provider(
         &o,
-        "deckcraft",
         &o.deck,
         &corpus.deck,
-        "pptx",
-        ".saving",
-        ("slide.notes", json!({"text":"Edited copy marker"})),
-        "ppt/presentation.xml",
+        publication::Format {
+            app: "deckcraft",
+            extension: "pptx",
+            suffix: ".saving",
+            edit: ("slide.notes", json!({"text":"Edited copy marker"})),
+            main: "ppt/presentation.xml",
+        },
         &mut records,
     )?;
     presentations::check(&o, &corpus, &mut records)?;

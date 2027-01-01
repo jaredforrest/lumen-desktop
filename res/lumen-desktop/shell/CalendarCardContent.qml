@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Controls
-import "CalendarLogic.js" as CalendarLogic
 
 Column {
     required property var card
@@ -25,75 +24,13 @@ Column {
             }
         }
     }
-    Grid {
-        visible:!card.detailsOnly && !card.agendaOnly
-        id:dateGrid;objectName:"calendar-grid"
-        width:parent.width;columns:7;rowSpacing:5;focus:card.compact
-        activeFocusOnTab:true
-        Accessible.role:Accessible.Pane
-        Accessible.name:"Calendar, "+Qt.formatDateTime(card.selected,"dddd d MMMM yyyy")
-        Keys.onPressed:event=>{if(card.moveDate(event.key))event.accepted=true;}
-        Repeater {model:CalendarLogic.weekdayNames(Qt.locale(),card.firstDayOfWeek,Locale.ShortFormat);
-            PanelLabel {required property string modelData;width:parent.width/7;height:Math.max(18,implicitHeight);
-                text:modelData;horizontalAlignment:Text.AlignHCenter;color:Theme.colors.muted;
-                font.pixelSize:card.textSize(11)}}
-        Repeater {
-            model:7*card.weekCount
-            delegate:AbstractButton {
-                id:cell
-                objectName:valid?"calendar-day-"+card.iso(dateValue):""
-                required property int index
-                width:parent.width/7;height:card.dayDiameter+4
-                readonly property int day:index-CalendarLogic.offset(card.month,card.firstDayOfWeek)+1
-                readonly property bool valid:day>0 && day<=new Date(card.month.getFullYear(),card.month.getMonth()+1,
-                    0).getDate()
-                readonly property date dateValue:new Date(card.month.getFullYear(),card.month.getMonth(),day)
-                readonly property bool current:valid && card.iso(dateValue)===card.iso(card.today)
-                readonly property bool selected:valid && card.iso(dateValue)===card.iso(card.selected)
-                readonly property color dayFill:current?(card.monochrome?Theme.colors.muted:Theme.calendarTodayFill):
-                    selected?(card.monochrome?Theme.colors.muted:Theme.colors.accent):hovered?Theme.colors.hover:
-                    "transparent"
-                enabled:valid && !card.busy
-                activeFocusOnTab:false
-                Accessible.role:Accessible.Button
-                Accessible.checkable:true
-                Accessible.checked:selected
-                Accessible.name:valid?Qt.formatDateTime(dateValue,"dddd d MMMM yyyy")+(current?", today":"")+
-                    (selected?", selected":"")+(card.dayEvents(dateValue).length?", "+card.dayEvents(dateValue).length+
-                        " events":""):""
-                property var activationDate:null
-                // A midnight refresh disables the delegate and cancels its press.
-                onPressed:{
-                    activationDate=new Date(dateValue);
-                    card.dayHeld=true;
-                }
-                onPressedChanged:if(!pressed){
-                    card.dayHeld=false;
-                    Qt.callLater(card.syncToday);
-                }
-                onCanceled:activationDate=null
-                onClicked:{const day=activationDate || new Date(dateValue);activationDate=null;card.selectDate(day);
-                    dateGrid.forceActiveFocus();}
-                background:Item {
-                    Rectangle {anchors.horizontalCenter:parent.horizontalCenter;width:card.dayDiameter;
-                        height:card.dayDiameter;radius:width/2;color:cell.dayFill;
-                        border.width:cell.activeFocus || (dateGrid.activeFocus && cell.selected)?2:0;
-                        border.color:Theme.colors.text}
-                    Row {anchors.horizontalCenter:parent.horizontalCenter;y:card.dayDiameter+2;spacing:2;
-                        visible:cell.valid;Repeater {model:cell.valid?card.dayColors(cell.dateValue):[];
-                            Rectangle {required property string modelData;width:3;height:3;radius:2;
-                                color:card.monochrome?Theme.colors.muted:modelData}}}
-                }
-                contentItem:PanelLabel {height:card.dayDiameter;text:cell.valid?cell.day:"";
-                    color:cell.current && !card.monochrome?Theme.calendarTodayText:cell.current || cell.selected?
-                        Theme.textOnOpaqueFill(cell.dayFill):Theme.colors.text;font.pixelSize:card.textSize(12);
-                    horizontalAlignment:Text.AlignHCenter;verticalAlignment:Text.AlignTop;topPadding:5}
-            }
-        }
-    }
+    CalendarDateGrid {card: content.card}
     Row {
         width:parent.width
-        PanelLabel {objectName:"calendar-selected-date";width:parent.width-58;text:Qt.formatDateTime(card.selected,Qt.locale().dateFormat(card.compact?Locale.LongFormat:Locale.ShortFormat));font.pixelSize:card.textSize(card.compact?15:13);font.weight:Font.DemiBold;wrapMode:Text.WordWrap;elide:Text.ElideNone;verticalAlignment:Text.AlignVCenter;height:Math.max(24,implicitHeight)}
+        PanelLabel {objectName:"calendar-selected-date";width:parent.width-58;text:Qt.formatDateTime(card.selected,
+                Qt.locale().dateFormat(card.compact?Locale.LongFormat:Locale.ShortFormat));
+            font.pixelSize:card.textSize(card.compact?15:13);font.weight:Font.DemiBold;wrapMode:Text.WordWrap;
+            elide:Text.ElideNone;verticalAlignment:Text.AlignVCenter;height:Math.max(24,implicitHeight)}
         AbstractButton {width:58;height:Math.max(24,card.textSize(15)+8);enabled:!card.busy;text:"Today";
             Accessible.name:"Go to today";contentItem:PanelLabel {text:parent.text;
                 color:(card.monochrome?Theme.colors.muted:Theme.colors.accent);horizontalAlignment:Text.AlignRight;
@@ -129,11 +66,18 @@ Column {
                         PanelLabel {width:eventButton.width-24;text:eventButton.modelData.title;
                             textFormat:Text.PlainText;wrapMode:Text.WordWrap;maximumLineCount:2;elide:Text.ElideRight;
                             font.weight:Font.Medium}
-                        PanelLabel {width:eventButton.width-24;font.pixelSize:card.textSize(11);color:Theme.colors.muted;text:card.timeLabel(eventButton.modelData)+" · "+eventButton.modelData.provider+" · "+eventButton.modelData.calendar;textFormat:Text.PlainText;elide:Text.ElideRight}
+                        PanelLabel {width:eventButton.width-24;font.pixelSize:card.textSize(11);
+                            color:Theme.colors.muted;text:card.timeLabel(
+                                eventButton.modelData)+" · "+eventButton.modelData.provider+" · "+
+                                    eventButton.modelData.calendar;
+                            textFormat:Text.PlainText;elide:Text.ElideRight}
                     }
                     onPressed:{activationEvent=Object.assign({},modelData);activationDay=new Date(card.selected);}
                     onCanceled:{activationEvent=null;activationDay=null;}
-                    onClicked:{const event=activationEvent || Object.assign({},modelData);const day=activationDay || new Date(card.selected);activationEvent=null;activationDay=null;if(card.compact){card.eventRequested(event,day);return;}card.deletePending=false;card.detail=card.detail && card.detail.id===event.id?null:event;}
+                    onClicked:{const event=activationEvent || Object.assign({},modelData);
+                        const day=activationDay || new Date(card.selected);activationEvent=null;
+                        activationDay=null;if(card.compact){card.eventRequested(event,day);return;
+                        }card.deletePending=false;card.detail=card.detail && card.detail.id===event.id?null:event;}
                 }
             }
         }
@@ -144,7 +88,9 @@ Column {
         visible:!!card.detail;width:parent.width;spacing:4
         PanelLabel {width:parent.width;wrapMode:Text.WordWrap;text:card.detail?card.detail.title:"";
             textFormat:Text.PlainText;font.weight:Font.DemiBold}
-        PanelLabel {width:parent.width;wrapMode:Text.WordWrap;text:card.detail?card.detail.provider+" · "+card.detail.calendar+(card.detail.location?" · "+card.detail.location:""):"";textFormat:Text.PlainText;color:Theme.colors.muted;font.pixelSize:card.textSize(11)}
+        PanelLabel {width:parent.width;wrapMode:Text.WordWrap;text:card.detail?
+                card.detail.provider+" · "+card.detail.calendar+(card.detail.location?" · "+card.detail.location:""):"";
+            textFormat:Text.PlainText;color:Theme.colors.muted;font.pixelSize:card.textSize(11)}
         ScrollView {visible:!!card.detail && !!card.detail.notes;width:parent.width;
             height:Math.min(90,noteText.implicitHeight);clip:true;ScrollBar.horizontal.policy:ScrollBar.AlwaysOff
             PanelLabel {id:noteText;width:content.width;wrapMode:Text.WordWrap;text:card.detail?card.detail.notes:"";
@@ -155,9 +101,19 @@ Column {
         visible:!!card.detail && card.detail.provider==="Google";width:parent.width;spacing:8
         DialogButton {width:(parent.width-8)/2;text:card.detail && card.detail.recurring?"Edit Occurrence…":"Edit…";
             enabled:!card.busy && !!card.detail && card.detail.editable;onClicked:card.startEdit(card.detail)}
-        DialogButton {width:(parent.width-8)/2;text:card.deletePending?"Confirm Delete":"Delete…";enabled:!card.busy && !!card.detail && card.detail.editable;onClicked:{if(!card.deletePending){card.deletePending=true;return;}card.send({action:"delete",accountGeneration:card.detail.accountGeneration,calendarId:card.detail.calendarId,eventId:card.detail.eventId,recurrenceId:card.detail.recurrenceId,etag:card.detail.etag,confirmDelete:true});}}
+        DialogButton {width:(parent.width-8)/2;text:card.deletePending?"Confirm Delete":"Delete…";
+            enabled:!card.busy && !!card.detail && card.detail.editable;
+            onClicked:{if(!card.deletePending){card.deletePending=true;return;
+                }card.send({action:"delete",accountGeneration:card.detail.accountGeneration,
+                calendarId:card.detail.calendarId,eventId:card.detail.eventId,
+                recurrenceId:card.detail.recurrenceId,etag:card.detail.etag,confirmDelete:true});}}
     }
-    PanelLabel {visible:!!card.detail && card.detail.provider==="Google" && (!card.detail.editable || card.deletePending || card.detail.recurring);width:parent.width;wrapMode:Text.WordWrap;color:Theme.colors.muted;font.pixelSize:card.textSize(11);text:card.deletePending?"Delete only this selected event/occurrence from Google?":card.detail && !card.detail.editable?"Some event details require Google Calendar; use Open Google below.":"Changes apply only to this occurrence."}
+    PanelLabel {visible:!!card.detail && card.detail.provider==="Google" && (
+            !card.detail.editable || card.deletePending || card.detail.recurring);width:parent.width;
+        wrapMode:Text.WordWrap;color:Theme.colors.muted;font.pixelSize:card.textSize(11);
+        text:card.deletePending?"Delete only this selected event/occurrence from Google?":card.detail &&
+            !card.detail.editable?"Some event details require Google Calendar; use Open Google below.":
+            "Changes apply only to this occurrence."}
     DialogButton {visible:!card.compact && card.writableCalendars.length>0;width:parent.width;text:"New Event…";
         enabled:!card.busy;onClicked:card.startEdit(null)}
     PanelLabel {visible:!!card.mutationWarning;width:parent.width;wrapMode:Text.WordWrap;text:card.mutationWarning;
@@ -176,7 +132,10 @@ Column {
         delegate:Column {
             required property var modelData
             width:content.width;spacing:3
-            PanelLabel {width:parent.width;wrapMode:Text.WordWrap;text:modelData.name+(modelData.lastSuccess?(modelData.id==="google"?" · Updated ":" · Synced ")+Qt.formatDateTime(new Date(modelData.lastSuccess),"MMM d, h:mm AP"):" · Waiting for first sync");color:Theme.colors.muted;font.pixelSize:card.textSize(10)}
+            PanelLabel {width:parent.width;wrapMode:Text.WordWrap;text:modelData.name+(modelData.lastSuccess?(
+                    modelData.id==="google"?" · Updated ":" · Synced ")+Qt.formatDateTime(
+                    new Date(modelData.lastSuccess),"MMM d, h:mm AP"):" · Waiting for first sync");
+                color:Theme.colors.muted;font.pixelSize:card.textSize(10)}
             DialogButton {width:parent.width;text:"Open "+modelData.name;
                 onClicked:AppLaunch.run(["xdg-open",modelData.id==="icloud"?"https://www.icloud.com/calendar/":
                         "https://calendar.google.com/"])}

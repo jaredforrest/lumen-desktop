@@ -25,16 +25,37 @@ pub(super) fn transport_snapshot(
     value["transport"] = json!(generation);
     Some(value.to_string())
 }
+async fn probe_liveness(
+    proxy: &zbus::Proxy<'_>,
+    instance: Option<&str>,
+    generation: &str,
+) -> Option<Value> {
+    let raw = proxy.call::<_, _, String>("Probe", &()).await.ok()?;
+    let raw = raw.as_str();
+    let mut value: Value = serde_json::from_str(raw).ok()?;
+    let until = value["commandUntil"].as_u64()?;
+    if value["instance"].as_str() != instance || !(1..=9_007_199_254_740_991).contains(&until) {
+        return None;
+    }
+    value["liveness"] = json!(true);
+    value["transport"] = json!(generation);
+    Some(value)
+}
+
+fn watch_generation(args: &[String]) -> Result<&str> {
+    let generation = args.first().map(String::as_str).unwrap_or("");
+    if generation.len() > 32 || !generation.bytes().all(|byte| byte.is_ascii_digit()) {
+        return Err("Invalid notification watch generation".into());
+    }
+    Ok(generation)
+}
 pub(super) async fn watch(
     args: &[String],
     proxy: &zbus::Proxy<'_>,
     bus: &zbus::Proxy<'_>,
     owner: &str,
 ) -> Result<()> {
-    let generation = args.first().map(String::as_str).unwrap_or("");
-    if generation.len() > 32 || !generation.bytes().all(|byte| byte.is_ascii_digit()) {
-        return Err("Invalid notification watch generation".into());
-    }
+    let generation = watch_generation(args)?;
     let mut changes = proxy
         .receive_signal("Changed")
         .await
@@ -57,22 +78,24 @@ pub(super) async fn watch(
     loop {
         tokio::select! {
             _=heartbeat.tick()=>{
-                let probe=proxy.call::<_,_,String>("Probe",&()).await;
-                let valid=probe.ok().and_then(|raw|serde_json::from_str::<Value>(&raw).ok())
-                    .filter(|value| value["instance"].as_str()==instance.as_deref()
-                        && value["commandUntil"].as_u64().is_some_and(|until| until>0 && until<=9_007_199_254_740_991));
-                if let Some(mut value)=valid {
-                    value["liveness"]=json!(true);value["transport"]=json!(generation);
+                if let Some(value) = probe_liveness(proxy, instance.as_deref(), generation).await {
                     println!("{value}");
-                } else {println!("{}",json!({"error":"Notification service is unavailable","transport":generation}));break;}
+                } else {
+                    println!("{}", json!({"error":"Notification service is unavailable","transport":generation}));
+                    break;
+                }
             },
             line=lines.next_line()=>match line.map_err(|e|e.to_string())? {
-                Some(line)=>if proxy.call::<_,_,()>("Command",&(line,)).await.is_err(){println!("{}",json!({"error":"Notification request failed","transport":generation}));},
+                Some(line) => if proxy.call::<_, _, ()>("Command", &(line,)).await.is_err() {
+                    println!("{}", json!({"error":"Notification request failed","transport":generation}));
+                },
                 None=>break,
             },
             message=changes.next()=>match message {
                 Some(message)=>if let Ok((raw,))=message.body().deserialize::<(String,)>() {
-                    if let Some(state)=transport_snapshot(&raw,&mut instance,&mut revision,generation){println!("{state}");}
+                    if let Some(state) = transport_snapshot(&raw, &mut instance, &mut revision, generation) {
+                        println!("{state}");
+                    }
                 },
                 None=>break,
             },

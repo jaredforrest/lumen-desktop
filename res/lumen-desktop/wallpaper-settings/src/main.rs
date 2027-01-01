@@ -4,8 +4,7 @@ use serde_json::{Map, Value, json};
 use sha2::{Digest, Sha256};
 use std::env;
 use std::fs::{self, File, OpenOptions};
-use std::io::{BufRead, Read, Seek, SeekFrom, Write};
-use std::os::fd::AsRawFd;
+use std::io::{Read, Seek, SeekFrom, Write};
 use std::os::unix::fs::{MetadataExt, OpenOptionsExt, symlink};
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -25,8 +24,8 @@ fn lock(path: &Path) -> Result<File> {
         .mode(0o600)
         .open(path)
         .map_err(|e| e.to_string())?;
-    if unsafe { libc::flock(file.as_raw_fd(), libc::LOCK_EX) } != 0 {
-        return Err(std::io::Error::last_os_error().to_string());
+    if let Err(error) = file.lock() {
+        return Err(error.to_string());
     }
     Ok(file)
 }
@@ -127,46 +126,32 @@ fn change(request: &Value) -> Result<Value> {
             );
         }
         let key = key_for(target);
+        let displays = value["displays"].as_object_mut().ok_or("Invalid wallpaper display settings")?;
         if image.is_null() {
-            value["displays"].as_object_mut().unwrap().remove(&key);
+            displays.remove(&key);
         } else {
-            value["displays"][key] = json!({"identity":target,"image":image});
+            displays.insert(key, json!({"identity":target,"image":image}));
         }
     }
     save(&value)?;
     drop(_lock);
     apply()
 }
+#[path = "../../runtime-support/settings.rs"]
+mod settings;
+
+fn handle(request: &Value) -> Result<Value> {
+    if !request.is_object() {
+        return Err("A wallpaper request object is required.".into());
+    }
+    match request["action"].as_str() {
+        Some("browse") => browse(request["path"].as_str()),
+        Some("status") => status(),
+        Some("set") => change(request),
+        _ => Err("Unsupported wallpaper action.".into()),
+    }
+}
+
 fn main() {
-    if env::args().nth(1).as_deref() == Some("watch") {
-        if let Err(error) = watch() {
-            eprintln!("{error}");
-            std::process::exit(1);
-        }
-        return;
-    }
-    let mut line = String::new();
-    let result = std::io::stdin()
-        .lock()
-        .read_line(&mut line)
-        .map_err(|e| e.to_string())
-        .and_then(|_| {
-            serde_json::from_str::<Value>(line.lines().next().unwrap_or(""))
-                .map_err(|e| e.to_string())
-        })
-        .and_then(|request| {
-            if !request.is_object() {
-                return Err("A wallpaper request object is required.".into());
-            }
-            match request["action"].as_str() {
-                Some("browse") => browse(request["path"].as_str()),
-                Some("status") => status(),
-                Some("set") => change(&request),
-                _ => Err("Unsupported wallpaper action.".into()),
-            }
-        });
-    match result {
-        Ok(value) => println!("{value}"),
-        Err(error) => println!("{}", json!({"available":false,"error":error})),
-    }
+    settings::run(watch, handle, |error| json!({"available":false,"error":error}));
 }

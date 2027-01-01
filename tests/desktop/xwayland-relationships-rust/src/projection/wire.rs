@@ -48,9 +48,14 @@ pub(super) fn state(
     f: &mut Fixture,
     who: usize,
     index: usize,
-    enabled: bool,
-    supported: bool,
+    expected: Expected,
 ) -> Result<Value> {
+    let (enabled, supported) = match expected {
+        Expected::Enabled => (true, true),
+        Expected::Disabled => (false, true),
+        Expected::Pending => (true, false),
+        Expected::Unsupported => (false, false),
+    };
     let result = wait("actual X11 projection state", || {
         let node = f.mapped(who, index)?;
         let p = metadata(&node)?;

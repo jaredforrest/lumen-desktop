@@ -1,26 +1,4 @@
 use super::*;
-fn copy_tree(source: &Path, target: &Path) -> Result<()> {
-    fs::create_dir(target)?;
-    for entry in fs::read_dir(source)? {
-        let entry = entry?;
-        let from = entry.path();
-        let to = target.join(entry.file_name());
-        let kind = fs::symlink_metadata(&from)?.file_type();
-        if kind.is_symlink() {
-            symlink(fs::read_link(&from)?, &to)?;
-        } else if kind.is_dir() {
-            copy_tree(&from, &to)?;
-        } else if kind.is_file() {
-            fs::copy(&from, &to)?;
-            let mut p = fs::metadata(&to)?.permissions();
-            p.set_mode(p.mode() | 0o200);
-            fs::set_permissions(&to, p)?;
-        } else {
-            return Err(fail(format!("Unsupported asset {}", from.display())));
-        }
-    }
-    Ok(())
-}
 pub(super) fn setup(
     options: &Options,
 ) -> Result<(BTreeMap<String, String>, PathBuf, PathBuf, PathBuf, Value)> {
@@ -44,44 +22,16 @@ pub(super) fn setup(
     Ok((vars, source, entry, appearance, search_policy))
 }
 fn environment(options: &Options) -> Result<Environment> {
-    let mut vars = launcher_environment(&options.launcher)?;
+    let mut vars = owned_session::desktop_environment(options)?;
     for (key, value) in [
         ("GSETTINGS_BACKEND", "memory"),
-        ("QT_QPA_PLATFORM", "wayland"),
-        ("QT_QPA_PLATFORMTHEME", "generic"),
-        ("QT_QUICK_BACKEND", "software"),
-        ("QT_ACCESSIBILITY", "0"),
         ("QT_LINUX_ACCESSIBILITY_ALWAYS_ON", "0"),
-        ("NO_AT_BRIDGE", "1"),
         ("GTK_A11Y", "none"),
         ("QT_NO_XDG_DESKTOP_PORTAL", "1"),
-        ("WLR_BACKENDS", "headless"),
-        (
-            "WLR_RENDERER",
-            if options.effects { "gles2" } else { "pixman" },
-        ),
-        (
-            "WLR_RENDERER_FORCE_SOFTWARE",
-            if options.effects { "1" } else { "0" },
-        ),
-        ("WLR_RENDERER_ALLOW_SOFTWARE", "1"),
-        ("LIBGL_ALWAYS_SOFTWARE", "1"),
-        ("WLR_LIBINPUT_NO_DEVICES", "1"),
         ("GLOBAL_MENU_ENABLED", "0"),
-        ("LUMEN_FILE_SERVICE", "0"),
-        ("LUMEN_LAUNCH_SCOPES", "0"),
         ("LUMEN_NATIVE_WINDOW_CONTROLS", "0"),
-        ("LUMEN_NATIVE_WINDOW_ACTIONS", "0"),
     ] {
         vars.insert(key.into(), value.into());
-    }
-    for key in [
-        "SWAYSOCK",
-        "WAYLAND_DISPLAY",
-        "DISPLAY",
-        "AT_SPI_BUS_ADDRESS",
-    ] {
-        vars.remove(key);
     }
     Ok(vars)
 }

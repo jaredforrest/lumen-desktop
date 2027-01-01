@@ -1,4 +1,4 @@
-use super::{Result, Value, cpath, expected_identity, json, path, projection, read_raw_path};
+use super::{Result, Value, expected_identity, json, path, projection, read_raw_path};
 pub(super) fn link_error(code: i32) -> (&'static str, &'static str) {
     match code {
         libc::ENOENT | libc::ENOTDIR => ("broken", "The symbolic-link target is missing."),
@@ -25,16 +25,16 @@ pub(super) fn describe_link(request: &Value) -> Result<Value> {
             "linkStatus":"","linkError":"","linkDetail":""}),
         );
     }
-    let path = cpath(path(request, "path")?)?;
-    let mut info: libc::stat = unsafe { std::mem::zeroed() };
-    if unsafe { libc::stat(path.as_ptr(), &mut info) } == 0 {
-        return Ok(
-            json!({"link":true,"directory":info.st_mode & libc::S_IFMT == libc::S_IFDIR,
+    let target = std::fs::metadata(path(request, "path")?);
+    let error = match target {
+        Ok(info) => return Ok(
+            json!({"link":true,"directory":info.is_dir(),
             "linkStatus":"resolved","linkError":"",
             "linkDetail":"Resolved symbolic link; opening follows its target."}),
-        );
-    }
-    let code = std::io::Error::last_os_error().raw_os_error().unwrap_or(0);
+        ),
+        Err(error) => error,
+    };
+    let code = error.raw_os_error().unwrap_or(0);
     let (state, message) = link_error(code);
     let message = format!(
         "{message} Use File Info to inspect the target or remove the link; this does not remove the target."

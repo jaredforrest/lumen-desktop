@@ -28,11 +28,12 @@ pub(super) fn palette(
 }
 
 pub(super) fn render(
-    mode: &str,
-    scale: u32,
-    args: &Args,
-    output: &std::path::Path,
-    values: &Environment,
+    (mode, scale): (&str, u32),
+    Context {
+        args,
+        output,
+        values,
+    }: Context<'_>,
     requested: &[Value],
     results: &mut Vec<Value>,
     palette: &Value,

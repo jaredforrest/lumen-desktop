@@ -25,31 +25,7 @@ Column {
         text:"Descending desktop order";checked:controller.service.desktopPreferences.fileDescending===true;
         enabled:controller.service.available && !controller.interactionBusy;
         onClicked:controller.service.setDesktopPreference("fileDescending",checked)}
-    PanelLabel {text:"Windows";font.weight:Font.DemiBold}
-    PanelLabel {text:"Application windows in a group"}
-    DesktopComboBox {
-        objectName:"settings-control-group-window-presentation";width:parent.width
-        model:["All together","One at a time"]
-        currentIndex:["all_together","one_at_a_time"].indexOf(controller.service.windowsPreferences.groupWindowMode ||
-                "all_together")
-        enabled:controller.service.available && !controller.interactionBusy &&
-            !!controller.shell.windowGroupPresentation && controller.shell.windowGroupPresentation.available===true &&
-            controller.shell.windowGroupPresentation.presentationSupported===true &&
-            controller.shell.windowGroupPresentation.locked===false
-        Accessible.name:"Application windows in a group"
-        Accessible.description:"Show each application's windows all together or one at a time in the selected group"
-        onActivated:index=>controller.service.setWindowPreference("groupWindowMode",
-            ["all_together","one_at_a_time"][index])
-    }
-    PanelLabel {width:parent.width;wrapMode:Text.WordWrap;color:Theme.colors.muted;font.pixelSize:Theme.textSize(11);text:!controller.shell.windowGroupPresentation || controller.shell.windowGroupPresentation.presentationSupported!==true?"This desktop session does not support group window presentation.":controller.shell.windowGroupPresentation.locked?"Group window presentation is unavailable while locked.":"One at a time keeps the most recently focused window of each application and its dialogs visible. Other windows retain their placement."}
-    PanelLabel {width:parent.width;wrapMode:Text.WordWrap;visible:!!controller.shell.windowGroupPresentationError;
-        text:controller.shell.windowGroupPresentationError || "";color:Theme.errorText}
-    Button {text:"Retry group presentation";visible:!!controller.shell.windowGroupPresentationError;
-        enabled:!!controller.shell.windowGroupPresentation &&
-            controller.shell.windowGroupPresentation.available===true &&
-            controller.shell.windowGroupPresentation.presentationSupported===true &&
-            controller.shell.windowGroupPresentation.locked===false;onClicked:controller.shell.retryGroupPresentation();
-        Accessible.name:"Retry group presentation"}
+    SettingsWindowGroups { controller: parent.controller }
     SettingsToggle {objectName:"settings-control-leave-margins-around-tiled-windows";width:parent.width;
         text:"Leave margins around tiled windows";checked:controller.service.windowsPreferences.tileMargins!==false;
         enabled:controller.service.available && !controller.interactionBusy;
@@ -169,7 +145,12 @@ Column {
             placeholderText:"/absolute/folder/path";Accessible.name:"Add folder to Dock";color:Theme.colors.text;
             background:Rectangle {radius:6;color:Theme.colors.field;
                 border.color:dockFolderPath.activeFocus?Theme.colors.accent:Theme.hairline}}
-        DialogButton {width:82;text:"Add Folder";enabled:controller.service.available && !controller.interactionBusy && dockFolderPath.text.startsWith("/") && !(controller.service.preferences.dockFolders || []).some(f=>f.path===dockFolderPath.text);onClicked:{controller.service.setPreference("dockFolders",(controller.service.preferences.dockFolders || []).concat([{path:dockFolderPath.text,sort:"modified",descending:true,presentation:"auto"}]));dockFolderPath.text="";}}
+        DialogButton {width:82;text:"Add Folder";
+            enabled:controller.service.available && !controller.interactionBusy && dockFolderPath.text.startsWith(
+                "/") && !(controller.service.preferences.dockFolders || []).some(f=>f.path===dockFolderPath.text);
+            onClicked:{controller.service.setPreference("dockFolders",
+                (controller.service.preferences.dockFolders || []).concat([{path:dockFolderPath.text,
+                sort:"modified",descending:true,presentation:"auto"}]));dockFolderPath.text="";}}
     }
     PanelLabel {text:"Show scroll bars"}
     DesktopComboBox {objectName:"settings-control-show-scroll-bars";width:parent.width;

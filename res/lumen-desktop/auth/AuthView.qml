@@ -55,8 +55,7 @@ Item {
     AuthClock { view: parent }
     Row {
         anchors.right: parent.right; anchors.top: parent.top
-        anchors.margins: 16 * view.unit
-        spacing: 18 * view.unit
+        anchors.margins: 16 * view.unit; spacing: 18 * view.unit
         Text {
             anchors.verticalCenter: parent.verticalCenter
             text: Quickshell.env("LUMEN_AUTH_LAYOUT") || "UK"; color: "#eeeeee"
@@ -85,14 +84,15 @@ Item {
                 visible:false}
             MultiEffect {anchors.fill:parent;source:portrait;maskEnabled:true;maskSource:portraitMask;
                 visible:portrait.status===Image.Ready}
-            Text {visible:portrait.status!==Image.Ready; anchors.centerIn: parent; text: view.displayName.charAt(0); color: "white"; font.family: "Interlude Variable"; font.pixelSize: 29 * view.unit; font.weight: Font.Medium }
+            Text {visible:portrait.status!==Image.Ready; anchors.centerIn: parent;
+                text: view.displayName.charAt(0); color: "white";
+                font.family: "Interlude Variable"; font.pixelSize: 29 * view.unit; font.weight: Font.Medium }
         }
         Text {
             anchors.horizontalCenter: parent.horizontalCenter
             objectName: "displayName"
             width: parent.width; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight
-            textFormat: Text.PlainText
-            text: view.displayName; color: "white"
+            textFormat: Text.PlainText; text: view.displayName; color: "white"
             Accessible.name: view.displayName
             font.family: "Interlude Variable"; font.pixelSize: 18 * view.unit; font.weight: Font.DemiBold
         }
@@ -123,17 +123,16 @@ Item {
                 width: 26 * view.unit; height: width
                 enabled: !view.busy && password.text.length > 0
                 text: "→"; font.pixelSize: 19 * view.unit
-                contentItem: Text { text: parent.text; color: "white"; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter; font: parent.font }
+                contentItem: Text { text: parent.text; color: "white";
+                    horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter; font: parent.font }
                 onClicked: view.submit()
                 Accessible.name: "Continue"
             }
         }
         CheckBox {
-            id: visibilityToggle
-            objectName: "passwordVisibility"
+            id: visibilityToggle; objectName: "passwordVisibility"
             anchors.horizontalCenter: parent.horizontalCenter
-            visible: !view.echoResponse
-            enabled: !view.busy
+            visible: !view.echoResponse; enabled: !view.busy
             checked: false
             focusPolicy: Qt.StrongFocus
             text: "Show password"
@@ -149,7 +148,9 @@ Item {
                     color: "#263949"; font.pixelSize: 12 * view.unit
                 }
             }
-            contentItem: Text { text: visibilityToggle.text; color: "white"; font: visibilityToggle.font; verticalAlignment: Text.AlignVCenter; leftPadding: visibilityToggle.indicator.width + visibilityToggle.spacing }
+            contentItem: Text { text: visibilityToggle.text; color: "white";
+                font: visibilityToggle.font; verticalAlignment: Text.AlignVCenter;
+                leftPadding: visibilityToggle.indicator.width + visibilityToggle.spacing }
             font.family: "Interlude Variable"; font.pixelSize: 12 * view.unit
             Accessible.name: "Show password"
         }
@@ -157,15 +158,13 @@ Item {
             anchors.horizontalCenter: parent.horizontalCenter
             width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
             objectName: "authenticationError"
-            textFormat: Text.PlainText
-            text: view.errorMessage; color: "#fff1e9"
+            textFormat: Text.PlainText; text: view.errorMessage; color: "#fff1e9"
             font.family: "Interlude Variable"; font.pixelSize: 13 * view.unit
         }
     }
     Popup {
         id: powerPopup
-        x: view.width - width - 12 * view.unit
-        y: 48 * view.unit
+        x: view.width - width - 12 * view.unit; y: 48 * view.unit
         width: 210 * view.unit; padding: 6 * view.unit
         modal: false; focus: true
         closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
@@ -176,12 +175,12 @@ Item {
         contentItem: Column {
             spacing: 2 * view.unit
             Repeater {
-                model: [{name: "Sleep", action: "suspend"}, {name: "Restart", action: "reboot"}, {name: "Shut Down", action: "poweroff"}]
+                model: [{name: "Sleep", action: "suspend"}, {name: "Restart", action: "reboot"
+                    }, {name: "Shut Down", action: "poweroff"}]
                 Button {
                     required property var modelData
                     width: parent.width; height: 34 * view.unit
-                    text: modelData.name
-                    Accessible.name: text
+                    text: modelData.name; Accessible.name: text
                     contentItem: Text {
                         text: parent.text; color: "#f5f7fa"
                         font.family: "Interlude Variable"; font.pixelSize: Math.round(14 * view.unit)

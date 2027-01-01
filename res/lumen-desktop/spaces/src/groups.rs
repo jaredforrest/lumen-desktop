@@ -42,14 +42,13 @@ fn select(rows: &[Value], request: &Value, action: &str, prefix: String) -> Resu
     if !matches!(action, "add" | "remove") {
         return Err("Unknown window group action".into());
     }
-    change(rows, group, request, action, prefix, gid)
+    Ok(prefix + &change(rows, group, request, action, gid)?)
 }
 fn change(
     rows: &[Value],
     group: &Value,
     request: &Value,
     action: &str,
-    prefix: String,
     gid: u64,
 ) -> Result<String> {
     let id = integer(&request["id"], false)?;
@@ -70,7 +69,7 @@ fn change(
     {
         return Err("The window is no longer in that group".into());
     }
-    Ok(prefix + &format!("{action} {gid} {id} {pid}"))
+    Ok(format!("{action} {gid} {id} {pid}"))
 }
 fn groups(state: &Value) -> Result<&[Value]> {
     if state["version"].as_u64() != Some(1) {

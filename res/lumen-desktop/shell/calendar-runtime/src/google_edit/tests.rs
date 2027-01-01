@@ -6,7 +6,18 @@ fn fixture() -> Value {
 }
 #[test]
 fn preserves_revision_alarm_and_unknown_properties() {
-    let raw = "BEGIN:VEVENT\nUID:fixture\nDTSTART:20261008T080000Z\nDTEND:20261008T090000Z\nSUMMARY:Old\nX-EVOLUTION-CALDAV-ETAG:version-one\nX-FIXTURE:keep\nBEGIN:VALARM\nACTION:DISPLAY\nTRIGGER:-PT15M\nEND:VALARM\nEND:VEVENT\n";
+    let raw = "BEGIN:VEVENT\n\
+               UID:fixture\n\
+               DTSTART:20261008T080000Z\n\
+               DTEND:20261008T090000Z\n\
+               SUMMARY:Old\n\
+               X-EVOLUTION-CALDAV-ETAG:version-one\n\
+               X-FIXTURE:keep\n\
+               BEGIN:VALARM\n\
+               ACTION:DISPLAY\n\
+               TRIGGER:-PT15M\n\
+               END:VALARM\n\
+               END:VEVENT\n";
     let edited = patch_event(raw, &fixture(), chrono_tz::Europe::London, None).unwrap();
     assert!(edited.contains("X-FIXTURE:keep"));
     assert!(edited.contains("BEGIN:VALARM"));
@@ -16,7 +27,12 @@ fn preserves_revision_alarm_and_unknown_properties() {
 }
 #[test]
 fn generated_instance_drops_master_rule_and_keeps_recurrence_id() {
-    let raw = "BEGIN:VEVENT\nUID:fixture\nDTSTART;TZID=Europe/London:20261001T090000\nDTEND;TZID=Europe/London:20261001T100000\nRRULE:FREQ=WEEKLY;COUNT=4\nEND:VEVENT\n";
+    let raw = "BEGIN:VEVENT\n\
+               UID:fixture\n\
+               DTSTART;TZID=Europe/London:20261001T090000\n\
+               DTEND;TZID=Europe/London:20261001T100000\n\
+               RRULE:FREQ=WEEKLY;COUNT=4\n\
+               END:VEVENT\n";
     let edited = patch_event(
         raw,
         &fixture(),

@@ -14,31 +14,10 @@ use std::thread;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 type Result<T> = std::result::Result<T, Box<dyn Error>>;
-fn fail(message: impl Into<String>) -> Box<dyn Error> {
-    message.into().into()
-}
-fn require(ok: bool, message: impl Into<String>) -> Result<()> {
-    if ok { Ok(()) } else { Err(fail(message)) }
-}
-fn save_json(path: &Path, value: &Value) -> Result<()> {
-    fs::write(path, format!("{}\n", serde_json::to_string_pretty(value)?))?;
-    Ok(())
-}
-fn read_json(path: &Path) -> Result<Value> {
-    Ok(serde_json::from_slice(&fs::read(path)?)?)
-}
 fn integer(value: &Value, key: &str) -> Result<i64> {
     value[key]
         .as_i64()
         .ok_or_else(|| fail(format!("Missing {key}: {value}")))
-}
-fn number(value: &Value, key: &str) -> Result<f64> {
-    value[key]
-        .as_f64()
-        .ok_or_else(|| fail(format!("Missing {key}: {value}")))
-}
-fn pause(ms: u64) {
-    thread::sleep(Duration::from_millis(ms));
 }
 fn wait<T>(label: &str, mut probe: impl FnMut() -> Result<Option<T>>) -> Result<T> {
     let end = Instant::now() + Duration::from_secs(20);
@@ -95,8 +74,18 @@ fn main() {
     }
 }
 mod checks;
+#[path = "../../fixture-support/controls/helpers.rs"]
+mod helpers;
+use helpers::{fail, require, pause, save_json, read_json, number};
 mod driver;
 mod pixels;
 mod process;
 mod session;
 mod setup;
+
+#[path = "../../fixture-support/controls/asset_tree.rs"]
+mod asset_tree;
+#[path = "../../fixture-support/controls/tree.rs"]
+mod tree;
+use asset_tree::copy_tree;
+use tree::find_node;

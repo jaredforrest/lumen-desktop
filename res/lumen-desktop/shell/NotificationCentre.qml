@@ -57,7 +57,9 @@ Column {
                         onWidthChanged:requestPaint()
                         onHeightChanged:requestPaint()
                         onVisibleChanged:if(visible)requestPaint()
-                        function rounded(ctx,x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.lineTo(x+w-r,y);
+                        function rounded(ctx, inset) {
+                            const x = inset, y = inset, w = width - 2 * inset, h = frontHeight, r = 18;
+                            ctx.beginPath();ctx.moveTo(x+r,y);ctx.lineTo(x+w-r,y);
                             ctx.quadraticCurveTo(x+w,y,x+w,y+r);ctx.lineTo(x+w,y+h-r);
                             ctx.quadraticCurveTo(x+w,y+h,x+w-r,y+h);ctx.lineTo(x+r,y+h);
                             ctx.quadraticCurveTo(x,y+h,x,y+h-r);ctx.lineTo(x,y+r);ctx.quadraticCurveTo(x,y,x+r,y);
@@ -65,12 +67,12 @@ Column {
                         onPaint:{
                             const ctx=getContext("2d");ctx.reset();ctx.clearRect(0,0,width,height);ctx.lineWidth=1;
                             ctx.strokeStyle=outline;
-                            if(group.modelData.rows.length>2){rounded(ctx,8,8,width-16,frontHeight,18);
+                            if(group.modelData.rows.length>2){rounded(ctx,8);
                                 ctx.fillStyle=farFill;ctx.fill();ctx.stroke();}
-                            rounded(ctx,4,4,width-8,frontHeight,18);ctx.fillStyle=nearFill;ctx.fill();ctx.stroke();
+                            rounded(ctx,4);ctx.fillStyle=nearFill;ctx.fill();ctx.stroke();
                             // Backplates exist only outside the front silhouette: the
                             // translucent card samples the desktop, not another card.
-                            ctx.globalCompositeOperation="destination-out";rounded(ctx,0,0,width,frontHeight,18);
+                            ctx.globalCompositeOperation="destination-out";rounded(ctx,0);
                             ctx.fill();
                         }
                     }

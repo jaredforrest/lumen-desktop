@@ -149,7 +149,9 @@ pub(super) fn restore_info(path: &Path) -> JobResult<Option<Value>> {
 
 pub(super) fn unix_date() -> JobResult<String> {
     let time = now()? as libc::time_t;
+    // SAFETY: Linux tm stores integers and a nullable timezone pointer, all zeroable.
     let mut local: libc::tm = unsafe { std::mem::zeroed() };
+    // SAFETY: time and local are distinct aligned input and output objects.
     if unsafe { libc::localtime_r(&time, &mut local) }.is_null() {
         return Err("Cannot read local time".into());
     }

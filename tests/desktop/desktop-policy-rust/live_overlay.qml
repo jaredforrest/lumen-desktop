@@ -15,41 +15,11 @@ ShellRoot {
   signal browseRequested(string path)
   function search(query){}function requestPreview(path,token){}function refresh(){}
  }
- QtObject {id:notifications
-  property string error:"";property bool available:true;property bool dnd:false;property var policies:({});
-  property var expandedCards:({})
-  property var history:[({id:7,app:"Private application",desktop:"",summary:"Retained notification",
-              body:"Synthetic visible body",icon:"",image:"",timestamp:Date.now()+3600000,
-              actions:[{id:"default",label:"Open"}],urgency:1,resident:true,transient:false,banner:false,unread:true})]
-  property var groups:[({key:"private",rows:history})]
-  function command(value){audit.actions=audit.actions.concat(JSON.stringify(value));}
-  function invoke(row,key){audit.actions=audit.actions.concat(key);}
- }
- QtObject {id:exported;property var state:({menu:null,token:""});function label(value){return value;}}
- QtObject {id:stub
-  property string popupOwner:"";property int focusEpoch:0;property var activationHistory:[];
-  property var applicationActivationHistory:[];property var runningApplications:[]
-  property var windows:[({appId:"fixture.first",title:"First document",id:101,pid:11}),
-      ({appId:"fixture.second",title:"Second document",id:102,pid:12})]
-  property var entries:[({id:"fixture.first",name:"First application",icon:"application-x-executable",noDisplay:false}),
-      ({id:"fixture.second",name:"Second application",icon:"application-x-executable",noDisplay:false})]
-  property var groupMembershipDrag:null;property date currentDate:new Date(2026,9,20)
-  property alias search:searchService;property alias notifications:notifications;property alias exportedMenu:exported
-  property string volume:""
-  property var audioState:({available:false,muted:false});
-  property var systemState:({wifi:{available:false,networks:[]},power:{available:false,percentage:0},
-          internet:{available:false}})
-  property var vpn:({mullvad:{installed:false,state:"unavailable"},tailscale:{installed:false,state:"unavailable"}})
-  signal dismissPopups(string owner)
-  function claimPopup(owner){popupOwner=owner;dismissPopups(owner);}
-  function entryFor(window){return entries.find(item=>item.id===window.appId) || null;}
-  function appLabel(entry){return entry.name;}
-  function appIcon(entry){return Qt.resolvedUrl("assets/shell/icons/application.svg");}
-  function nameForAppId(id,title){return title;}function preferredOutput(){return "HEADLESS-1";}
-  function runningFor(entry){return true;}function applicationInstanceKey(entry){return entry.id;}
-  function activate(entry){audit.actions=audit.actions.concat(entry.id);}
-  function focusWindow(window){audit.actions=audit.actions.concat(window.id);}
-  function iconPath(icon){return "";}function openSettings(page){audit.actions=audit.actions.concat("settings");}
+ OverlayShell {
+  id: stub
+  recorder: audit
+  search: searchService
+  activateEntry: entry => { audit.actions=audit.actions.concat(entry.id); }
  }
  PanelWindow {id:layer;visible:["launcher","controls","notifications"].includes(audit.family);
      anchors {top:true;left:true;right:true;bottom:true}exclusiveZone:0;exclusionMode:ExclusionMode.Ignore;
@@ -63,7 +33,7 @@ ShellRoot {
   }
   D.PanelSurface {id:notificationSurface;visible:audit.family==="notifications";x:400;y:120;width:360;
       height:notificationCentre.height+32
-   D.NotificationCentre {id:notificationCentre;x:16;y:16;width:parent.width-32;service:notifications}
+   D.NotificationCentre {id:notificationCentre;x:16;y:16;width:parent.width-32;service:stub.notifications}
   }
  }
  D.AppSwitcher {id:switcher;shell:stub}

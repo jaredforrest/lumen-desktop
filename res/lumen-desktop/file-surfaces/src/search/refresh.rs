@@ -17,7 +17,14 @@ impl Index {
         {
             return;
         }
-        let watched = self.watched.lock().unwrap().clone();
+        let watched = match self.watched.lock() {
+            Ok(watched) => watched.clone(),
+            Err(_) => {
+                self.scanning.store(false, Ordering::SeqCst);
+                self.report_unreadable(1);
+                return;
+            }
+        };
         let mut refresh = Refresh {
             visited: 0,
             limited: false,
@@ -28,15 +35,14 @@ impl Index {
         let Refresh {
             limited, watched, ..
         } = refresh;
-        match result {
-            Ok(count) => {
-                let mut status = self.status.lock().unwrap();
-                status.count = count;
-                if limited {
-                    status.limited = true;
+        if let Ok(mut status) = self.status.lock() {
+            match result {
+                Ok(count) => {
+                    status.count = count;
+                    status.limited |= limited;
                 }
+                Err(_) => status.unreadable += 1,
             }
-            Err(_) => self.status.lock().unwrap().unreadable += 1,
         }
         self.set_watches(watched);
         self.scanning.store(false, Ordering::SeqCst);

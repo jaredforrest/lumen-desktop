@@ -120,7 +120,7 @@ impl Captured {
         }
         self.selected(key)?;
         let generation = random_token()?;
-        let mut entries = self.entries.lock().unwrap();
+        let mut entries = self.lock_entries()?;
         let entry = entries.get_mut(key).ok_or_else(|| {
             Unavailable::new(
                 "source_changed",

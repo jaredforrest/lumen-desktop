@@ -1,5 +1,5 @@
 use super::{
-    AsRawFd, HashMap, HashSet, Instant, OwnedFd, PathBuf, Plan, Plans, Result, Row, Value, at_stat,
+    AsRawFd, HashMap, HashSet, Instant, File, PathBuf, Plan, Plans, Result, Row, Value, at_stat,
     directory, fd_stat, json, random_token,
 };
 
@@ -30,7 +30,11 @@ fn selection(request: &Value) -> Result<Selection> {
         )?);
         expected.push(identity(&item["identity"])?);
     }
-    let parent = paths[0].parent().unwrap().to_path_buf();
+    let parent = paths
+        .first()
+        .and_then(|path| path.parent())
+        .ok_or("Select items in one folder")?
+        .to_path_buf();
     if paths
         .iter()
         .any(|path| path.parent() != Some(parent.as_path()))
@@ -46,11 +50,12 @@ fn selection(request: &Value) -> Result<Selection> {
     })
 }
 fn build_rows(
-    fd: &OwnedFd,
+    fd: &File,
     paths: Vec<PathBuf>,
     expected: Vec<(u64, u64)>,
     request: &Value,
 ) -> Result<Vec<Row>> {
+    // SAFETY: the borrowed directory descriptor remains open for the scalar name-limit query.
     let maximum = unsafe { libc::fpathconf(fd.as_raw_fd(), libc::_PC_NAME_MAX) };
     let maximum = if maximum < 0 { 255 } else { maximum as usize };
     let mut rows = Vec::with_capacity(paths.len());
@@ -58,8 +63,7 @@ fn build_rows(
     for (path, identity) in paths.into_iter().zip(expected) {
         let before = path
             .file_name()
-            .unwrap()
-            .to_str()
+            .and_then(|name| name.to_str())
             .ok_or("A captured local selection is required")?
             .to_owned();
         let after = transform(&before, &request["rule"])?;

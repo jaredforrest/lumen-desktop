@@ -8,7 +8,7 @@ use std::{
     time::{Duration, Instant},
 };
 use wayland_client::{
-    Connection, Dispatch, QueueHandle, WEnum, delegate_noop,
+    Connection, QueueHandle, WEnum, delegate_noop,
     protocol::{
         wl_buffer, wl_compositor, wl_output, wl_pointer, wl_registry, wl_seat, wl_shm, wl_shm_pool,
         wl_surface,
@@ -129,3 +129,8 @@ fn main() {
 mod dispatch;
 #[path = "projection-lock-client/events.rs"]
 mod events;
+
+type ClientState = State;
+#[path = "../../../wayland-fixtures/src/dispatch.rs"]
+mod event_dispatch;
+use event_dispatch::FixtureEvent;

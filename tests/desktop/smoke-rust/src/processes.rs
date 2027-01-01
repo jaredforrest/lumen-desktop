@@ -27,27 +27,6 @@ pub(super) fn copy_tree(source: &Path, target: &Path) -> Result<()> {
     }
     Ok(())
 }
-impl Managed {
-    pub(super) fn launch(
-        program: &Path,
-        args: &[&str],
-        vars: &BTreeMap<String, String>,
-        log: &Path,
-    ) -> Result<Self> {
-        let file = File::create(log)?;
-        Ok(Self(
-            Command::new(program)
-                .args(args)
-                .env_clear()
-                .envs(vars)
-                .stdin(Stdio::null())
-                .stdout(Stdio::from(file.try_clone()?))
-                .stderr(Stdio::from(file))
-                .process_group(0)
-                .spawn()?,
-        ))
-    }
-}
 impl Drop for Managed {
     fn drop(&mut self) {
         if self.0.try_wait().ok().flatten().is_none() {

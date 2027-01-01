@@ -1,11 +1,10 @@
 use super::*;
-impl Dispatch<wl_keyboard::WlKeyboard, ()> for State {
-    fn event(
-        s: &mut Self,
+impl FixtureEvent<()> for wl_keyboard::WlKeyboard {
+    fn apply(
+        s: &mut State,
         _: &wl_keyboard::WlKeyboard,
         e: wl_keyboard::Event,
         _: &(),
-        _: &Connection,
         _: &Handle,
     ) {
         match e {
@@ -26,15 +25,8 @@ impl Dispatch<wl_keyboard::WlKeyboard, ()> for State {
         }
     }
 }
-impl Dispatch<wl_pointer::WlPointer, ()> for State {
-    fn event(
-        _: &mut Self,
-        _: &wl_pointer::WlPointer,
-        e: wl_pointer::Event,
-        _: &(),
-        _: &Connection,
-        _: &Handle,
-    ) {
+impl FixtureEvent<()> for wl_pointer::WlPointer {
+    fn apply(_: &mut State, _: &wl_pointer::WlPointer, e: wl_pointer::Event, _: &(), _: &Handle) {
         match e {
             wl_pointer::Event::Enter {
                 surface_x: x,
@@ -50,15 +42,8 @@ impl Dispatch<wl_pointer::WlPointer, ()> for State {
         }
     }
 }
-impl Dispatch<locked::ZwpLockedPointerV1, ()> for State {
-    fn event(
-        _: &mut Self,
-        _: &locked::ZwpLockedPointerV1,
-        e: locked::Event,
-        _: &(),
-        _: &Connection,
-        _: &Handle,
-    ) {
+impl FixtureEvent<()> for locked::ZwpLockedPointerV1 {
+    fn apply(_: &mut State, _: &locked::ZwpLockedPointerV1, e: locked::Event, _: &(), _: &Handle) {
         match e {
             locked::Event::Locked => println!("locked"),
             locked::Event::Unlocked => println!("unlocked"),
@@ -66,13 +51,12 @@ impl Dispatch<locked::ZwpLockedPointerV1, ()> for State {
         }
     }
 }
-impl Dispatch<confined::ZwpConfinedPointerV1, ()> for State {
-    fn event(
-        _: &mut Self,
+impl FixtureEvent<()> for confined::ZwpConfinedPointerV1 {
+    fn apply(
+        _: &mut State,
         _: &confined::ZwpConfinedPointerV1,
         e: confined::Event,
         _: &(),
-        _: &Connection,
         _: &Handle,
     ) {
         match e {

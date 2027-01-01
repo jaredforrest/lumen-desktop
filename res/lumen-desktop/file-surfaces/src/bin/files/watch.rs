@@ -24,7 +24,7 @@ impl WatchState {
             if event.kind.is_access() {
                 return;
             }
-            let selected = current.lock().unwrap().clone();
+            let selected = current.lock().ok().and_then(|path| path.clone());
             if let Some(selected) = selected {
                 if event
                     .paths
@@ -37,7 +37,8 @@ impl WatchState {
         }
     }
     pub(super) fn set(&mut self, path: PathBuf) -> Result<(), String> {
-        if self.current.lock().unwrap().as_ref() == Some(&path) {
+        let unavailable = "Directory changes could not be watched";
+        if self.current.lock().map_err(|_| unavailable)?.as_ref() == Some(&path) {
             return Ok(());
         }
         if self.watcher.is_none() {
@@ -47,17 +48,19 @@ impl WatchState {
                 notify::recommended_watcher(move |event: notify::Result<notify::Event>| {
                     Self::changed(&current, &output, event);
                 })
-                .map_err(|_| "Directory changes could not be watched")?;
+                .map_err(|_| unavailable)?;
             self.watcher = Some(watcher);
         }
-        let watcher = self.watcher.as_mut().unwrap();
-        if let Some(old) = self.current.lock().unwrap().take() {
+        let watcher = self.watcher.as_mut().ok_or(unavailable)?;
+        // Release the callback lock before asking the watcher to stop.
+        let old = self.current.lock().map_err(|_| unavailable)?.take();
+        if let Some(old) = old {
             let _ = watcher.unwatch(&old);
         }
         watcher
             .watch(&path, RecursiveMode::NonRecursive)
-            .map_err(|_| "Directory changes could not be watched")?;
-        *self.current.lock().unwrap() = Some(path);
+            .map_err(|_| unavailable)?;
+        *self.current.lock().map_err(|_| unavailable)? = Some(path);
         Ok(())
     }
 }

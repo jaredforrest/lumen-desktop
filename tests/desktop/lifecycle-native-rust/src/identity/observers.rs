@@ -24,8 +24,7 @@ pub(super) fn close_one(
     ids: &BTreeSet<String>,
     directory: &std::path::Path,
     pid: u32,
-    restarted_path: &std::path::Path,
-    second_path: &std::path::Path,
+    (restarted_path, second_path): (&std::path::Path, &std::path::Path),
 ) -> Result<BTreeSet<String>> {
     fs::write(directory.join("command"), "close second")?;
     let remaining = wait("owned closure", || {
@@ -109,4 +108,44 @@ pub(super) fn check_exits(
         require(status.success(), "Actual protocol helper failed")?;
     }
     Ok(())
+}
+
+pub(super) struct OwnedViews<'a> {
+    pub ids: &'a BTreeSet<String>,
+    pub directory: &'a std::path::Path,
+    pub pid: u32,
+}
+
+pub(super) struct Observers {
+    pub owner: usize,
+    pub restarted: usize,
+    pub second: usize,
+}
+
+pub(super) fn verify_retirement(
+    f: &mut Fixture,
+    OwnedViews {
+        ids,
+        directory,
+        pid,
+    }: OwnedViews<'_>,
+    (restarted_path, second_path): (&std::path::Path, &std::path::Path),
+    wire_clients: &[(usize, String, std::path::PathBuf)],
+    Observers {
+        owner,
+        restarted,
+        second,
+    }: Observers,
+) -> Result<BTreeSet<String>> {
+    let remaining = close_one(f, ids, directory, pid, (restarted_path, second_path))?;
+
+    check_retired(&remaining, wire_clients)?;
+
+    stop_owner(f, owner, pid, restarted_path, second_path)?;
+
+    check_exits(f, wire_clients)?;
+
+    f.stop(restarted)?;
+    f.stop(second)?;
+    Ok(remaining)
 }

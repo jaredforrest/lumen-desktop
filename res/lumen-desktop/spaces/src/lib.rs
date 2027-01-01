@@ -2,7 +2,6 @@ use serde_json::{Value, json};
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::fs::{self, File, OpenOptions};
 use std::io::Write;
-use std::os::fd::AsRawFd;
 use std::os::unix::fs::{DirBuilderExt, OpenOptionsExt};
 use std::path::PathBuf;
 use uuid::Uuid;
@@ -74,8 +73,8 @@ impl Policy {
             .custom_flags(libc::O_NOFOLLOW | libc::O_CLOEXEC)
             .open(format!("{}.lock", self.path.display()))
             .map_err(|e| e.to_string())?;
-        if unsafe { libc::flock(lock.as_raw_fd(), libc::LOCK_EX) } != 0 {
-            return Err(std::io::Error::last_os_error().to_string());
+        if let Err(error) = lock.lock() {
+            return Err(error.to_string());
         }
         self.lock = Some(lock);
         Ok(())

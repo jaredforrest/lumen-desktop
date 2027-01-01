@@ -35,8 +35,8 @@ use metadata::{
 };
 fn python_json(value: &Value) -> String {
     match value {
-        Value::String(value) => serde_json::to_string(value)
-            .unwrap()
+        Value::String(_) => value
+            .to_string()
             .chars()
             .map(|ch| {
                 if ch.is_ascii() {

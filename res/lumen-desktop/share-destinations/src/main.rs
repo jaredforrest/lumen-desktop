@@ -11,10 +11,12 @@ use std::{
     time::{Duration, Instant},
 };
 
+mod configuration;
 mod discovery;
 mod pipes;
 mod provider;
 mod selection;
+use configuration::configured;
 use discovery::{describe, listing};
 use provider::exchange;
 use selection::selection;
@@ -30,16 +32,6 @@ fn valid_text(s: &str, max: usize) -> bool {
 fn hash(s: &[u8]) -> String {
     hex::encode(Sha256::digest(s))
 }
-fn immutable(path: &Path, executable: bool) -> Result<PathBuf> {
-    let p = fs::canonicalize(path).map_err(|_| "Configured sharing provider is unavailable")?;
-    if !p.starts_with("/nix/store")
-        || !p.is_file()
-        || (executable && p.metadata().map_err(|_| "Unavailable provider")?.mode() & 0o111 == 0)
-    {
-        return Err("An immutable configured share provider is required".into());
-    }
-    Ok(p)
-}
 #[derive(Deserialize, Serialize, Clone)]
 #[serde(deny_unknown_fields)]
 struct Provider {
@@ -47,49 +39,6 @@ struct Provider {
     label: String,
     executable: PathBuf,
     mode: String,
-}
-fn valid_id(s: &str) -> bool {
-    s.len() <= 48
-        && s.as_bytes().first().is_some_and(u8::is_ascii_lowercase)
-        && s.bytes()
-            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
-}
-fn configured(manifest: Option<PathBuf>) -> Result<Vec<Provider>> {
-    let Some(path) = manifest else {
-        return Ok(vec![]);
-    };
-    let p = immutable(&path, false)?;
-    let data = read_bounded(&p)?;
-    let mut values: Vec<Provider> =
-        serde_json::from_slice(&data).map_err(|_| "Invalid share provider configuration")?;
-    if values.len() > 4 {
-        return Err("At most four share providers are supported".into());
-    }
-    let mut ids = std::collections::HashSet::new();
-    for v in &mut values {
-        if !valid_id(&v.id)
-            || !ids.insert(v.id.clone())
-            || !valid_text(&v.label, 80)
-            || !matches!(v.mode.as_str(), "protocol" | "nearby")
-        {
-            return Err("Invalid share provider configuration".into());
-        }
-        v.executable = immutable(&v.executable, true)?;
-    }
-    Ok(values)
-}
-fn read_bounded(path: &Path) -> Result<Vec<u8>> {
-    let mut data = vec![];
-    fs::File::open(path)
-        .map_err(|_| "Cannot read sharing configuration")?
-        .take((LIMIT + 1) as u64)
-        .read_to_end(&mut data)
-        .map_err(|_| "Cannot read sharing configuration")?;
-    if data.len() > LIMIT {
-        Err("Sharing configuration exceeds size limit".into())
-    } else {
-        Ok(data)
-    }
 }
 #[derive(Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
@@ -120,7 +69,10 @@ fn invoke(providers: &[Provider], request: &Request) -> Result<Value> {
     let live = describe(p)?;
     if live.state != "ready" {
         return Ok(
-            json!({"state":if live.state=="offline"{"offline"}else{"error"},"detail":"Destination unavailable. Open its application, then refresh destinations."}),
+            json!({
+                "state": if live.state == "offline" { "offline" } else { "error" },
+                "detail": "Destination unavailable. Open its application, then refresh destinations."
+            }),
         );
     }
     if live.fingerprint != request.fingerprint {
@@ -130,13 +82,22 @@ fn invoke(providers: &[Provider], request: &Request) -> Result<Value> {
     if p.mode == "nearby" {
         let mut command = vec![p.executable.to_string_lossy().into_owned(), "send".into()];
         for path in paths {
-            command.push(path.to_str().ok_or("This destination cannot preserve this filename. Choose another destination or rename a copy.")?.into())
+            let filename = path.to_str().ok_or(
+                "This destination cannot preserve this filename. Choose another destination or rename a copy.",
+            )?;
+            command.push(filename.into());
         }
         return Ok(
             json!({"state":"handoff","command":command,
                     "detail":"Complete sharing in the provider application. Delivery is unconfirmed."}),
         );
     }
+    share_files(p, request)
+}
+
+fn share_files(p: &Provider, request: &Request) -> Result<Value> {
+    const INVALID_OUTCOME: &str = "Provider returned invalid outcome. Delivery is unconfirmed; \
+        check its application before retrying.";
     #[derive(Serialize)]
     struct Payload<'a> {
         schema: u8,
@@ -154,8 +115,7 @@ fn invoke(providers: &[Provider], request: &Request) -> Result<Value> {
         Duration::from_secs(120),
     )
     .map_err(|_| "Provider outcome is unconfirmed. Check its application before trying again.")?;
-    let o:Outcome=serde_json::from_slice(&raw).map_err(
-        |_|"Provider returned invalid outcome. Delivery is unconfirmed; check its application before retrying.")?;
+    let o: Outcome = serde_json::from_slice(&raw).map_err(|_| INVALID_OUTCOME)?;
     if o.schema != 1
         || !matches!(
             o.state.as_str(),
@@ -163,7 +123,7 @@ fn invoke(providers: &[Provider], request: &Request) -> Result<Value> {
         )
         || !valid_text(&o.detail, 160)
     {
-        return Err("Provider returned invalid outcome. Delivery is unconfirmed; check its application before retrying.".into());
+        return Err(INVALID_OUTCOME.into());
     }
     Ok(json!({"state":o.state,"detail":o.detail}))
 }
@@ -191,6 +151,7 @@ fn run() -> Result<Value> {
     }
 }
 fn main() {
+    // SAFETY: The C handler has static lifetime and only stores to a lock-free atomic flag.
     unsafe {
         libc::signal(libc::SIGTERM, interrupt as *const () as usize);
         libc::signal(libc::SIGINT, interrupt as *const () as usize);

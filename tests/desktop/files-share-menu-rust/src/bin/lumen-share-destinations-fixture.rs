@@ -4,7 +4,7 @@ use serde_json::{Value, json};
 use std::path::PathBuf;
 use std::{env, fs, os::unix::fs::MetadataExt, path::Path, process::Command};
 fn run(options: &Options) -> Result<()> {
-    let mut values = environment(options)?;
+    let mut values = installed_environment(options)?;
     let out = &options.output;
     let assets = out.join("assets");
     copy_tree(Path::new("/source/res/lumen-desktop"), &assets)?;
@@ -18,7 +18,13 @@ fn run(options: &Options) -> Result<()> {
     let palette: Value =
         serde_json::from_slice(&fs::read(assets.join("appearance/palette.json"))?)?;
     let mut records = vec![];
-    exercise_chooser(&mut values, out, &original, &intent, &palette, &mut records)?;
+    exercise_chooser(
+        &mut values,
+        out,
+        (&original, &intent),
+        &palette,
+        &mut records,
+    )?;
     startup::remove_helper(&mut seams, &helper, &state_path)?;
     startup::startup_failure(&values, out)?;
     fs::write(
@@ -27,10 +33,8 @@ fn run(options: &Options) -> Result<()> {
     )?;
     fs::write(
         out.join("result.json"),
-        serde_json::to_vec_pretty(
-            &json!({"passed":true,"cases":records,
-                    "scope":"Software chooser and actual Process event acceptance; no transport or native claim"}),
-        )?,
+        serde_json::to_vec_pretty(&json!({"passed":true,"cases":records,
+                    "scope":"Software chooser and actual Process event acceptance; no transport or native claim"}))?,
     )?;
     Ok(())
 }
@@ -58,8 +62,7 @@ mod startup;
 fn exercise_chooser(
     values: &mut std::collections::BTreeMap<String, String>,
     out: &Path,
-    original: &std::path::Path,
-    intent: &Value,
+    (original, intent): (&Path, &Value),
     palette: &Value,
     records: &mut Vec<Value>,
 ) -> Result<()> {
@@ -67,7 +70,7 @@ fn exercise_chooser(
         for width in [320, 600] {
             for scale in [1., 1.5] {
                 let (case, qml) =
-                    chooser::prepare(values, out, intent, palette, mode, width, scale)?;
+                    chooser::prepare(values, out, intent, palette, (mode, width, scale))?;
 
                 let result = chooser::run_case(values, &case, qml)?;
 
@@ -80,26 +83,6 @@ fn exercise_chooser(
         }
     }
     Ok(())
-}
-
-fn environment(options: &Options) -> Result<std::collections::BTreeMap<String, String>> {
-    let mut values = private_environment()?;
-    let installed = launcher_environment(&options.launcher)?;
-    for key in [
-        "PATH",
-        "QML_IMPORT_PATH",
-        "QT_PLUGIN_PATH",
-        "LUMEN_DESKTOP_ASSETS",
-    ] {
-        if let Some(v) = installed.get(key) {
-            values.insert(key.into(), v.clone());
-        }
-    }
-    values.insert(
-        "FONTCONFIG_FILE".into(),
-        options.fontconfig.display().to_string(),
-    );
-    Ok(values)
 }
 
 fn patch(

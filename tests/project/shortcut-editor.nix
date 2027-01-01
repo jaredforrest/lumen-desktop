@@ -7,7 +7,8 @@ let
   rebound = fixture { "window.fullscreen.toggle" = "Mod4+Control+x"; };
   disabled = fixture { "window.fullscreen.toggle" = null; };
   keymap = pkgs.runCommand "lumen-shortcut-fixture-keymap" {} ''
-    ${pkgs.libxkbcommon}/bin/xkbcli compile-keymap --include ${pkgs.xkeyboard_config}/share/X11/xkb --layout us --format 1 > $out
+    ${pkgs.libxkbcommon}/bin/xkbcli compile-keymap \
+      --include ${pkgs.xkeyboard_config}/share/X11/xkb --layout us --format 1 > $out
   '';
   readOnly = import ./shortcuts.nix { inherit nixpkgs system; bundle = true; };
 in pkgs.writeText "lumen-shortcut-editor-fixtures.json" (builtins.toJSON {

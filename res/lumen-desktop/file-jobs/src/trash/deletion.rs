@@ -1,7 +1,7 @@
 use super::{
     AsRawFd, Budget, Captured, DELETE_SECONDS, Duration, Facts, File, Instant, JobResult, Ordering,
-    OsStr, Plan, Trash, Value, capture, delete_tree, directory, error_fields, json, mkdir_at,
-    name, observed, remove_at, rename_exact,
+    OsStr, Plan, Trash, Value, capture, delete_tree, directory, error_fields, json, mkdir_at, name,
+    observed, remove_at, rename_exact,
 };
 mod staging;
 struct Deletion<'a> {
@@ -22,7 +22,7 @@ struct Deletion<'a> {
 
 impl Trash {
     fn update_outcome(&self, token: &str, index: usize, outcome: &Value) -> JobResult<()> {
-        let mut inner = self.inner.lock().unwrap();
+        let mut inner = self.state()?;
         let operation = inner
             .history
             .iter_mut()
@@ -39,7 +39,7 @@ impl Trash {
     }
     fn delete_plan(&self, token: &str, plan: &Plan, deadline: Instant) -> JobResult<()> {
         let (root, files, info, recovery) = {
-            let mut inner = self.inner.lock().unwrap();
+            let mut inner = self.state()?;
             let (root, files, info, _) = self.roots(&mut inner, Some(plan.roots))?;
             let recovery = self.recovery(&mut inner, &root, false)?;
             (root, files, info, recovery)
@@ -65,8 +65,9 @@ impl Trash {
         }
         Ok(())
     }
-    fn finish_operation(&self, token: &str, result: JobResult<()>) {
-        let mut inner = self.inner.lock().unwrap();
+    pub(super) fn finish_operation(&self, token: &str, result: JobResult<()>) {
+        // Leave the durable journal untouched for recovery if the worker lost state.
+        let Ok(mut inner) = self.state() else { return };
         if let Some(operation) = inner.history.iter_mut().find(|entry| entry["id"] == token) {
             finish_status(operation, result);
         }
@@ -167,6 +168,7 @@ impl Deletion<'_> {
         }
         drop(stage);
         let stage = name(OsStr::new(stage_name))?;
+        // SAFETY: Recovery stays open and stage is a terminated relative directory name.
         if unsafe { libc::unlinkat(recovery.as_raw_fd(), stage.as_ptr(), libc::AT_REMOVEDIR) } != 0
         {
             return Err(std::io::Error::last_os_error().to_string());

@@ -8,6 +8,7 @@ mod dock_motion;
 mod dock_offer;
 mod essential_dialog;
 mod folder_stack;
+mod histogram;
 mod launcher_typography;
 mod lifecycle;
 mod live_overlay;
@@ -112,4 +113,23 @@ fn main() -> Result<()> {
     let run = scenarios::lookup(&scenario)?.run;
     let mut ctx = setup(opt)?;
     run(&mut ctx)
+}
+
+fn configure_enlarged_controls(ctx: &mut Context) -> Result<()> {
+    for (key, value) in [
+        ("LUMEN_UNIFIED_OWNED_HEADERS", "1"),
+        ("LUMEN_NATIVE_WINDOW_CONTROLS", "0"),
+        ("LUMEN_NATIVE_WINDOW_ACTIONS", "0"),
+        ("LUMEN_FILE_SERVICE", "0"),
+        ("LUMEN_LAUNCH_SCOPES", "0"),
+        ("LUMEN_NEARBY_SHARING_PROVIDER", ""),
+    ] {
+        ctx.vars.insert(key.into(), value.into());
+    }
+    let palette = load(&ctx.repo.join("res/lumen-desktop/appearance/palette.json"))?;
+    save(
+        &ctx.root.0.join("appearance.json"),
+        &json!({"font":palette["font"],"palette":palette["light"],
+        "preferences":{"textScale":1.5,"reduceMotion":true,"reduceTransparency":true}}),
+    )
 }

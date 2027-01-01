@@ -1,6 +1,6 @@
 use super::{
-    App, Data, Deserialize, Duration, Instant, Job, Json,
-    MetadataExt, Passkey, State, StatusCode, Uuid, Value, WINDOW, fs, json,
+    App, Data, Deserialize, Duration, Instant, Job, Json, MetadataExt, Passkey, State, StatusCode,
+    Uuid, Value, WINDOW, fs, json,
 };
 pub(super) fn enrollment() -> bool {
     fs::symlink_metadata("/run/phone-inbox-enroll").is_ok_and(|m| {
@@ -24,7 +24,7 @@ pub(super) async fn decide(
     State(app): State<App>,
     Json(input): Json<Input>,
 ) -> Result<Json<Value>, StatusCode> {
-    let mut d = app.data.lock().unwrap();
+    let mut d = app.state().map_err(|_| StatusCode::SERVICE_UNAVAILABLE)?;
     let bad = StatusCode::FORBIDDEN;
     if input.action == "enroll" && input.id.is_empty() && d.key.is_none() && enrollment() {
         return register(&app, &mut d, input.credential);

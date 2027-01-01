@@ -1,4 +1,16 @@
 use super::*;
+struct Paths {
+    output: Option<PathBuf>,
+    launcher: Option<PathBuf>,
+    sway: PathBuf,
+    atspi: Option<PathBuf>,
+    quickshell: PathBuf,
+}
+#[derive(Default)]
+struct Mode {
+    full_shell: bool,
+    inside: bool,
+}
 impl Options {
     pub(super) fn parse() -> Result<Self> {
         let mut output = None;
@@ -6,8 +18,7 @@ impl Options {
         let mut sway = PathBuf::from("sway");
         let mut atspi = env::var_os("LUMEN_TEST_AT_SPI").map(PathBuf::from);
         let mut quickshell = PathBuf::from("quickshell");
-        let mut full_shell = false;
-        let mut inside = false;
+        let mut mode = Mode::default();
         let mut args = env::args_os().skip(1);
         while let Some(a) = args.next() {
             match a.to_str() {
@@ -24,24 +35,32 @@ impl Options {
                 Some("--quickshell") => {
                     quickshell = PathBuf::from(args.next().ok_or("--quickshell value")?)
                 }
-                Some("--full-shell") => full_shell = true,
-                Some("--inside") => inside = true,
+                Some("--full-shell") => mode.full_shell = true,
+                Some("--inside") => mode.inside = true,
                 _ => return Err(fail(format!("Unknown argument: {}", a.to_string_lossy()))),
             }
         }
         Self::from_args(
-            output, launcher, sway, atspi, quickshell, full_shell, inside,
+            Paths {
+                output,
+                launcher,
+                sway,
+                atspi,
+                quickshell,
+            },
+            mode,
         )
     }
-    fn from_args(
-        output: Option<PathBuf>,
-        launcher: Option<PathBuf>,
-        sway: PathBuf,
-        atspi: Option<PathBuf>,
-        quickshell: PathBuf,
-        full_shell: bool,
-        inside: bool,
-    ) -> Result<Self> {
+
+    fn from_args(paths: Paths, mode: Mode) -> Result<Self> {
+        let Paths {
+            output,
+            launcher,
+            sway,
+            atspi,
+            quickshell,
+        } = paths;
+        let Mode { full_shell, inside } = mode;
         let output = output.ok_or("--output required")?;
         Ok(Self {
             output: if output.is_absolute() {

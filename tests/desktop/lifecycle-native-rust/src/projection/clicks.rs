@@ -3,8 +3,7 @@ use super::*;
 pub(super) fn raise(
     f: &mut Fixture,
     id: u64,
-    folder: &std::path::Path,
-    other_folder: &std::path::Path,
+    (folder, other_folder): (&std::path::Path, &std::path::Path),
     driver: usize,
     ordinary: u64,
 ) -> Result<(i64, i64)> {
@@ -14,30 +13,36 @@ pub(super) fn raise(
         driver,
         &mut position,
         (180, 220),
-        other_folder,
-        1,
-        ordinary,
-        "ordinary-overlap",
+        ClickTarget {
+            folder: other_folder,
+            expected: 1,
+            id: ordinary,
+            label: "ordinary-overlap",
+        },
     )?;
     click(
         f,
         driver,
         &mut position,
         (40, 80),
-        folder,
-        1,
-        id,
-        "projected-exposed",
+        ClickTarget {
+            folder,
+            expected: 1,
+            id,
+            label: "projected-exposed",
+        },
     )?;
     click(
         f,
         driver,
         &mut position,
         (180, 220),
-        folder,
-        2,
-        id,
-        "projected-raised-overlap",
+        ClickTarget {
+            folder,
+            expected: 2,
+            id,
+            label: "projected-raised-overlap",
+        },
     )?;
     require(
         clicks(other_folder)? == 1,
@@ -59,10 +64,12 @@ pub(super) fn return_focus(
         driver,
         &mut position,
         (180, 220),
-        other_folder,
-        2,
-        ordinary,
-        "ordinary-raised-overlap",
+        ClickTarget {
+            folder: other_folder,
+            expected: 2,
+            id: ordinary,
+            label: "ordinary-raised-overlap",
+        },
     )?;
     f.call(
         "grim",

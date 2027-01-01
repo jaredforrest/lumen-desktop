@@ -39,9 +39,19 @@ pub(super) fn lock_screen(
             .ipc(&lockfile, "auth", "secure")
             .map(|v| v == "true")
     };
-    let lock = lock::failed_pam(out, f, checks, &pamdir, &pam, &lockfile, &secure)?;
+    let lock = lock::failed_pam(
+        out,
+        f,
+        checks,
+        PamFiles {
+            pamdir: &pamdir,
+            pam: &pam,
+            lockfile: &lockfile,
+        },
+        &secure,
+    )?;
     lock::successful_pam(f, checks, &pamdir, &pam, lock)?;
-    lock::wrapper(options, out, f, checks, &lockfile, &secure)?;
+    lock::wrapper(options, out, f, checks, (&lockfile, &secure))?;
     lock::crash(out, f, checks, &lockfile, &secure)?;
     Ok(())
 }

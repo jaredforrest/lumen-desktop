@@ -1,5 +1,7 @@
 { pkgs, providerPackage ? null }:
 let
+  providerEnv = pkgs.lib.optionalString (providerPackage != null)
+    ''$env.GIO_EXTRA_MODULES = "${providerPackage}/lib/gio/modules"'';
   bridge = (import ./lumen-authorization-agent.nix { inherit pkgs; }).bridge;
   binary = (import ./owned-rust.nix { inherit pkgs; }) {
     pname = "lumen-network-locations";
@@ -17,7 +19,7 @@ in pkgs.writeTextFile {
     #!${pkgs.nushell}/bin/nu
     def --wrapped main [...args] {
       $env.GTK_MODULES = $"${bridge}/lib/gtk-3.0/modules/libsession-appearance.so:($env.GTK_MODULES? | default "")"
-      ${if providerPackage == null then "" else ''$env.GIO_EXTRA_MODULES = $"${providerPackage}/lib/gio/modules:($env.GIO_EXTRA_MODULES? | default "")"''}
+      ${providerEnv}
       exec ${binary}/bin/lumen-network-locations ...$args
     }
   '';

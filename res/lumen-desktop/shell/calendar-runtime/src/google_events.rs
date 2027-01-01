@@ -1,5 +1,5 @@
 //! Render bounded Google cache entries without accessing the network or tokens.
-use chrono::{DateTime, Duration, NaiveDate, NaiveTime, Timelike};
+use chrono::{DateTime, Duration, NaiveDate, Timelike};
 use chrono_tz::Tz;
 use icalendar::{Calendar, CalendarDateTime, Component, DatePerhapsTime, EventLike};
 use serde_json::{Value, json};
@@ -8,7 +8,7 @@ use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::path::Path;
 use std::str::FromStr;
 
-use crate::{bounded, local, localize, next_month};
+use crate::{bounded, local};
 use crate::{eds, google_cache};
 
 const MAX_EVENTS: usize = 10_000;
@@ -28,18 +28,7 @@ const DISPLAY_PROPERTIES: &[&str] = &[
     "LOCATION",
 ];
 
-fn unfolded(raw: &str) -> Vec<String> {
-    let mut lines: Vec<String> = Vec::new();
-    for line in raw.lines() {
-        let line = line.trim_end_matches('\r');
-        if (line.starts_with(' ') || line.starts_with('\t')) && !lines.is_empty() {
-            lines.last_mut().unwrap().push_str(&line[1..]);
-        } else {
-            lines.push(line.to_owned());
-        }
-    }
-    lines
-}
+use crate::unfolded;
 
 /// Keep the recurrence/display fields while excluding vendor properties and
 /// nested alarms that the narrower recurrence parser cannot interpret.

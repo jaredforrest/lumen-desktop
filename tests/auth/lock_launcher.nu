@@ -3,6 +3,11 @@ def main [launcher: path, quickshell: path, swaylock: path] {
     let qml = ($env.out | path join lock.qml)
     'fixture' | save $qml
 
+    check-coverage $launcher $quickshell $swaylock $qml
+    check-failures $launcher $quickshell $swaylock $qml
+}
+
+def check-coverage [launcher: path, quickshell: path, swaylock: path, qml: path] {
     let covered_runtime = ($env.out | path join covered)
     mkdir $covered_runtime
     ^chmod 700 $covered_runtime
@@ -11,7 +16,9 @@ def main [launcher: path, quickshell: path, swaylock: path] {
     $env.LUMEN_LOCK_FIXTURE_START = ($covered_runtime | path join started.json)
     $env.LUMEN_LOCK_FIXTURE_FALLBACK = ($covered_runtime | path join fallback.json)
     let covered = (^$launcher $quickshell $swaylock $qml | complete)
-    if $covered.exit_code != 0 or not ($env.LUMEN_LOCK_FIXTURE_START | path exists) or ($env.LUMEN_LOCK_FIXTURE_FALLBACK | path exists) {
+    if ($covered.exit_code != 0 or
+        not ($env.LUMEN_LOCK_FIXTURE_START | path exists) or
+        ($env.LUMEN_LOCK_FIXTURE_FALLBACK | path exists)) {
         error make {msg: $'Lock launcher accepted no secure coverage: ($covered.stderr)'}
     }
 
@@ -25,7 +32,9 @@ def main [launcher: path, quickshell: path, swaylock: path] {
     if $failed.exit_code != 0 or (open $env.LUMEN_LOCK_FIXTURE_FALLBACK) != ['-f'] {
         error make {msg: $'Lock launcher did not run fallback after startup failure: ($failed.stderr)'}
     }
+}
 
+def check-failures [launcher: path, quickshell: path, swaylock: path, qml: path] {
     let uncovered_runtime = ($env.out | path join uncovered)
     mkdir $uncovered_runtime
     ^chmod 700 $uncovered_runtime
@@ -34,7 +43,9 @@ def main [launcher: path, quickshell: path, swaylock: path] {
     $env.LUMEN_LOCK_FIXTURE_START = ($uncovered_runtime | path join started.json)
     $env.LUMEN_LOCK_FIXTURE_FALLBACK = ($uncovered_runtime | path join fallback.json)
     let uncovered = (^$launcher $quickshell $swaylock $qml | complete)
-    if $uncovered.exit_code != 1 or not ($uncovered.stderr | str contains 'did not confirm secure coverage') or ($env.LUMEN_LOCK_FIXTURE_FALLBACK | path exists) {
+    if ($uncovered.exit_code != 1 or
+        not ($uncovered.stderr | str contains 'did not confirm secure coverage') or
+        ($env.LUMEN_LOCK_FIXTURE_FALLBACK | path exists)) {
         error make {msg: 'Lock launcher did not fail closed without secure coverage'}
     }
 

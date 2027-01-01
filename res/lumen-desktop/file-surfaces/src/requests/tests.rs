@@ -71,3 +71,18 @@ fn source_handover_keeps_only_next_request_source() {
     assert!(!retained.exists());
     assert!(!next.exists());
 }
+
+#[test]
+fn interrupted_request_cannot_grant_or_reuse_a_lease() {
+    let snapshots = Snapshots::new(identity, validate).unwrap();
+    let requests = PreviewRequests::new(Arc::new(snapshots)).unwrap();
+    requests.register(1, None).unwrap();
+    let failure = std::panic::catch_unwind(|| {
+        let _guard = requests.state.lock();
+        panic!("interrupted registration");
+    });
+    assert!(failure.is_err());
+    assert_eq!(requests.register(2, None).unwrap_err().reason, "provider_failure");
+    assert!(requests.work(1).is_err());
+    assert!(requests.retire(&[1], None, Duration::ZERO, true).is_err());
+}

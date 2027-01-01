@@ -32,7 +32,7 @@ impl Lifecycle {
         };
         if node["shell"] != "xdg_shell"
             || !node["window"].is_null()
-            || !foreign(&node["foreign_toplevel_identifier"])
+            || foreign(&node["foreign_toplevel_identifier"]).is_none()
         {
             return unsupported;
         }
@@ -54,7 +54,7 @@ impl Lifecycle {
     pub fn native_record(&self, node: &Value) -> Option<Value> {
         if node["shell"] != "xdg_shell"
             || !node["window"].is_null()
-            || !foreign(&node["foreign_toplevel_identifier"])
+            || foreign(&node["foreign_toplevel_identifier"]).is_none()
         {
             return None;
         }
@@ -116,7 +116,7 @@ impl Lifecycle {
         let mut seen = HashSet::new();
         if !groups
             .iter()
-            .all(|id| hash(id) && seen.insert(id.as_str().unwrap()))
+            .all(|id| hash(id).is_some_and(|id| seen.insert(id)))
             || !groups.contains(&capture["instanceId"])
         {
             return Err("Invalid captured process group".into());
@@ -135,9 +135,7 @@ impl Lifecycle {
             .iter()
             .filter_map(|node| self.native_record(node))
             .collect::<Vec<_>>();
-        let mut target = capture.clone();
-        target.as_object_mut().unwrap().remove("epoch");
-        target.as_object_mut().unwrap().remove("groupInstances");
+        let target = super::captured_window(capture).ok_or("Invalid native window record")?;
         History::from_saved(&json!([target.clone()]), &self.records())?;
         if !records.contains(&target) {
             return Err("The captured native window or its process is no longer available".into());
@@ -149,7 +147,7 @@ impl Lifecycle {
             .collect::<Vec<_>>();
         let plan = lumen_window_policy::native_focus_plan(
             tree,
-            target["conId"].as_i64().unwrap(),
+            target["conId"].as_i64().ok_or("Invalid native window ID")?,
             &unhide,
             switch_space,
         )?;

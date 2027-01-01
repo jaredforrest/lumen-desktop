@@ -2,7 +2,11 @@
 (import ../../../packages/owned-rust.nix { inherit pkgs; }) {
   pname = "lumen-input-settings-fixture";
   version = "0.1.0";
-  src = ./.;
+  src = pkgs.lib.fileset.toSource {
+    root = ../.;
+    fileset = pkgs.lib.fileset.unions [ ./. ../fixture-support/controls ../fixture-support/settings ];
+  };
+  sourceRoot = "source/input-settings-rust";
   cargoLock.lockFile = ./Cargo.lock;
   postInstall = ''
     mkdir -p "$out/share/lumen-input-settings-fixture"

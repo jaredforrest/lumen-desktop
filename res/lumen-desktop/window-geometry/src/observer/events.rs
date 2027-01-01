@@ -86,22 +86,16 @@ impl Observer<'_> {
             captured,
             ..
         } = *self;
+        let Some(now) = now else { return Ok(()) };
         if state.armed
             && supported
             && owned_geometry::enabled()
-            && now.is_some()
             && event["change"] == "lumen_geometry"
             && event["container"]["id"] == captured
         {
-            let output = now.as_ref().unwrap()["area"]["output"]
-                .as_str()
-                .unwrap_or("");
+            let output = now["area"]["output"].as_str().unwrap_or("");
             if let Some(placement) = owned_geometry::observed(&row, output)? {
-                state.capture = Some((
-                    placement,
-                    now.unwrap(),
-                    Instant::now() + Duration::from_millis(200),
-                ));
+                state.capture = Some((placement, now, Instant::now() + Duration::from_millis(200)));
             }
         }
         Ok(())

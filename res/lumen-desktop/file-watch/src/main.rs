@@ -65,9 +65,15 @@ fn main() {
                 return;
             }
         };
-    serve(&output, &watched, &mut watcher);
+    if let Err(error) = serve(&output, &watched, &mut watcher) {
+        emit(&output, &json!({"error":error}));
+    }
 }
-fn serve(output: &Output, watched: &Mutex<HashSet<PathBuf>>, watcher: &mut RecommendedWatcher) {
+fn serve(
+    output: &Output,
+    watched: &Mutex<HashSet<PathBuf>>,
+    watcher: &mut RecommendedWatcher,
+) -> Result<(), &'static str> {
     for line in std::io::stdin().lock().lines() {
         let Ok(line) = line else { break };
         let Ok(request) = serde_json::from_str::<Value>(&line) else {
@@ -93,7 +99,10 @@ fn serve(output: &Output, watched: &Mutex<HashSet<PathBuf>>, watcher: &mut Recom
             .iter()
             .filter_map(|value| value.as_str().map(PathBuf::from))
             .collect();
-        let current = watched.lock().unwrap().clone();
+        let current = watched
+            .lock()
+            .map_err(|_| "Folder monitoring interrupted")?
+            .clone();
         for path in current.difference(&requested) {
             let _ = watcher.unwatch(path);
         }
@@ -106,13 +115,16 @@ fn serve(output: &Output, watched: &Mutex<HashSet<PathBuf>>, watcher: &mut Recom
                 failed.insert(path.clone());
             }
         }
-        *watched.lock().unwrap() = registered.clone();
+        *watched
+            .lock()
+            .map_err(|_| "Folder monitoring interrupted")? = registered.clone();
         emit(
             output,
             &json!({"event":"ready","generation":request["generation"],
             "registered":registered,"failed":failed}),
         );
     }
+    Ok(())
 }
 
 #[cfg(test)]

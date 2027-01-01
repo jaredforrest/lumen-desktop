@@ -83,7 +83,10 @@ Popup {
             width:scroll.availableWidth;spacing:9
             PanelLabel {width:parent.width;text:"Rename "+root.captured.length+" Items";font.pixelSize:18;
                 font.weight:Font.DemiBold}
-            PanelLabel {width:parent.width;text:"Names include extensions. Preview does not change files. A changed selection is never substituted.";wrapMode:Text.Wrap}
+            PanelLabel {width:parent.width;text:
+                    "Names include extensions. Preview does not change files. A changed selection is never " +
+                        "substituted.";
+                wrapMode:Text.Wrap}
             DesktopComboBox {id:renameMode;objectName:"batch-rename-mode";width:parent.width;
                 model:["Replace text","Add prefix","Add suffix"];Accessible.name:"Rename transformation";
                 enabled:!root.waiting && !root.completed;onActivated:root.changed()}

@@ -110,8 +110,7 @@ pub(super) fn back(
 pub(super) fn verify(
     first: &str,
     mode: &str,
-    preference: &std::path::Path,
-    preference_time: &std::time::SystemTime,
+    (preference, preference_time): (&std::path::Path, &std::time::SystemTime),
     initial: f64,
     after: &Value,
 ) -> Result<()> {

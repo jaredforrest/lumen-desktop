@@ -80,21 +80,38 @@ pub fn run(options: Options) -> Result<()> {
     let (restarted, restarted_path, second, second_path) = restart_hidden(&mut f, pid, &ids)?;
     let remaining = verify_retirement(
         &mut f,
-        &ids,
-        &directory,
-        pid,
-        &restarted_path,
-        &second_path,
+        OwnedViews {
+            ids: &ids,
+            directory: &directory,
+            pid,
+        },
+        (&restarted_path, &second_path),
         &wire_clients,
-        owner,
-        restarted,
-        second,
+        Observers {
+            owner,
+            restarted,
+            second,
+        },
     )?;
     check_logs(&mut f)?;
     let renderer = check_renderer(&mut f)?;
     save(
         &f.options.output.join("result.json"),
-        &json!({"passed":true,"ownedPid":pid,"originalIdentifiers":ids,"remainingAfterOneClose":remaining,"quickshell":quickshell,"wireClient":wire,"wireConnections":wire_clients.len(),"checks":["actual QObject property exactly matches owned PID tree identifier set","same app and duplicate titles have distinct stable identifiers","independent observer connections map to the same ext identifier set","new observer binds while both views are hidden in scratchpad","ordinary closure retires exact QObject identities on both connections","owned process exit leaves both observers empty","four independent actual wire connections retain resources after Closed and receive unavailable empty identity"],"scope":"Actual Quickshell optional property and compositor live/inert resource membership; no title/appId join or mixed switcher routing claim","effectsSoftware":!f.options.effects || renderer.contains("llvmpipe")}),
+        &json!({"passed":true,"ownedPid":pid,
+            "originalIdentifiers":ids,"remainingAfterOneClose":remaining,
+            "quickshell":quickshell,"wireClient":wire,"wireConnections":wire_clients.len(),
+            "checks":[
+                "actual QObject property exactly matches owned PID tree identifier set",
+                "same app and duplicate titles have distinct stable identifiers",
+                "independent observer connections map to the same ext identifier set",
+                "new observer binds while both views are hidden in scratchpad",
+                "ordinary closure retires exact QObject identities on both connections",
+                "owned process exit leaves both observers empty",
+                "four independent actual wire connections retain \
+                    resources after Closed and receive unavailable empty identity"],
+             "scope":"Actual Quickshell optional property and compositor live/inert resource membership; \
+                no title/appId join or mixed switcher routing claim",
+            "effectsSoftware":!f.options.effects || renderer.contains("llvmpipe")}),
     )
 }
 mod observers;
@@ -172,28 +189,4 @@ fn restart_hidden(
     )?;
     Ok((restarted, restarted_path, second, second_path))
 }
-
-fn verify_retirement(
-    f: &mut Fixture,
-    ids: &BTreeSet<String>,
-    directory: &std::path::Path,
-    pid: u32,
-    restarted_path: &std::path::Path,
-    second_path: &std::path::Path,
-    wire_clients: &[(usize, String, std::path::PathBuf)],
-    owner: usize,
-    restarted: usize,
-    second: usize,
-) -> Result<BTreeSet<String>> {
-    let remaining = observers::close_one(f, ids, directory, pid, restarted_path, second_path)?;
-
-    observers::check_retired(&remaining, wire_clients)?;
-
-    observers::stop_owner(f, owner, pid, restarted_path, second_path)?;
-
-    observers::check_exits(f, wire_clients)?;
-
-    f.stop(restarted)?;
-    f.stop(second)?;
-    Ok(remaining)
-}
+use observers::{Observers, OwnedViews, verify_retirement};

@@ -74,7 +74,7 @@ pub(super) fn find_program(name: &str) -> Result<PathBuf> {
     }
     Err(fail(format!("{name} not found in pinned PATH")))
 }
-pub(super) fn command_args(options: &Options, inside: bool, run: bool) -> Vec<String> {
+pub(super) fn command_args(options: &Options, run: bool) -> Vec<String> {
     let mut args = vec![
         "--launcher".into(),
         options.launcher.display().to_string(),
@@ -87,9 +87,7 @@ pub(super) fn command_args(options: &Options, inside: bool, run: bool) -> Vec<St
         args.push("--window-source".into());
         args.push(path.display().to_string());
     }
-    if inside {
-        args.push("--inside".into());
-    }
+    args.push("--inside".into());
     if run {
         args.push("--run".into());
     }
@@ -115,7 +113,9 @@ pub fn replace_once(
     )?;
     fs::set_permissions(path, fs::Permissions::from_mode(0o600))?;
     fs::write(path, &after)?;
-    seams.push(json!({"path":path,"reason":reason,"beforeSha256":digest(before.as_bytes()),
-                "afterSha256":digest(after.as_bytes()),"old":old,"new":new}));
+    seams.push(
+        json!({"path":path,"reason":reason,"beforeSha256":digest(before.as_bytes()),
+                "afterSha256":digest(after.as_bytes()),"old":old,"new":new}),
+    );
     Ok(())
 }

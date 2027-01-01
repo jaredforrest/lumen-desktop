@@ -18,10 +18,8 @@ fn unsupported(row: &Row) -> bool {
 }
 pub(super) fn fit(
     row: &Row,
-    budget_width: i64,
-    budget_height: i64,
-    min_width: i64,
-    min_height: i64,
+    (budget_width, budget_height): (i64, i64),
+    (min_width, min_height): (i64, i64),
     margins: Option<(i64, i64)>,
 ) -> Result<(Value, Option<String>)> {
     for (number, name) in [
@@ -63,20 +61,16 @@ pub(super) fn fit(
     fit_area(
         node,
         workspace,
-        budget_width,
-        budget_height,
-        min_width,
-        min_height,
+        (budget_width, budget_height),
+        (min_width, min_height),
         margins,
     )
 }
 fn fit_area(
     node: &Value,
     workspace: &Value,
-    mut budget_width: i64,
-    mut budget_height: i64,
-    min_width: i64,
-    min_height: i64,
+    (mut budget_width, mut budget_height): (i64, i64),
+    (min_width, min_height): (i64, i64),
     margins: Option<(i64, i64)>,
 ) -> Result<(Value, Option<String>)> {
     let box4 = rect(&node["rect"], "container rectangle")?;
@@ -113,31 +107,36 @@ fn fit_area(
         .min(min_height.max(available_height - pad_height));
     placement(
         node,
-        box4,
-        client,
-        area,
-        width,
-        height,
-        pad_width,
-        pad_height,
-        deco_height,
-        available_width,
-        available_height,
+        Frame {
+            box4,
+            client,
+            area,
+            deco_height,
+        },
+        (width, height),
+        (pad_width, pad_height),
+        (available_width, available_height),
     )
 }
-fn placement(
-    node: &Value,
+struct Frame {
     box4: Box4,
     client: Box4,
     area: Box4,
-    width: i64,
-    height: i64,
-    pad_width: i64,
-    pad_height: i64,
     deco_height: i64,
-    available_width: i64,
-    available_height: i64,
+}
+fn placement(
+    node: &Value,
+    frame: Frame,
+    (width, height): (i64, i64),
+    (pad_width, pad_height): (i64, i64),
+    (available_width, available_height): (i64, i64),
 ) -> Result<(Value, Option<String>)> {
+    let Frame {
+        box4,
+        client,
+        area,
+        deco_height,
+    } = frame;
     let outer_width = width + pad_width;
     let outer_height = height + pad_height;
     let x = box4.x;

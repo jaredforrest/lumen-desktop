@@ -49,7 +49,9 @@ PanelSurface {
         PanelLabel {x:8;text:root.isFiles?"Favourites":"System Settings";font.pixelSize:11;font.weight:Font.DemiBold;
             color:Theme.colors.muted;height:22}
         Repeater {
-            model:root.files?["Recents","Applications","Desktop","Documents","Downloads","Home"]:["Wi-Fi","Bluetooth","Network","General","Appearance","Accessibility","Control Centre","Desktop & Dock","Displays","Sound","Notifications"]
+            model:root.files?["Recents","Applications","Desktop","Documents",
+                "Downloads","Home"]:["Wi-Fi","Bluetooth","Network","General",
+                "Appearance","Accessibility","Control Centre","Desktop & Dock","Displays","Sound","Notifications"]
             Rectangle {
                 required property string modelData
                 required property int index
@@ -62,9 +64,15 @@ PanelSurface {
                     color:root.isFiles?"transparent":["#007aff","#007aff","#007aff","#8e8e93","#56565b","#007aff",
                         "#8e8e93","#007aff","#007aff","#ff3b30","#ff3b30"][parent.index]
                     opacity:parent.connected?1:0.55
-                    SystemGlyph {anchors.centerIn:parent;width:root.isFiles?17:14;height:width;name:root.isFiles?["clock","grid","screen","document","download","home"][index]:["wifi","bluetooth","network","gear","contrast","person","list","screen","sun","speaker","bell"][index];ink:root.isFiles?(root.page===modelData?Theme.colors.selectedText:Theme.colors.accent):"white"}
+                    SystemGlyph {anchors.centerIn:parent;width:root.isFiles?17:14;height:width;
+                        name:root.isFiles?["clock","grid","screen","document","download",
+                            "home"][index]:["wifi","bluetooth","network","gear","contrast",
+                            "person","list","screen","sun","speaker","bell"][index];
+                        ink:root.isFiles?(root.page===modelData?Theme.colors.selectedText:Theme.colors.accent):"white"}
                 }
-                PanelLabel {x:35;anchors.verticalCenter:parent.verticalCenter;text:modelData;color:root.page===modelData?Theme.colors.selectedText:Theme.colors.text;opacity:parent.connected?1:0.55}
+                PanelLabel {x:35;anchors.verticalCenter:parent.verticalCenter;text:modelData;
+                    color:root.page===modelData?Theme.colors.selectedText:Theme.colors.text;
+                    opacity:parent.connected?1:0.55}
                 MouseArea {anchors.fill:parent;enabled:parent.connected;onClicked:root.page=parent.modelData}
             }
         }
@@ -111,7 +119,9 @@ PanelSurface {
                 ink:Theme.colors.muted}
             Rectangle {x:4;y:72;width:104;height:28;radius:4;
                 color:root.selectedFile===index?Theme.colors.accent:"transparent"}
-            PanelLabel {x:5;y:72;width:102;height:28;text:modelData.name;horizontalAlignment:Text.AlignHCenter;verticalAlignment:Text.AlignVCenter;font.pixelSize:12;wrapMode:Text.Wrap;maximumLineCount:2;color:root.selectedFile===index?Theme.colors.selectedText:Theme.colors.text}
+            PanelLabel {x:5;y:72;width:102;height:28;text:modelData.name;horizontalAlignment:Text.AlignHCenter;
+                verticalAlignment:Text.AlignVCenter;font.pixelSize:12;wrapMode:Text.Wrap;
+                maximumLineCount:2;color:root.selectedFile===index?Theme.colors.selectedText:Theme.colors.text}
             MouseArea {anchors.fill:parent;onClicked:root.selectedFile=index}
         }
     }
@@ -127,74 +137,20 @@ PanelSurface {
                 width:17;height:17;ink:root.selectedFile===index?Theme.colors.selectedText:Theme.colors.accent}
             PanelLabel {x:33;width:parent.width-140;anchors.verticalCenter:parent.verticalCenter;text:modelData.name;
                 color:root.selectedFile===index?Theme.colors.selectedText:Theme.colors.text}
-            PanelLabel {anchors.right:parent.right;anchors.rightMargin:12;anchors.verticalCenter:parent.verticalCenter;text:modelData.directory?"Folder":"Document";font.pixelSize:11;color:root.selectedFile===index?Theme.colors.selectedText:Theme.colors.muted}
+            PanelLabel {anchors.right:parent.right;anchors.rightMargin:12;
+                anchors.verticalCenter:parent.verticalCenter;text:modelData.directory?"Folder":"Document";
+                font.pixelSize:11;color:root.selectedFile===index?Theme.colors.selectedText:Theme.colors.muted}
             MouseArea {anchors.fill:parent;onClicked:root.selectedFile=index}
         }
     }
-    Column {
-        visible:!root.isFiles;x:root.contentX;y:76;width:parent.width-x-24;spacing:18
-        PanelLabel {text:root.page;font.pixelSize:24;font.weight:Font.DemiBold}
-        Rectangle {
-            visible:root.page==="Appearance";width:parent.width;height:151;radius:12;color:Theme.colors.surface;
-            border.color:Theme.hairline
-            Row {x:18;y:18;spacing:16
-                Repeater {
-                    model:["Light","Dark","Auto"]
-                    Column {
-                        required property string modelData
-                        spacing:9;width:(root.width-root.contentX-92)/3
-                        Rectangle {
-                            width:parent.width;height:86;radius:8;color:modelData==="Dark"?"#27272a":"#f1f1f4";border.width:modelData==="Auto"?3:1;border.color:modelData==="Auto"?Theme.colors.accent:Theme.outline;clip:true
-                            Rectangle {visible:modelData==="Auto";x:parent.width/2;width:parent.width/2;
-                                height:parent.height;radius:8;color:"#27272a"}
-                            Rectangle {x:8;y:10;width:parent.width-16;height:8;radius:3;
-                                color:modelData==="Dark"?"#636368":"#c6c6cd"}
-                            Rectangle {x:8;y:26;width:parent.width*.27;height:51;radius:4;
-                                color:modelData==="Dark"?"#424248":"#d8d8df"}
-                            Rectangle {x:parent.width*.4;y:28;width:parent.width*.5;height:6;radius:2;
-                                color:modelData==="Dark"?"#53535a":"#d8d8df"}
-                            Rectangle {x:parent.width*.4;y:40;width:parent.width*.4;height:6;radius:2;
-                                color:modelData==="Dark"?"#53535a":"#d8d8df"}
-                            Rectangle {visible:modelData==="Auto";anchors.fill:parent;radius:8;color:"transparent";
-                                border.width:3;border.color:Theme.colors.accent}
-                        }
-                        PanelLabel {width:parent.width;text:modelData;horizontalAlignment:Text.AlignHCenter;
-                            font.pixelSize:12}
-                    }
-                }
-            }
-        }
-        Rectangle {
-            visible:root.page==="Appearance";width:parent.width;height:54;radius:11;color:Theme.colors.surface;
-            border.color:Theme.hairline
-            PanelLabel {x:14;anchors.verticalCenter:parent.verticalCenter;text:"Accent colour"}
-            Row {anchors.right:parent.right;anchors.rightMargin:16;anchors.verticalCenter:parent.verticalCenter;
-                spacing:8
-                Repeater {model:["#8e8e93","#007aff","#a855c7","#ee5d9b","#ff453a","#ff9f0a","#ffd60a","#30b65c"]
-                    Rectangle {required property string modelData;width:18;height:18;radius:9;color:modelData;
-                        border.width:modelData==="#007aff"?3:0;border.color:Theme.colors.text}
-                }
-            }
-        }
-        Repeater {
-            model:root.page==="Appearance"?[{name:"Appearance schedule",value:"Sunrise / sunset · London"}]:root.page==="General"?[{name:"Operating system",value:"NixOS"},{name:"Desktop",value:"Sway"}]:[{name:"Output device",value:"Manage in audio settings"}]
-            Rectangle {
-                required property var modelData
-                width:parent.width;height:46;radius:10;color:Theme.colors.surface;border.color:Theme.hairline
-                PanelLabel {x:14;anchors.verticalCenter:parent.verticalCenter;text:modelData.name;font.pixelSize:12}
-                PanelLabel {anchors.right:parent.right;anchors.rightMargin:14;anchors.verticalCenter:parent.verticalCenter;text:modelData.value;color:Theme.colors.muted;font.pixelSize:11}
-            }
-        }
-        Rectangle {visible:root.page==="Sound";width:180;height:30;radius:8;color:Theme.colors.surface;
-            border.color:Theme.hairline
-            PanelLabel {anchors.centerIn:parent;text:"Open Sound Settings…";font.pixelSize:12}
-            MouseArea {anchors.fill:parent;onClicked:AppLaunch.run(["pavucontrol"])}
-        }
-    }
+    PreviewSettings { preview: root }
     Item {
         x:root.contentX;y:parent.height-34;width:parent.width-x-22;height:24
         Rectangle {width:parent.width;height:1;color:Theme.hairline}
-        PanelLabel {anchors.verticalCenter:parent.verticalCenter;text:root.isFiles?"Home  ›  "+root.files.length+" items":"Settings preview";font.pixelSize:10;color:Theme.colors.muted}
-        PanelLabel {anchors.right:parent.right;anchors.verticalCenter:parent.verticalCenter;text:root.isFiles?"Read-only preview":"Controls not connected";font.pixelSize:10;color:Theme.colors.muted}
+        PanelLabel {anchors.verticalCenter:parent.verticalCenter;
+            text:root.isFiles?"Home  ›  "+root.files.length+" items":"Settings preview";
+            font.pixelSize:10;color:Theme.colors.muted}
+        PanelLabel {anchors.right:parent.right;anchors.verticalCenter:parent.verticalCenter;
+            text:root.isFiles?"Read-only preview":"Controls not connected";font.pixelSize:10;color:Theme.colors.muted}
     }
 }

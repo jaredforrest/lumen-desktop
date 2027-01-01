@@ -2,13 +2,10 @@ use super::*;
 
 pub(super) fn indicator(
     f: &mut Session,
-    accessibility: &Connection,
-    shell: &std::path::Path,
-    pointer: usize,
-    client_pid: u32,
-    con_id: u64,
+    routes: &Routes<'_>,
     checks: &mut Vec<&'static str>,
 ) -> Result<()> {
+    let Routes { accessibility, shell, pointer, client_pid, con_id } = *routes;
     let indicator = state(f, shell)?["bar"]["indicator"].clone();
     click(f, pointer, &indicator, shell, true)?;
     report(f, shell, accessibility, "indicator-report")?;
@@ -41,13 +38,11 @@ pub(super) fn control_center(
 
 pub(super) fn focus(
     f: &mut Session,
-    accessibility: &Connection,
-    shell: &std::path::Path,
-    client_pid: u32,
-    con_id: u64,
+    routes: &Routes<'_>,
     checks: &mut Vec<&'static str>,
     component: &Proxy<'_>,
 ) -> Result<()> {
+    let Routes { accessibility, shell, client_pid, con_id, .. } = *routes;
     let grabbed: bool = component.call("GrabFocus", &())?;
     ensure(grabbed, "Control Centre row rejected accessibility focus")?;
     wait("Control Centre row focus", 15, || {
@@ -63,13 +58,10 @@ pub(super) fn focus(
 
 pub(super) fn narrow(
     f: &mut Session,
-    accessibility: &Connection,
-    shell: &std::path::Path,
-    pointer: usize,
-    client_pid: u32,
-    con_id: u64,
+    routes: &Routes<'_>,
     checks: &mut Vec<&'static str>,
 ) -> Result<()> {
+    let Routes { accessibility, shell, pointer, client_pid, con_id } = *routes;
     f.ipc("output HEADLESS-1 resolution 640x480")?;
     wait("native narrow bar configure", 15, || {
         Ok((state(f, shell)?["bar"]["headings"]["width"] == 640).then_some(()))

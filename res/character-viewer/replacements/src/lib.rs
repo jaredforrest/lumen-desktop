@@ -25,8 +25,11 @@ fn truthy(value: &Value) -> bool {
 }
 
 pub fn replacement_for(prefix: &str) -> Option<(usize, String)> {
-    let folder = preferences()?;
-    check_options(&folder)?;
+    replacement_in(prefix, &preferences()?)
+}
+
+fn replacement_in(prefix: &str, folder: &std::path::Path) -> Option<(usize, String)> {
+    check_options(folder)?;
     let space = prefix
         .chars()
         .next_back()
@@ -88,7 +91,10 @@ fn find_choice(prefix: &str, space: char, rows: &[Value]) -> Option<(usize, Stri
 }
 
 /// Return the output byte length, or zero when no safe replacement exists.
-/// The caller owns `output` and provides its capacity; all pointers must be valid.
+///
+/// # Safety
+/// The caller lends initialized prefix bytes and writable output storage for
+/// the stated lengths, and an aligned writable count, all disjoint and live through return.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn cv_replacement_for(
     prefix: *const u8,
@@ -105,6 +111,7 @@ pub unsafe extern "C" fn cv_replacement_for(
     {
         return 0;
     }
+    // SAFETY: the caller supplies the readable prefix. The non-null check and 1 MiB cap bound this slice.
     let input = unsafe { std::slice::from_raw_parts(prefix, prefix_len) };
     let Ok(input) = std::str::from_utf8(input) else {
         return 0;
@@ -115,6 +122,7 @@ pub unsafe extern "C" fn cv_replacement_for(
     if count > u32::MAX as usize || value.len() > capacity {
         return 0;
     }
+    // SAFETY: value owns separate storage and fits the output. The count fits the caller’s u32.
     unsafe {
         std::ptr::copy_nonoverlapping(value.as_ptr(), output, value.len());
         *delete_bytes = count as u32;
@@ -130,10 +138,12 @@ mod tests {
         let root = env::temp_dir().join(format!("character-replacements-{}", std::process::id()));
         let folder = root.join("lumen-desktop/preferences");
         fs::create_dir_all(&folder).unwrap();
-        fs::write(folder.join("text-tools.json"),r#"[{"name":"omw","text":"On my way!"},{"name":"café","text":"coffee"},{"name":"two words","text":"ignored"}]"#).unwrap();
-        unsafe {
-            env::set_var("XDG_STATE_HOME", &root);
-        }
+        fs::write(
+            folder.join("text-tools.json"),
+            r#"[{"name":"omw","text":"On my way!"},{"name":"café","text":"coffee"},
+                {"name":"two words","text":"ignored"}]"#,
+        ).unwrap();
+        let replacement_for = |prefix: &str| replacement_in(prefix, &folder);
         assert_eq!(
             replacement_for("Hello, omw "),
             Some((4, "On my way! ".into()))

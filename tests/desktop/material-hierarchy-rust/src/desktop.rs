@@ -75,11 +75,14 @@ impl Fixture {
         Raster::read(&path)
     }
     pub(super) fn start(&mut self) -> Result<Value> {
-        self.bus()?;
+        sandbox_bus::start(self, "/run/fixture/material-bus", |fixture, args| {
+            fixture.launch("dbus-daemon", args, "bus.log")
+        })?;
         let config = self.opt.output.join("sway.conf");
         fs::write(
             &config,
-            "output HEADLESS-1 resolution 1600x1000\noutput * bg #29445b solid_color\nxwayland disable\nfor_window [all] floating enable, border pixel 0, move position 70 70\n",
+            "output HEADLESS-1 resolution 1600x1000\noutput * bg #29445b solid_color\nxwayland disable\n\
+                for_window [all] floating enable, border pixel 0, move position 70 70\n",
         )?;
         let sway = self.opt.sway.display().to_string();
         self.launch(
@@ -123,32 +126,5 @@ impl Fixture {
             .ok_or_else(|| fail("Active output missing"))
     }
 }
-impl Fixture {
-    fn bus(&mut self) -> Result<()> {
-        let bus = self.opt.output.join("bus.conf");
-        let address = "unix:path=/run/fixture/material-bus";
-        fs::write(
-            &bus,
-            format!(
-                "<busconfig><type>session</type><listen>{address}</listen><auth>EXTERNAL</auth><policy context=\"default\"><allow own=\"*\"/><allow send_destination=\"*\"/><allow receive_sender=\"*\"/></policy></busconfig>"
-            ),
-        )?;
-        self.env.insert(
-            "DBUS_SYSTEM_BUS_ADDRESS".into(),
-            "unix:path=/run/fixture/no-system-bus".into(),
-        );
-        self.launch(
-            "dbus-daemon",
-            &["--nofork", &format!("--config-file={}", bus.display())],
-            "bus.log",
-        )?;
-        wait("private bus", || {
-            Ok(Path::new("/run/fixture/material-bus")
-                .exists()
-                .then_some(()))
-        })?;
-        self.env
-            .insert("DBUS_SESSION_BUS_ADDRESS".into(), address.into());
-        Ok(())
-    }
-}
+#[path = "../../fixture-support/sandbox_bus.rs"]
+mod sandbox_bus;

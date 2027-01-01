@@ -24,9 +24,7 @@ pub(super) async fn notify(
     standard: &Proxy<'_>,
     app: &str,
     replaces: u32,
-    summary: &str,
-    body: &str,
-    actions: &[&str],
+    (summary, body, actions): (&str, &str, &[&str]),
     desktop: Option<&str>,
 ) -> u32 {
     let mut hints = HashMap::<String, OwnedValue>::new();

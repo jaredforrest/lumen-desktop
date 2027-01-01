@@ -27,7 +27,7 @@ pub(super) fn run(f: &mut Fixture, options: &Options) -> Result<()> {
     }
     let old_role = provider::old_role(f, native, &first)?;
     if !native || old_role {
-        provider::require_legacy(f, native, &first, old_role)?;
+        provider::require_legacy(f, Provider { native, old_role }, &first)?;
         provider::sticky(f, &first)?;
         return Ok(());
     }
@@ -106,4 +106,15 @@ fn project_owned(f: &mut Fixture, first: &Value) -> Result<()> {
 
     tiled_groups(f)?;
     Ok(())
+}
+
+struct Provider {
+    native: bool,
+    old_role: bool,
+}
+enum Expected {
+    Enabled,
+    Disabled,
+    Pending,
+    Unsupported,
 }

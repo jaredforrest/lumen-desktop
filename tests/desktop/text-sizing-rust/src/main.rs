@@ -12,17 +12,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::thread;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
-type Result<T> = std::result::Result<T, Box<dyn Error>>;
-fn fail(message: impl Into<String>) -> Box<dyn Error> {
-    message.into().into()
-}
-fn require(ok: bool, message: impl Into<String>) -> Result<()> {
-    if ok { Ok(()) } else { Err(fail(message)) }
-}
-use support::{
-    copy_tree, find_node, first_file, launcher_environment, number, pause, read_json,
-    resolve_command, save_json, wait,
-};
+include!("../../fixture-support/widgets/window_driver.rs");
 struct Options {
     launcher: PathBuf,
     sway: PathBuf,
@@ -34,16 +24,8 @@ struct Options {
 }
 use arguments::options;
 use session::private_session;
-struct Managed(Child);
-struct Driver {
-    opt: Options,
-    vars: BTreeMap<String, String>,
-    runtime: PathBuf,
-    out: PathBuf,
-    qml: PathBuf,
-    processes: Vec<Managed>,
-    pointer: Option<Managed>,
-}
+const WINDOW_TITLE: &str = "System Settings";
+const CONTROL_LABEL: &str = "Settings";
 use paint::{focus_visible, screenshot_moments};
 use setup::setup;
 impl Driver {
@@ -91,13 +73,7 @@ impl Driver {
         self.report(&mut checks)
     }
 }
-fn run() -> Result<()> {
-    let opt = options()?;
-    if !opt.inside {
-        return private_session();
-    }
-    setup(opt)?.check()
-}
+include!("../../fixture-support/controls/settings_run.rs");
 fn main() {
     if let Err(error) = run() {
         eprintln!("text-sizing fixture: {error}");
@@ -105,11 +81,9 @@ fn main() {
     }
 }
 mod arguments;
-mod driver;
 mod navigation;
 mod paint;
 mod session;
 mod setup;
 mod startup;
-mod support;
 mod theme;

@@ -83,14 +83,16 @@ pub(super) fn outer(options: &Options) -> Result<()> {
         .arg("dbus-run-session")
         .arg(format!("--config-file={}", config.display()))
         .arg("--")
-        .arg(env::current_exe()?)
+        .arg(env::current_exe()?);
+    command
         .arg("--inside")
         .arg("--sway")
         .arg(&options.sway)
         .arg("--client")
         .arg(&options.client)
         .arg("--output")
-        .arg(output)
+        .arg(output);
+    command
         .env_clear()
         .envs(environment(private.path(), &runtime, options.effects));
     if options.effects {

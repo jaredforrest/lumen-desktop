@@ -8,7 +8,7 @@ use character_viewer_catalogue::{base_key, catalogue, load_state, render_section
 use gtk::glib::translate::ToGlibPtr;
 use gtk::prelude::{
     AdjustmentExt, AtkObjectExt, BoxExt, ButtonExt, Cast, ContainerExt, EditableExt, EntryExt,
-    FlowBoxExt, GtkWindowExt, IconThemeExt, LabelExt, ObjectType, PopoverExt, ScrolledWindowExt,
+    FlowBoxExt, GtkWindowExt, IconThemeExt, LabelExt, PopoverExt, ScrolledWindowExt,
     SearchEntryExt, StyleContextExt, ToggleButtonExt, WidgetExt, WidgetExtManual,
 };
 use serde_json::{Value, json};
@@ -46,7 +46,6 @@ struct Viewer {
     popover: RefCell<Option<gtk::Popover>>,
     target: Option<Value>,
     bridge: Option<Rc<Bridge>>,
-    native: bool,
     generation: u32,
     choosing: Cell<bool>,
 }
@@ -61,9 +60,9 @@ mod navigation;
 mod options;
 mod selection;
 mod startup;
-fn main() {
+fn main() -> Result<(), String> {
     let mut arguments = std::env::args_os().skip(1);
-    let source = arguments.next().expect("Emoji catalogue path is required");
+    let source = arguments.next().ok_or("Emoji catalogue path is required")?;
     let flags = arguments
         .map(|arg| arg.to_string_lossy().into_owned())
         .collect::<Vec<_>>();
@@ -75,14 +74,15 @@ fn main() {
             if status {
                 println!("{response}");
             }
-            return;
+            return Ok(());
         }
         if status {
             println!("{{\"running\":false}}");
-            return;
+            return Ok(());
         }
     }
-    let source = std::fs::read_to_string(source).expect("Emoji catalogue is unavailable");
+    let source = std::fs::read_to_string(source)
+        .map_err(|e| format!("Emoji catalogue is unavailable: {e}"))?;
     let state_root = std::env::var_os("XDG_STATE_HOME")
         .map(PathBuf::from)
         .unwrap_or_else(|| {
@@ -97,16 +97,15 @@ fn main() {
         eprintln!("Viewer compositor setup: {error}");
     }
     if daemon_mode {
-        startup::serve(data, state_path);
+        startup::serve(data, state_path)?;
     } else {
-        let Some(_lock) =
-            daemon::standalone_lock().expect("Cannot lock standalone character viewer")
-        else {
-            return;
+        let Some(_lock) = daemon::standalone_lock()? else {
+            return Ok(());
         };
         let target = target::capture();
-        startup::initialize();
-        let _viewer = Viewer::new(data, state_path, target, None, None, false);
+        startup::initialize()?;
+        let _viewer = Viewer::new(data, state_path, target, None, None);
         gtk::main();
     }
+    Ok(())
 }

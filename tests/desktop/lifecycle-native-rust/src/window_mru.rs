@@ -24,11 +24,19 @@ pub fn run(options: Options) -> Result<()> {
         return inventory_proof(f, second, other_id);
     }
     setup::cancel_preview(&mut f, &initial, &witness, &first_witness, &other_id)?;
-    let restarted_desktop =
-        exercise_restart(&mut f, &witness, &second, owner, desktop, other, &qml)?;
+    let restarted_desktop = exercise_restart(
+        &mut f,
+        (&witness, &second),
+        ShellClients {
+            owner,
+            desktop,
+            other,
+        },
+        &qml,
+    )?;
     exercise_overlap(&mut f, &second, &other_id)?;
     exercise_calendar(&mut f, restarted_desktop, &second)?;
-    exercise_retirement(&mut f, &second, &other_id, owner, &first, other)?;
+    exercise_retirement(&mut f, (&second, &other_id), owner, &first, other)?;
     finish(&mut f)?;
     Ok(())
 }
@@ -38,18 +46,33 @@ mod restart;
 mod retirement;
 mod setup;
 
-fn exercise_restart(
-    f: &mut Fixture,
-    witness: &Value,
-    second: &Value,
+struct ShellClients {
     owner: usize,
     desktop: usize,
     other: usize,
+}
+fn exercise_restart(
+    f: &mut Fixture,
+    (witness, second): (&Value, &Value),
+    ShellClients {
+        owner,
+        desktop,
+        other,
+    }: ShellClients,
     qml: &std::path::Path,
 ) -> Result<usize> {
     restart::restart_observer(f, witness, second, owner)?;
 
-    let restarted_desktop = restart::restart_shell(f, desktop, owner, other, qml, second, witness)?;
+    let restarted_desktop = restart::restart_shell(
+        f,
+        ShellClients {
+            desktop,
+            owner,
+            other,
+        },
+        qml,
+        (second, witness),
+    )?;
 
     restart::physical_commit(f, second)?;
 
@@ -82,8 +105,7 @@ fn exercise_calendar(f: &mut Fixture, restarted_desktop: usize, second: &Value) 
 
 fn exercise_retirement(
     f: &mut Fixture,
-    second: &Value,
-    other_id: &Value,
+    (second, other_id): (&Value, &Value),
     owner: usize,
     first: &Value,
     other: usize,

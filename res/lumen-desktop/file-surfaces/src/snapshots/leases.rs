@@ -8,7 +8,7 @@ where
 {
     pub fn begin(&self) -> Result<String, crate::captured::Unavailable> {
         let key = token()?;
-        self.state.lock().unwrap().leases.insert(
+        self.lock_state()?.leases.insert(
             key.clone(),
             Lease {
                 tokens: HashSet::new(),
@@ -19,26 +19,27 @@ where
         Ok(key)
     }
 
-    pub(super) fn live(state: &State, lease: &str) -> Result<(), crate::captured::Unavailable> {
-        if state.leases.get(lease).is_some_and(|entry| !entry.retired) {
-            Ok(())
-        } else {
-            Err(failure("source_changed", "The preview request was retired"))
-        }
+    pub(super) fn live<'a>(
+        state: &'a mut State,
+        lease: &str,
+    ) -> Result<&'a mut Lease, crate::captured::Unavailable> {
+        state.leases.get_mut(lease)
+            .filter(|entry| !entry.retired)
+            .ok_or_else(|| failure("source_changed", "The preview request was retired"))
     }
 
-    pub(super) fn attach(state: &mut State, lease: &str, key: &str) {
-        state
-            .leases
-            .get_mut(lease)
-            .unwrap()
-            .tokens
-            .insert(key.to_owned());
+    pub(super) fn attach(
+        state: &mut State,
+        lease: &str,
+        key: &str,
+    ) -> Result<(), crate::captured::Unavailable> {
+        Self::live(state, lease)?.tokens.insert(key.to_owned());
         state
             .references
             .entry(key.to_owned())
             .or_default()
             .insert(lease.to_owned());
+        Ok(())
     }
 
     pub(super) fn detach(state: &mut State, lease: &str, key: &str) {
@@ -70,9 +71,8 @@ where
     }
 
     pub fn pin(&self, lease: &str) -> Result<Pin<'_, I, V>, crate::captured::Unavailable> {
-        let mut state = self.state.lock().unwrap();
-        Self::live(&state, lease)?;
-        state.leases.get_mut(lease).unwrap().pins += 1;
+        let mut state = self.lock_state()?;
+        Self::live(&mut state, lease)?.pins += 1;
         Ok(Pin {
             owner: self,
             lease: lease.to_owned(),
@@ -80,22 +80,20 @@ where
     }
 
     pub fn retain(&self, lease: &str, key: &str) -> Result<(), crate::captured::Unavailable> {
-        let mut state = self.state.lock().unwrap();
-        Self::live(&state, lease)?;
+        let mut state = self.lock_state()?;
+        Self::live(&mut state, lease)?;
         if !state.copies.contains_key(key) {
             return Err(failure(
                 "source_changed",
                 "The preview resource was retired",
             ));
         }
-        Self::attach(&mut state, lease, key);
-        Ok(())
+        Self::attach(&mut state, lease, key)
     }
 
     pub fn keep(&self, lease: &str, paths: &[PathBuf]) -> Result<(), crate::captured::Unavailable> {
-        let mut state = self.state.lock().unwrap();
-        Self::live(&state, lease)?;
-        let keys: Vec<String> = state.leases[lease].tokens.iter().cloned().collect();
+        let mut state = self.lock_state()?;
+        let keys: Vec<String> = Self::live(&mut state, lease)?.tokens.iter().cloned().collect();
         for key in keys {
             if !state
                 .copies
@@ -109,7 +107,7 @@ where
     }
 
     pub fn release(&self, lease: &str) -> bool {
-        let mut state = self.state.lock().unwrap();
+        let Ok(mut state) = self.lock_state() else { return false };
         let Some(entry) = state.leases.get_mut(lease) else {
             return true;
         };
@@ -122,13 +120,9 @@ where
     }
 
     pub fn wait_released(&self, lease: &str, timeout: Duration) -> bool {
-        let state = self.state.lock().unwrap();
+        let Ok(state) = self.lock_state() else { return false };
         self.changed
             .wait_timeout_while(state, timeout, |state| state.leases.contains_key(lease))
-            .unwrap()
-            .0
-            .leases
-            .get(lease)
-            .is_none()
+            .is_ok_and(|(state, _)| !state.leases.contains_key(lease))
     }
 }

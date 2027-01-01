@@ -5,9 +5,7 @@ pub(super) fn prepare(
     out: &Path,
     intent: &Value,
     palette: &Value,
-    mode: &str,
-    width: i32,
-    scale: f64,
+    (mode, width, scale): (&str, i32, f64),
 ) -> Result<(PathBuf, PathBuf)> {
     let name = format!("{mode}-{width}-{scale}");
     let case = out.join(&name);
@@ -45,19 +43,8 @@ pub(super) fn run_case(
     case: &std::path::Path,
     qml: PathBuf,
 ) -> Result<Value> {
-    let output = Command::new("timeout")
-        .args(["20s", "quickshell", "-p"])
-        .arg(&qml)
-        .env_clear()
-        .envs(values)
-        .output()?;
-    let log = String::from_utf8_lossy(&output.stdout).to_string()
-        + &String::from_utf8_lossy(&output.stderr);
-    fs::write(case.join("qml.log"), &log)?;
-    require(
-        output.status.success(),
-        &format!("Share chooser failed {log}"),
-    )?;
+    let (status, log) = run_qml(values, case, &qml)?;
+    require(status.success(), &format!("Share chooser failed {log}"))?;
     require(
         ![
             "warn",

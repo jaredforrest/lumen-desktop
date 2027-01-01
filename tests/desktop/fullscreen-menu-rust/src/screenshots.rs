@@ -35,7 +35,7 @@ impl Fixture {
         let index = (y * info.width as usize + x) * channels;
         Ok([buffer[index], buffer[index + 1], buffer[index + 2]])
     }
-    pub(super) fn painted(&self, name: &str, first: bool, second: bool) -> Result<()> {
+    pub(super) fn painted(&self, name: &str, [first, second]: [bool; 2]) -> Result<()> {
         wait_true(name, || {
             self.screenshot(name, None)?;
             let mut mismatches = Vec::new();
@@ -59,7 +59,7 @@ impl Fixture {
             Ok(mismatches.is_empty())
         })
     }
-    pub(super) fn desktop_painted(&self, name: &str, first: bool, second: bool) -> Result<()> {
+    pub(super) fn desktop_painted(&self, name: &str, [first, second]: [bool; 2]) -> Result<()> {
         wait_true(name, || {
             self.screenshot(name, None)?;
             Ok([(300, first), (1100, second)]

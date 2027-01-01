@@ -13,20 +13,15 @@ pub(super) fn run(options: Options) -> Result<()> {
     let (mut checks, expected, mode) = records(&shell, &vars, &history_path)?;
     shell.stop()?;
     shell = start_shell(2, &source, out, &vars)?;
+    let active = ActiveShell {
+        shell: &shell,
+        vars: &vars,
+        out,
+    };
     let second_pid = shell.0.id();
-    replacement(
-        &shell,
-        &vars,
-        out,
-        &pidfile,
-        second_pid,
-        &expected,
-        &mut checks,
-    )?;
+    replacement(active, &pidfile, second_pid, &expected, &mut checks)?;
     clear_history(
-        &shell,
-        &vars,
-        out,
+        active,
         &appearance,
         &mut pointer,
         &history_path,
@@ -114,10 +109,14 @@ fn records(
     let mode = privacy(history_path)?;
     Ok((checks, expected, mode))
 }
+#[derive(Clone, Copy)]
+struct ActiveShell<'a> {
+    shell: &'a Managed,
+    vars: &'a Environment,
+    out: &'a Path,
+}
 fn replacement(
-    shell: &Managed,
-    vars: &Environment,
-    out: &Path,
+    ActiveShell { shell, vars, out }: ActiveShell<'_>,
     pidfile: &Path,
     second_pid: u32,
     expected: &Value,
@@ -134,9 +133,7 @@ fn replacement(
     Ok(())
 }
 fn clear_history(
-    shell: &Managed,
-    vars: &Environment,
-    out: &Path,
+    ActiveShell { shell, vars, out }: ActiveShell<'_>,
     appearance: &Path,
     pointer: &mut Managed,
     history_path: &Path,

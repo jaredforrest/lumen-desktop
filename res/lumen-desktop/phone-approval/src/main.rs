@@ -15,11 +15,7 @@ use std::{
     sync::{Arc, Mutex},
     time::{Duration, Instant},
 };
-use tokio::{
-    net::TcpListener,
-    process::Command,
-    time::{sleep, timeout},
-};
+use tokio::{net::TcpListener, process::Command, time::timeout};
 
 const WINDOW: Duration = Duration::from_secs(600);
 #[derive(Deserialize)]
@@ -36,8 +32,10 @@ struct Policy {
 }
 impl Policy {
     fn valid(&self) -> bool {
-        let tail = |ip: std::net::IpAddr| matches!(ip,std::net::IpAddr::V4(a) if a.octets()[0]==100 &&
-                (64..128).contains(&a.octets()[1]));
+        let tail = |ip: std::net::IpAddr| {
+            matches!(ip,std::net::IpAddr::V4(a) if a.octets()[0]==100 &&
+                (64..128).contains(&a.octets()[1]))
+        };
         tail(self.listen.ip())
             && tail(self.phone.into())
             && self.listen.port() >= 1024
@@ -127,42 +125,17 @@ struct Broker {
     policy: Policy,
     gate: Mutex<Gate>,
 }
+impl Broker {
+    fn state(&self) -> Result<std::sync::MutexGuard<'_, Gate>, &'static str> {
+        self.gate.lock().map_err(|_| "Approval state interrupted")
+    }
+}
 type Shared = Arc<Broker>;
 mod startup;
 mod web;
 use startup::random;
 use web::{show, submit};
-async fn supervise(b: Shared) {
-    loop {
-        sleep(Duration::from_millis(150)).await;
-        let phase = {
-            let mut g = b.gate.lock().unwrap();
-            if g.phase == Phase::Pending && Instant::now() >= g.deadline {
-                g.phase = Phase::Expired
-            }
-            g.phase
-        };
-        if phase == Phase::Pending {
-            continue;
-        }
-        eprintln!("{} {phase:?}", b.policy.unit);
-        if phase == Phase::Running {
-            let result = Command::new("systemctl")
-                .args(["--no-ask-password", "start", &b.policy.unit])
-                .status()
-                .await;
-            let outcome = if result.is_ok_and(|s| s.success()) {
-                Phase::Completed
-            } else {
-                Phase::Failed
-            };
-            b.gate.lock().unwrap().phase = outcome;
-            eprintln!("{} {outcome:?}", b.policy.unit);
-        }
-        sleep(Duration::from_secs(30)).await;
-        return;
-    }
-}
+mod supervisor;
 #[tokio::main(flavor = "current_thread")]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let policy: Policy = serde_json::from_slice(&fs::read(
@@ -188,9 +161,9 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .with_state(b.clone());
     tokio::select! {
         result=axum::serve(listener,app.into_make_service_with_connect_info::<SocketAddr>()).into_future()=>result?,
-        _=supervise(b.clone())=>{}
+        result=supervisor::supervise(b.clone())=>result?
     }
-    if b.gate.lock().unwrap().phase == Phase::Failed {
+    if b.state()?.phase == Phase::Failed {
         return Err("Action failed".into());
     }
     Ok(())

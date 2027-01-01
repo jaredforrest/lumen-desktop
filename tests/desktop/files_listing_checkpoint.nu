@@ -28,7 +28,11 @@ let run = (with-env {
     DBUS_SYSTEM_BUS_ADDRESS: ($'unix:path=($sandbox)/no-system')
 } { ^timeout 12s quickshell -p ($sandbox | path join shell.qml) | complete })
 let log = ($run.stdout + $run.stderr)
-if $run.exit_code != 0 or not ($log | str contains 'FILES_CHECKPOINT_PASS') or ($log | str contains 'FILES_CHECKPOINT_FAIL') or ($log | str contains 'ReferenceError') or ($log | str contains 'TypeError') {
+if ($run.exit_code != 0 or
+    not ($log | str contains 'FILES_CHECKPOINT_PASS') or
+    ($log | str contains 'FILES_CHECKPOINT_FAIL') or
+    ($log | str contains 'ReferenceError') or
+    ($log | str contains 'TypeError')) {
     error make {msg: $'Files listing checkpoint failed: ($log)'}
 }
 rm --recursive --force $sandbox

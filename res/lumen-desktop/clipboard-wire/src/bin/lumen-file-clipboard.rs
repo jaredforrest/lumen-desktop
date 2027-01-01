@@ -1,10 +1,7 @@
-use lumen_clipboard_wire::{Device, Manager, Offer, WlSeat, connect, device, source};
+use lumen_clipboard_wire::{Device, LeafEvent, Manager, Offer, WlSeat, connect, device, source};
 use source::ZwlrDataControlSourceV1 as Source;
 use std::{fs::File, io::Write, process::ExitCode};
-use wayland_client::{
-    Connection, Dispatch, QueueHandle, delegate_noop, globals::GlobalListContents,
-    protocol::wl_registry,
-};
+use wayland_client::{Connection, Dispatch, QueueHandle, delegate_noop};
 
 const URIS: &str = "text/uri-list";
 const GNOME: &str = "x-special/gnome-copied-files";
@@ -59,17 +56,6 @@ impl Files {
 delegate_noop!(Files: ignore Manager);
 delegate_noop!(Files: ignore WlSeat);
 delegate_noop!(Files: ignore Offer);
-impl Dispatch<wl_registry::WlRegistry, GlobalListContents> for Files {
-    fn event(
-        _: &mut Self,
-        _: &wl_registry::WlRegistry,
-        _: wl_registry::Event,
-        _: &GlobalListContents,
-        _: &Connection,
-        _: &QueueHandle<Self>,
-    ) {
-    }
-}
 impl Dispatch<Device, ()> for Files {
     fn event(
         state: &mut Self,
@@ -87,15 +73,21 @@ impl Dispatch<Device, ()> for Files {
     }
     wayland_client::event_created_child!(Files, Device, [device::EVT_DATA_OFFER_OPCODE => (Offer, ())]);
 }
-impl Dispatch<Source, ()> for Files {
+impl<I: LeafEvent<Files>> Dispatch<I, I::Data> for Files {
     fn event(
         state: &mut Self,
-        _: &Source,
-        event: source::Event,
-        _: &(),
+        _: &I,
+        event: I::Event,
+        data: &I::Data,
         _: &Connection,
         _: &QueueHandle<Self>,
     ) {
+        I::receive(state, event, data);
+    }
+}
+impl LeafEvent<Files> for Source {
+    type Data = ();
+    fn receive(state: &mut Files, event: Self::Event, _: &Self::Data) {
         match event {
             source::Event::Send { mime_type, fd } => {
                 let _ = File::from(fd).write_all(state.payload(&mime_type));

@@ -43,6 +43,7 @@ use facts::{group_facts, project};
 use watch::{watch_drag, watch_groups};
 fn epoch(path: &Path) -> Result<String> {
     let metadata = std::fs::symlink_metadata(path).map_err(|error| error.to_string())?;
+    // SAFETY: getuid returns the caller UID by value without accessing any input pointers.
     if !metadata.file_type().is_socket() || metadata.uid() != unsafe { libc::getuid() } {
         return Err("Compositor endpoint is not an owned socket".into());
     }

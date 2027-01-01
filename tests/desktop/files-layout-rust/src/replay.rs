@@ -29,10 +29,8 @@ impl SelectionFixture {
         let after = self.band_state()?;
         fs::write(
             self.0.out.join("column-ancestor-reply-held.json"),
-            serde_json::to_vec_pretty(
-                &json!({"before":before,"receipt":receipt,"after":after,
-                        "trace":serde_json::from_str::<Value>(&self.ipc("trace", &[])?)?}),
-            )?,
+            serde_json::to_vec_pretty(&json!({"before":before,"receipt":receipt,"after":after,
+                        "trace":serde_json::from_str::<Value>(&self.ipc("trace", &[])?)?}))?,
         )?;
         Ok((before, after))
     }

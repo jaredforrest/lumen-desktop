@@ -49,10 +49,12 @@ pub(super) fn target(
     Ok((target, target_state, target_node))
 }
 pub(super) fn cancel(
-    root: &Path,
-    envs: &Environment,
-    options: &Options,
-    qml: &Path,
+    Session {
+        root,
+        envs,
+        options,
+        qml,
+    }: Session<'_>,
     target_node: &Value,
     target: &mut Managed,
     keyboard: &mut Keyboard,
@@ -84,8 +86,7 @@ pub(super) fn terminate(
     envs: &Environment,
     options: &Options,
     qml: &Path,
-    target_node: &Value,
-    target: &mut Managed,
+    (target_node, target): (&Value, &mut Managed),
     keyboard: &mut Keyboard,
 ) -> Result<()> {
     open(&qml, &envs, &target_node)?;

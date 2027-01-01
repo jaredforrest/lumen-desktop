@@ -3,20 +3,20 @@ use super::{
 };
 pub fn packet(snapshot: &Value, source: &Value, destination: &Value) -> Result<Vec<u8>> {
     fields(snapshot, &["digest", "session", "generation"])?;
-    validate_source(source)?;
+    let (pid, placement) = validate_source(source)?;
     validate_destination(destination)?;
     let mut wire = b"LST3".to_vec();
     header(&mut wire, snapshot)?;
     wire.extend(id(&source["id"])?.to_be_bytes());
-    wire.extend((source["pid"].as_u64().unwrap() as u32).to_be_bytes());
+    wire.extend(pid.to_be_bytes());
     let foreign = text(&source["foreign"], 256)?;
     wire.extend((foreign.len() as u32).to_be_bytes());
     wire.extend(foreign.as_bytes());
     for key in ["workspace", "output"] {
         wire.extend(id(&source[key])?.to_be_bytes());
     }
-    for n in source["rect"].as_array().unwrap() {
-        wire.extend((n.as_i64().unwrap() as i32).to_be_bytes());
+    for n in placement {
+        wire.extend(n.to_be_bytes());
     }
     wire.extend(destination["workspace"].as_u64().unwrap_or(0).to_be_bytes());
     wire.extend(id(&destination["output"])?.to_be_bytes());

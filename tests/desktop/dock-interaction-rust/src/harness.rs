@@ -85,3 +85,5 @@ pub use session::private_session;
 mod desktop;
 mod process;
 mod setup;
+#[path = "../../fixture-support/shell_assets.rs"]
+mod shell_assets;

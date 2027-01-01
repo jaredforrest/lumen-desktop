@@ -68,8 +68,7 @@ pub(super) fn restore(ctx: &mut Context, pid: u32, kind: &str, native: &Value) -
 pub(super) fn reject_stale(
     ctx: &Context,
     native: &Value,
-    title: &str,
-    key: &str,
+    (title, key): (&str, &str),
     saved: &Value,
     next: usize,
 ) -> Result<()> {

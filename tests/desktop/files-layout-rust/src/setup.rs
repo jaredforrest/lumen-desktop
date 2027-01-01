@@ -1,8 +1,5 @@
 use super::*;
-
-pub(super) fn environment(options: &Options) -> Result<BTreeMap<String, String>> {
-    fs::create_dir(&options.output)?;
-    let mut envs = launcher_environment(&options.launcher)?;
+pub(super) fn defaults(options: &Options, envs: &mut BTreeMap<String, String>) {
     for (k, v) in [
         ("WLR_BACKENDS", "headless"),
         (
@@ -14,7 +11,6 @@ pub(super) fn environment(options: &Options) -> Result<BTreeMap<String, String>>
         ("QT_QPA_PLATFORMTHEME", "generic"),
         ("QT_QUICK_BACKEND", "software"),
         ("QT_ACCESSIBILITY", "0"),
-        ("QT_LINUX_ACCESSIBILITY_ALWAYS_ON", "0"),
         ("NO_AT_BRIDGE", "1"),
         ("GTK_A11Y", "none"),
         ("LUMEN_FILE_SERVICE", "0"),
@@ -33,6 +29,12 @@ pub(super) fn environment(options: &Options) -> Result<BTreeMap<String, String>>
     ] {
         envs.remove(key);
     }
+}
+pub(super) fn environment(options: &Options) -> Result<BTreeMap<String, String>> {
+    fs::create_dir(&options.output)?;
+    let mut envs = launcher_environment(&options.launcher)?;
+    defaults(options, &mut envs);
+    envs.insert("QT_LINUX_ACCESSIBILITY_ALWAYS_ON".into(), "0".into());
     if options.effects {
         for (k, v) in [
             ("WLR_RENDERER_FORCE_SOFTWARE", "1"),
@@ -65,23 +67,7 @@ pub(super) fn assets(
     envs: &mut BTreeMap<String, String>,
     folders: &BTreeMap<String, String>,
 ) -> Result<PathBuf> {
-    let repo = env::current_dir()?;
-    let palette: Value = serde_json::from_slice(&fs::read(
-        repo.join("res/lumen-desktop/appearance/palette.json"),
-    )?)?;
-    let appearance = options.output.join("appearance.json");
-    fs::write(
-        &appearance,
-        json!({"font":palette["font"],"palette":palette["dark"],"preferences":{}}).to_string(),
-    )?;
-    envs.insert(
-        "LUMEN_APPEARANCE_STATE".into(),
-        appearance.display().to_string(),
-    );
-    copy_tree(
-        &repo.join("res/lumen-desktop"),
-        &options.output.join("assets"),
-    )?;
+    setup::install_assets(options, envs)?;
     let qml = options.output.join("shell.qml");
     fs::write(
         &qml,
@@ -105,44 +91,6 @@ pub(super) fn assets(
             ),
     )?;
     Ok(qml)
-}
-
-pub(super) fn compositor(
-    options: &Options,
-    runtime: &std::path::Path,
-    fixture: &mut Fixture,
-    children: &mut Children,
-) -> Result<()> {
-    let config = fixture.out.join("sway.conf");
-    fs::write(
-        &config,
-        "output HEADLESS-1 resolution 1280x900\nxwayland disable\nfor_window [all] floating enable, border pixel 0\n",
-    )?;
-    children.launch(
-        options.sway.to_str().ok_or("Sway path invalid")?,
-        &[
-            "--unsupported-gpu",
-            "-c",
-            config.to_str().ok_or("Config path invalid")?,
-        ],
-        &fixture.envs,
-        &fixture.out.join("sway.log"),
-        false,
-    )?;
-    let socket = wait("Sway socket", || first_match(runtime, "sway-ipc"))?;
-    let display = wait("Wayland display", || first_wayland(runtime))?;
-    fixture
-        .envs
-        .insert("SWAYSOCK".into(), socket.display().to_string());
-    fixture.envs.insert(
-        "WAYLAND_DISPLAY".into(),
-        display
-            .file_name()
-            .ok_or("Display missing")?
-            .to_string_lossy()
-            .into_owned(),
-    );
-    Ok(())
 }
 
 pub(super) fn launch(
@@ -169,4 +117,49 @@ pub(super) fn launch(
     fixture.screenshot("files-selected.png")?;
     let pointer = services::input(options, fixture, children)?;
     Ok((shell, pointer))
+}
+pub(super) fn install_assets(options: &Options, envs: &mut BTreeMap<String, String>) -> Result<()> {
+    let repo = env::current_dir()?;
+    let palette: Value = serde_json::from_slice(&fs::read(
+        repo.join("res/lumen-desktop/appearance/palette.json"),
+    )?)?;
+    let appearance = options.output.join("appearance.json");
+    fs::write(
+        &appearance,
+        json!({"font":palette["font"],"palette":palette["dark"],"preferences":{}}).to_string(),
+    )?;
+    envs.insert(
+        "LUMEN_APPEARANCE_STATE".into(),
+        appearance.display().to_string(),
+    );
+    copy_tree(
+        &repo.join("res/lumen-desktop"),
+        &options.output.join("assets"),
+    )?;
+    Ok(())
+}
+
+pub(super) fn start(
+    options: &Options,
+    runtime: PathBuf,
+    envs: BTreeMap<String, String>,
+    qml: PathBuf,
+    folders: BTreeMap<String, String>,
+) -> Result<(Fixture, Children)> {
+    let mut fixture = Fixture {
+        envs,
+        qml,
+        out: options.output.clone(),
+        folders,
+    };
+    let mut children = Children(Vec::new());
+    files_session::jobs("Files operations socket", &runtime, &fixture, &mut children)?;
+    files_session::compositor(
+        "Display missing",
+        options,
+        &runtime,
+        &mut fixture,
+        &mut children,
+    )?;
+    Ok((fixture, children))
 }

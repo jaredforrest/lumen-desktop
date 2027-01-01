@@ -16,7 +16,7 @@ pub(super) fn run(ctx: &mut Context) -> Result<()> {
     let fourth = editor::output(ctx, &first)?;
     checks.push("Future windows and separate application instances follow every desktop only on their own output, \
         without physical-display cloning");
-    editor::restart(ctx, &first, &preexisting, watch, &third, &fourth)?;
+    editor::restart(ctx, &first, &preexisting, watch, [&third, &fourth])?;
     checks.push("Watcher restart retains exact session/container/process-birth ownership; clearing removes only \
         managed stickiness and preserves preexisting sticky");
     let target = placement::assign_all(ctx, &first)?;
@@ -59,7 +59,7 @@ fn check_groups(ctx: &mut Context, checks: &mut Vec<&'static str>) -> Result<()>
     Ok(())
 }
 fn report(ctx: &mut Context, checks: &[&str]) -> Result<()> {
-    display::logs(ctx)?;
+    check_logs(ctx)?;
     let client = ctx.opt.client.as_ref().ok_or("Missing client")?;
     let mut sources = serde_json::Map::new();
     for relative in [

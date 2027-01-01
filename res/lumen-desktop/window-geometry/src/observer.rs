@@ -8,22 +8,6 @@ fn owned_emit(args: &Args, mut value: Value) {
     println!("{value}");
     let _ = std::io::stdout().flush();
 }
-fn owned_current(
-    args: &Args,
-    owner: u32,
-    start: u64,
-    path: &Path,
-    session: (u64, u64, i128),
-    captured: u64,
-) -> Result<(Value, Row)> {
-    if owner_start(owner)? != start || socket_identity(path)? != session {
-        return Err("Owned geometry session changed".into());
-    }
-    let tree = tree()?;
-    let row = exact(&tree, &args.app, &args.title, owner, captured)?;
-    Ok((tree, row))
-}
-
 struct Observer<'a> {
     args: &'a Args,
     owner: u32,
@@ -65,6 +49,7 @@ pub(super) fn owned_watch(args: &Args) -> Result<()> {
         .as_deref()
         .ok_or("Missing owned registration")?;
     owned_geometry::owner_key(key)?;
+    // SAFETY: getppid returns a PID by value and takes no pointers. The start time is checked separately.
     let owner = unsafe { libc::getppid() } as u32;
     let start = owner_start(owner)?;
     let path = PathBuf::from(std::env::var_os("SWAYSOCK").ok_or("No compositor endpoint")?);
@@ -89,7 +74,7 @@ pub(super) fn owned_watch(args: &Args) -> Result<()> {
         supported,
     };
     let (restored, restore_error) = observer.restore();
-    let (initial_tree, initial_row) = owned_current(args, owner, start, &path, session, captured)?;
+    let (initial_tree, initial_row) = observer.current()?;
     let mut state = State {
         previous: fingerprint(&initial_tree, &initial_row),
         ..State::default()
@@ -103,14 +88,12 @@ pub(super) fn owned_watch(args: &Args) -> Result<()> {
 }
 impl Observer<'_> {
     fn current(&self) -> Result<(Value, Row)> {
-        owned_current(
-            self.args,
-            self.owner,
-            self.start,
-            self.path,
-            self.session,
-            self.captured,
-        )
+        if owner_start(self.owner)? != self.start || socket_identity(self.path)? != self.session {
+            return Err("Owned geometry session changed".into());
+        }
+        let tree = tree()?;
+        let row = exact(&tree, &self.args.app, &self.args.title, self.owner, self.captured)?;
+        Ok((tree, row))
     }
     fn observe(&self, events: &mut UnixStream, state: &mut State) -> Result<()> {
         let Self {
@@ -135,17 +118,20 @@ impl Observer<'_> {
                 })
                 .unwrap_or(-1);
             let mut fds = [
+                // SAFETY: the two initialized pollfd entries remain writable until poll returns.
                 libc::pollfd {
                     fd: events.as_raw_fd(),
                     events: libc::POLLIN,
                     revents: 0,
                 },
+                // SAFETY: the two initialized pollfd entries remain writable until poll returns.
                 libc::pollfd {
                     fd: 0,
                     events: libc::POLLIN,
                     revents: 0,
                 },
             ];
+            // SAFETY: the two initialized pollfd entries remain writable until poll returns.
             let ready = unsafe { libc::poll(fds.as_mut_ptr(), 2, timeout) };
             if ready < 0 {
                 if std::io::Error::last_os_error().kind() == std::io::ErrorKind::Interrupted {

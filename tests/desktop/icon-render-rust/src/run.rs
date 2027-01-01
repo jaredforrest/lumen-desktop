@@ -1,3 +1,4 @@
+use super::grid::{Layout, Profile};
 use super::*;
 pub(super) fn run(opt: Opt) -> Result<()> {
     let (mut f, provider_records, catalogue, symbols) = Fixture::new(opt)?;
@@ -13,7 +14,8 @@ pub(super) fn run(opt: Opt) -> Result<()> {
         resolution(&f, scale)?;
         for dark in [false, true] {
             for style in ["auto", "default", "dark"] {
-                profile(&f, dark, &style, scale, &mut records, &symbols)?;
+                let appearance = Profile { dark, style, scale };
+                profile(&f, appearance, &mut records, &symbols)?;
             }
         }
     }
@@ -59,12 +61,11 @@ fn resolution(f: &Fixture, scale: f64) -> Result<()> {
 }
 fn profile(
     f: &Fixture,
-    dark: bool,
-    style: &str,
-    scale: f64,
+    profile: Profile<'_>,
     records: &mut Vec<Value>,
     symbols: &[String],
 ) -> Result<()> {
+    let Profile { dark, style, scale } = profile;
     let name = format!(
         "{}-{}-{}",
         scale,
@@ -76,13 +77,18 @@ fn profile(
     let (box_, client) = show_grid(&f)?;
     let items = f.state()?["items"].as_array().ok_or("items")?.clone();
     let grid = f.opt.output.join(format!("{name}-grid.png"));
-    let icons = wait("icon paint", || {
-        grid_painted(&f, &grid, &items, &box_, &client, scale, style, dark)
-    })?;
-    let (capture, glyphs) = glyphs(&f, &name, &symbols, &box_, &client, scale, &style, dark)?;
-    records.push(json!({"scale":scale,"dark":dark,"style":style,"icons":icons,"symbols":glyphs,"window":box_,
+    let layout = Layout {
+        box_: &box_,
+        client: &client,
+        profile,
+    };
+    let icons = wait("icon paint", || grid_painted(&f, &grid, &items, layout))?;
+    let (capture, glyphs) = glyphs(&f, &name, symbols, layout)?;
+    records.push(
+        json!({"scale":scale,"dark":dark,"style":style,"icons":icons,"symbols":glyphs,"window":box_,
                 "captures":[grid.file_name().unwrap().to_string_lossy(),
-                capture.file_name().unwrap().to_string_lossy()]}));
+                capture.file_name().unwrap().to_string_lossy()]}),
+    );
     f.grid("showGrid", &["false"])?;
     Ok(())
 }
@@ -157,11 +163,7 @@ fn glyphs(
     f: &Fixture,
     name: &str,
     symbols: &[String],
-    box_: &Value,
-    client: &Value,
-    scale: f64,
-    style: &str,
-    dark: bool,
+    layout: Layout<'_>,
 ) -> Result<(PathBuf, Vec<Value>)> {
     f.grid("showSymbols", &[])?;
     wait("symbol readiness", || {
@@ -173,9 +175,7 @@ fn glyphs(
     })?;
     let items = f.state()?["items"].as_array().ok_or("symbols")?.clone();
     let capture = f.opt.output.join(format!("{name}-symbols.png"));
-    let glyphs = wait("glyph paint", || {
-        grid_painted(&f, &capture, &items, &box_, &client, scale, style, dark)
-    })?;
+    let glyphs = wait("glyph paint", || grid_painted(&f, &capture, &items, layout))?;
     Ok((capture, glyphs))
 }
 fn check_logs(f: &Fixture) -> Result<()> {

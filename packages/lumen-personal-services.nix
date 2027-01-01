@@ -1,5 +1,7 @@
 { pkgs, timeZone ? "Europe/London" }:
 let
+  setupPath = builtins.toJSON (pkgs.lib.makeBinPath [ pkgs.vdirsyncer pkgs.libsecret ]);
+  calendarPath = builtins.toJSON (pkgs.lib.makeBinPath [ googleSync setup pkgs.vdirsyncer pkgs.libsecret ]);
   inherit (import ./calendar-runtimes.nix { inherit pkgs; }) calendarRuntime setupRuntime;
   setup = pkgs.writeTextFile {
     name = "lumen-icloud-setup";
@@ -8,7 +10,7 @@ let
     text = ''
       #!${pkgs.nushell}/bin/nu
       def --wrapped main [...args] {
-        $env.PATH = ((${builtins.toJSON (pkgs.lib.makeBinPath [ pkgs.vdirsyncer pkgs.libsecret ])} | split row ':') ++ $env.PATH)
+        $env.PATH = ((${setupPath} | split row ':') ++ $env.PATH)
         exec ${setupRuntime}/bin/lumen-icloud-setup ...$args
       }
     '';
@@ -20,7 +22,7 @@ let
     text = ''
       #!${pkgs.nushell}/bin/nu
       def --wrapped main [...args] {
-        $env.PATH = (["${calendarRuntime}/bin"] ++ (${builtins.toJSON (pkgs.lib.makeBinPath [ googleSync setup pkgs.vdirsyncer pkgs.libsecret ])} | split row ':') ++ $env.PATH)
+        $env.PATH = (["${calendarRuntime}/bin"] ++ (${calendarPath} | split row ':') ++ $env.PATH)
         $env.CALENDAR_DESKTOP_PREFIX = "lumen"
         $env.CALENDAR_UID_SUFFIX = "@lumen-desktop.local"
         $env.LUMEN_CALENDAR_TIMEZONE = ${builtins.toJSON timeZone}

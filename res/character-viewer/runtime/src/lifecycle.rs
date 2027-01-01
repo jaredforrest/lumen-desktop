@@ -1,19 +1,14 @@
 use super::{
-    Bridge, Duration, GtkWindowExt, ObjectType, Rc, Slot, Viewer, WidgetExt, WidgetExtManual,
+    Bridge, Duration, GtkWindowExt, Rc, Slot, Viewer, WidgetExt, WidgetExtManual,
     target,
 };
-pub(super) fn connect(
-    viewer: &Rc<Viewer>,
-    native: bool,
-    bridge: &Option<Rc<Bridge>>,
-    daemon_slot: &Option<Slot>,
-) {
+pub(super) fn connect(viewer: &Rc<Viewer>, daemon_slot: &Option<Slot>) {
     let weak = Rc::downgrade(&viewer);
     viewer.window.connect_focus_out_event(move |_, _| {
         let weak = weak.clone();
         gtk::glib::timeout_add_local_once(Duration::from_millis(150), move || {
             let Some(viewer) = weak.upgrade() else { return };
-            if viewer.native || viewer.choosing.get() || viewer.window.is_active() {
+            if viewer.bridge.is_some() || viewer.choosing.get() || viewer.window.is_active() {
                 return;
             }
             if viewer
@@ -28,8 +23,8 @@ pub(super) fn connect(
         });
         gtk::glib::Propagation::Proceed
     });
-    if native {
-        attach(viewer, bridge.as_ref().unwrap());
+    if let Some(bridge) = viewer.bridge.as_ref() {
+        attach(viewer, bridge);
     } else {
         let weak = Rc::downgrade(&viewer);
         viewer.window.connect_map_event(move |_, _| {
@@ -50,23 +45,18 @@ pub(super) fn connect(
         viewer.window.connect_destroy(|_| gtk::main_quit());
     }
 }
-pub(super) fn show(
-    viewer: &Rc<Viewer>,
-    native: bool,
-    dimensions: target::Dimensions,
-    daemon_slot: Option<Slot>,
-) {
+pub(super) fn show(viewer: &Rc<Viewer>, dimensions: target::Dimensions, daemon_slot: Option<Slot>) {
     viewer.sidebar.set_no_show_all(!dimensions.sidebar);
     viewer.details.set_no_show_all(!dimensions.details);
     viewer.sidebar.set_visible(dimensions.sidebar);
     viewer.details.set_visible(dimensions.details);
     viewer.render();
-    if native {
+    if viewer.bridge.is_some() {
         viewer.window.set_opacity(0.0);
     }
     viewer.window.show_all();
     viewer.search.grab_focus();
-    if native {
+    if viewer.bridge.is_some() {
         viewer.synthesize_focus();
         let weak = Rc::downgrade(&viewer);
         gtk::glib::timeout_add_local_once(Duration::from_millis(120), move || {
@@ -85,9 +75,8 @@ pub(super) fn show(
             let data = viewer.data.clone();
             let state_path = viewer.state_path.clone();
             let target = viewer.target.clone();
-            let bridge = viewer.bridge.clone();
             viewer.close();
-            let fallback = Viewer::new(data, state_path, target, Some(slot.clone()), bridge, true);
+            let fallback = Viewer::new(data, state_path, target, Some(slot.clone()), None);
             *slot.borrow_mut() = Some(fallback);
         });
     }
@@ -96,7 +85,7 @@ fn attach(viewer: &Rc<Viewer>, bridge: &Rc<Bridge>) {
     let input = bridge.clone();
     let weak = Rc::downgrade(&viewer);
     viewer.window.connect_realize(move |window| {
-        if !input.attach(window.as_ptr() as *mut _) {
+        if !input.attach(window) {
             let weak = weak.clone();
             gtk::glib::idle_add_local_once(move || {
                 if let Some(viewer) = weak.upgrade() {

@@ -2,7 +2,11 @@
 (import ../../../packages/owned-rust.nix { inherit pkgs; }) {
   pname = "lumen-installed-smoke-fixture";
   version = "0.1.0";
-  src = ./.;
+  src = pkgs.lib.fileset.toSource {
+    root = ../.;
+    fileset = pkgs.lib.fileset.unions [ ./. ../fixture-support/managed_launch.rs ];
+  };
+  sourceRoot = "source/smoke-rust";
   cargoLock.lockFile = ./Cargo.lock;
   postPatch = ''
     cp ${../browser-workflows-rust/src/keyboard.rs} src/keyboard.rs

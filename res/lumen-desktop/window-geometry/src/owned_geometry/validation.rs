@@ -6,7 +6,14 @@ pub(super) fn dimension(value: &Value, low: i64, high: i64) -> Result<i64> {
         .ok_or("Invalid owned geometry dimension".into())
 }
 
-pub fn record(value: &Value) -> Result<Value> {
+pub(super) struct SavedGeometry<'a> {
+    output: &'a str,
+    pub(super) x: i64,
+    pub(super) y: i64,
+    pub(super) width: i64,
+    pub(super) height: i64,
+}
+pub(super) fn parse(value: &Value) -> Result<SavedGeometry<'_>> {
     let fields = value.as_object().ok_or("Invalid owned geometry record")?;
     if fields.len() != 5
         || !["output", "x", "y", "width", "height"]
@@ -21,11 +28,23 @@ pub fn record(value: &Value) -> Result<Value> {
             !output.is_empty() && output.len() <= 256 && !output.chars().any(|ch| (ch as u32) < 32)
         })
         .ok_or("Invalid owned geometry output")?;
-    Ok(
-        json!({"output":output,"x":dimension(&value["x"],-32768,32768)?,
-        "y":dimension(&value["y"],-32768,32768)?,"width":dimension(&value["width"],1,32768)?,
-        "height":dimension(&value["height"],1,32768)?}),
-    )
+    Ok(SavedGeometry {
+        output,
+        x: dimension(&value["x"], -32768, 32768)?,
+        y: dimension(&value["y"], -32768, 32768)?,
+        width: dimension(&value["width"], 1, 32768)?,
+        height: dimension(&value["height"], 1, 32768)?,
+    })
+}
+pub fn record(value: &Value) -> Result<Value> {
+    let saved = parse(value)?;
+    Ok(json!({
+        "output": saved.output,
+        "x": saved.x,
+        "y": saved.y,
+        "width": saved.width,
+        "height": saved.height,
+    }))
 }
 
 pub(super) fn document(value: &Value) -> Result<Value> {

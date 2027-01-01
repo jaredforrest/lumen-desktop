@@ -46,11 +46,9 @@ pub(super) fn environment(
     Ok(envs)
 }
 pub(super) fn start(
-    root: &Path,
-    runtime: &tempfile::TempDir,
+    (root, runtime): (&Path, &tempfile::TempDir),
     options: &Options,
-    config: &Path,
-    qml: &Path,
+    (config, qml): (&Path, &Path),
     envs: &mut Environment,
     children: &mut Vec<Child>,
 ) -> Result<Keyboard> {

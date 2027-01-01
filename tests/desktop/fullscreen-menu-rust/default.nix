@@ -2,6 +2,10 @@
 (import ../../../packages/owned-rust.nix { inherit pkgs; }) {
   pname = "lumen-fullscreen-menu-fixture";
   version = "0.1.0";
-  src = ./.;
+  src = pkgs.lib.fileset.toSource {
+    root = ../.;
+    fileset = pkgs.lib.fileset.unions [ ./. ../fixture-support/shell_assets.rs ../fixture-support/two_output.rs ];
+  };
+  sourceRoot = "source/fullscreen-menu-rust";
   cargoLock.lockFile = ./Cargo.lock;
 }

@@ -1,6 +1,6 @@
 use super::{
-    HashSet, OpenOptions, OpenOptionsExt, PathBuf, PermissionsExt,
-    Regex, ToolResult, Value, Write, command, fs, json, xdg,
+    HashSet, OpenOptions, OpenOptionsExt, PathBuf, PermissionsExt, ToolResult, Value, Write,
+    command, fs, json, xdg,
 };
 pub(super) fn language(value: Option<&str>) -> ToolResult<&str> {
     match value.unwrap_or("en_GB") {
@@ -82,9 +82,11 @@ pub(super) fn check_spelling(text: &str, locale: &str) -> ToolResult<Value> {
 }
 
 pub(super) fn valid_word(word: &str) -> bool {
-    Regex::new(r"^[A-Za-z][A-Za-z'-]{0,79}$")
-        .unwrap()
-        .is_match(word)
+    word.len() <= 80
+        && word.as_bytes().first().is_some_and(u8::is_ascii_alphabetic)
+        && word
+            .bytes()
+            .all(|byte| byte.is_ascii_alphabetic() || matches!(byte, b'\'' | b'-'))
 }
 
 pub(super) fn learn(word: &str, locale: &str) -> ToolResult<Value> {

@@ -2,7 +2,15 @@ use super::*;
 
 impl Native {
     pub(super) fn ui_downloads(&mut self) -> Result<Vec<Value>> {
-        Ok(self.evaluate("document.querySelector('downloads-manager')?.items_?.map(row=>({id:row.id,filePath:row.filePath,fileName:row.fileName,state:row.state,percent:row.percent,total:String(row.total)}))")?.as_array().cloned().unwrap_or_default())
+        Ok(self
+            .evaluate(
+                "document.querySelector('downloads-manager')?.items_?.map(row=>({\
+            id:row.id,filePath:row.filePath,fileName:row.fileName,state:row.state,\
+            percent:row.percent,total:String(row.total)}))",
+            )?
+            .as_array()
+            .cloned()
+            .unwrap_or_default())
     }
     pub(super) fn new_save(&mut self) -> Result<()> {
         let target = self.downloads.join("new-saved-page.html");

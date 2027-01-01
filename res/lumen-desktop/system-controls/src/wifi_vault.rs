@@ -5,7 +5,6 @@ use std::{
     env, fs,
     io::Write,
     os::{
-        fd::AsRawFd,
         unix::fs::{OpenOptionsExt, PermissionsExt},
     },
     path::PathBuf,
@@ -17,8 +16,7 @@ const MARKER: &str = "lumen.wifi.v1:";
 
 fn command(program: &str, args: &[&str], input: Option<&str>) -> Result<String> {
     let mut child = Command::new("timeout")
-        .arg("45")
-        .arg(program)
+        .args(["45", program])
         .args(args)
         .env("LC_ALL", "C")
         .stdin(Stdio::piped())
@@ -134,7 +132,7 @@ pub fn sync() -> Result<Value> {
         .custom_flags(libc::O_NOFOLLOW)
         .open(directory()?.join("sync.lock"))
         .map_err(|_| "Unable to lock Wi-Fi sync")?;
-    if unsafe { libc::flock(lock.as_raw_fd(), libc::LOCK_EX | libc::LOCK_NB) } != 0 {
+    if lock.try_lock().is_err() {
         return Ok(json!({"state":"busy","message":"Wi-Fi sync is already running"}));
     }
     if !unlocked() {

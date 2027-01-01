@@ -1,34 +1,6 @@
 use super::*;
-pub(super) fn options() -> Result<Options> {
-    let mut sway = None;
-    let mut pointer = None;
-    let mut keyboard = None;
-    let mut lock = None;
-    let mut output = None;
-    let mut effects = false;
-    let mut inside = false;
-    let mut args = env::args_os().skip(1);
-    while let Some(arg) = args.next() {
-        match arg.to_str() {
-            Some("--sway") => sway = Some(PathBuf::from(args.next().ok_or("Missing Sway path")?)),
-            Some("--pointer") => {
-                pointer = Some(PathBuf::from(args.next().ok_or("Missing pointer path")?))
-            }
-            Some("--keyboard") => {
-                keyboard = Some(PathBuf::from(args.next().ok_or("Missing keyboard path")?))
-            }
-            Some("--lock") => lock = Some(PathBuf::from(args.next().ok_or("Missing lock path")?)),
-            Some("--output") => {
-                output = Some(PathBuf::from(args.next().ok_or("Missing output path")?))
-            }
-            Some("--effects") => effects = true,
-            Some("--inside") => inside = true,
-            _ => return Err(fail("Unknown hot-corners fixture option")),
-        }
-    }
-    resolve_options(sway, pointer, keyboard, lock, output, effects, inside)
-}
-fn resolve_options(
+#[derive(Default)]
+struct Parsed {
     sway: Option<PathBuf>,
     pointer: Option<PathBuf>,
     keyboard: Option<PathBuf>,
@@ -36,7 +8,44 @@ fn resolve_options(
     output: Option<PathBuf>,
     effects: bool,
     inside: bool,
-) -> Result<Options> {
+}
+pub(super) fn options() -> Result<Options> {
+    let mut parsed = Parsed::default();
+    let mut args = env::args_os().skip(1);
+    while let Some(arg) = args.next() {
+        match arg.to_str() {
+            Some("--sway") => {
+                parsed.sway = Some(PathBuf::from(args.next().ok_or("Missing Sway path")?))
+            }
+            Some("--pointer") => {
+                parsed.pointer = Some(PathBuf::from(args.next().ok_or("Missing pointer path")?))
+            }
+            Some("--keyboard") => {
+                parsed.keyboard = Some(PathBuf::from(args.next().ok_or("Missing keyboard path")?))
+            }
+            Some("--lock") => {
+                parsed.lock = Some(PathBuf::from(args.next().ok_or("Missing lock path")?))
+            }
+            Some("--output") => {
+                parsed.output = Some(PathBuf::from(args.next().ok_or("Missing output path")?))
+            }
+            Some("--effects") => parsed.effects = true,
+            Some("--inside") => parsed.inside = true,
+            _ => return Err(fail("Unknown hot-corners fixture option")),
+        }
+    }
+    resolve_options(parsed)
+}
+fn resolve_options(parsed: Parsed) -> Result<Options> {
+    let Parsed {
+        sway,
+        pointer,
+        keyboard,
+        lock,
+        output,
+        effects,
+        inside,
+    } = parsed;
     Ok(Options {
         sway: sway.ok_or("--sway required")?,
         pointer: pointer.ok_or("--pointer required")?,
@@ -112,7 +121,8 @@ pub(super) fn outer(options: &Options) -> Result<()> {
         .arg(format!("--config-file={}", config.display()))
         .arg("--")
         .arg(env::current_exe()?)
-        .arg("--inside")
+        .arg("--inside");
+    command
         .arg("--sway")
         .arg(&options.sway)
         .arg("--pointer")
@@ -120,7 +130,8 @@ pub(super) fn outer(options: &Options) -> Result<()> {
         .arg("--keyboard")
         .arg(&options.keyboard)
         .arg("--lock")
-        .arg(&options.lock)
+        .arg(&options.lock);
+    command
         .arg("--output")
         .arg(output)
         .env_clear()

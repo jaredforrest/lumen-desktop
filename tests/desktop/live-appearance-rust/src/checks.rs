@@ -54,7 +54,7 @@ fn window(fixture: &Fixture, name: &str, title: &str, checks: &mut Vec<Value>) -
             .difference(&expected)
             .copied()
             .collect::<HashSet<_>>();
-        let check = paint(fixture, &mapped, step, mode, &expected, &old)?;
+        let check = paint(fixture, &mapped, step, mode, (&expected, &old))?;
         checks.push(check);
     }
     Ok(())
@@ -70,8 +70,7 @@ fn paint(
     mapped: &MappedWindow,
     step: usize,
     mode: &str,
-    expected: &Palette,
-    old: &Palette,
+    (expected, old): (&Palette, &Palette),
 ) -> Result<Value> {
     let MappedWindow {
         name,

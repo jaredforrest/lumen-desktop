@@ -1,7 +1,7 @@
 // A disposable lock for the nested compositor. No credential handling.
 use std::io::{self, Read};
 use wayland_client::{
-    Connection, Dispatch, QueueHandle, delegate_noop,
+    Connection, QueueHandle, delegate_noop,
     globals::{GlobalListContents, registry_queue_init},
     protocol::wl_registry,
 };
@@ -11,19 +11,18 @@ use wayland_protocols::ext::session_lock::v1::client::{
 };
 struct Driver;
 delegate_noop!(Driver: ignore Manager);
-impl Dispatch<wl_registry::WlRegistry, GlobalListContents> for Driver {
-    fn event(
-        _: &mut Self,
+impl FixtureEvent<GlobalListContents> for wl_registry::WlRegistry {
+    fn apply(
+        _: &mut Driver,
         _: &wl_registry::WlRegistry,
         _: wl_registry::Event,
         _: &GlobalListContents,
-        _: &Connection,
-        _: &QueueHandle<Self>,
+        _: &QueueHandle<Driver>,
     ) {
     }
 }
-impl Dispatch<Lock, ()> for Driver {
-    fn event(_: &mut Self, _: &Lock, event: Event, _: &(), _: &Connection, _: &QueueHandle<Self>) {
+impl FixtureEvent<()> for Lock {
+    fn apply(_: &mut Driver, _: &Lock, event: Event, _: &(), _: &QueueHandle<Driver>) {
         if let Event::Locked = event {
             println!("locked");
         }
@@ -47,3 +46,8 @@ fn main() {
         let _ = queue.roundtrip(&mut Driver);
     }
 }
+
+type ClientState = Driver;
+#[path = "../dispatch.rs"]
+mod event_dispatch;
+use event_dispatch::FixtureEvent;

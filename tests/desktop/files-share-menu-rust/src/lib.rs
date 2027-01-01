@@ -79,7 +79,7 @@ pub fn outer(options: &Options) -> Result<()> {
     fs::create_dir_all(&output)?;
     fs::set_permissions(&output, fs::Permissions::from_mode(0o700))?;
     let status = run_private(&repo, &output, &launcher, &fontconfig, window_source)?;
-    record_outcome(&repo, &output, &launcher, &fontconfig, &before, &status)
+    record_outcome(&repo, &output, (&launcher, &fontconfig), &before, &status)
 }
 pub use boundary::{inner, inner_with_timeout, private_environment};
 
@@ -108,7 +108,7 @@ fn run_private(
         .arg(output)
         .arg("--")
         .arg(env::current_exe()?)
-        .args(command_args(&private, true, false));
+        .args(command_args(&private, false));
     command
         .env_clear()
         .envs(&environment)
@@ -120,8 +120,7 @@ fn run_private(
 fn record_outcome(
     repo: &std::path::Path,
     output: &std::path::Path,
-    launcher: &std::path::Path,
-    fontconfig: &std::path::Path,
+    (launcher, fontconfig): (&Path, &Path),
     before: &str,
     status: &std::process::ExitStatus,
 ) -> Result<()> {
@@ -138,7 +137,8 @@ fn record_outcome(
     let revision = String::from_utf8(revision.stdout)?.trim().to_owned();
     let provenance = json!({"sourceRevision":revision,"sourceAssetsSha256":before,"launcherSha256":file_hash(launcher)?,
             "fontConfigSha256":file_hash(fontconfig)?,"fixtureExecutableSha256":file_hash(&env::current_exe()?)?,
-            "fixtureSha256":digest([include_bytes!("lib.rs").as_slice(),include_bytes!("main.rs").as_slice(),
+            "fixtureSha256":digest([include_bytes!("lib.rs").as_slice(),
+                include_bytes!("offscreen.rs").as_slice(),include_bytes!("main.rs").as_slice(),
                 include_bytes!("patches.rs").as_slice(),include_bytes!("runtime.rs").as_slice(),
                 include_bytes!("boundary.rs").as_slice(),include_bytes!("../fixture.qml").as_slice()].concat()),
             "launcher":launcher,"fontConfig":fontconfig,"exitCode":status.code().unwrap_or(128),
@@ -164,4 +164,6 @@ fn record_outcome(
     Ok(())
 }
 mod boundary;
+mod offscreen;
+pub use offscreen::{acceptance, installed_environment, run_qml};
 mod runtime;

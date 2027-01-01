@@ -11,7 +11,7 @@ pub(super) fn text_clipboard(f: &mut Harness) -> Result<()> {
         original["pid"] == received_remote["pid"],
         "Remote document restarted during text transfer",
     )?;
-    let repeated_remote = repeat(f, remote_to_local, local_to_remote, reverse_local)?;
+    let repeated_remote = repeat(f, remote_to_local && local_to_remote, reverse_local)?;
     save(
         &f.out.join("text-clipboard-acceptance.json"),
         &json!({"protocol":f.o.protocol,"scenario":f.o.scenario,"remoteToLocal":remote_to_local,
@@ -71,14 +71,9 @@ fn copy_local(f: &mut Harness, target: &Path) -> Result<(usize, bool, Value)> {
     let received_remote = f.safe_target()?;
     Ok((reverse_local, local_to_remote, received_remote))
 }
-fn repeat(
-    f: &mut Harness,
-    remote_to_local: bool,
-    local_to_remote: bool,
-    reverse_local: usize,
-) -> Result<Value> {
+fn repeat(f: &mut Harness, bidirectional: bool, reverse_local: usize) -> Result<Value> {
     let mut repeated_remote = Value::Null;
-    if remote_to_local && local_to_remote && f.o.protocol == "vnc" {
+    if bidirectional && f.o.protocol == "vnc" {
         f.stop(reverse_local)?;
         wait("reverse document bus release", || {
             Ok(f.target_named("org.lumen.LocalTarget")

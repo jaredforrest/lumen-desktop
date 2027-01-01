@@ -103,23 +103,28 @@ fn visible_groups(outputs: &Value, workspaces: &Value, groups: &Value) -> Result
             continue;
         }
         let workspace = id(&visible[0]["id"], false)?;
-        let mut items = groups["groups"]
-            .as_array()
-            .unwrap()
+        let mut items = rows(&groups["groups"], 256)?
             .iter()
             .filter(|group| group["workspace"].as_u64() == Some(workspace))
             .collect::<Vec<_>>();
         items.sort_by_key(|group| {
             (
-                std::cmp::Reverse(group["recent"].as_u64().unwrap()),
-                group["id"].as_u64().unwrap(),
+                std::cmp::Reverse(group["recent"].as_u64()),
+                group["id"].as_u64(),
             )
         });
-        result.push(json!({"name":name,"workspace":workspace,
-                    "suspended":items.iter().any(|group| flag(&group["suspended"])),
-                    "groups":items.iter().map(|group| json!({"id":group["id"],"selected":group["selected"],
-                    "recent":group["recent"],"count":group["members"].as_array().unwrap().len()}))
-                    .collect::<Vec<_>>()}));
+        let suspended = items.iter().any(|group| flag(&group["suspended"]));
+        let mut summaries = Vec::with_capacity(items.len());
+        for group in items {
+            let members = rows(&group["members"], 4096)?;
+            summaries.push(json!({
+                "id":group["id"],"selected":group["selected"],
+                "recent":group["recent"],"count":members.len()
+            }));
+        }
+        result.push(
+            json!({"name":name,"workspace":workspace,"suspended":suspended,"groups":summaries}),
+        );
     }
     Ok(result)
 }

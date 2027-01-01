@@ -38,7 +38,9 @@ pub(super) fn qt(f: &mut Fixture) -> Result<()> {
             visible:true; implicitWidth:600; implicitHeight:400; Rectangle {anchors.fill:parent;color:\"#f2f2f4\"} } }",
     )?;
     use std::fs::OpenOptions;
-    OpenOptions::new().append(true).open(f.out.join("test.conf"))?.write_all(b"for_window [title=\"^Qt Frame Test$\"] floating enable, resize set width 600 px height 400 px, move position center\n")?;
+    OpenOptions::new().append(true).open(f.out.join("test.conf"))?
+        .write_all(b"for_window [title=\"^Qt Frame Test$\"] floating enable, resize set width 600 px height 400 \
+        px, move position center\n")?;
     f.ipc("reload")?;
     f.launch("quickshell", &["-p", &s(&qt)], "qt.log", false)?;
     f.wait_named("Qt Frame Test")?;
@@ -75,7 +77,8 @@ pub(super) fn utility(f: &mut Fixture) -> Result<Value> {
     let utility = f.out.join("utility.qml");
     fs::write(
         &utility,
-        "import QtQuick\nimport Quickshell\nShellRoot { FloatingWindow {title:\"Window Overview\";visible:true;implicitWidth:400;implicitHeight:300;Rectangle{anchors.fill:parent;color:\"#f2f2f4\"}}}",
+        "import QtQuick\nimport Quickshell\nShellRoot { FloatingWindow {title:\"Window Overview\";visible:true;\
+            implicitWidth:400;implicitHeight:300;Rectangle{anchors.fill:parent;color:\"#f2f2f4\"}}}",
     )?;
     f.launch("quickshell", &["-p", &s(&utility)], "utility.log", false)?;
     f.wait_named("Window Overview")?;

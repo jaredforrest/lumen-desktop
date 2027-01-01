@@ -59,7 +59,8 @@ impl Harness {
         fs::copy(&xml, schemas.join(xml.file_name().ok_or("schema name")?))?;
         fs::write(
             schemas.join("fixture.gschema.override"),
-            "[org.gnome.Orca.Braille]\nenabled=false\n[org.gnome.Orca.Sound]\nenabled=false\n[org.gnome.Orca.Speech]\nsynthesizer='observer'\n",
+            "[org.gnome.Orca.Braille]\nenabled=false\n[org.gnome.Orca.Sound]\nenabled=false\n\
+                [org.gnome.Orca.Speech]\nsynthesizer='observer'\n",
         )?;
         self.call(&[
             schema_compiler.display().to_string(),
@@ -104,10 +105,13 @@ impl Harness {
 impl Harness {
     pub(super) fn manifest(
         &mut self,
-        orca: &std::path::Path,
-        dispatcher: &std::path::Path,
-        reader_command: &Option<PathBuf>,
-        lock_client: &Option<PathBuf>,
+        ReaderTools {
+            orca,
+            dispatcher,
+            reader_command,
+            lock_client,
+            ..
+        }: &ReaderTools,
         source: &std::path::Path,
         modal: &std::path::Path,
         fixture: &std::path::Path,
@@ -139,7 +143,12 @@ impl Harness {
         };
         save(
             &self.opt.output.join("runtime-manifest.json"),
-            &json!({"launcher":self.opt.launcher,"launcherSha256":hash(&self.opt.launcher)?,"fixtureSha256":hash(fixture)?,"simulatedModalSha256":hash(modal)?,"installedComponents":installed,"providers":"Synthetic application and notification providers; session action failure simulated with execution disabled","reader":orca,"readerCommand":command_proof,"lockClient":lock_client,"atspi":self.opt.atspi,"dispatcher":dispatcher,"namespace":"Private PID, mount/proc, user and network namespaces"}),
+            &json!({"launcher":self.opt.launcher,"launcherSha256":hash(&self.opt.launcher)?,
+                "fixtureSha256":hash(fixture)?,"simulatedModalSha256":hash(modal)?,
+                "installedComponents":installed,"providers":"Synthetic application and notification providers; \
+                session action failure simulated with execution disabled","reader":orca,
+                "readerCommand":command_proof,"lockClient":lock_client,"atspi":self.opt.atspi,
+                "dispatcher":dispatcher,"namespace":"Private PID, mount/proc, user and network namespaces"}),
         )?;
         Ok(())
     }

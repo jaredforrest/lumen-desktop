@@ -12,11 +12,13 @@ fn process_start(pid: u32) -> Option<String> {
 pub(super) fn report(
     mut f: Session,
     checks: Vec<Value>,
-    launcher: PathBuf,
-    shell_executable: PathBuf,
-    sway: PathBuf,
-    keyboard: PathBuf,
-    assets: PathBuf,
+    Inputs {
+        launcher,
+        shell_executable,
+        sway,
+        keyboard,
+        assets,
+    }: Inputs,
 ) -> Result<()> {
     let processes = (0..f.child_count())
         .map(|index| {

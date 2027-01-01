@@ -86,11 +86,7 @@ fn filemode(mode: u32) -> String {
 impl Service {
     pub(super) fn info(&self, path: &Path) -> Result<Value, String> {
         let info = fs::symlink_metadata(path).map_err(|error| error.to_string())?;
-        let state = self
-            .tags
-            .lock()
-            .unwrap()
-            .tag(&json!({"action":"describe-link","path":path,"mode":info.mode()}))?;
+        let state = self.tag(&json!({"action":"describe-link","path":path,"mode":info.mode()}))?;
         let date = DateTime::<Utc>::from_timestamp(info.mtime(), info.mtime_nsec() as u32)
             .ok_or("Invalid modification time")?
             .with_timezone(&Local)

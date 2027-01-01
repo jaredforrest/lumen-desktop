@@ -16,7 +16,9 @@ pub(super) fn existing(
             if visible.len() != 1 {
                 return Err("A connected display has no unique visible desktop".into());
             }
-            let key = visible[0]["logicalId"].as_str().unwrap().to_owned();
+            let key = text(&visible[0]["logicalId"])
+                .ok_or("Invalid visible desktop")?
+                .to_owned();
             cohorts[0]["members"][output] = json!(key);
             assigned.insert(key);
         }
@@ -108,7 +110,7 @@ pub(super) fn retain(
     previous: &[Value],
     output_keys: &[String],
     desktops: &[Value],
-) {
+) -> Result<()> {
     let known: HashSet<&str> = desktops
         .iter()
         .filter_map(|row| row["logicalId"].as_str())
@@ -124,9 +126,12 @@ pub(super) fn retain(
         .filter_map(|key| key.as_str().map(ToOwned::to_owned))
         .collect();
     for before in previous {
-        let id = before["id"].as_str().unwrap();
-        for (output, key) in before["members"].as_object().unwrap() {
-            let key = key.as_str().unwrap();
+        let id = text(&before["id"]).ok_or("Invalid cohort identity")?;
+        for (output, key) in before["members"]
+            .as_object()
+            .ok_or("Invalid cohort members")?
+        {
+            let key = text(key).ok_or("Invalid cohort member")?;
             if output_keys.contains(output) || !known.contains(key) || retained.contains(key) {
                 continue;
             }
@@ -140,4 +145,5 @@ pub(super) fn retain(
             retained.insert(key.to_owned());
         }
     }
+    Ok(())
 }

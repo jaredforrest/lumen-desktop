@@ -6,13 +6,12 @@ fn provider_child() {
     };
     let file = std::env::var("SHORTCUT_PROCESS_TEST_PIDS").unwrap();
     if role == "tree" {
-        let child = unsafe { libc::fork() };
-        assert!(child >= 0);
-        if child == 0 {
-            loop {
-                std::thread::sleep(Duration::from_secs(1));
-            }
-        }
+        let descendant = Command::new(std::env::current_exe().unwrap())
+            .args(["--exact", "process::tests::provider_child"])
+            .env("SHORTCUT_PROCESS_TEST_ROLE", "descendant")
+            .spawn()
+            .unwrap();
+        let child = descendant.id();
         fs::write(file, format!("{} {child}", std::process::id())).unwrap();
     }
     if role == "flood" || role == "stderr" {

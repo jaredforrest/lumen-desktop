@@ -39,14 +39,16 @@ impl Service {
     fn list(&self, request: &Value) -> Result<Value, String> {
         let result = files::listing(
             request,
-            |value| self.tags.lock().unwrap().tag(value),
+            |value| self.tag(value),
             || {
                 let command =
                     env::var("LUMEN_FILE_JOBS_BIN").unwrap_or_else(|_| "lumen-file-jobs".into());
                 self.run_json(&command, &["trash-items"], None, 8)
             },
         )?;
-        if request["action"] == "list" && *self.latest_list.lock().unwrap() == request["id"] {
+        if request["action"] == "list"
+            && *self.latest_list.lock().map_err(|_| "Folder tracking is unavailable")? == request["id"]
+        {
             let path = if result["path"] == "trash:" {
                 env::var_os("XDG_DATA_HOME")
                     .map(PathBuf::from)
@@ -57,7 +59,9 @@ impl Service {
             } else {
                 PathBuf::from(result["path"].as_str().ok_or("Invalid listed folder")?)
             };
-            let _ = self.watch.lock().unwrap().set(path);
+            if let Ok(mut watch) = self.watch.lock() {
+                let _ = watch.set(path);
+            }
         }
         Ok(result)
     }
@@ -87,7 +91,7 @@ impl Service {
     fn batch_rename(&self, request: &Value) -> Result<Value, String> {
         let mut value = request.clone();
         value["id"] = json!(1);
-        let mut result = self.rename.lock().unwrap().request(&value)?;
+        let mut result = self.rename.lock().map_err(|_| "Batch rename is unavailable")?.request(&value)?;
         if let Some(error) = result["error"].as_str() {
             return Err(error.to_owned());
         }

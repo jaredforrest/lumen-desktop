@@ -1,0 +1,15 @@
+[remmina]
+name=Disposable RDP
+protocol=RDP
+server=localhost:3395
+username=fixture
+security=nla
+colordepth=32
+sound=off
+microphone=0
+resolution_mode=0
+resolution_width=1280
+resolution_height=720
+scale=1
+viewmode=1
+cert_ignore=0

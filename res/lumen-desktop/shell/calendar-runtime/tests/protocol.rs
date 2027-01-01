@@ -8,11 +8,13 @@ fn request(input: &str) -> (i32, Value) {
 }
 
 fn request_at(input: &str, root: &std::path::Path) -> (i32, Value) {
-    let mut child = Command::new(env!("CARGO_BIN_EXE_desktop-calendar"))
+    let mut command = Command::new(env!("CARGO_BIN_EXE_desktop-calendar"));
+    command
         .env("XDG_DATA_HOME", root)
         .env("CALENDAR_DESKTOP_PREFIX", "fixture")
         .env("CALENDAR_UID_SUFFIX", "@fixture.local")
-        .env("LUMEN_CALENDAR_TIMEZONE", "Europe/London")
+        .env("LUMEN_CALENDAR_TIMEZONE", "Europe/London");
+    let mut child = command
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::null())
@@ -49,11 +51,15 @@ fn write_boundary_events(calendar: &std::path::Path) {
             vec![
                 (
                     "west",
-                    "DTSTART;TZID=America/Los_Angeles:20261031T183000\nDTEND;TZID=America/Los_Angeles:20261031T200000\nSUMMARY:West overlap",
+                    "DTSTART;TZID=America/Los_Angeles:20261031T183000\n\
+                     DTEND;TZID=America/Los_Angeles:20261031T200000\n\
+                     SUMMARY:West overlap",
                 ),
                 (
                     "east",
-                    "DTSTART;TZID=America/New_York:20261031T220000\nDTEND;TZID=America/New_York:20261031T230000\nSUMMARY:East overlap",
+                    "DTSTART;TZID=America/New_York:20261031T220000\n\
+                     DTEND;TZID=America/New_York:20261031T230000\n\
+                     SUMMARY:East overlap",
                 ),
                 (
                     "utc",
@@ -66,9 +72,20 @@ fn write_boundary_events(calendar: &std::path::Path) {
         std::fs::create_dir_all(&folder).unwrap();
         std::fs::write(folder.join("displayname"), name).unwrap();
         for (uid, fields) in events {
-            std::fs::write(folder.join(format!("{uid}.ics")), format!(
-                "BEGIN:VCALENDAR\nVERSION:2.0\nCOLOR:#aa44cc\nBEGIN:VEVENT\nUID:{uid}\n{fields}\nEND:VEVENT\nEND:VCALENDAR\n"
-            )).unwrap();
+            std::fs::write(
+                folder.join(format!("{uid}.ics")),
+                format!(
+                    "BEGIN:VCALENDAR\n\
+                 VERSION:2.0\n\
+                 COLOR:#aa44cc\n\
+                 BEGIN:VEVENT\n\
+                 UID:{uid}\n\
+                 {fields}\n\
+                 END:VEVENT\n\
+                 END:VCALENDAR\n"
+                ),
+            )
+            .unwrap();
         }
     }
 }

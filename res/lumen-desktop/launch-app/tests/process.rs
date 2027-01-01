@@ -59,17 +59,22 @@ fn test_process() {
     fs::remove_dir_all(root).unwrap();
 }
 
-fn scoped_launch(helper: &str, root: &Path, literal: &[&str]) -> Vec<String> {
-    let scope_record = root.join("scope-record");
-    let scoped = Command::new(helper)
-        .arg("--")
-        .args(literal)
-        .current_dir(root)
+fn launch_stub(helper: &str, root: &Path, record: &Path, scopes: &str) -> Command {
+    let mut stub = Command::new(helper);
+    stub.current_dir(root)
         .env("PATH", root)
-        .env("LUMEN_LAUNCH_SCOPES", "1")
+        .env("LUMEN_LAUNCH_SCOPES", scopes)
         .env("LUMEN_LAUNCH_TEST_MODE", "stub")
         .env("LUMEN_LAUNCH_TEST_SENTINEL", "preserved value")
-        .env("LUMEN_LAUNCH_TEST_RECORD", &scope_record)
+        .env("LUMEN_LAUNCH_TEST_RECORD", record);
+    stub
+}
+
+fn scoped_launch(helper: &str, root: &Path, literal: &[&str]) -> Vec<String> {
+    let scope_record = root.join("scope-record");
+    let scoped = launch_stub(helper, root, &scope_record, "1")
+        .arg("--")
+        .args(literal)
         .output()
         .unwrap();
     assert!(
@@ -101,15 +106,9 @@ fn scoped_launch(helper: &str, root: &Path, literal: &[&str]) -> Vec<String> {
 }
 fn direct_launch(helper: &str, root: &Path, mock: &Path, literal: &[&str]) {
     let direct_record = root.join("direct-record");
-    let direct = Command::new(helper)
+    let direct = launch_stub(helper, root, &direct_record, "0")
         .arg(mock)
         .args(literal)
-        .current_dir(root)
-        .env("PATH", root)
-        .env("LUMEN_LAUNCH_SCOPES", "0")
-        .env("LUMEN_LAUNCH_TEST_MODE", "stub")
-        .env("LUMEN_LAUNCH_TEST_SENTINEL", "preserved value")
-        .env("LUMEN_LAUNCH_TEST_RECORD", &direct_record)
         .output()
         .unwrap();
     assert!(direct.status.success());
@@ -127,14 +126,8 @@ fn direct_launch(helper: &str, root: &Path, mock: &Path, literal: &[&str]) {
 }
 fn failed_launch(helper: &str, root: &Path, mock: &Path, scoped: &[String]) {
     let failed_record = root.join("failed-record");
-    let failed = Command::new(helper)
+    let failed = launch_stub(helper, root, &failed_record, "1")
         .arg(mock)
-        .current_dir(root)
-        .env("PATH", root)
-        .env("LUMEN_LAUNCH_SCOPES", "1")
-        .env("LUMEN_LAUNCH_TEST_MODE", "stub")
-        .env("LUMEN_LAUNCH_TEST_SENTINEL", "preserved value")
-        .env("LUMEN_LAUNCH_TEST_RECORD", &failed_record)
         .env("LUMEN_LAUNCH_TEST_EXIT", "19")
         .output()
         .unwrap();

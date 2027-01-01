@@ -1,20 +1,4 @@
-use super::{Args, Observer, Path, Result, checked, owned_current, owned_geometry, run};
-fn owned_dispatch(
-    args: &Args,
-    owner: u32,
-    start: u64,
-    path: &Path,
-    session: (u64, u64, i128),
-    captured: u64,
-    operation: &str,
-) -> Result<()> {
-    let (_, row) = owned_current(args, owner, start, path, session, captured)?;
-    if !owned_geometry::enabled() || !owned_geometry::eligible(&row) {
-        return Err("Owned restoration is no longer permitted".into());
-    }
-    checked(operation).map_err(|_| "Owned geometry request rejected".into())
-}
-
+use super::{Observer, Result, checked, owned_geometry, run};
 fn available(target: &str) -> Result<bool> {
     let valid = target.len() <= 128
         && !target.is_empty()
@@ -31,6 +15,14 @@ fn available(target: &str) -> Result<bool> {
             }))
 }
 impl Observer<'_> {
+    fn dispatch(&self, operation: &str) -> Result<()> {
+        let (_, row) = self.current()?;
+        if !owned_geometry::enabled() || !owned_geometry::eligible(&row) {
+            return Err("Owned restoration is no longer permitted".into());
+        }
+        checked(operation).map_err(|_| "Owned geometry request rejected".into())
+    }
+
     pub(super) fn restore(&self) -> (bool, String) {
         let Self {
             args, supported, ..
@@ -53,10 +45,6 @@ impl Observer<'_> {
     fn attempt_restore(&self) -> Result<bool> {
         let Self {
             args,
-            owner,
-            start,
-            path,
-            session,
             captured,
             key,
             ref store,
@@ -65,44 +53,27 @@ impl Observer<'_> {
         let Some(saved) = store.get(key)? else {
             return Ok(false);
         };
-        let (mut current_tree, mut row) =
-            owned_current(args, owner, start, &path, session, captured)?;
+        let (_, mut row) = self.current()?;
         if !owned_geometry::eligible(&row) {
             return Ok(false);
         }
         let target = saved["output"].as_str().ok_or("Invalid saved output")?;
         if available(target)? {
-            owned_dispatch(
-                args,
-                owner,
-                start,
-                &path,
-                session,
-                captured,
-                &format!("[con_id={captured}] move container to output \"{target}\""),
-            )?;
-            (current_tree, row) = owned_current(args, owner, start, &path, session, captured)?;
+            self.dispatch(&format!(
+                "[con_id={captured}] move container to output \"{target}\""
+            ))?;
+            row = self.current()?.1;
         }
-        let _ = current_tree;
-        let (margin_width, margin_height) = args.margins.unwrap_or((0, 0));
         let Some(plan) = owned_geometry::restore_plan(
             &row,
             &saved,
-            args.min_width,
-            args.min_height,
-            margin_width,
-            margin_height,
+            (args.min_width, args.min_height),
+            args.margins.unwrap_or((0, 0)),
         )?
         else {
             return Ok(false);
         };
-        owned_dispatch(
-            args,
-            owner,
-            start,
-            &path,
-            session,
-            captured,
+        self.dispatch(
             &format!(
                 "[con_id={captured}] resize set width {} px height {} px, move absolute position {} px {} px",
                 plan["outerWidth"], plan["outerHeight"], plan["x"], plan["y"]

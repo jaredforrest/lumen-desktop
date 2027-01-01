@@ -31,7 +31,7 @@ pub(super) fn assign_editor(
     preexisting: &Value,
     first_before: &Value,
 ) -> Result<Value> {
-    let initial = await_projection(ctx, first, true, true)?;
+    let initial = await_projection(ctx, first, Projection::ACTIVE)?;
     need(
         placement(ctx, first)? == *first_before,
         "Assignment rewrote structural placement",
@@ -40,7 +40,7 @@ pub(super) fn assign_editor(
         native_id(ctx, &first["id"])?["sticky"] == false,
         "Native projection used sticky",
     )?;
-    await_projection(ctx, preexisting, false, false)?;
+    await_projection(ctx, preexisting, Projection::UNSUPPORTED)?;
     need(
         native_id(ctx, &preexisting["id"])?["sticky"] == true,
         "Preexisting sticky was changed",
@@ -71,7 +71,7 @@ pub(super) fn origin(
 ) -> Result<()> {
     ctx.checked("workspace \"2\"; move workspace to output HEADLESS-1")?;
     wait("effective desktop two", || {
-        let p = projection(ctx, &first["id"], true, true)?;
+        let p = projection(ctx, &first["id"], Projection::ACTIVE)?;
         Ok((p["effective_workspace"]["name"] == "2" && p["projected"] == true).then_some(()))
     })?;
     need(
@@ -79,7 +79,7 @@ pub(super) fn origin(
         "Presentation moved structural origin",
     )?;
     need(
-        projection(ctx, &first["id"], true, true)?["origin_workspace"]
+        projection(ctx, &first["id"], Projection::ACTIVE)?["origin_workspace"]
             == initial["origin_workspace"],
         "Origin identity changed",
     )?;
@@ -87,14 +87,15 @@ pub(super) fn origin(
 }
 pub(super) fn future(ctx: &mut Context) -> Result<(Value, Value, Value)> {
     let third = ctx.foot("membership-editor", "future")?;
-    await_projection(ctx, &third, true, true)?;
+    await_projection(ctx, &third, Projection::ACTIVE)?;
     ctx.checked("focus output HEADLESS-2; workspace \"3\"; move workspace to output HEADLESS-2")?;
     let fourth = ctx.foot("membership-editor", "other-output")?;
-    let fourth_initial = await_projection(ctx, &fourth, true, true)?;
+    let fourth_initial = await_projection(ctx, &fourth, Projection::ACTIVE)?;
     ctx.checked("workspace \"4\"; move workspace to output HEADLESS-2")?;
     wait("second-output effective desktop", || {
         Ok(
-            (projection(ctx, &fourth["id"], true, true)?["effective_workspace"]["name"] == "4")
+            (projection(ctx, &fourth["id"], Projection::ACTIVE)?["effective_workspace"]["name"]
+                == "4")
                 .then_some(()),
         )
     })?;
@@ -107,11 +108,11 @@ pub(super) fn output(
     fourth_initial: Value,
 ) -> Result<()> {
     need(
-        projection(ctx, &first["id"], true, true)?["effective_workspace"]["name"] == "2",
+        projection(ctx, &first["id"], Projection::ACTIVE)?["effective_workspace"]["name"] == "2",
         "Other output changed first view scope",
     )?;
     need(
-        projection(ctx, &fourth["id"], true, true)?["origin_workspace"]
+        projection(ctx, &fourth["id"], Projection::ACTIVE)?["origin_workspace"]
             == fourth_initial["origin_workspace"],
         "Output-local presentation rewrote origin",
     )?;

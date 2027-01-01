@@ -69,6 +69,7 @@ use client::client;
 use image::inline_image;
 use settings::{policies, read_settings, set_settings};
 async fn serve() -> Result<()> {
+    // SAFETY: umask accepts a scalar file mask and borrows no memory.
     unsafe {
         libc::umask(0o077);
     }

@@ -11,8 +11,12 @@ pub(super) fn probe_inside(sentinel: &Path, pty: bool) -> Result<()> {
     {
         return Err(malformed("Nested user namespace unavailable"));
     }
-    fs::write("/artifacts/result.json", json!({"passed":true,"uid":unsafe{libc::getuid()},"pid":process::id(),
-                "network":fs::read_to_string("/proc/net/dev")?,"privatePty":pty}).to_string())?;
+    fs::write(
+        "/artifacts/result.json",
+        json!({"passed":true,"uid":unsafe{libc::getuid()},"pid":process::id(),
+                "network":fs::read_to_string("/proc/net/dev")?,"privatePty":pty})
+        .to_string(),
+    )?;
     Ok(())
 }
 
@@ -129,7 +133,16 @@ fn probe_mode(
         "FIXTURE_SECRET".into(),
         "synthetic omitted value".into(),
     )));
-    let exit = run_with_environment(source, &target, &args, false, pty, false, supplied)?;
+    let exit = run_with_environment(
+        source,
+        &target,
+        &args,
+        Policy {
+            pty,
+            ..Policy::default()
+        },
+        supplied,
+    )?;
     if exit != 0 {
         return Err(format!("Isolation probe exited {exit}").into());
     }

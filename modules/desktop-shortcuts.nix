@@ -43,7 +43,13 @@ let
     name = "lumen-effective-shortcuts.json";
     system = pkgs.stdenv.hostPlatform.system;
     builder = "${pkgs.nushell}/bin/nu";
-    args = [ "${../packages/effective-shortcuts.nu}" "${shortcutValidator}/bin/lumen-shortcuts" "${../res/lumen-desktop/runtime/shortcut-defaults.json}" "${shortcutRegistryInput}" "${shortcutRequests}" ];
+    args = [
+      "${../packages/effective-shortcuts.nu}"
+      "${shortcutValidator}/bin/lumen-shortcuts"
+      "${../res/lumen-desktop/runtime/shortcut-defaults.json}"
+      "${shortcutRegistryInput}"
+      "${shortcutRequests}"
+    ];
   };
 in {
   inherit readerBindings baseDesktopKeybindings shortcutSettings desktopKeybindings shortcutEditor

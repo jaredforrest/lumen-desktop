@@ -1,8 +1,9 @@
 //! Transitional owned preview JSON-line command.
 use lumen_file_surfaces::preview::PreviewSession;
+use lumen_file_surfaces::wire::next_line;
 use serde_json::{Value, json};
 use std::collections::{HashMap, HashSet};
-use std::io::{self, BufRead, Write};
+use std::io::{self, Write};
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
@@ -41,19 +42,17 @@ fn emit(output: &Output, value: &Value) {
 
 fn action_worker(
     session: Arc<PreviewSession>,
-    request: Value,
+    (id, request): (u64, Value),
     workers: Arc<Mutex<HashMap<u64, Worker>>>,
     output: Output,
     cancel: Arc<AtomicBool>,
 ) {
-    let id = request["id"].as_u64().unwrap();
     let capability = request["capability"].as_str().unwrap_or("");
     let operation = request["operation"].as_str().unwrap_or("");
     let result = session.resource_action(
         capability,
         operation,
-        request["application"].as_str(),
-        request["choice"].as_str(),
+        (request["application"].as_str(), request["choice"].as_str()),
         &request["parameters"],
         &cancel,
     );
@@ -66,7 +65,9 @@ fn action_worker(
     value["operation"] = json!(operation);
     value["capability"] = json!(capability);
     value["generation"] = json!(session.requests.generation());
-    workers.lock().unwrap().remove(&id);
+    if let Ok(mut running) = workers.lock() {
+        running.remove(&id);
+    }
     emit(&output, &value);
 }
 
@@ -75,14 +76,19 @@ mod input;
 #[path = "owned_preview/response.rs"]
 mod response;
 fn start_action(
-    id: u64,
-    request: Value,
+    (id, request): (u64, Value),
     workers: &Arc<Mutex<HashMap<u64, Worker>>>,
     session: &Arc<PreviewSession>,
     output: &Output,
     worker_threads: &mut Vec<std::thread::JoinHandle<()>>,
 ) -> Option<Value> {
-    let mut running = workers.lock().unwrap();
+    let Ok(mut running) = workers.lock() else {
+        return Some(json!({
+            "id":id, "action":"resource-action", "generation":session.requests.generation(),
+            "capability":request["capability"], "operation":request["operation"],
+            "reason":"provider_failure", "error":"Preview worker tracking is unavailable"
+        }));
+    };
     if running.is_empty() {
         let cancel = Arc::new(AtomicBool::new(false));
         running.insert(
@@ -97,7 +103,7 @@ fn start_action(
         let workers = workers.clone();
         let output = output.clone();
         worker_threads.push(std::thread::spawn(move || {
-            action_worker(session, request, workers, output, cancel)
+            action_worker(session, (id, request), workers, output, cancel)
         }));
         return None;
     }
@@ -108,6 +114,7 @@ fn start_action(
     )
 }
 fn main() {
+    // SAFETY: Set only permission bits at process startup before serving previews.
     unsafe { libc::umask(0o077) };
     install_stop_handler();
     let Ok(session) = PreviewSession::new() else {
@@ -125,15 +132,14 @@ fn main() {
     let mut worker_threads = Vec::new();
     let mut window = input::Window::default();
     while !STOP.load(Ordering::SeqCst) {
-        let Ok(Some(line)) = input::next_line(&mut input) else {
+        let Ok(Some(line)) = next_line(&mut input, 32_769) else {
             break;
         };
         let value = match window.parse(line, &session) {
             Err(error) => error,
             Ok((id, request)) if request["action"] == "resource-action" => {
                 let Some(error) = start_action(
-                    id,
-                    request,
+                    (id, request),
                     &workers,
                     &session,
                     &output,
@@ -143,13 +149,16 @@ fn main() {
                 };
                 error
             }
-            Ok((_, request)) => response::response(&session, &request, &mut capabilities, &workers),
+            Ok((id, request)) => response::response(&session, (id, &request), &mut capabilities, &workers),
         };
         emit(&output, &value);
     }
-    for worker in workers.lock().unwrap().values() {
+    // Shutdown may signal cancellation even if a worker interrupted an update.
+    let running = workers.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    for worker in running.values() {
         worker.cancel.store(true, Ordering::SeqCst);
     }
+    drop(running);
     for thread in worker_threads {
         let _ = thread.join();
     }

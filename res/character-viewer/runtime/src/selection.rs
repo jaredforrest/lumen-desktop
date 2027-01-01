@@ -159,13 +159,9 @@ impl Viewer {
         );
         state["recent"] = Value::Array(recent);
         let _ = save_state(&self.state_path, &state);
-        if self.native {
+        if let Some(bridge) = self.bridge.clone() {
             let text = text.to_owned();
             let window = self.window.clone();
-            let bridge = self
-                .bridge
-                .clone()
-                .expect("native viewer has an input bridge");
             let generation = self.generation;
             gtk::glib::timeout_add_local_once(Duration::from_millis(80), move || {
                 if copy_only {

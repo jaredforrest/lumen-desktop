@@ -85,7 +85,10 @@ pub fn no_focus(fixture: &mut Fixture<'_>, source: i64) -> Result<()> {
                 "newWorkspace":fixture.workspace(newcomer)?}),
     )?;
     preserved(
-        fixture, source, &before, &workspace, newcomer, &after, &mapped,
+        fixture,
+        (source, &before, &workspace),
+        (newcomer, &mapped),
+        &after,
     )?;
     fixture.yes(&format!("[con_id={newcomer}] kill"))
 }
@@ -105,36 +108,14 @@ fn relationship_subjects(
     )
 }
 pub fn relationships(fixture: &mut Fixture<'_>, anchor: i64) -> Result<()> {
-    let (client, pid, old_owner, new_owner, initial_dialog) = subjects::launch(fixture)?;
-    let (pair_workspace, dialog, original) = subjects::open(
-        fixture,
-        anchor,
-        client,
-        pid,
-        old_owner,
-        new_owner,
-        initial_dialog,
-    )?;
-    let reparented = subjects::reparent(
-        fixture,
-        client,
-        old_owner,
-        new_owner,
-        &pair_workspace,
-        dialog,
-    )?;
-    subjects::verify(
-        fixture,
-        anchor,
-        old_owner,
-        new_owner,
-        dialog,
-        &original,
-        &reparented,
-    )?;
+    let subject = subjects::launch(fixture)?;
+    let (pair_workspace, dialog, original) = subjects::open(fixture, anchor, &subject)?;
+    let reparented = subjects::reparent(fixture, &subject, &pair_workspace, dialog)?;
+    subjects::verify(fixture, anchor, &subject, dialog, (&original, &reparented))?;
+    let subjects::Subject { client, pid, .. } = subject;
     modal::prepare(fixture, client, dialog)?;
-    let (before, command, after) = modal::check(fixture, anchor, dialog)?;
-    modal::clear(fixture, anchor, client, dialog, &before, &command, &after)?;
+    let rejection = modal::check(fixture, anchor, dialog)?;
+    modal::clear(fixture, anchor, client, dialog, rejection)?;
     modal::finish(fixture, anchor, client, pid, dialog)
 }
 
@@ -148,12 +129,9 @@ fn launch(fixture: &mut Fixture<'_>) -> Result<i64> {
 
 fn preserved(
     fixture: &mut Fixture<'_>,
-    source: i64,
-    before: &Value,
-    workspace: &str,
-    newcomer: i64,
+    (source, before, workspace): (i64, &Value, &str),
+    (newcomer, mapped): (i64, &Value),
     after: &Value,
-    mapped: &Value,
 ) -> Result<()> {
     require(
         after["focused"] == true

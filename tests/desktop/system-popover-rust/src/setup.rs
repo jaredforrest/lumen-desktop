@@ -1,21 +1,8 @@
 use super::*;
 
 pub(super) fn environment(opt: &Options) -> Result<(BTreeMap<String, String>, PathBuf)> {
-    fs::create_dir(&opt.output)?;
-    let mut vars = launcher_environment(&opt.launcher)?;
+    let mut vars = renderer::prepare(opt)?;
     for (key, value) in [
-        ("WLR_BACKENDS", "headless"),
-        ("WLR_RENDERER", if opt.effects { "gles2" } else { "pixman" }),
-        (
-            "WLR_RENDERER_FORCE_SOFTWARE",
-            if opt.effects { "1" } else { "0" },
-        ),
-        ("WLR_RENDERER_ALLOW_SOFTWARE", "1"),
-        ("LIBGL_ALWAYS_SOFTWARE", "1"),
-        ("WLR_LIBINPUT_NO_DEVICES", "1"),
-        ("QT_QPA_PLATFORM", "wayland"),
-        ("QT_QPA_PLATFORMTHEME", "generic"),
-        ("QT_QUICK_BACKEND", "software"),
         ("QT_ACCESSIBILITY", "0"),
         ("QT_LINUX_ACCESSIBILITY_ALWAYS_ON", "0"),
         ("NO_AT_BRIDGE", "1"),
@@ -115,3 +102,5 @@ pub(super) fn audit(fixture: &std::path::Path) -> Result<()> {
     fs::write(&shell, text)?;
     Ok(())
 }
+#[path = "../../fixture-support/controls/renderer.rs"]
+mod renderer;

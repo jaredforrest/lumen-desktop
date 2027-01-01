@@ -104,9 +104,7 @@ pub(super) fn retire_media(
     t: &mut Test,
     out: &std::path::Path,
     large: &[(PathBuf, &'static str, [u8; 3])],
-    held: &Value,
-    image_retirement: &Value,
-    playing: &Value,
+    (held, image_retirement, playing): (&Value, &Value, &Value),
     old_media: &std::path::Path,
 ) -> Result<()> {
     t.call("unpinRetirement", &["quick"])?;

@@ -1,13 +1,12 @@
 use super::*;
 
-impl Dispatch<wl_registry::WlRegistry, ()> for State {
-    fn event(
-        state: &mut Self,
+impl FixtureEvent<()> for wl_registry::WlRegistry {
+    fn apply(
+        state: &mut State,
         registry: &wl_registry::WlRegistry,
         event: wl_registry::Event,
         _: &(),
-        _: &Connection,
-        qh: &QueueHandle<Self>,
+        qh: &QueueHandle<State>,
     ) {
         if let wl_registry::Event::Global {
             name,
@@ -40,14 +39,13 @@ impl Dispatch<wl_registry::WlRegistry, ()> for State {
         }
     }
 }
-impl Dispatch<wl_seat::WlSeat, ()> for State {
-    fn event(
-        state: &mut Self,
+impl FixtureEvent<()> for wl_seat::WlSeat {
+    fn apply(
+        state: &mut State,
         seat: &wl_seat::WlSeat,
         event: wl_seat::Event,
         _: &(),
-        _: &Connection,
-        qh: &QueueHandle<Self>,
+        qh: &QueueHandle<State>,
     ) {
         if let wl_seat::Event::Capabilities {
             capabilities: WEnum::Value(caps),
@@ -59,14 +57,13 @@ impl Dispatch<wl_seat::WlSeat, ()> for State {
         }
     }
 }
-impl Dispatch<wl_pointer::WlPointer, ()> for State {
-    fn event(
-        _: &mut Self,
+impl FixtureEvent<()> for wl_pointer::WlPointer {
+    fn apply(
+        _: &mut State,
         _: &wl_pointer::WlPointer,
         event: wl_pointer::Event,
         _: &(),
-        _: &Connection,
-        _: &QueueHandle<Self>,
+        _: &QueueHandle<State>,
     ) {
         if let wl_pointer::Event::Button {
             serial,
@@ -84,14 +81,13 @@ impl Dispatch<wl_pointer::WlPointer, ()> for State {
         }
     }
 }
-impl Dispatch<ext_session_lock_v1::ExtSessionLockV1, ()> for State {
-    fn event(
-        state: &mut Self,
+impl FixtureEvent<()> for ext_session_lock_v1::ExtSessionLockV1 {
+    fn apply(
+        state: &mut State,
         _: &ext_session_lock_v1::ExtSessionLockV1,
         event: ext_session_lock_v1::Event,
         _: &(),
-        _: &Connection,
-        _: &QueueHandle<Self>,
+        _: &QueueHandle<State>,
     ) {
         match event {
             ext_session_lock_v1::Event::Locked => {
@@ -106,14 +102,13 @@ impl Dispatch<ext_session_lock_v1::ExtSessionLockV1, ()> for State {
         }
     }
 }
-impl Dispatch<ext_session_lock_surface_v1::ExtSessionLockSurfaceV1, usize> for State {
-    fn event(
-        state: &mut Self,
+impl FixtureEvent<usize> for ext_session_lock_surface_v1::ExtSessionLockSurfaceV1 {
+    fn apply(
+        state: &mut State,
         surface: &ext_session_lock_surface_v1::ExtSessionLockSurfaceV1,
         event: ext_session_lock_surface_v1::Event,
         index: &usize,
-        _: &Connection,
-        qh: &QueueHandle<Self>,
+        qh: &QueueHandle<State>,
     ) {
         if let ext_session_lock_surface_v1::Event::Configure {
             serial,

@@ -63,8 +63,7 @@ pub(super) fn protect(second: &mut Provider, archive: &Path) -> Result<()> {
 }
 pub(super) fn reopen(
     o: &Options,
-    source: &Path,
-    archive: &Path,
+    (source, archive): (&Path, &Path),
     original_id: Value,
     facts: &mut Vec<Value>,
     checks: &mut Vec<&'static str>,
@@ -94,35 +93,5 @@ pub(super) fn reopen(
     third.close()?;
     facts.append(&mut third.facts);
     checks.push("Capture-time password reopens history and later capture retains encryption");
-    Ok(())
-}
-pub(super) fn verify(
-    source: &Path,
-    archive: &Path,
-    source_hash: &str,
-    checks: &mut Vec<&'static str>,
-) -> Result<()> {
-    ensure(
-        digest(source)? == source_hash
-            && archive.metadata()?.permissions().mode() & 0o777 == 0o600
-            && archive
-                .parent()
-                .ok_or("Archive parent")?
-                .metadata()?
-                .permissions()
-                .mode()
-                & 0o777
-                == 0o700,
-        "Source/private permissions changed",
-    )?;
-    let mut entries = fs::read_dir(archive.parent().ok_or("Archive parent")?)?
-        .map(|e| e.map(|e| e.file_name()))
-        .collect::<std::io::Result<Vec<_>>>()?;
-    entries.sort();
-    ensure(
-        entries == ["archive", "lock"],
-        "Abandoned archive staging files",
-    )?;
-    checks.push("All sessions retain source bytes, private permissions and no abandoned staging");
     Ok(())
 }

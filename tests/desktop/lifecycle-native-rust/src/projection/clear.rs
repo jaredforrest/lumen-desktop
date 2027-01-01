@@ -52,10 +52,8 @@ pub(super) fn verify_press(
     f: &mut Fixture,
     id: u64,
     folder: &std::path::Path,
-    log: &std::path::Path,
-    pointer: usize,
-    node: &Value,
-    count: usize,
+    PointerDriver { log, pointer }: PointerDriver<'_>,
+    (node, count): (&Value, usize),
 ) -> Result<()> {
     let x = node["rect"]["x"].as_i64().ok_or("Clear x")?
         + node["window_rect"]["width"].as_i64().ok_or("Clear width")? / 2;
@@ -66,7 +64,7 @@ pub(super) fn verify_press(
             / 2;
     let previous = pointer_witness(folder)?["sequence"].as_u64().unwrap_or(0);
     lock::pointer(f, pointer, log, 2, &format!("m {x} {y}\n"))?;
-    wait_pointer_witness(f, folder, previous, x, y, id, "foreground-clear")?;
+    wait_pointer_witness(f, folder, previous, (x, y), (id, "foreground-clear"))?;
     lock::pointer(f, pointer, log, 3, "p\nr\n")?;
     wait_true(
         "foreground cleared view receives actual GTK pointer input",

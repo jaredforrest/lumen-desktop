@@ -19,29 +19,11 @@ const ROOT: &str = "/org/freedesktop/NetworkManager";
 const WIFI: &str = "/device/wifi";
 const ETHERNET: &str = "/device/ethernet";
 use provider::serve;
-use session::guard_daemon;
-struct Processes(Vec<Child>);
-impl Drop for Processes {
-    fn drop(&mut self) {
-        for child in self.0.iter_mut().rev() {
-            let _ = child.kill();
-            let _ = child.wait();
-        }
-    }
-}
-fn command_env(command: &mut Command, root: &Path, address: &str) {
-    command
-        .env("HOME", root)
-        .env("XDG_RUNTIME_DIR", root)
-        .env("DBUS_SYSTEM_BUS_ADDRESS", address)
-        .env(
-            "DBUS_SESSION_BUS_ADDRESS",
-            format!("unix:path={}/absent-session", root.display()),
-        );
-    for part in ["CONFIG", "STATE", "CACHE", "DATA"] {
-        command.env(format!("XDG_{part}_HOME"), root.join(part.to_lowercase()));
-    }
-}
+#[path = "../../fixture-support/providers/config.rs"]
+mod config;
+#[path = "../../fixture-support/providers/process.rs"]
+mod provider_process;
+use provider_process::{Processes, command_env};
 fn snapshot(root: &Path, address: &str, binary: &Path, interface: Option<&str>) -> Result<Value> {
     let mut command = Command::new(binary);
     command_env(&mut command, root, address);
@@ -83,18 +65,10 @@ async fn run(output: PathBuf, binary: PathBuf) -> Result<()> {
         .map(PathBuf::from)
         .unwrap_or_else(|| "dbus-daemon".into());
     let current = env::current_exe()?;
-    let command = session::bus_command(&output, root, &daemon, &current)?;
+    let command = config::bus_command(&output, root, &daemon, &current)?;
     let address = session::start_bus(&mut processes, command)?;
     let conn = authority::connect(&address).await?;
-    let launch = |index: u8, processes: &mut Processes| -> Result<()> {
-        let mut cmd = Command::new(&current);
-        cmd.arg("--serve");
-        command_env(&mut cmd, root, &address);
-        cmd.stdout(File::create(output.join(format!("provider-{index}.log")))?)
-            .stderr(Stdio::null());
-        processes.0.push(cmd.spawn()?);
-        Ok(())
-    };
+    let launch = provider_process::launcher(&current, root, &address, &output);
     launch(1, &mut processes)?;
     wait_owner(&conn, true).await?;
     let records = cases::transitions(&binary, root, &address, &conn).await?;
@@ -131,7 +105,13 @@ async fn main() -> Result<()> {
     )
     .await
 }
+const PROVIDER: &str = "connectivity";
+const TEST_INTERFACE: &str = "org.lumen.TestConnectivity";
+#[path = "../../fixture-support/providers/authority.rs"]
 mod authority;
 mod cases;
+#[path = "../../fixture-support/providers/guard.rs"]
+mod guard;
 mod provider;
 mod session;
+use guard::guard_daemon;

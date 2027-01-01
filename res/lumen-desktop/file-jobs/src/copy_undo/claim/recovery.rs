@@ -1,4 +1,6 @@
-use super::{Claim, JobResult, OsStr, Outcome, Path, PathBuf, File, AsRawFd, OsStrExt, fs, message, trash};
+use super::{
+    AsRawFd, Claim, File, JobResult, OsStr, OsStrExt, Outcome, Path, PathBuf, fs, message, trash,
+};
 pub(super) fn anchored_path(parent: &File) -> JobResult<PathBuf> {
     let path = fs::read_link(format!("/proc/self/fd/{}", parent.as_raw_fd())).map_err(message)?;
     if !path.is_absolute() || path.as_os_str().as_bytes().ends_with(b" (deleted)") {
@@ -39,6 +41,44 @@ impl Claim<'_> {
             let _ = trash::remove_at(&self.root, &self.stage_name, facts.0, true);
         }
     }
+    fn report_returned(
+        &self,
+        error: &str,
+        report: impl Fn(&Path, &str) -> JobResult<()>,
+    ) -> JobResult<Outcome> {
+        let _ = self.parent.sync_all();
+        let _ = self.stage.sync_all();
+        let returned = match anchored_path(&self.parent) {
+            Ok(path) => path.join(&self.record.name),
+            Err(path_error) => {
+                return Ok(Outcome::Preserved {
+                    path: None,
+                    error: format!(
+                        "{error}. The item was returned to its held original parent, but its reachable \
+                             path could not be verified: {path_error}. No automatic deletion or retry is performed."
+                    ),
+                });
+            }
+        };
+        let message = format!(
+            "Copy Undo stopped: {error}. The staged item was returned \
+                 without overwriting anything."
+        );
+        if report(&returned, &message).is_err() {
+            let details = anchored_path(&self.stage)
+                .map(|path| path.join("RECOVERY.txt").display().to_string())
+                .unwrap_or_else(|_| "an unverified recovery location".into());
+            return Ok(Outcome::Refused(format!(
+                "{error}. The staged item was returned to {}; recovery details remain at {details}.",
+                returned.display()
+            )));
+        }
+        self.cleanup(true);
+        Ok(Outcome::Refused(format!(
+            "Copy Undo stopped: {error}. The staged item was returned without replacing anything at {}.",
+            returned.display()
+        )))
+    }
     fn recover(
         &self,
         error: String,
@@ -49,32 +89,7 @@ impl Claim<'_> {
         if !self.published
             && trash::rename_exact("data", &self.stage, &self.record.name, &self.parent).is_ok()
         {
-            let _ = self.parent.sync_all();
-            let _ = self.stage.sync_all();
-            let returned = match anchored_path(&self.parent) {
-                Ok(path) => path.join(&self.record.name),
-                Err(path_error) => {
-                    return Ok(Outcome::Preserved {
-                        path: None,
-                        error: format!(
-                            "{error}. The item was returned to its held original parent, but its reachable path could not be verified: {path_error}. No automatic deletion or retry is performed."
-                        ),
-                    });
-                }
-            };
-            if report(&returned,
-                &format!("Copy Undo stopped: {error}. The staged item was returned without overwriting anything."))
-                .is_err() {
-                return Ok(Outcome::Refused(
-                        format!("{error}. The staged item was returned to {}; recovery details remain at {}.",
-                        returned.display(),
-                        anchored_path(&self.stage).map(|path|path.join("RECOVERY.txt").display().to_string())
-                        .unwrap_or_else(|_|"an unverified recovery location".into()))));}
-            self.cleanup(true);
-            return Ok(Outcome::Refused(format!(
-                "Copy Undo stopped: {error}. The staged item was returned without replacing anything at {}.",
-                returned.display()
-            )));
+            return self.report_returned(&error, report);
         }
         let path = if self.published {
             anchored_path(&self.files).map(|path| path.join(&self.token))
@@ -86,15 +101,56 @@ impl Claim<'_> {
             Err(reason) => (
                 None,
                 format!(
-                    "The held recovery directory remains owned, but its reachable path cannot be verified: {reason}. Inspect personal Trash and retained recovery metadata before taking action."
+                    "The held recovery directory remains owned, but its reachable path cannot be verified: {reason}. \
+                     Inspect personal Trash and retained recovery metadata before taking action."
                 ),
             ),
         };
         Ok(Outcome::Preserved {
             path,
             error: format!(
-                "Copy Undo stopped: {error}. Recoverable contents were kept; {location} No automatic retry or deletion was attempted."
+                "Copy Undo stopped: {error}. Recoverable contents were kept; {location} \
+                No automatic retry or deletion was attempted."
             ),
         })
     }
+}
+
+pub(super) fn write_note(
+    original: &Path,
+    (directory, stage): (&File, &Path),
+    files: &File,
+    info: &File,
+    token: &str,
+) -> JobResult<super::Facts> {
+    let note = format!(
+        concat!(
+            "Recoverable Copy Undo staging. No automatic deletion is performed.\n",
+            "Original copied destination: {}\n",
+            "Staged payload: {}\n",
+            "Planned Trash payload: {}\n",
+            "Planned Trash record: {}\n",
+            "If data exists at either payload path, move it back only when the original destination is free. ",
+            "If it is recognized in Trash, use Put Back.\n",
+            "The original copy source was never changed.\n",
+        ),
+        original.display(),
+        stage.join("data").display(),
+        anchored_path(files)?.join(token).display(),
+        anchored_path(info)?
+            .join(format!("{token}.trashinfo"))
+            .display(),
+    );
+    super::write_private(directory, "RECOVERY.txt", note.as_bytes())
+}
+
+pub(super) fn write_record(stage: &File, original: &Path) -> JobResult<super::Facts> {
+    use super::super::{quote_path, unix_date};
+    use super::write_private;
+    let info_text = format!(
+        "[Trash Info]\nPath={}\nDeletionDate={}\n",
+        quote_path(original.to_str().ok_or("Copy destination is not UTF-8")?),
+        unix_date()?
+    );
+    write_private(stage, "record.trashinfo", info_text.as_bytes())
 }

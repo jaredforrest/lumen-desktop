@@ -125,16 +125,20 @@ impl Harness {
 impl Harness {
     pub(super) fn result(
         &mut self,
-        live: &std::path::Path,
-        live_before: &Option<u64>,
-        tool: &std::path::Path,
-        fixture: &std::path::Path,
-        protocol: &std::path::Path,
+        ReaderRun {
+            live,
+            live_before,
+            tool,
+            fixture,
+            protocol,
+        }: ReaderRun<'_>,
         checks: &mut Vec<String>,
-        utterances: &[String],
-        ordered: &[&'static str; 9],
-        positions: &[usize],
-        captured: &[Value],
+        Transcript {
+            utterances,
+            ordered,
+            positions,
+            captured,
+        }: Transcript<'_>,
     ) -> Result<()> {
         save(
             &self.opt.output.join("transcript.json"),

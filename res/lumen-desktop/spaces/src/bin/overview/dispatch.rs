@@ -33,7 +33,7 @@ pub(super) fn handle(data: &Value) -> Result<Value> {
             return Ok(json!({"ok":true}));
         }
         "workspace" => desktop::workspace(&model, data, &epoch),
-        _ => window::act(&mut model, &state, &native, data, &epoch, action),
+        _ => window::act(&mut model, &state, &native, data, &epoch),
     }
 }
 fn prepare(model: &mut Policy, state: &mut Value, native: &[Value], epoch: &str) -> Result<()> {

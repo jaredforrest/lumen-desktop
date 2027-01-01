@@ -11,15 +11,7 @@ pub(super) fn program(name: &str, values: &BTreeMap<String, String>) -> Result<P
 }
 fn private_base(root: &Path) -> BTreeMap<String, String> {
     let mut values = env::vars().collect::<BTreeMap<_, _>>();
-    for key in [
-        "SWAYSOCK",
-        "WAYLAND_DISPLAY",
-        "DISPLAY",
-        "DBUS_SESSION_BUS_ADDRESS",
-        "AT_SPI_BUS_ADDRESS",
-    ] {
-        values.remove(key);
-    }
+    isolated::disconnect(&mut values);
     values.insert("HOME".into(), root.display().to_string());
     values.insert("XDG_RUNTIME_DIR".into(), root.display().to_string());
     for key in ["CONFIG", "STATE", "DATA", "CACHE"] {
@@ -47,18 +39,7 @@ fn launcher_environment(
         output.status.success(),
         "Installed launcher environment failed",
     )?;
-    let mut values = BTreeMap::new();
-    for row in output
-        .stdout
-        .split(|byte| *byte == 0)
-        .filter(|row| !row.is_empty())
-    {
-        let text = std::str::from_utf8(row)?;
-        if let Some((key, value)) = text.split_once('=') {
-            values.insert(key.to_owned(), value.to_owned());
-        }
-    }
-    Ok(values)
+    isolated::parse(&output.stdout)
 }
 pub(super) fn environment(launcher: &Path, root: &Path) -> Result<BTreeMap<String, String>> {
     let base = private_base(root);
@@ -74,31 +55,6 @@ pub(super) fn environment(launcher: &Path, root: &Path) -> Result<BTreeMap<Strin
     ] {
         values.insert(key.into(), base[key].clone());
     }
-    for key in [
-        "SWAYSOCK",
-        "WAYLAND_DISPLAY",
-        "DISPLAY",
-        "DBUS_SESSION_BUS_ADDRESS",
-        "AT_SPI_BUS_ADDRESS",
-    ] {
-        values.remove(key);
-    }
-    for (key, value) in [
-        ("WLR_BACKENDS", "headless"),
-        ("WLR_HEADLESS_OUTPUTS", "1"),
-        ("WLR_RENDERER", "pixman"),
-        ("WLR_LIBINPUT_NO_DEVICES", "1"),
-        ("QT_QPA_PLATFORM", "wayland"),
-        ("QT_IM_MODULE", "compose"),
-        ("QT_QUICK_BACKEND", "software"),
-        ("QT_QPA_PLATFORMTHEME", "generic"),
-        ("QT_NO_XDG_DESKTOP_PORTAL", "1"),
-        ("QT_ACCESSIBILITY", "0"),
-        ("QT_LINUX_ACCESSIBILITY_ALWAYS_ON", "0"),
-        ("NO_AT_BRIDGE", "1"),
-        ("GTK_A11Y", "none"),
-    ] {
-        values.insert(key.into(), value.into());
-    }
+    isolated::headless(&mut values);
     Ok(values)
 }

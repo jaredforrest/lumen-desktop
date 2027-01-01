@@ -87,12 +87,11 @@ fn generate(cli_path: &Path, gui_paths: &[PathBuf]) -> Result<Value> {
             "WF-OFFICE-01",
         ] {
             let observations =
-                evidence::observations(&cli, &cli_reference, &gui, capability, app, extension);
+                evidence::observations((&cli, &cli_reference), &gui, capability, app, extension);
             records.push(records::capability_record(
                 observations,
                 capability,
-                provider,
-                version,
+                (provider, version),
                 tool,
                 digest,
             ));

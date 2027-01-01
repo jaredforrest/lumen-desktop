@@ -99,7 +99,9 @@ pub(super) fn report(
 ) -> Result<()> {
     store(
         root.join("result.json"),
-        &json!({"passed":true,"groups":evidence.len(),"cases":evidence,"moduleManifest":manifest_path,"scope":"Real Rust edit process and validator; real immutable Nix module generations; disposable settings/deployment transport only, no host activation"}),
+        &json!({"passed":true,"groups":evidence.len(),"cases":evidence,"moduleManifest":manifest_path,
+            "scope":"Real Rust edit process and validator; real immutable Nix module generations; disposable \
+            settings/deployment transport only, no host activation"}),
     )?;
     Ok(())
 }

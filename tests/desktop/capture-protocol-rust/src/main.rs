@@ -11,10 +11,7 @@ use std::process::{Child, Command, Stdio};
 use std::thread;
 use std::time::{Duration, Instant};
 type Result<T> = std::result::Result<T, Box<dyn Error>>;
-const CONFIG: &str = "context.properties = { core.daemon = true core.name = capture-fixture support.dbus = false }\n\
-context.spa-libs = { audio.convert.* = audioconvert/libspa-audioconvert audio.adapt = audioconvert/libspa-audioconvert support.* = support/libspa-support audiotestsrc = audiotestsrc/libspa-audiotestsrc }\n\
-context.modules = [ { name = libpipewire-module-protocol-native } { name = libpipewire-module-metadata } { name = libpipewire-module-spa-node-factory } { name = libpipewire-module-client-node } { name = libpipewire-module-access } { name = libpipewire-module-adapter } { name = libpipewire-module-link-factory } ]\n\
-context.objects = [ { factory = spa-node-factory args = { factory.name = support.node.driver node.name = Synthetic-Driver node.group = pipewire.dummy priority.driver = 20000 } } ]\n";
+const CONFIG: &str = include_str!("../../fixture-support/capture.conf");
 fn fail(message: impl Into<String>) -> Box<dyn Error> {
     message.into().into()
 }

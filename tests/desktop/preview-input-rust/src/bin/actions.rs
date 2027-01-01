@@ -10,46 +10,11 @@ use std::{
     os::unix::fs::{PermissionsExt, symlink},
     path::{Path, PathBuf},
 };
-struct Opt {
-    launcher: PathBuf,
-    sway: PathBuf,
-    pointer: PathBuf,
-    output: PathBuf,
-    effects: bool,
-}
-impl Opt {
-    fn parse() -> Result<Self> {
-        let mut launcher = None;
-        let mut sway = None;
-        let mut pointer = None;
-        let mut output = None;
-        let mut effects = false;
-        let mut a = env::args_os().skip(1);
-        while let Some(v) = a.next() {
-            match v.to_str() {
-                Some("--launcher") => launcher = Some(PathBuf::from(a.next().ok_or("launcher")?)),
-                Some("--sway") => sway = Some(PathBuf::from(a.next().ok_or("sway")?)),
-                Some("--pointer-tool") => pointer = Some(PathBuf::from(a.next().ok_or("pointer")?)),
-                Some("--output") => output = Some(PathBuf::from(a.next().ok_or("output")?)),
-                Some("--effects") => effects = true,
-                _ => {
-                    return Err(fail(format!(
-                        "Unknown actions argument: {}",
-                        v.to_string_lossy()
-                    )));
-                }
-            }
-        }
-        Ok(Self {
-            launcher: launcher.ok_or("launcher required")?,
-            sway: sway.ok_or("sway required")?,
-            pointer: pointer.ok_or("pointer required")?,
-            output: output.ok_or("output required")?,
-            effects,
-        })
-    }
-}
-use observer::{descendants, node};
+#[path = "../../../fixture-support/display/pointer.rs"]
+mod pointer;
+use pointer::Opt;
+use observer::descendants;
+use lumen_preview_input_fixtures::preview_node as node;
 struct Test {
     f: Session,
     o: Opt,
@@ -116,7 +81,7 @@ fn main() {
         if name.is_some_and(|v| v == "xdg-open" || v == "private-context-observer") {
             return observer();
         }
-        let mut t = setup(Opt::parse()?)?;
+        let mut t = setup(Opt::parse("actions argument")?)?;
         test(&mut t)
     })();
     if let Err(e) = result {

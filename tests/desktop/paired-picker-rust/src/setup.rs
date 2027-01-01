@@ -16,7 +16,16 @@ pub(super) fn run(options: &Options) -> Result<()> {
     let mut children = Children(Vec::new());
     compositor(options, out, private, &mut children, &mut values)?;
     let (cid, bid) = initial(out, &mut children, &foot, &values, &swaymsg)?;
-    let rid = replacement(out, &mut children, &foot, &values, &swaymsg, cid)?;
+    let rid = replacement(
+        out,
+        &mut children,
+        Programs {
+            foot: &foot,
+            values: &values,
+            swaymsg: &swaymsg,
+        },
+        cid,
+    )?;
     let fixture = assets(options, out, private)?;
     children.launch(
         &options.keyboard,
@@ -36,7 +45,7 @@ pub(super) fn run(options: &Options) -> Result<()> {
         values: &values,
         swaymsg: &swaymsg,
     };
-    picker.check(options, out, &grim, cid, bid, rid)
+    picker.check(options, out, &grim, (cid, bid, rid))
 }
 fn compositor(
     options: &Options,
@@ -111,9 +120,11 @@ fn initial(
 fn replacement(
     out: &Path,
     children: &mut Children,
-    foot: &Path,
-    values: &Environment,
-    swaymsg: &Path,
+    Programs {
+        foot,
+        values,
+        swaymsg,
+    }: Programs<'_>,
     cid: i64,
 ) -> Result<i64> {
     sway(
@@ -156,4 +167,10 @@ fn assets(options: &Options, out: &Path, private: &Path) -> Result<PathBuf> {
     let fixture = out.join("picker.qml");
     fs::write(&fixture, include_str!("../fixture.qml"))?;
     Ok(fixture)
+}
+
+struct Programs<'a> {
+    foot: &'a Path,
+    values: &'a Environment,
+    swaymsg: &'a Path,
 }

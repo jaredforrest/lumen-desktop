@@ -125,7 +125,8 @@ pub(super) fn launch(
         .arg(program("dbus-run-session", &values)?)
         .arg(format!("--config-file={}", config.display()))
         .arg("--")
-        .arg(env::current_exe()?)
+        .arg(env::current_exe()?);
+    command
         .arg("--sway")
         .arg(fs::canonicalize(&options.sway)?)
         .arg("--pointer")
@@ -133,15 +134,15 @@ pub(super) fn launch(
         .arg("--keyboard")
         .arg(keyboard)
         .arg("--lock")
-        .arg(fs::canonicalize(&options.lock)?)
+        .arg(fs::canonicalize(&options.lock)?);
+    command
         .arg("--output")
         .arg(output)
         .arg("--private")
         .arg(private.path())
         .arg("--font-config")
-        .arg(&options.fontconfig)
-        .env_clear()
-        .envs(values);
+        .arg(&options.fontconfig);
+    command.env_clear().envs(values);
     Ok(command)
 }
 

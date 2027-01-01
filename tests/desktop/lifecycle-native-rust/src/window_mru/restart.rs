@@ -18,12 +18,13 @@ pub(super) fn restart_observer(
 
 pub(super) fn restart_shell(
     f: &mut Fixture,
-    desktop: usize,
-    owner: usize,
-    other: usize,
+    ShellClients {
+        desktop,
+        owner,
+        other,
+    }: ShellClients,
     qml: &std::path::Path,
-    second: &Value,
-    witness: &Value,
+    (second, witness): (&Value, &Value),
 ) -> Result<usize> {
     f.stop(desktop)?;
     recovery_evidence(f, "shell-stopped")?;

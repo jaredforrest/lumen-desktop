@@ -86,8 +86,7 @@ pub(super) fn restart(
     first: &Value,
     preexisting: &Value,
     watch: usize,
-    third: &Value,
-    fourth: &Value,
+    [third, fourth]: [&Value; 2],
 ) -> Result<()> {
     ctx.children[watch].stop(libc::SIGTERM)?;
     watcher(ctx, "watch-restarted")?;

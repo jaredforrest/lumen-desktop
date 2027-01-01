@@ -1,11 +1,8 @@
 //! Run the real offscreen Quickshell desktop-action parser fixture.
 mod private_qml_root;
 use std::fs;
-use std::os::unix::fs::PermissionsExt;
-use std::os::unix::process::CommandExt;
-use std::process::{Command, Stdio};
-use std::thread;
-use std::time::Duration;
+mod offscreen_environment;
+use std::process::Command;
 
 unsafe extern "C" {
     fn kill(pid: i32, signal: i32) -> i32;
@@ -16,32 +13,11 @@ fn desktop_actions() {
     let root = private_qml_root::create().unwrap();
     let result = (|| {
         write_fixture(&root)?;
-        let runtime = root.join("runtime");
-        fs::create_dir(&runtime)?;
-        fs::set_permissions(&runtime, fs::Permissions::from_mode(0o700))?;
-        let home = root.join("home");
-        fs::create_dir(&home)?;
-        let mut child = Command::new("quickshell")
-            .args(["-p", root.to_str().unwrap()])
-            .process_group(0)
-            .env("HOME", home)
-            .env("XDG_RUNTIME_DIR", runtime)
-            .env("QT_QPA_PLATFORM", "offscreen")
-            .env("QT_QPA_PLATFORMTHEME", "")
-            .env("QT_QUICK_BACKEND", "software")
-            .env("XDG_DATA_HOME", root.join("data"))
-            .env("XDG_CONFIG_HOME", root.join("config"))
-            .env("XDG_CACHE_HOME", root.join("cache"))
-            .env_remove("WAYLAND_DISPLAY")
-            .stdout(Stdio::piped())
-            .stderr(Stdio::piped())
-            .spawn()?;
-        for _ in 0..1000 {
-            if child.try_wait()?.is_some() {
-                break;
-            }
-            thread::sleep(Duration::from_millis(10));
-        }
+        let mut command = Command::new("quickshell");
+        command.arg("-p").arg(&root);
+        offscreen_environment::configure(&mut command, &root, false)?;
+        let mut child = command.spawn()?;
+        offscreen_environment::poll_exit(&mut child, 1000)?;
         unsafe {
             kill(-(child.id() as i32), 9);
         }

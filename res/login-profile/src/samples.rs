@@ -34,10 +34,10 @@ fn child_counters(path: &Path, services: &mut serde_json::Map<String, serde_json
 pub(super) fn sample(pid: u32, profiler_pid: u32) -> serde_json::Value {
     let mut services = serde_json::Map::new();
     // Read counters directly: spawning systemctl repeatedly distorts the workload.
+    // SAFETY: getuid takes no arguments. Use one real UID for every cgroup in this sample.
+    let uid = unsafe { libc::getuid() };
     if let Ok(entries) = fs::read_dir(format!(
-        "/sys/fs/cgroup/user.slice/user-{}.slice/user@{}.service",
-        unsafe { libc::getuid() },
-        unsafe { libc::getuid() }
+        "/sys/fs/cgroup/user.slice/user-{uid}.slice/user@{uid}.service"
     )) {
         for entry in entries.flatten() {
             child_counters(&entry.path(), &mut services);
@@ -56,7 +56,6 @@ pub(super) fn sample(pid: u32, profiler_pid: u32) -> serde_json::Value {
         }
     }
     let mut processes = serde_json::Map::new();
-    let uid = unsafe { libc::getuid() };
     for unit in [
         "lumen-desktop-shell.service",
         "wireplumber.service",

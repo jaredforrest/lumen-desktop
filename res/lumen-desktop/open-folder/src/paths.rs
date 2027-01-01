@@ -87,11 +87,11 @@ pub(super) fn directory_path(value: &OsStr) -> Result<PathBuf, String> {
     if value.is_empty() {
         return Err("empty or invalid folder argument".into());
     }
-    let path = if value
+    let path = if let Some(text) = value
         .to_str()
-        .is_some_and(|text| text.to_ascii_lowercase().starts_with("file:"))
+        .filter(|text| text.to_ascii_lowercase().starts_with("file:"))
     {
-        decode_file_url(value.to_str().expect("checked above"))?
+        decode_file_url(text)?
     } else {
         let path = PathBuf::from(value);
         if !path.is_dir() && value.to_str().is_some_and(has_scheme) {

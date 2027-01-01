@@ -1,7 +1,6 @@
 use super::{
     BTreeMap, BTreeSet, Calendar, Component, DateTime, Duration, EventLike, HashSet, MAX_EVENTS,
-    NaiveDate, NaiveTime, Tz, Value, bounded, editable, fingerprint, has_property, json, localize,
-    next_month, recurrence_id,
+    NaiveDate, Tz, Value, bounded, editable, fingerprint, has_property, json, recurrence_id,
 };
 use crate::occurrences;
 pub(super) type Originals = BTreeMap<(String, String), String>;
@@ -14,10 +13,7 @@ struct Source<'a> {
 }
 use super::parse::{overrides, parse_source};
 struct Month {
-    month: NaiveDate,
-    tz: Tz,
-    lo: DateTime<Tz>,
-    hi: DateTime<Tz>,
+    range: crate::MonthRange,
     count: usize,
     rows: Vec<Value>,
     marks: BTreeSet<String>,
@@ -29,14 +25,8 @@ pub fn rows_from_snapshot(
     month: NaiveDate,
     tz: Tz,
 ) -> Result<(Vec<Value>, BTreeSet<String>), String> {
-    let lo = localize(tz, month.and_time(NaiveTime::MIN)).ok_or("Invalid calendar month")?;
-    let hi =
-        localize(tz, next_month(month).and_time(NaiveTime::MIN)).ok_or("Invalid calendar month")?;
     let mut output = Month {
-        month,
-        tz,
-        lo,
-        hi,
+        range: crate::MonthRange::new(month, tz).ok_or("Invalid calendar month")?,
         count: 0,
         rows: Vec::new(),
         marks: BTreeSet::new(),
@@ -58,10 +48,8 @@ pub fn rows_from_snapshot(
 }
 impl Month {
     fn render(&mut self, calendar: &Calendar, context: &Source) -> Result<(), String> {
-        let Self {
-            month, tz, lo, hi, ..
-        } = *self;
-        let originals = &context.originals;
+        let crate::MonthRange { lo, hi } = self.range;
+        let tz = lo.timezone();
         let overrides = &context.overrides;
         for view in calendar.calendar_events() {
             let event = view.event();
@@ -76,7 +64,7 @@ impl Month {
                 continue;
             };
             let Some(expansion) =
-                occurrences::expand(&view, start_value.clone(), tz, lo, hi, MAX_EVENTS)
+                occurrences::expand(&view, start_value.clone(), self.range, MAX_EVENTS)
             else {
                 continue;
             };
@@ -85,12 +73,7 @@ impl Month {
                 return Err("Too many events in this month to display safely.".into());
             }
             let detached = event.get_recurrence_id().is_some();
-            let master = originals.get(&(uid.to_owned(), String::new()));
-            let master_recurring = master.is_some_and(|raw| {
-                ["RRULE", "RDATE", "EXDATE", "EXRULE"]
-                    .iter()
-                    .any(|key| has_property(raw, key))
-            });
+            let master_recurring = context.recurring(uid);
             for &start in &expansion.starts {
                 if !detached && overrides.contains(&(uid.to_owned(), start.timestamp())) {
                     continue;
@@ -110,24 +93,40 @@ impl Month {
                     String::new()
                 };
 
-                occurrences::mark(&mut self.marks, month, next_month(month), start, end);
+                occurrences::mark(
+                    &mut self.marks,
+                    lo.date_naive(),
+                    hi.date_naive(),
+                    start,
+                    end,
+                );
                 self.rows
-                    .push(context.row(event, uid, rid, expansion.all_day, start, end));
+                    .push(context.row(event, uid, rid, expansion.all_day, start..end));
             }
         }
         Ok(())
     }
 }
 impl Source<'_> {
+    fn recurring(&self, uid: &str) -> bool {
+        self.originals
+            .get(&(uid.to_owned(), String::new()))
+            .is_some_and(|raw| {
+                ["RRULE", "RDATE", "EXDATE", "EXRULE"]
+                    .iter()
+                    .any(|key| has_property(raw, key))
+            })
+    }
+
     fn row(
         &self,
         event: &impl EventLike,
         uid: &str,
         rid: String,
         all_day: bool,
-        start: DateTime<Tz>,
-        end: DateTime<Tz>,
+        span: std::ops::Range<DateTime<Tz>>,
     ) -> Value {
+        let std::ops::Range { start, end } = span;
         let Self {
             calendar_id,
             source,

@@ -3,7 +3,6 @@ use serde_json::{Value, json};
 use std::collections::HashSet;
 use std::fs::{self, File, OpenOptions};
 use std::io::{Read, Write};
-use std::os::fd::AsRawFd;
 use std::os::unix::fs::{DirBuilderExt, MetadataExt, OpenOptionsExt, PermissionsExt};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -19,6 +18,7 @@ pub fn boottime() -> f64 {
         tv_sec: 0,
         tv_nsec: 0,
     };
+    // SAFETY: stamp provides aligned writable timespec storage for this synchronous call.
     if unsafe { libc::clock_gettime(libc::CLOCK_BOOTTIME, &mut stamp) } != 0 {
         return 0.0;
     }
@@ -51,6 +51,7 @@ pub fn process_identity(pid: u32) -> Option<Value> {
         return None;
     }
     let root = PathBuf::from(format!("/proc/{pid}"));
+    // SAFETY: getuid takes no arguments and returns the real UID for the clipboard owner check.
     if fs::metadata(&root).ok()?.uid() != unsafe { libc::getuid() } {
         return None;
     }
@@ -77,15 +78,20 @@ pub struct History {
     wall: Arc<dyn Fn() -> f64 + Send + Sync>,
 }
 
+pub struct RetentionPolicy {
+    pub max_items: usize,
+    pub seconds: u64,
+}
+
 impl History {
     pub fn new(
         runtime: PathBuf,
         state: PathBuf,
-        limit: usize,
-        retention: u64,
+        policy: RetentionPolicy,
         now: Arc<dyn Fn() -> f64 + Send + Sync>,
         wall: Arc<dyn Fn() -> f64 + Send + Sync>,
     ) -> Result<Self> {
+        let RetentionPolicy { max_items: limit, seconds: retention } = policy;
         if !(1..=1000).contains(&limit) || !(60..=86400).contains(&retention) {
             return Err("Invalid history policy".into());
         }
@@ -109,6 +115,7 @@ impl History {
                 .ok_or("A private user runtime directory is required")?,
         );
         let info = fs::symlink_metadata(&runtime).map_err(|error| error.to_string())?;
+        // SAFETY: getuid takes no arguments and returns the real UID for the clipboard owner check.
         if !info.is_dir() || info.uid() != unsafe { libc::getuid() } || info.mode() & 0o077 != 0 {
             return Err("User runtime root must be private and owned".into());
         }
@@ -128,8 +135,7 @@ impl History {
         Self::new(
             runtime.join("lumen-desktop/clipboard"),
             state.join("lumen-desktop/clipboard"),
-            limit,
-            retention,
+            RetentionPolicy { max_items: limit, seconds: retention },
             Arc::new(boottime),
             Arc::new(walltime),
         )
@@ -144,11 +150,12 @@ impl History {
             .custom_flags(libc::O_NOFOLLOW)
             .open(self.runtime.join("lock"))
             .map_err(|error| error.to_string())?;
+        // SAFETY: getuid takes no arguments and returns the real UID for the clipboard owner check.
         if lock.metadata().map_err(|error| error.to_string())?.uid() != unsafe { libc::getuid() } {
             return Err("Invalid lock owner".into());
         }
-        if unsafe { libc::flock(lock.as_raw_fd(), libc::LOCK_EX) } != 0 {
-            return Err(std::io::Error::last_os_error().to_string());
+        if let Err(error) = lock.lock() {
+            return Err(error.to_string());
         }
         work()
     }

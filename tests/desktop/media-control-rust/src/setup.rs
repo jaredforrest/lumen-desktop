@@ -1,21 +1,10 @@
 use super::*;
+#[path = "../../fixture-support/controls/appearance.rs"]
+mod appearance;
 
 pub(super) fn environment(opt: &Options) -> Result<(BTreeMap<String, String>, PathBuf)> {
-    fs::create_dir(&opt.output)?;
-    let mut vars = launcher_environment(&opt.launcher)?;
+    let mut vars = renderer::prepare(opt)?;
     for (key, value) in [
-        ("WLR_BACKENDS", "headless"),
-        ("WLR_RENDERER", if opt.effects { "gles2" } else { "pixman" }),
-        (
-            "WLR_RENDERER_FORCE_SOFTWARE",
-            if opt.effects { "1" } else { "0" },
-        ),
-        ("WLR_RENDERER_ALLOW_SOFTWARE", "1"),
-        ("LIBGL_ALWAYS_SOFTWARE", "1"),
-        ("WLR_LIBINPUT_NO_DEVICES", "1"),
-        ("QT_QPA_PLATFORM", "wayland"),
-        ("QT_QPA_PLATFORMTHEME", "generic"),
-        ("QT_QUICK_BACKEND", "software"),
         ("QT_ACCESSIBILITY", "1"),
         ("QT_LINUX_ACCESSIBILITY_ALWAYS_ON", "1"),
         ("GSETTINGS_BACKEND", "memory"),
@@ -48,33 +37,9 @@ pub(super) fn environment(opt: &Options) -> Result<(BTreeMap<String, String>, Pa
     Ok((vars, runtime))
 }
 
-pub(super) fn appearance(opt: &Options, vars: &mut BTreeMap<String, String>) -> Result<()> {
-    let source_assets = if let Some(path) = &opt.assets {
-        fs::canonicalize(path)?
-    } else {
-        fs::canonicalize(
-            vars.get("LUMEN_DESKTOP_ASSETS")
-                .ok_or("Packaged assets missing")?,
-        )?
-    };
-    let assets = opt.output.join("assets");
-    copy_tree(&source_assets, &assets)?;
-    let palette = read_json(&assets.join("appearance/palette.json"))?;
-    let appearance = opt.output.join("appearance.json");
-    save_json(
-        &appearance,
-        &json!({"font":palette["font"],"palette":palette["dark"],"preferences":{}}),
-    )?;
-    vars.insert(
-        "LUMEN_APPEARANCE_STATE".into(),
-        appearance.display().to_string(),
-    );
-    Ok(())
-}
-
 pub(super) fn setup(opt: Options) -> Result<Driver> {
     let (mut vars, runtime) = environment(&opt)?;
-    appearance(&opt, &mut vars)?;
+    appearance::install(&opt, &mut vars, json!({}))?;
     let package = env::current_exe()?
         .parent()
         .ok_or("Executable parent missing")?
@@ -98,3 +63,5 @@ pub(super) fn setup(opt: Options) -> Result<Driver> {
         pointer: None,
     })
 }
+#[path = "../../fixture-support/controls/renderer.rs"]
+mod renderer;

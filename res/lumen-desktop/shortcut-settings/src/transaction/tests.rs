@@ -34,6 +34,9 @@ fn confirmation_requires_the_declared_action_and_the_effective_registry_to_agree
     assert!(!effective(&snapshot, &enabled, Some("Mod4+a")));
     snapshot.registry["bindings"] = json!([]);
     assert!(effective(&snapshot, &disabled, None));
+    snapshot.registry["bindings"] = Value::Null;
+    assert!(!effective(&snapshot, &disabled, None));
+    assert!(!effective(&snapshot, &enabled, Some("Mod4+a")));
 }
 #[test]
 fn chord_validation_preserves_the_allowed_edit_modes() {

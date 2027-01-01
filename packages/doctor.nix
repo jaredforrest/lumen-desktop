@@ -13,7 +13,16 @@ in pkgs.writeTextFile {
   text = ''
     #!${pkgs.nushell}/bin/nu
     def --wrapped main [...args] {
-      $env.PATH = ((${builtins.toJSON (pkgs.lib.makeBinPath [ pkgs.coreutils pkgs.systemd pkgs.fontconfig pkgs.glib ])} | split row ':') ++ $env.PATH)
+      $env.PATH = ((${
+        builtins.toJSON (
+          pkgs.lib.makeBinPath [
+            pkgs.coreutils
+            pkgs.systemd
+            pkgs.fontconfig
+            pkgs.glib
+          ]
+        )
+      } | split row ':') ++ $env.PATH)
       $env.LUMEN_EMOJI_FONT_FAMILY = ${builtins.toJSON emojiFamily}
       $env.GSETTINGS_SCHEMA_DIR = "${pkgs.glib.getSchemaPath pkgs.gsettings-desktop-schemas}"
       exec ${runtime}/bin/lumen-desktop-doctor ...$args

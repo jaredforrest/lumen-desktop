@@ -2,11 +2,9 @@ use super::*;
 
 pub(super) fn start(
     options: &Options,
-    cycle: &str,
-    runtime: &std::path::Path,
+    (cycle, runtime): (&str, &std::path::Path),
     envs: &mut BTreeMap<String, String>,
-    swaymsg: &std::path::Path,
-    config: &std::path::Path,
+    (swaymsg, config): (&std::path::Path, &std::path::Path),
     children: &mut Children,
 ) -> Result<(usize, PathBuf, PathBuf)> {
     envs.remove("SWAYSOCK");
@@ -88,9 +86,11 @@ pub(super) fn shutdown(
     options: &Options,
     cycle: &str,
     children: &mut Children,
-    compositor: usize,
-    socket: &std::path::Path,
-    wayland: &std::path::Path,
+    Compositor {
+        compositor,
+        socket,
+        wayland,
+    }: Compositor<'_>,
 ) -> Result<()> {
     unsafe { libc::kill(children.0[compositor].id() as i32, libc::SIGTERM) };
     let status = children.wait(compositor, 8)?;

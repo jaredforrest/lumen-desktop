@@ -67,6 +67,15 @@ fn prepare_scene(ctx: &mut Context) -> Result<()> {
         desktop_typography::prepare(ctx, &palette)?;
     }
     let scene = scenarios::lookup(&ctx.opt.scenario)?.scene;
+    if matches!(
+        ctx.opt.scenario.as_str(),
+        "launcher-typography" | "live-overlay-appearance"
+    ) {
+        fs::write(
+            ctx.root.0.join("OverlayShell.qml"),
+            include_str!("../OverlayShell.qml"),
+        )?;
+    }
     fs::write(&ctx.qml, scene)?;
     Ok(())
 }

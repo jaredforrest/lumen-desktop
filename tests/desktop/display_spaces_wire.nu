@@ -9,7 +9,8 @@ let command_lines = ($original | lines | where {|line| $line | str trim | str st
 if ($command_lines | length) != 1 {
     error make {msg: 'Expected one production observer command'}
 }
-let modified = ($original | str replace ($command_lines | first) '        command:["cat"]' | str replace 'running:true' 'running:true;stdinEnabled:true')
+let modified = ($original | str replace ($command_lines | first) '        command:["cat"]'
+    | str replace 'running:true' 'running:true;stdinEnabled:true')
 if $modified == $original or ($modified | str contains 'stdinEnabled:true') == false {
     error make {msg: 'Disposable observer substitution failed'}
 }

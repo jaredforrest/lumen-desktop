@@ -93,11 +93,11 @@ fn configure(f: &mut Harness, config: &Path) -> Result<()> {
             "remmina",
             "remmina.pref",
             if f.o.legacy_clipboard_workflow() {
-                "[remmina_pref]\nfloating_toolbar_monitor=0\ndisable_tray_icon=true\nconfirm_close=false\n"
+                include_str!("../../profiles/legacy.pref")
             } else if f.o.viewer_workflow() {
-                "[remmina_pref]\nfloating_toolbar_monitor=0\ndisable_tray_icon=true\nhostkey=65481\nshortcutkey_fullscreen=102\n"
+                include_str!("../../profiles/viewer.pref")
             } else {
-                "[remmina_pref]\nfloating_toolbar_monitor=0\ndisable_tray_icon=true\n"
+                include_str!("../../profiles/default.pref")
             },
         ),
         (

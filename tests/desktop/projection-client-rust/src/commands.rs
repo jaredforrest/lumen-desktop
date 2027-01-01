@@ -5,8 +5,7 @@ impl State {
         &mut self,
         qh: &QueueHandle<Self>,
         id: usize,
-        fixed: bool,
-        modal: bool,
+        WindowOptions { fixed, modal }: WindowOptions,
         app: &str,
     ) -> Result<()> {
         let surface = self
@@ -67,8 +66,10 @@ impl State {
         self.window(
             qh,
             1,
-            false,
-            command == "modal",
+            WindowOptions {
+                fixed: false,
+                modal: command == "modal",
+            },
             if command == "owned-utility" {
                 "org.example.ProjectionUtility"
             } else {
@@ -105,8 +106,7 @@ impl State {
                 self.window(
                     qh,
                     self.rows.len(),
-                    false,
-                    false,
+                    WindowOptions::default(),
                     "org.example.ProjectionProtocol",
                 )?;
             }
@@ -114,7 +114,12 @@ impl State {
                 if self.rows.len() != 16 {
                     return Err("Overflow witness requires exact16 views".into());
                 }
-                self.window(qh, 16, false, false, "org.example.ProjectionProtocol")?;
+                self.window(
+                    qh,
+                    16,
+                    WindowOptions::default(),
+                    "org.example.ProjectionProtocol",
+                )?;
             }
             "unparent" => {
                 if self.rows.len() != 2 {

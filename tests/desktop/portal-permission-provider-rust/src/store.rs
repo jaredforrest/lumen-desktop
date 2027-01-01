@@ -39,37 +39,8 @@ impl Store {
         if create {
             return Err(ProviderError::InvalidArgs("Create is unsupported".into()));
         }
-        let changed = {
-            let mut state = self.0.lock().unwrap();
-            let mut entry = state.entry(table, resource)?;
-            state
-                .calls
-                .push(json!(["SetPermission", table, resource, app, values]));
-            if state.ignore {
-                None
-            } else {
-                entry.insert(app.into(), values);
-                state
-                    .tables
-                    .get_mut(table)
-                    .unwrap()
-                    .insert(resource.into(), entry.clone().into_iter().collect());
-                Some(entry)
-            }
-        };
-        if let Some(permissions) = changed {
-            Self::changed(
-                &context,
-                table,
-                resource,
-                false,
-                metadata("private")?,
-                permissions,
-            )
+        self.update(context, table, resource, app, Some(values))
             .await
-            .map_err(|error| ProviderError::Failed(error.to_string()))?;
-        }
-        Ok(())
     }
 
     async fn delete_permission(
@@ -79,40 +50,7 @@ impl Store {
         app: &str,
         #[zbus(signal_emitter)] context: SignalEmitter<'_>,
     ) -> Result<(), ProviderError> {
-        let changed = {
-            let mut state = self.0.lock().unwrap();
-            if state.version < 2 {
-                return Err(ProviderError::UnknownMethod("Not supported".into()));
-            }
-            let mut entry = state.entry(table, resource)?;
-            state
-                .calls
-                .push(json!(["DeletePermission", table, resource, app]));
-            if state.ignore {
-                None
-            } else {
-                entry.remove(app);
-                state
-                    .tables
-                    .get_mut(table)
-                    .unwrap()
-                    .insert(resource.into(), entry.clone().into_iter().collect());
-                Some(entry)
-            }
-        };
-        if let Some(permissions) = changed {
-            Self::changed(
-                &context,
-                table,
-                resource,
-                false,
-                metadata("private")?,
-                permissions,
-            )
-            .await
-            .map_err(|error| ProviderError::Failed(error.to_string()))?;
-        }
-        Ok(())
+        self.update(context, table, resource, app, None).await
     }
 
     #[zbus(signal)]
@@ -124,4 +62,115 @@ impl Store {
         data: OwnedValue,
         permissions: Permissions,
     ) -> zbus::Result<()>;
+}
+
+impl Store {
+    async fn update(
+        &self,
+        context: SignalEmitter<'_>,
+        table: &str,
+        resource: &str,
+        app: &str,
+        values: Option<Vec<String>>,
+    ) -> Result<(), ProviderError> {
+        let changed = {
+            let mut state = self
+                .0
+                .lock()
+                .map_err(|_| ProviderError::Failed("Permission state unavailable".into()))?;
+            state.update(table, resource, app, values)?
+        };
+        if let Some(permissions) = changed {
+            Self::changed(
+                &context,
+                table,
+                resource,
+                false,
+                metadata("private")?,
+                permissions,
+            )
+            .await
+            .map_err(|error| ProviderError::Failed(error.to_string()))?;
+        }
+        Ok(())
+    }
+}
+
+impl State {
+    fn update(
+        &mut self,
+        table: &str,
+        resource: &str,
+        app: &str,
+        values: Option<Vec<String>>,
+    ) -> Result<Option<Permissions>, ProviderError> {
+        if values.is_none() && self.version < 2 {
+            return Err(ProviderError::UnknownMethod("Not supported".into()));
+        }
+        let mut entry = self.entry(table, resource)?;
+        self.calls.push(match &values {
+            Some(values) => json!(["SetPermission", table, resource, app, values]),
+            None => json!(["DeletePermission", table, resource, app]),
+        });
+        if self.ignore {
+            return Ok(None);
+        }
+        match values {
+            Some(values) => entry.insert(app.into(), values),
+            None => entry.remove(app),
+        };
+        self.tables
+            .get_mut(table)
+            .ok_or_else(|| ProviderError::Failed("Permission table missing".into()))?
+            .insert(resource.into(), entry.clone().into_iter().collect());
+        Ok(Some(entry))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const APP: &str = "org.example.First";
+
+    #[test]
+    fn reports_the_persisted_permissions_after_each_change() -> Result<(), ProviderError> {
+        let mut state = State::new();
+        let deny = vec![String::from("no")];
+        let changed = state.update("devices", "camera", APP, Some(deny.clone()))?;
+        let saved = state.entry("devices", "camera")?;
+        assert_eq!(saved.get(APP), Some(&deny));
+        assert_eq!(changed, Some(saved));
+        let removed = state.update("devices", "camera", APP, None)?;
+        let saved = state.entry("devices", "camera")?;
+        assert!(!saved.contains_key(APP));
+        assert!(saved.contains_key("org.example.Second"));
+        assert_eq!(removed, Some(saved));
+        assert_eq!(
+            state.calls,
+            vec![
+                json!(["SetPermission", "devices", "camera", APP, deny]),
+                json!(["DeletePermission", "devices", "camera", APP]),
+            ]
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn unimplemented_or_ignored_changes_leave_the_table_untouched() -> Result<(), ProviderError> {
+        let mut state = State::new();
+        let initial = state.entry("devices", "camera")?;
+        state.version = 1;
+        assert!(matches!(
+            state.update("devices", "camera", APP, None),
+            Err(ProviderError::UnknownMethod(_))
+        ));
+        assert!(state.calls.is_empty());
+        state.version = 2;
+        state.ignore = true;
+        assert!(state.update("devices", "camera", APP, None)?.is_none());
+        assert_eq!(state.calls.len(), 1);
+        assert_eq!(initial, state.entry("devices", "camera")?);
+        Ok(())
+    }
 }

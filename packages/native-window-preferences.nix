@@ -20,7 +20,8 @@ in pkgs.symlinkJoin {
   paths = [ package ] ++ pkgs.lib.optional (package ? man) package.man;
   nativeBuildInputs = [ pkgs.makeWrapper ];
   postBuild = ''
-    wrapProgram "$out/bin/${package.meta.mainProgram}" --run '${appearanceAdapter}/bin/lumen-native-window-preferences ${app} "$@"'
+    wrapProgram "$out/bin/${package.meta.mainProgram}" \
+      --run '${appearanceAdapter}/bin/lumen-native-window-preferences ${app} "$@"'
     ${pkgs.nushell}/bin/nu ${rewriteDesktopEntries} "$out" '${package}' '${app}'
   '';
   meta = package.meta // { outputsToInstall = [ "out" ]; };

@@ -59,8 +59,7 @@ pub(super) fn environment(
 
 pub(super) fn read_only(
     manifest: &Value,
-    helper: &str,
-    root: &Path,
+    (helper, root): (&str, &Path),
     values: &std::collections::BTreeMap<String, String>,
     config: &std::path::Path,
     initial: &Value,

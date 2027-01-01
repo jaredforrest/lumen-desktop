@@ -140,7 +140,7 @@ impl PreviewSession {
         let response = self
             .tags
             .lock()
-            .unwrap()
+            .map_err(|_| unavailable("provider_failure", "File tags are unavailable"))?
             .tag(&json!({
                 "action":"identity","device":info.dev(),"inode":info.ino(),"expected":expected,
             }))

@@ -127,6 +127,8 @@ pub(super) fn record(options: Options) -> Result<()> {
     start_service(saved, recorder)
 }
 pub(super) fn worker(file: &str, options: &[String]) -> Result<()> {
+    let mut signals = signal_hook::iterator::Signals::new([libc::SIGINT, libc::SIGTERM])
+        .map_err(|e| e.to_string())?;
     let mut child = Command::new("wf-recorder")
         .arg("-f")
         .arg(file)
@@ -134,31 +136,29 @@ pub(super) fn worker(file: &str, options: &[String]) -> Result<()> {
         .spawn()
         .map_err(|e| e.to_string())?;
     let pid = child.id() as i32;
-    let mut signals = signal_hook::iterator::Signals::new([libc::SIGINT, libc::SIGTERM])
-        .map_err(|e| e.to_string())?;
-    let handle = signals.handle();
-    let signal_thread = std::thread::spawn(move || {
-        for _ in signals.forever() {
-            unsafe {
-                libc::kill(pid, libc::SIGINT);
-            }
+    let started = std::time::Instant::now();
+    let mut announced = false;
+    let mut notice = None;
+    let status = loop {
+        if let Some(status) = child.try_wait().map_err(|e| e.to_string())? {
+            break status;
         }
-    });
-    std::thread::sleep(Duration::from_millis(500));
-    let notice = if child.try_wait().map_err(|e| e.to_string())?.is_none() {
-        notify(
-            "Screen recording is active",
-            "Super+Shift+R opens the stop control.",
-            None,
-            true,
-            None,
-        )
-    } else {
-        None
+        if signals.pending().next().is_some() {
+            // SAFETY: only this loop reaps the recorder and try_wait confirmed it remains unreaped.
+            unsafe { libc::kill(pid, libc::SIGINT) };
+        }
+        if !announced && started.elapsed() >= Duration::from_millis(500) {
+            announced = true;
+            notice = notify(
+                "Screen recording is active",
+                "Super+Shift+R opens the stop control.",
+                None,
+                true,
+                None,
+            );
+        }
+        std::thread::sleep(Duration::from_millis(50));
     };
-    let status = child.wait().map_err(|e| e.to_string())?;
-    handle.close();
-    let _ = signal_thread.join();
     let path = Path::new(file);
     if status.success() && fs::metadata(path).is_ok_and(|meta| meta.len() > 0) {
         notify(

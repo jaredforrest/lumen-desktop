@@ -82,9 +82,7 @@ pub(super) fn report(
     fixture: &mut Fixture<'_>,
     x: &Path,
     aa: i64,
-    after_repress: f64,
-    elapsed: f64,
-    after_second_drag: f64,
+    (elapsed, after_repress, after_second_drag): (f64, f64, f64),
 ) -> Result<()> {
     let checks = [
         "physical divider drag",

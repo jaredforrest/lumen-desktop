@@ -1,121 +1,23 @@
 use super::*;
+#[path = "../../fixture-support/controls/appearance.rs"]
+mod appearance;
+#[path = "../../fixture-support/controls/headless.rs"]
+mod headless;
+#[path = "../../fixture-support/controls/settings.rs"]
+mod settings;
+
 pub(super) fn setup(opt: Options) -> Result<Driver> {
-    fs::create_dir(&opt.output)?;
     let (mut vars, runtime) = environment(&opt)?;
-    assets(&opt, &mut vars)?;
-    let package = settings(&opt, &mut vars)?;
+    vars.insert("WLR_HEADLESS_OUTPUTS".into(), "2".into());
+    appearance::install(&opt, &mut vars, json!({}))?;
+    let package = settings::install(&opt, &mut vars, "share/lumen-widget-visibility-fixture")?;
     let bin = calendar(&opt, &mut vars, &package)?;
     preferences(&mut vars, bin)?;
-    let qml = opt.output.join("shell.qml");
-    fs::copy(package.join("fixture.qml"), &qml)?;
-    let out = opt.output.clone();
-    Ok(Driver {
-        opt,
-        vars,
-        runtime,
-        out,
-        qml,
-        processes: Vec::new(),
-        pointer: None,
-    })
+    launch::launch_config(opt, vars, runtime, package)
 }
-fn environment(opt: &Options) -> Result<(Environment, PathBuf)> {
-    let mut vars = launcher_environment(&opt.launcher)?;
-    for (key, value) in [
-        ("WLR_BACKENDS", "headless"),
-        ("WLR_HEADLESS_OUTPUTS", "2"),
-        ("WLR_RENDERER", if opt.effects { "gles2" } else { "pixman" }),
-        (
-            "WLR_RENDERER_FORCE_SOFTWARE",
-            if opt.effects { "1" } else { "0" },
-        ),
-        ("WLR_RENDERER_ALLOW_SOFTWARE", "1"),
-        ("LIBGL_ALWAYS_SOFTWARE", "1"),
-        ("WLR_LIBINPUT_NO_DEVICES", "1"),
-        ("QT_QPA_PLATFORM", "wayland"),
-        ("QT_QPA_PLATFORMTHEME", "generic"),
-        ("QT_QUICK_BACKEND", "software"),
-        ("QT_ACCESSIBILITY", "0"),
-        ("QT_LINUX_ACCESSIBILITY_ALWAYS_ON", "0"),
-        ("NO_AT_BRIDGE", "1"),
-        ("GTK_A11Y", "none"),
-        ("LUMEN_FILE_SERVICE", "0"),
-        ("LUMEN_LAUNCH_SCOPES", "0"),
-        ("LUMEN_NATIVE_WINDOW_CONTROLS", "0"),
-        ("LUMEN_NATIVE_WINDOW_ACTIONS", "0"),
-        ("LUMEN_UNIFIED_OWNED_HEADERS", "1"),
-    ] {
-        vars.insert(key.into(), value.into());
-    }
-    for key in [
-        "DISPLAY",
-        "WAYLAND_DISPLAY",
-        "SWAYSOCK",
-        "AT_SPI_BUS_ADDRESS",
-    ] {
-        vars.remove(key);
-    }
-    let runtime = PathBuf::from(
-        vars.get("XDG_RUNTIME_DIR")
-            .ok_or("Private runtime missing")?,
-    );
-    Ok((vars, runtime))
-}
-fn assets(opt: &Options, vars: &mut Environment) -> Result<()> {
-    let source_assets = if let Some(path) = &opt.assets {
-        fs::canonicalize(path)?
-    } else {
-        fs::canonicalize(
-            vars.get("LUMEN_DESKTOP_ASSETS")
-                .ok_or("Packaged assets missing")?,
-        )?
-    };
-    let assets = opt.output.join("assets");
-    copy_tree(&source_assets, &assets)?;
-    let palette = read_json(&assets.join("appearance/palette.json"))?;
-    let appearance = opt.output.join("appearance.json");
-    save_json(
-        &appearance,
-        &json!({"font":palette["font"],"palette":palette["dark"],"preferences":{}}),
-    )?;
-    vars.insert(
-        "LUMEN_APPEARANCE_STATE".into(),
-        appearance.display().to_string(),
-    );
-    Ok(())
-}
-fn settings(opt: &Options, vars: &mut Environment) -> Result<PathBuf> {
-    let package = env::current_exe()?
-        .parent()
-        .ok_or("Executable parent missing")?
-        .parent()
-        .ok_or("Executable root missing")?
-        .join("share/lumen-widget-visibility-fixture");
-    let fixture = package.join("settings_fixture.nu");
-    let output = Command::new("nu")
-        .arg(&fixture)
-        .arg(&opt.output)
-        .arg(vars.get("PATH").ok_or("Packaged PATH missing")?)
-        .env_clear()
-        .envs(&*vars)
-        .output()?;
-    require(
-        output.status.success(),
-        format!(
-            "Nushell settings fixture failed: {}",
-            String::from_utf8_lossy(&output.stderr)
-        ),
-    )?;
-    let overlay: Value = serde_json::from_slice(&output.stdout)?;
-    for key in ["PATH", "LUMEN_NIX_SETTINGS_ACTIVE"] {
-        vars.insert(
-            key.into(),
-            overlay[key]
-                .as_str()
-                .ok_or("Settings fixture export missing")?
-                .into(),
-        );
-    }
-    Ok(package)
-}
+#[path = "../../fixture-support/controls/render.rs"]
+mod render;
+#[path = "../../fixture-support/controls/launch.rs"]
+mod launch;
 use super::widgets::*;
+use render::environment;

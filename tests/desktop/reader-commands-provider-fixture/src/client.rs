@@ -40,7 +40,17 @@ pub(super) fn commands(root: &Path) -> Result<Vec<Value>> {
         .map(|line| serde_json::from_str(line).map_err(Into::into))
         .collect()
 }
-pub(super) fn write_state(root: &Path, available: bool, locked: bool, revision: u32) -> Result<()> {
+pub(super) enum LockState {
+    Unlocked,
+    Locked,
+    Unavailable,
+}
+pub(super) fn write_state(root: &Path, state: LockState, revision: u32) -> Result<()> {
+    let (available, locked) = match state {
+        LockState::Unlocked => (true, false),
+        LockState::Locked => (true, true),
+        LockState::Unavailable => (false, true),
+    };
     fs::write(
         root.join("lock.json"),
         json!({"available":available,"locked":locked,"revision":revision}).to_string(),

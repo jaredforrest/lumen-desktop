@@ -24,16 +24,20 @@ fn hidden_prompt(label: &str) -> Result<String> {
     io::stdout().flush().map_err(|e| e.to_string())?;
     let fd = libc::STDIN_FILENO;
     let mut old = std::mem::MaybeUninit::<libc::termios>::uninit();
+    // SAFETY: tcgetattr receives a writable termios slot for the standard input terminal.
     if unsafe { libc::tcgetattr(fd, old.as_mut_ptr()) } != 0 {
         return Err("A local terminal is required".into());
     }
+    // SAFETY: The preceding error branch returns unless tcgetattr initialized old.
     let old = unsafe { old.assume_init() };
     let mut hidden = old;
     hidden.c_lflag &= !libc::ECHO;
+    // SAFETY: hidden is a live copy of the saved terminal attributes with echo disabled.
     if unsafe { libc::tcsetattr(fd, libc::TCSANOW, &hidden) } != 0 {
         return Err("Could not hide password input".into());
     }
     let answer = prompt("");
+    // SAFETY: The original termios value remains live through synchronous restoration.
     unsafe {
         libc::tcsetattr(fd, libc::TCSANOW, &old);
     }

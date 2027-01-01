@@ -7,18 +7,24 @@ const LIMIT: usize = 1024;
 pub struct History {
     entries: Vec<Value>,
 }
-fn foreign(value: &Value) -> bool {
+fn foreign(value: &Value) -> Option<&str> {
     value
         .as_str()
-        .is_some_and(|id| !id.is_empty() && id.len() <= 256 && !id.chars().any(char::is_control))
+        .filter(|id| !id.is_empty() && id.len() <= 256 && !id.chars().any(char::is_control))
 }
-fn hash(value: &Value) -> bool {
-    value.as_str().is_some_and(|id| {
+fn hash(value: &Value) -> Option<&str> {
+    value.as_str().filter(|id| {
         id.len() == 64
             && id
                 .bytes()
                 .all(|c| c.is_ascii_digit() || (b'a'..=b'f').contains(&c))
     })
+}
+pub(crate) fn captured_window(capture: &Value) -> Option<Value> {
+    let mut fields = capture.as_object()?.clone();
+    fields.remove("epoch");
+    fields.remove("groupInstances");
+    Some(Value::Object(fields))
 }
 impl History {
     pub fn from_saved(value: &Value, processes: &[Value]) -> Result<Self> {
@@ -49,23 +55,20 @@ impl History {
                             .all(|key| o.contains_key(*key))
                 })
                 .ok_or("Invalid native window record")?;
-            let id = obj["conId"]
+            obj["conId"]
                 .as_i64()
                 .filter(|id| *id > 0 && ids.insert(*id))
                 .ok_or("Invalid native window ID")?;
-            let _ = id;
-            if !foreign(&row["foreignId"])
-                || !foreign_ids.insert(row["foreignId"].as_str().unwrap())
-                || !hash(&row["instanceId"])
-            {
-                return Err("Invalid native surface witness".into());
-            }
+            foreign(&row["foreignId"])
+                .filter(|id| foreign_ids.insert(*id))
+                .ok_or("Invalid native surface witness")?;
+            let instance = hash(&row["instanceId"]).ok_or("Invalid native surface witness")?;
             let app = row["appId"]
                 .as_str()
                 .filter(|app| valid_app_id(app))
                 .ok_or("Invalid native application")?;
             if !associations
-                .get(row["instanceId"].as_str().unwrap())
+                .get(instance)
                 .is_some_and(|apps| apps.contains(app))
             {
                 return Err("Unassociated native process witness".into());

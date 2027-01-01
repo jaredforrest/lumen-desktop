@@ -81,7 +81,7 @@ pub(super) fn solar(
     longitude: f64,
 ) -> (String, String, String) {
     let date = now.date_naive();
-    let midnight = date.and_hms_opt(0, 0, 0).unwrap().and_utc();
+    let midnight = date.and_time(chrono::NaiveTime::MIN).and_utc();
     let (rise_min, set_min, cosine) = solar_minutes(date.ordinal(), latitude, longitude);
     if !(-1.0..=1.0).contains(&cosine) {
         return (

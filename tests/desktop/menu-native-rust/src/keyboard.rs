@@ -165,6 +165,8 @@ pub fn run(options: Options) -> Result<(Vec<&'static str>, Value)> {
     clean_shell(&f)?;
     Ok((
         checks,
-        json!({"source":"Installed shell and real private same-PID DBusMenu XWayland exporter; no unexported app parity claim", "textScale":1.5,"builtinText":builtin_text,"initialExporter":{"pid":identity["pid"],"xid":identity["window"]}, "replacementExporter": replacement}),
+        json!({"source":"Installed shell and real private same-PID DBusMenu XWayland exporter; no unexported app \
+            parity claim", "textScale":1.5,"builtinText":builtin_text,"initialExporter":{"pid":identity["pid"],
+            "xid":identity["window"]}, "replacementExporter": replacement}),
     ))
 }

@@ -1,7 +1,9 @@
 use std::{env, fs, io, path::PathBuf};
 
 fn main() -> io::Result<()> {
-    let out = PathBuf::from(env::var_os("OUT_DIR").unwrap());
+    let out = PathBuf::from(
+        env::var_os("OUT_DIR").ok_or_else(|| io::Error::other("Missing build output directory"))?,
+    );
     println!("cargo:rerun-if-env-changed=LUMEN_INPUT_PROTOCOL");
     let xml = if let Some(path) = env::var_os("LUMEN_INPUT_PROTOCOL") {
         PathBuf::from(path)

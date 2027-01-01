@@ -1,37 +1,44 @@
 use super::*;
-pub(super) fn options() -> Result<Options> {
-    let mut output = None;
-    let mut launcher = None;
-    let mut sway = None;
-    let mut pointer = None;
-    let mut effects = false;
-    let mut inside = false;
-    let mut args = env::args_os().skip(1);
-    while let Some(arg) = args.next() {
-        match arg.to_str() {
-            Some("--output") => output = Some(PathBuf::from(args.next().ok_or("Missing output")?)),
-            Some("--launcher") => {
-                launcher = Some(PathBuf::from(args.next().ok_or("Missing launcher")?))
-            }
-            Some("--sway") => sway = Some(PathBuf::from(args.next().ok_or("Missing Sway")?)),
-            Some("--pointer-tool") => {
-                pointer = Some(PathBuf::from(args.next().ok_or("Missing pointer")?))
-            }
-            Some("--effects") => effects = true,
-            Some("--inside") => inside = true,
-            _ => return Err(fail("Unknown Trash fixture option")),
-        }
-    }
-    resolve_options(output, launcher, sway, pointer, effects, inside)
-}
-fn resolve_options(
+#[derive(Default)]
+struct Parsed {
     output: Option<PathBuf>,
     launcher: Option<PathBuf>,
     sway: Option<PathBuf>,
     pointer: Option<PathBuf>,
     effects: bool,
     inside: bool,
-) -> Result<Options> {
+}
+pub(super) fn options() -> Result<Options> {
+    let mut parsed = Parsed::default();
+    let mut args = env::args_os().skip(1);
+    while let Some(arg) = args.next() {
+        match arg.to_str() {
+            Some("--output") => {
+                parsed.output = Some(PathBuf::from(args.next().ok_or("Missing output")?))
+            }
+            Some("--launcher") => {
+                parsed.launcher = Some(PathBuf::from(args.next().ok_or("Missing launcher")?))
+            }
+            Some("--sway") => parsed.sway = Some(PathBuf::from(args.next().ok_or("Missing Sway")?)),
+            Some("--pointer-tool") => {
+                parsed.pointer = Some(PathBuf::from(args.next().ok_or("Missing pointer")?))
+            }
+            Some("--effects") => parsed.effects = true,
+            Some("--inside") => parsed.inside = true,
+            _ => return Err(fail("Unknown Trash fixture option")),
+        }
+    }
+    resolve_options(parsed)
+}
+fn resolve_options(parsed: Parsed) -> Result<Options> {
+    let Parsed {
+        output,
+        launcher,
+        sway,
+        pointer,
+        effects,
+        inside,
+    } = parsed;
     Ok(Options {
         output: output.ok_or("--output required")?,
         launcher: launcher.ok_or("--launcher required")?,
@@ -42,23 +49,22 @@ fn resolve_options(
     })
 }
 fn private_environment(root: &Path) -> BTreeMap<String, String> {
-    let mut values = env::vars().collect::<BTreeMap<_, _>>();
-    values.insert("HOME".into(), root.display().to_string());
-    values.insert("XDG_RUNTIME_DIR".into(), root.display().to_string());
-    for name in ["CONFIG", "STATE", "CACHE", "DATA"] {
-        values.insert(
-            format!("XDG_{name}_HOME"),
-            root.join(name.to_lowercase()).display().to_string(),
-        );
-    }
-    for name in [
+    let excluded = [
         "DISPLAY",
         "WAYLAND_DISPLAY",
         "SWAYSOCK",
         "DBUS_SESSION_BUS_ADDRESS",
         "AT_SPI_BUS_ADDRESS",
-    ] {
-        values.remove(name);
+    ];
+    let mut values = env::vars()
+        .filter(|(key, _)| !excluded.contains(&key.as_str()))
+        .collect::<BTreeMap<_, _>>();
+    for key in ["HOME", "XDG_RUNTIME_DIR"] {
+        values.insert(key.to_owned(), root.display().to_string());
+    }
+    for name in ["CONFIG", "STATE", "CACHE", "DATA"] {
+        let folder = root.join(name.to_lowercase());
+        values.insert(format!("XDG_{name}_HOME"), folder.display().to_string());
     }
     values
 }
@@ -80,14 +86,16 @@ pub(super) fn outer(options: &Options) -> Result<()> {
         .arg("dbus-run-session")
         .arg(format!("--config-file={}", config.display()))
         .arg("--")
-        .arg(env::current_exe()?)
+        .arg(env::current_exe()?);
+    command
         .arg("--inside")
         .arg("--output")
         .arg(&options.output)
         .arg("--launcher")
         .arg(&options.launcher)
         .arg("--sway")
-        .arg(&options.sway)
+        .arg(&options.sway);
+    command
         .arg("--pointer-tool")
         .arg(&options.pointer)
         .env_clear()

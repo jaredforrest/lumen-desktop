@@ -10,7 +10,8 @@ for directory in [home runtime state config cache data] {
 }
 let palettes = (open ($repository | path join res lumen-desktop appearance palette.json))
 let qml = ($sandbox | path join shell.qml)
-(open --raw ($repository | path join tests desktop owned_focus.qml) | str replace '__PALETTES__' ($palettes | to json --raw)) | save $qml
+(open --raw ($repository | path join tests desktop owned_focus.qml)
+    | str replace '__PALETTES__' ($palettes | to json --raw)) | save $qml
 let run = (with-env {
     HOME: ($sandbox | path join home)
     XDG_RUNTIME_DIR: ($sandbox | path join runtime)
@@ -29,7 +30,10 @@ let run = (with-env {
     LUMEN_FOCUS_CAPTURE_DIR: $sandbox
 } { ^timeout 20s quickshell -p $qml | complete })
 let log = ($run.stdout + $run.stderr)
-if $run.exit_code != 0 or ($log | str contains OWNED_FOCUS_FAIL) or ($log | str contains ReferenceError) or ($log | str contains TypeError) {
+if ($run.exit_code != 0 or
+    ($log | str contains OWNED_FOCUS_FAIL) or
+    ($log | str contains ReferenceError) or
+    ($log | str contains TypeError)) {
     error make {msg: $'Focus QML failed: ($log)'}
 }
 let receipt = ($log | lines | where {|line| $line | str contains 'OWNED_FOCUS_RESULT '})
@@ -51,8 +55,13 @@ for index in 0..7 {
     let after = ($sandbox | path join $'($index)-focused-crop.png')
     ^magick $ordinary -crop $crop +repage $before
     ^magick $focused -crop $crop +repage $after
-    let changed = (^magick $before $after -compose difference -composite -colorspace Gray -threshold '30%' -format '%[fx:mean*w*h]' info: | str trim | into float)
-    if $changed < 4.0 { error make {msg: $'Production focus paint did not change at least four high-delta pixels: ($index), ($row.entry)'} }
+    let compare = [-compose difference -composite -colorspace Gray -threshold '30%']
+    let changed = (^magick $before $after ...$compare -format '%[fx:mean*w*h]' info:
+        | str trim | into float)
+    if $changed < 4.0 {
+        let detail = $'($index), ($row.entry)'
+        error make {msg: $'Production focus paint did not change at least four high-delta pixels: ($detail)'}
+    }
 }
 rm --recursive --force $sandbox
 print 'PASS actual production close and File Info focus paint in eight light/dark and transparency cases'

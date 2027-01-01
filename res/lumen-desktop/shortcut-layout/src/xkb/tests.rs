@@ -11,12 +11,15 @@ pub(crate) fn keymap(layout: &str) -> String {
             xkb_compatibility {{ include \"complete\" }}; xkb_symbols {{ include \"pc+{layout}+inet(evdev)\" }}; }};"
     );
     let map = parse(&context, &source).unwrap();
+    // SAFETY: Format 1 serializes this live map into a caller-owned allocation.
     let text = unsafe { xkb_keymap_get_as_string(map.0, 1) };
     assert!(!text.is_null());
+    // SAFETY: The checked non-null serialization is terminated and copied before free.
     let value = unsafe { CStr::from_ptr(text) }
         .to_str()
         .unwrap()
         .to_string();
+    // SAFETY: The map serialization uses malloc and the Rust string owns its copy.
     unsafe { libc::free(text.cast()) };
     value
 }

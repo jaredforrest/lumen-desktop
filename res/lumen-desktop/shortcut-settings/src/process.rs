@@ -17,6 +17,7 @@ extern "C" fn interrupted(_: i32) {
     INTERRUPTED.store(true, Ordering::SeqCst);
 }
 pub fn install_interrupts() {
+    // SAFETY: The static C signal handler only stores to a lock-free atomic flag.
     unsafe {
         libc::signal(libc::SIGINT, interrupted as *const () as libc::sighandler_t);
         libc::signal(
@@ -66,7 +67,9 @@ pub fn execute(command: Command, budget: Duration, diagnostic: &Path) -> Result<
 
 fn spawn(mut command: Command) -> Result<(Child, libc::c_int)> {
     let mut previous = 0;
+    // SAFETY: GET writes an int through the exclusive previous pointer.
     if unsafe { libc::prctl(libc::PR_GET_CHILD_SUBREAPER, &mut previous, 0, 0, 0) } != 0
+        // SAFETY: SET accepts the scalar enable flag and unused arguments are zero.
         || unsafe { libc::prctl(libc::PR_SET_CHILD_SUBREAPER, 1, 0, 0, 0) } != 0
     {
         return Err("Cannot own settings provider descendants".into());
@@ -75,6 +78,7 @@ fn spawn(mut command: Command) -> Result<(Child, libc::c_int)> {
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
+    // SAFETY: The child only calls setsid and captures errno without allocating before exec.
     unsafe {
         command.pre_exec(|| {
             if libc::setsid() < 0 {
@@ -87,6 +91,7 @@ fn spawn(mut command: Command) -> Result<(Child, libc::c_int)> {
     let child = match command.spawn() {
         Ok(child) => child,
         Err(error) => {
+            // SAFETY: Restore the saved scalar subreaper flag on spawn failure.
             unsafe {
                 libc::prctl(libc::PR_SET_CHILD_SUBREAPER, previous, 0, 0, 0);
             }
@@ -97,6 +102,7 @@ fn spawn(mut command: Command) -> Result<(Child, libc::c_int)> {
 }
 fn cleanup(child: &mut Child, pid: i32, previous: libc::c_int) -> Result<()> {
     // Keep the leader unreaped until the group is retired, preventing PID reuse.
+    // SAFETY: setsid made this unreaped child the leader of its own process group.
     unsafe {
         libc::kill(-pid, libc::SIGKILL);
     }
@@ -106,6 +112,7 @@ fn cleanup(child: &mut Child, pid: i32, previous: libc::c_int) -> Result<()> {
     let deadline = Instant::now() + Duration::from_secs(1);
     let mut clean = reaped.map(|_| ());
     loop {
+        // SAFETY: The negative group ID selects our provider descendants and null discards status.
         let result = unsafe { libc::waitpid(-pid, std::ptr::null_mut(), libc::WNOHANG) };
         if result < 0 {
             if std::io::Error::last_os_error().raw_os_error() != Some(libc::ECHILD) {
@@ -121,6 +128,7 @@ fn cleanup(child: &mut Child, pid: i32, previous: libc::c_int) -> Result<()> {
             std::thread::sleep(Duration::from_millis(5));
         }
     }
+    // SAFETY: Restore the kernel-provided subreaper flag with no pointer arguments.
     unsafe {
         libc::prctl(libc::PR_SET_CHILD_SUBREAPER, previous, 0, 0, 0);
     }

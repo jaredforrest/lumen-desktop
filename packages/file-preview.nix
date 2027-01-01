@@ -14,7 +14,16 @@ in pkgs.writeTextFile {
   text = ''
     #!${pkgs.nushell}/bin/nu
     def --wrapped main [...args] {
-      $env.PATH = ((${builtins.toJSON (pkgs.lib.makeBinPath [ pkgs.coreutils pkgs.util-linux pkgs.poppler-utils pkgs.ffmpeg-headless ])} | split row ':') ++ $env.PATH)
+      $env.PATH = ((${
+        builtins.toJSON (
+          pkgs.lib.makeBinPath [
+            pkgs.coreutils
+            pkgs.util-linux
+            pkgs.poppler-utils
+            pkgs.ffmpeg-headless
+          ]
+        )
+      } | split row ':') ++ $env.PATH)
       exec ${binary}/bin/lumen-file-preview ...$args
     }
   '';

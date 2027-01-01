@@ -8,7 +8,7 @@ pub(super) fn reorder(
 ) -> Result<()> {
     let first = fixture.point("document-tab-first", 0.5, 0.5)?;
     let third = fixture.point("document-tab-third", 0.5, 0.5)?;
-    fixture.drag(children, pointer, third, first.0 - third.0, 0.0, false)?;
+    fixture.drag(children, pointer, third, (first.0 - third.0, 0.0), false)?;
     wait("tab reorder", || {
         Ok(fixture
             .state()
@@ -31,7 +31,7 @@ pub(super) fn cancel(
 ) -> Result<()> {
     let before = tab_ids(&fixture.state()?)?;
     let pos = fixture.point("document-tab-third", 0.5, 0.5)?;
-    fixture.drag(children, pointer, pos, 90.0, 0.0, true)?;
+    fixture.drag(children, pointer, pos, (90.0, 0.0), true)?;
     require(
         tab_ids(&fixture.state()?)? == before,
         "Escape committed tab drag",
@@ -39,7 +39,7 @@ pub(super) fn cancel(
     fixture.invariant()?;
     checks.push("Escape cancels tab drag even with further motion before release");
     let pos = fixture.point("document-tab-third", 0.5, 0.5)?;
-    fixture.drag(children, pointer, pos, 0.0, 80.0, false)?;
+    fixture.drag(children, pointer, pos, (0.0, 80.0), false)?;
     require(
         tab_ids(&fixture.state()?)? == before,
         "Outside release reordered tabs",

@@ -11,26 +11,21 @@ impl Harness {
 impl Harness {
     pub(super) fn install_reader(
         &mut self,
-        tool: &std::path::Path,
-        orca: &std::path::Path,
-        dispatcher: &std::path::Path,
-        schema_compiler: &std::path::Path,
-        reader_command: &Option<PathBuf>,
-        lock_client: &Option<PathBuf>,
+        tools: &ReaderTools,
         source: &std::path::Path,
     ) -> Result<(Value, PathBuf)> {
+        let ReaderTools {
+            tool,
+            orca,
+            dispatcher,
+            schema_compiler,
+            reader_command,
+            ..
+        } = tools;
         let speech = self.start_speech(tool, dispatcher)?;
         self.schemas(orca, schema_compiler)?;
         let (modal, fixture) = self.prepare_reader(reader_command, source)?;
-        self.manifest(
-            orca,
-            dispatcher,
-            reader_command,
-            lock_client,
-            source,
-            &modal,
-            &fixture,
-        )?;
+        self.manifest(tools, source, &modal, &fixture)?;
         Ok((speech, fixture))
     }
 }
@@ -64,14 +59,15 @@ impl Harness {
             vec!["physical search focus speaks results in traversal order".to_string()];
         let (query, caret, selected) = self.query_selection(fixture, &a11y)?;
         self.test_commands(
-            tool,
-            reader_command,
-            lock_client,
-            protocol,
+            CommandTools {
+                tool,
+                reader_command,
+                lock_client,
+                protocol,
+            },
             &a11y,
             &mut checks,
-            &query,
-            caret,
+            (&query, caret),
         )?;
         self.check_refresh(fixture, &mut checks, &query, caret, &selected)?;
         self.check_removed(fixture, &alpha, &mut checks)?;
@@ -90,35 +86,37 @@ impl Harness {
 impl Harness {
     pub(super) fn finish_reader(
         &mut self,
-        live: &std::path::Path,
-        live_before: &Option<u64>,
-        tool: &std::path::Path,
-        events: &Arc<Mutex<Vec<Value>>>,
-        event_stop: &Arc<AtomicBool>,
-        event_handle: thread::JoinHandle<()>,
-        fixture: &std::path::Path,
+        run: ReaderRun<'_>,
+        Capture {
+            events,
+            event_stop,
+            event_handle,
+        }: Capture<'_>,
         orca_pid: u32,
-        protocol: &std::path::Path,
         checks: &mut Vec<String>,
     ) -> Result<()> {
         unsafe {
             libc::killpg(orca_pid as i32, libc::SIGTERM);
         }
+        let ReaderRun {
+            tool,
+            fixture,
+            protocol,
+            ..
+        } = run;
         let utterances = self.record(tool, events, fixture, checks)?;
         let (accepted, ordered, positions) = self.ordered_speech(tool, protocol)?;
         self.await_transport(tool, protocol, &accepted, &positions)?;
         let captured = self.finish_events(events, event_stop, event_handle, checks)?;
         self.result(
-            live,
-            live_before,
-            tool,
-            fixture,
-            protocol,
+            run,
             checks,
-            &utterances,
-            &ordered,
-            &positions,
-            &captured,
+            Transcript {
+                utterances: &utterances,
+                ordered: &ordered,
+                positions: &positions,
+                captured: &captured,
+            },
         )?;
         Ok(())
     }

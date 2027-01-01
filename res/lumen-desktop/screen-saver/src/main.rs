@@ -63,8 +63,8 @@ fn set_preference(request: &Value) -> Result<Value> {
         .mode(0o600)
         .open(runtime()?.join("screen-saver.lock"))
         .map_err(|e| e.to_string())?;
-    if unsafe { libc::flock(file.as_raw_fd(), libc::LOCK_EX) } != 0 {
-        return Err(std::io::Error::last_os_error().to_string());
+    if let Err(error) = file.lock() {
+        return Err(error.to_string());
     }
     let mut current = json!({"enabled":false,"idleSeconds":300,"motion":true});
     if let Some(saved) = settings(&["read"])?["screenSaver"].as_object() {

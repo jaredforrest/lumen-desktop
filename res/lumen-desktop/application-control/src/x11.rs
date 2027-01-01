@@ -24,6 +24,7 @@ pub fn peer(window:u32)->Result<u32,String> {
             value.split('.').all(|part|!part.is_empty() && part.bytes().all(|byte|byte.is_ascii_digit())));
     if !local{return Err("Force Quit requires the local XWayland display".into());}
     // XCB owns the connection and reply allocations until the paired cleanup.
+    // SAFETY: XCB borrows one Spec. Read one PID only from a live single-value reply before free.
     unsafe {
         let connection=xcb_connect(std::ptr::null(),std::ptr::null_mut());
         if connection.is_null(){return Err("Cannot connect to the application's X server".into());}

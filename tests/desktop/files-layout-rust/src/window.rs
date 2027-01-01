@@ -98,8 +98,7 @@ impl Fixture {
         children: &mut Children,
         pointer: usize,
         pos: (f64, f64),
-        dx: f64,
-        dy: f64,
+        (dx, dy): (f64, f64),
         cancel: bool,
     ) -> Result<()> {
         self.move_to(children, pointer, pos.0, pos.1)?;

@@ -1,4 +1,4 @@
-use super::{HashSet, NaiveDate, Regex, Value, json};
+use super::{HashSet, NaiveDate, Regex, ToolResult, Value, json};
 pub(super) fn quoted(value: &str, keep_slash: bool) -> String {
     let mut result = String::new();
     for byte in value.bytes() {
@@ -12,7 +12,7 @@ pub(super) fn quoted(value: &str, keep_slash: bool) -> String {
     result
 }
 
-pub(super) fn detectors(text: &str) -> Value {
+pub(super) fn detectors(text: &str) -> ToolResult<Value> {
     let mut rows = Vec::new();
     let mut seen = HashSet::new();
     let mut add = |label: String, uri: String| {
@@ -21,7 +21,7 @@ pub(super) fn detectors(text: &str) -> Value {
         }
     };
     for item in Regex::new(r#"https?://[^\s<>\"]+"#)
-        .unwrap()
+        .map_err(|error| error.to_string())?
         .find_iter(text)
     {
         let uri = item
@@ -31,7 +31,7 @@ pub(super) fn detectors(text: &str) -> Value {
         add(uri.clone(), uri);
     }
     for item in Regex::new(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b")
-        .unwrap()
+        .map_err(|error| error.to_string())?
         .find_iter(text)
     {
         let address = item.as_str();
@@ -40,21 +40,21 @@ pub(super) fn detectors(text: &str) -> Value {
             format!("mailto:{}", quoted(address, false)),
         );
     }
-    phone_numbers(text, &mut add);
+    phone_numbers(text, &mut add)?;
     for item in Regex::new(r"\b\d{4}-\d{2}-\d{2}\b")
-        .unwrap()
+        .map_err(|error| error.to_string())?
         .find_iter(text)
     {
         if let Ok(date) = NaiveDate::parse_from_str(item.as_str(), "%Y-%m-%d") {
             add(date.format("%A, %B %d, %Y").to_string(), String::new());
         }
     }
-    json!({"actions":rows})
+    Ok(json!({"actions":rows}))
 }
 
-fn phone_numbers(text: &str, add: &mut impl FnMut(String, String)) {
+fn phone_numbers(text: &str, add: &mut impl FnMut(String, String)) -> ToolResult<()> {
     for item in Regex::new(r"\+?[0-9][0-9 ()-]{7,}[0-9]")
-        .unwrap()
+        .map_err(|error| error.to_string())?
         .find_iter(text)
     {
         if text[..item.start()]
@@ -77,4 +77,5 @@ fn phone_numbers(text: &str, add: &mut impl FnMut(String, String)) {
             add(format!("Call {number}"), format!("tel:{digits}"));
         }
     }
+    Ok(())
 }

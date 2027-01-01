@@ -10,9 +10,11 @@ impl Trash {
         {
             return Err("The personal Trash root changed".into());
         }
+        let root_mount = current.mount;
         inner.root_identity = Some(current);
         if create {
             let name = name(OsStr::new(".lumen-deletion"))?;
+            // SAFETY: root remains open and the directory name is a terminated component.
             if unsafe { libc::mkdirat(root.as_raw_fd(), name.as_ptr(), 0o700) } == 0 {
                 root.sync_all().map_err(|error| error.to_string())?;
             } else if std::io::Error::last_os_error().raw_os_error() != Some(libc::EEXIST) {
@@ -22,7 +24,7 @@ impl Trash {
         let recovery = directory(root.as_raw_fd(), OsStr::new(".lumen-deletion"), true)?;
         let info = stat_fd(&recovery)?;
         let current = identity(&recovery)?;
-        if info.st_mode & 0o077 != 0 || current.mount != inner.root_identity.unwrap().mount {
+        if info.st_mode & 0o077 != 0 || current.mount != root_mount {
             return Err("Trash recovery directory must be private and on the same mount".into());
         }
         if inner

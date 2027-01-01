@@ -4,41 +4,13 @@ pub(super) fn environment(options: &Options) -> Result<(BTreeMap<String, String>
     fs::create_dir(&options.output)?;
     let mut envs = launcher_environment(&options.launcher)?;
     let runtime = PathBuf::from(envs.get("XDG_RUNTIME_DIR").ok_or("Runtime missing")?);
-    for (key, value) in [
-        ("WLR_BACKENDS", "headless"),
-        (
-            "WLR_RENDERER",
-            if options.effects { "gles2" } else { "pixman" },
-        ),
-        (
-            "WLR_RENDERER_FORCE_SOFTWARE",
-            if options.effects { "1" } else { "0" },
-        ),
-        ("WLR_RENDERER_ALLOW_SOFTWARE", "1"),
-        ("LIBGL_ALWAYS_SOFTWARE", "1"),
-        ("WLR_LIBINPUT_NO_DEVICES", "1"),
-        ("QT_QPA_PLATFORM", "wayland"),
-        ("QT_QPA_PLATFORMTHEME", "generic"),
-        ("QT_QUICK_BACKEND", "software"),
-        ("QT_ACCESSIBILITY", "0"),
-        ("NO_AT_BRIDGE", "1"),
-        ("GTK_A11Y", "none"),
-        ("LUMEN_FILE_SERVICE", "0"),
-        ("LUMEN_LAUNCH_SCOPES", "0"),
-        ("LUMEN_NATIVE_WINDOW_CONTROLS", "0"),
-        ("LUMEN_NATIVE_WINDOW_ACTIONS", "0"),
-        ("LUMEN_UNIFIED_OWNED_HEADERS", "1"),
-    ] {
-        envs.insert(key.into(), value.into());
-    }
-    for key in [
-        "DISPLAY",
-        "WAYLAND_DISPLAY",
-        "SWAYSOCK",
-        "AT_SPI_BUS_ADDRESS",
-    ] {
-        envs.remove(key);
-    }
+    setup::defaults(options, &mut envs);
+    envs.insert(
+        "WLR_RENDERER_FORCE_SOFTWARE".into(),
+        if options.effects { "1" } else { "0" }.into(),
+    );
+    envs.insert("WLR_RENDERER_ALLOW_SOFTWARE".into(), "1".into());
+    envs.insert("LIBGL_ALWAYS_SOFTWARE".into(), "1".into());
     envs.insert(
         "DBUS_SYSTEM_BUS_ADDRESS".into(),
         format!("unix:path={}/no-system-bus", runtime.display()),

@@ -13,7 +13,7 @@ pub(super) fn escape(
     )?;
     let original_layout = status["layout"].clone();
     if !f.options.skip_native_escape {
-        gesture(f, desktop, peer, 1360, 180, -800, 150, true)?;
+        gesture(f, (desktop, peer), (1360, 180), (-800, 150), true)?;
         wait_true(
             "Native Escape",
             || Ok(state(f, desktop)?["native"] == false),
@@ -35,7 +35,7 @@ pub(super) fn single(
     peer: &std::path::Path,
     original_layout: &Value,
 ) -> Result<()> {
-    gesture(f, desktop, peer, 1360, 180, -800, 150, false)?;
+    gesture(f, (desktop, peer), (1360, 180), (-800, 150), false)?;
     wait_true("Desktop to peer offer", || {
         Ok(received(&state(f, peer)?) == vec![uri(document)])
     })?;
@@ -51,13 +51,12 @@ pub(super) fn multiple(
     f: &mut Fixture,
     folder: &std::path::Path,
     document: &std::path::Path,
-    desktop: &std::path::Path,
-    peer: &std::path::Path,
+    (desktop, peer): (&std::path::Path, &std::path::Path),
     original_layout: &Value,
 ) -> Result<()> {
     ipc(f, peer, "clear")?;
     ipc(f, desktop, "selectAll")?;
-    gesture(f, desktop, peer, 1360, 180, -800, 150, false)?;
+    gesture(f, (desktop, peer), (1360, 180), (-800, 150), false)?;
     wait_true("Multi-item offer", || {
         Ok(received(&state(f, peer)?).len() == 2)
     })?;

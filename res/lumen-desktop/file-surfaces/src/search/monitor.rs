@@ -1,17 +1,19 @@
 use super::{Duration, HashSet, Index, Ordering, PathBuf, RecursiveMode, Value, Watcher, json};
 impl Index {
     pub fn status(&self) -> Value {
-        let status = self.status.lock().unwrap();
+        let Ok(status) = self.status.lock() else {
+            return json!({
+                "event":"index", "scanning":false, "count":0, "limited":true,
+                "unreadable":1, "roots":self.roots, "error":"Search status is unavailable"
+            });
+        };
         json!({"event":"index","scanning":self.scanning.load(Ordering::SeqCst),"count":status.count,
             "limited":status.limited,"unreadable":status.unreadable,"roots":self.roots})
     }
     pub fn begin_scan(&self, force: bool) -> bool {
-        let recent = self
-            .status
-            .lock()
-            .unwrap()
-            .last_scan
-            .is_some_and(|time| time.elapsed() < Duration::from_secs(60));
+        let Ok(status) = self.status.lock() else { return false };
+        let recent = status.last_scan.is_some_and(|time| time.elapsed() < Duration::from_secs(60));
+        drop(status);
         if !force && recent {
             return false;
         }
@@ -49,12 +51,15 @@ impl Index {
         }
         *watched = valid;
         if failed > 0 {
-            let mut status = self.status.lock().unwrap();
-            status.limited = true;
-            status.unreadable += failed;
-            drop(status);
-            (self.emit)(self.status());
+            self.report_unreadable(failed);
         }
+    }
+    pub(super) fn report_unreadable(&self, count: usize) {
+        if let Ok(mut status) = self.status.lock() {
+            status.limited = true;
+            status.unreadable += count;
+        }
+        (self.emit)(self.status());
     }
     pub fn is_scanning(&self) -> bool {
         self.scanning.load(Ordering::SeqCst)

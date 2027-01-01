@@ -86,15 +86,16 @@ impl Case<'_> {
                 f,
                 &current,
                 before,
-                name,
-                mode,
-                reduced,
-                native_before,
-                identifier,
+                SurfaceMode {
+                    name,
+                    mode,
+                    reduced,
+                },
+                (native_before, identifier),
             )?;
             let path = f.out.join(format!("{name}-{mode}-{index}.png"));
             let evidence = wait("painted transparency", 12, || {
-                paint(&f, &path, name, mode, &current, &palette)
+                paint(&f, &path, (name, mode), &current, &palette)
             })?;
             frames.push(
                 json!({"reduced":reduced,"state":current,"capture":s(&path),"paint":evidence}),
@@ -113,15 +114,21 @@ impl Case<'_> {
         Ok(frames)
     }
 }
+struct SurfaceMode<'a> {
+    name: &'a str,
+    mode: &'a str,
+    reduced: bool,
+}
 fn verify(
     f: &Session,
     current: &Value,
     before: &Value,
-    name: &str,
-    mode: &str,
-    reduced: bool,
-    native_before: &Option<Value>,
-    identifier: &Option<Value>,
+    SurfaceMode {
+        name,
+        mode,
+        reduced,
+    }: SurfaceMode<'_>,
+    (native_before, identifier): (&Option<Value>, &Option<Value>),
 ) -> Result<()> {
     ensure(
         geometry(&current) == geometry(&before),

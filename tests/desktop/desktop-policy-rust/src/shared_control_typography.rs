@@ -52,22 +52,7 @@ mod brightness;
 mod forms;
 mod reconnect;
 fn configure(ctx: &mut Context) -> Result<PathBuf> {
-    for (key, value) in [
-        ("LUMEN_UNIFIED_OWNED_HEADERS", "1"),
-        ("LUMEN_NATIVE_WINDOW_CONTROLS", "0"),
-        ("LUMEN_NATIVE_WINDOW_ACTIONS", "0"),
-        ("LUMEN_FILE_SERVICE", "0"),
-        ("LUMEN_LAUNCH_SCOPES", "0"),
-        ("LUMEN_NEARBY_SHARING_PROVIDER", ""),
-    ] {
-        ctx.vars.insert(key.into(), value.into());
-    }
-    let palette = load(&ctx.repo.join("res/lumen-desktop/appearance/palette.json"))?;
-    save(
-        &ctx.root.0.join("appearance.json"),
-        &json!({"font":palette["font"],"palette":palette["light"],
-        "preferences":{"textScale":1.5,"reduceMotion":true,"reduceTransparency":true}}),
-    )?;
+    crate::configure_enlarged_controls(ctx)?;
     let bin = ctx.root.0.join("bin");
     fs::create_dir(&bin)?;
     let executable = std::env::current_exe()?

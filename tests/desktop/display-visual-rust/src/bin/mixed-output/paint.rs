@@ -19,11 +19,12 @@ pub(super) fn paint(
     f: &Session,
     path: &Path,
     kind: &str,
-    output: &str,
-    scale: f64,
-    display: &Value,
-    box_: &Value,
-    before: &Value,
+    Output {
+        output,
+        scale,
+        display,
+    }: Output<'_>,
+    (box_, before): (&Value, &Value),
 ) -> Result<Option<Value>> {
     f.capture(path, &["-o", output, "-s", &scale.to_string()])?;
     let image = Raster::read(path)?;

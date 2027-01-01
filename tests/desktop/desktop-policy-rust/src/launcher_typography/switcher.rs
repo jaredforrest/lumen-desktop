@@ -25,8 +25,7 @@ fn capacity(row: &Value, baseline: &Value, palette: &Value) -> Result<()> {
 }
 fn scale_captions(
     ctx: &Context,
-    mode: &str,
-    small: bool,
+    (mode, small): (&str, bool),
     scale: &str,
     baseline: &Value,
     palette: &Value,
@@ -107,7 +106,7 @@ pub(super) fn check(
     let baseline = baseline(ctx, mode, palette)?;
     let default_paint = painted(ctx, &format!("{mode}-{small}-switcher-default"), false)?;
     for scale in ["1.15", "1.3", "1.5"] {
-        scale_captions(ctx, mode, small, scale, &baseline, palette)?;
+        scale_captions(ctx, (mode, small), scale, &baseline, palette)?;
     }
     choose(ctx, keyboard)?;
     Ok(

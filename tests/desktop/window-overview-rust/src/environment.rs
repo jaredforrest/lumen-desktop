@@ -1,4 +1,7 @@
 use super::*;
+#[path = "../../fixture-support/private_bus.rs"]
+mod private_bus;
+
 pub(super) fn environment(launcher: &Path, private: &PrivateRoot) -> Result<Environment> {
     let mut values = launcher_environment(launcher)?;
     for key in [
@@ -14,33 +17,7 @@ pub(super) fn environment(launcher: &Path, private: &PrivateRoot) -> Result<Envi
         fs::set_permissions(&path, fs::Permissions::from_mode(0o700))?;
         values.insert(key.to_owned(), path.display().to_string());
     }
-    for key in [
-        "SWAYSOCK",
-        "WAYLAND_DISPLAY",
-        "DISPLAY",
-        "DBUS_SESSION_BUS_ADDRESS",
-        "AT_SPI_BUS_ADDRESS",
-    ] {
-        values.remove(key);
-    }
-    for (key, value) in [
-        ("WLR_BACKENDS", "headless"),
-        ("WLR_HEADLESS_OUTPUTS", "1"),
-        ("WLR_RENDERER", "pixman"),
-        ("WLR_LIBINPUT_NO_DEVICES", "1"),
-        ("QT_QPA_PLATFORM", "wayland"),
-        // This headless compositor has no input-method service. Use Qt’s local Compose handler.
-        ("QT_IM_MODULE", "compose"),
-        ("QT_QUICK_BACKEND", "software"),
-        ("QT_QPA_PLATFORMTHEME", "generic"),
-        ("QT_NO_XDG_DESKTOP_PORTAL", "1"),
-        ("QT_ACCESSIBILITY", "0"),
-        ("QT_LINUX_ACCESSIBILITY_ALWAYS_ON", "0"),
-        ("NO_AT_BRIDGE", "1"),
-        ("GTK_A11Y", "none"),
-    ] {
-        values.insert(key.to_owned(), value.to_owned());
-    }
+    isolated::headless(&mut values);
     Ok(values)
 }
 pub(super) fn bus(private: &PrivateRoot, values: &mut Environment, output: &Path) -> Result<Child> {
@@ -54,27 +31,13 @@ pub(super) fn bus(private: &PrivateRoot, values: &mut Environment, output: &Path
         ),
     )?;
     let bus_log = File::create(output.join("bus.log"))?;
-    let mut bus = Command::new(program("dbus-daemon", &*values)?)
-        .arg("--nofork")
-        .arg("--print-address=1")
-        .arg(format!("--config-file={}", bus_config.display()))
-        .env_clear()
-        .envs(&*values)
+    let mut bus = private_bus::daemon(program("dbus-daemon", &*values)?, &bus_config, &*values)
         .stdin(Stdio::null())
-        .stdout(Stdio::piped())
         .stderr(Stdio::from(bus_log))
         .process_group(0)
         .spawn()?;
     let stdout = bus.stdout.take().ok_or("Bus address pipe missing")?;
-    let (sender, receiver) = mpsc::channel();
-    thread::spawn(move || {
-        let mut address = String::new();
-        let result = BufReader::new(stdout)
-            .read_line(&mut address)
-            .map(|_| address);
-        let _ = sender.send(result);
-    });
-    let address = receiver.recv_timeout(Duration::from_secs(5))??;
+    let address = bus_address(stdout)?;
     require(
         address.starts_with("unix:"),
         format!(
@@ -84,4 +47,15 @@ pub(super) fn bus(private: &PrivateRoot, values: &mut Environment, output: &Path
     )?;
     values.insert("DBUS_SESSION_BUS_ADDRESS".into(), address.trim().into());
     Ok(bus)
+}
+fn bus_address(stdout: std::process::ChildStdout) -> Result<String> {
+    let (sender, receiver) = mpsc::channel();
+    thread::spawn(move || {
+        let mut address = String::new();
+        let result = BufReader::new(stdout)
+            .read_line(&mut address)
+            .map(|_| address);
+        let _ = sender.send(result);
+    });
+    Ok(receiver.recv_timeout(Duration::from_secs(5))??)
 }

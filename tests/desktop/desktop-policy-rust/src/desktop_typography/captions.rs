@@ -31,31 +31,7 @@ fn painted_caption(ctx: &Context, capture: &Path, caption: &Value) -> Result<boo
             "histogram:info:",
         ],
     )?;
-    let mut pixels = 0usize;
-    for line in histogram.lines() {
-        let Some((count, rest)) = line.trim().split_once(':') else {
-            continue;
-        };
-        let Some((_, tuple)) = rest.split_once('(') else {
-            continue;
-        };
-        let Some((tuple, _)) = tuple.split_once(')') else {
-            continue;
-        };
-        let channels = tuple
-            .split(',')
-            .take(3)
-            .map(|part| part.trim().parse::<i32>())
-            .collect::<std::result::Result<Vec<_>, _>>()?;
-        if channels.len() == 3
-            && channels
-                .iter()
-                .enumerate()
-                .all(|(index, value)| (value - ink[index] as i32).abs() < 30)
-        {
-            pixels += count.trim().parse::<usize>()?;
-        }
-    }
+    let pixels = crate::histogram::ink(&histogram, ink, 29)?;
     Ok(pixels >= 10)
 }
 

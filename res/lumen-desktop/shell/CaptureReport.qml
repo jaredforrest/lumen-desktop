@@ -26,6 +26,10 @@ PanelSurface {
         }
         PanelLabel {Accessible.role:Accessible.StaticText;Accessible.name:text;width:parent.width;
             wrapMode:Text.WordWrap;text:root.snapshot.coverage;textFormat:Text.PlainText;color:Theme.colors.muted}
-        PanelLabel {Accessible.role:Accessible.StaticText;Accessible.name:text;width:parent.width;wrapMode:Text.WordWrap;text:"Audio may include system-audio monitoring. Video observations do not identify camera versus screen capture. These observations do not grant or revoke permissions.";color:Theme.colors.muted}
+        PanelLabel {Accessible.role:Accessible.StaticText;Accessible.name:text;
+            width:parent.width;wrapMode:Text.WordWrap;text:
+                "Audio may include system-audio monitoring. Video observations do not identify camera versus " +
+                    "screen capture. These observations do not grant or revoke permissions.";
+            color:Theme.colors.muted}
     }
 }

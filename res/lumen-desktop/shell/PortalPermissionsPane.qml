@@ -25,7 +25,10 @@ Column {
     Keys.onEscapePressed:if(pending!==null)cancel()
     function cancel(){pending=null;pendingAction="";}
     PanelLabel {text:"Saved portal permissions";font.weight:Font.DemiBold}
-    PanelLabel {width:root.width;wrapMode:Text.WordWrap;text:"Saved decisions for apps using desktop portals. This does not list active capture or control all native app access. Microphone permissions are not managed here.";color:Theme.colors.muted}
+    PanelLabel {width:root.width;wrapMode:Text.WordWrap;text:
+            "Saved decisions for apps using desktop portals. This does not list active capture or control all " +
+                "native app access. Microphone permissions are not managed here.";
+        color:Theme.colors.muted}
     StatusMessage {width:root.width;visible:root.service.error!=="";text:root.service.error;severity:"error"}
     StatusMessage {width:root.width;visible:root.service.message!=="";text:root.service.message;severity:"success"}
     PanelLabel {width:root.width;visible:!root.service.busy && root.service.facts.available &&
@@ -45,7 +48,10 @@ Column {
             PanelLabel {objectName:"portal-permission-exact-target";width:parent.width;wrapMode:Text.WrapAnywhere;
                 text:root.pending?"App ID: "+root.pending.appId+"\nCapability: "+root.pending.capability+"\nResource: "+
                     root.pending.resource+"\nCurrent decision: "+root.pending.decision:""}
-            PanelLabel {width:parent.width;wrapMode:Text.WordWrap;text:"Only this saved portal entry will change. Other apps and resources stay unchanged. Existing capture may continue; stop it in the sharing app.";color:Theme.colors.muted}
+            PanelLabel {width:parent.width;wrapMode:Text.WordWrap;text:
+                    "Only this saved portal entry will change. Other apps and resources stay unchanged. " +
+                        "Existing capture may continue; stop it in the sharing app.";
+                color:Theme.colors.muted}
             DialogButton {objectName:"portal-permission-confirm";text:"Confirm";destructive:true;
                 enabled:root.pending!==null && !root.service.busy;
                 onClicked:{const row=root.pending,action=root.pendingAction;root.cancel();

@@ -1,47 +1,71 @@
 use super::{
-    AsRawFd, Cooperative, Duration, Lifecycle, ObservationStore, PathBuf, Read, Result, SessionEnd,
-    UnixStream, Value, commands, emit, epoch, fs, pending, receive, refresh, send,
+    AsRawFd, Compositor, Duration, Lifecycle, Monitor, ObservationStore, PathBuf, Read, Result,
+    UnixStream, Value, commands, epoch, fs, receive, send,
 };
-pub(super) fn observe(
-    lifecycle: &mut Lifecycle,
-    session: &mut SessionEnd,
-    protocol: &Cooperative,
-    store: &mut Option<ObservationStore>,
-    last: &mut Option<String>,
-) -> Result<()> {
-    let path =
-        PathBuf::from(std::env::var_os("SWAYSOCK").ok_or("No supported compositor session")?);
-    let identity = epoch(&path)?;
-    let boot_id =
-        fs::read_to_string("/proc/sys/kernel/random/boot_id").map_err(|error| error.to_string())?;
-    let runtime = PathBuf::from(
-        std::env::var_os("XDG_RUNTIME_DIR").ok_or("No private desktop runtime directory")?,
-    );
-    *store = Some(ObservationStore::new(&runtime, &identity, boot_id.trim())?);
-    let events = subscribe(&path)?;
-    let mut query = query_stream(&path)?;
-    if let Some(store) = store {
-        let saved = store.load_state();
-        lifecycle.recover(&identity, &saved.processes);
-        lifecycle.activation_history = saved.history;
-        lifecycle.window_history = saved.windows;
-        lifecycle.prune();
+impl Monitor {
+    pub(super) fn observe(&mut self) -> Result<()> {
+        let Self {
+            lifecycle, store, ..
+        } = self;
+        let path =
+            PathBuf::from(std::env::var_os("SWAYSOCK").ok_or("No supported compositor session")?);
+        let identity = epoch(&path)?;
+        let boot_id = fs::read_to_string("/proc/sys/kernel/random/boot_id")
+            .map_err(|error| error.to_string())?;
+        let runtime = PathBuf::from(
+            std::env::var_os("XDG_RUNTIME_DIR").ok_or("No private desktop runtime directory")?,
+        );
+        *store = Some(ObservationStore::new(&runtime, &identity, boot_id.trim())?);
+        let events = subscribe(&path)?;
+        let mut query = query_stream(&path)?;
+        if let Some(store) = store {
+            let saved = store.load_state();
+            lifecycle.recover(&identity, &saved.processes);
+            lifecycle.activation_history = saved.history;
+            lifecycle.window_history = saved.windows;
+            lifecycle.prune();
+        }
+        send(&mut query, 7, "")?;
+        let (version_kind, version) = receive(&mut query)?;
+        lifecycle.native_guard_available =
+            version_kind == 7 && version["native_focus_guard"].as_u64() == Some(2);
+        let mut live = Compositor {
+            events,
+            query,
+            path,
+            identity,
+            nodes: Vec::new(),
+        };
+        self.refresh(&mut live)?;
+        self.lifecycle.observe_focus(&live.nodes);
+        self.emit(true, "", None);
+        live.events
+            .set_read_timeout(None)
+            .map_err(|error| error.to_string())?;
+        self.drive(live)
     }
-    send(&mut query, 7, "")?;
-    let (version_kind, version) = receive(&mut query)?;
-    lifecycle.native_guard_available =
-        version_kind == 7 && version["native_focus_guard"].as_u64() == Some(2);
-    let nodes = refresh(
-        &mut query, &path, &identity, lifecycle, session, protocol, store, last,
-    )?;
-    lifecycle.observe_focus(&nodes);
-    emit(true, lifecycle, session, store, last, "", None);
-    events
-        .set_read_timeout(None)
-        .map_err(|error| error.to_string())?;
-    drive(
-        events, nodes, query, path, identity, lifecycle, session, protocol, store, last,
-    )
+
+    fn drive(&mut self, mut live: Compositor) -> Result<()> {
+        let mut input = Vec::new();
+        loop {
+            let Some(polls) = poll(&live.events, &self.lifecycle)? else {
+                continue;
+            };
+            if polls[0].revents != 0 && self.pending(&mut live)?.is_none() {
+                eprintln!("Application observer stopped: compositor shutdown");
+                return Ok(());
+            }
+            if polls[1].revents != 0
+                && !read_commands(&mut input, |data| commands::handle(data, &mut live, self))?
+            {
+                return Ok(());
+            }
+            self.lifecycle.prune();
+            self.session
+                .tick(&live.nodes, &mut self.lifecycle, &self.protocol);
+            self.emit(true, "", None);
+        }
+    }
 }
 fn subscribe(path: &PathBuf) -> Result<UnixStream> {
     let mut events = UnixStream::connect(&path).map_err(|error| error.to_string())?;
@@ -69,65 +93,6 @@ fn query_stream(path: &PathBuf) -> Result<UnixStream> {
         .map_err(|error| error.to_string())?;
     Ok(query)
 }
-fn drive(
-    mut events: UnixStream,
-    mut nodes: Vec<Value>,
-    mut query: UnixStream,
-    path: PathBuf,
-    identity: String,
-    lifecycle: &mut Lifecycle,
-    session: &mut SessionEnd,
-    protocol: &Cooperative,
-    store: &mut Option<ObservationStore>,
-    last: &mut Option<String>,
-) -> Result<()> {
-    let mut input = Vec::new();
-    loop {
-        let Some(polls) = poll(&events, lifecycle)? else {
-            continue;
-        };
-        if polls[0].revents != 0 {
-            if pending(
-                &mut events,
-                &mut nodes,
-                &mut query,
-                &path,
-                &identity,
-                lifecycle,
-                session,
-                protocol,
-                store,
-            )?
-            .is_none()
-            {
-                eprintln!("Application observer stopped: compositor shutdown");
-                return Ok(());
-            }
-        }
-        if polls[1].revents != 0 {
-            if !read_commands(&mut input, |data| {
-                commands::handle(
-                    data,
-                    &mut events,
-                    &mut nodes,
-                    &mut query,
-                    &path,
-                    &identity,
-                    lifecycle,
-                    session,
-                    protocol,
-                    store,
-                    last,
-                )
-            })? {
-                return Ok(());
-            }
-        }
-        lifecycle.prune();
-        session.tick(&nodes, lifecycle, protocol);
-        emit(true, lifecycle, session, store, last, "", None);
-    }
-}
 fn poll(events: &UnixStream, lifecycle: &Lifecycle) -> Result<Option<Vec<libc::pollfd>>> {
     let mut polls = vec![
         libc::pollfd {
@@ -148,6 +113,7 @@ fn poll(events: &UnixStream, lifecycle: &Lifecycle) -> Result<Option<Vec<libc::p
             revents: 0,
         });
     }
+    // SAFETY: polls is an exclusive contiguous array of exactly the supplied number of pollfds.
     let status = unsafe { libc::poll(polls.as_mut_ptr(), polls.len() as libc::nfds_t, 1000) };
     if status < 0 {
         if std::io::Error::last_os_error().kind() == std::io::ErrorKind::Interrupted {

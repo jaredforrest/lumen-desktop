@@ -60,9 +60,13 @@ pub struct Held {
     trace: Vec<String>,
     record: PathBuf,
 }
+enum KeyboardMode {
+    Held { reverse: bool },
+    Layout,
+}
 impl Held {
     pub fn start(ctx: &Context, reverse: bool, repeat: usize) -> Result<Self> {
-        let mut result = Self::spawn(ctx, reverse, true)?;
+        let mut result = Self::spawn(ctx, KeyboardMode::Held { reverse })?;
         result.event('m', 64 | if reverse { 1 } else { 0 }, 0)?;
         result.event('k', 125, 1)?;
         for _ in 0..repeat {
@@ -71,14 +75,14 @@ impl Held {
         Ok(result)
     }
     pub fn select_layout(ctx: &Context) -> Result<Self> {
-        let mut result = Self::spawn(ctx, false, false)?;
+        let mut result = Self::spawn(ctx, KeyboardMode::Layout)?;
         // A bare Control modifier edge selects this real seat keyboard without
         // invoking any fixture command or synthesizing text/shortcut keypresses.
         result.event('m', 4, 0)?;
         result.event('m', 0, 0)?;
         Ok(result)
     }
-    fn spawn(ctx: &Context, reverse: bool, held: bool) -> Result<Self> {
+    fn spawn(ctx: &Context, mode: KeyboardMode) -> Result<Self> {
         static SERIAL: AtomicUsize = AtomicUsize::new(0);
         let id = SERIAL.fetch_add(1, Ordering::Relaxed);
         let tool = ctx
@@ -115,8 +119,8 @@ impl Held {
             input,
             output,
             serial: 0,
-            reverse,
-            held,
+            reverse: matches!(mode, KeyboardMode::Held { reverse: true }),
+            held: matches!(mode, KeyboardMode::Held { .. }),
             trace: vec!["ready".into()],
             record: ctx.opt.output.join(format!("held-keyboard-{id}.json")),
         })

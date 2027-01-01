@@ -48,8 +48,7 @@ pub(super) fn search(
     f: &mut Session,
     pointer: usize,
     qml: &Path,
-    box_: &Value,
-    before: &Value,
+    (box_, before): (&Value, &Value),
     title: &str,
 ) -> Result<()> {
     let target = &before["search"];

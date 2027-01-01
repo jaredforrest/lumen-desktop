@@ -51,18 +51,24 @@ unsafe extern "C" {
 struct Context(*mut c_void);
 impl Drop for Context {
     fn drop(&mut self) {
+        if self.0.is_null() { return; }
+        // SAFETY: Release the context reference owned by this wrapper exactly once.
         unsafe { xkb_context_unref(self.0) }
     }
 }
 struct Map(*mut c_void);
 impl Drop for Map {
     fn drop(&mut self) {
+        if self.0.is_null() { return; }
+        // SAFETY: Release the map reference acquired by parse when its owner drops.
         unsafe { xkb_keymap_unref(self.0) }
     }
 }
 struct State(*mut c_void);
 impl Drop for State {
     fn drop(&mut self) {
+        if self.0.is_null() { return; }
+        // SAFETY: Release the state reference after the final symbol lookup.
         unsafe { xkb_state_unref(self.0) }
     }
 }
@@ -76,6 +82,7 @@ pub struct Model {
 }
 fn context() -> Result<Context, String> {
     // Expanded production keymaps must not consult the user's environment or includes.
+    // SAFETY: Only the two supported no-defaults flags are supplied, with no pointers.
     let value = Context(unsafe { xkb_context_new(1 | 2) });
     if value.0.is_null() {
         Err("Keyboard context unavailable".into())
@@ -88,6 +95,7 @@ fn parse(context: &Context, text: &str) -> Result<Map, String> {
         return Err("Keyboard keymap limit exceeded".into());
     }
     let text = CString::new(text).map_err(|_| "Invalid keyboard keymap")?;
+    // SAFETY: Context is live and the bounded CString stays valid for parsing.
     let map = Map(unsafe { xkb_keymap_new_from_string(context.0, text.as_ptr(), 1, 0) });
     if map.0.is_null() {
         Err("Keyboard keymap could not be read".into())
@@ -95,31 +103,34 @@ fn parse(context: &Context, text: &str) -> Result<Map, String> {
         Ok(map)
     }
 }
-fn syms(pointer: *const u32, count: c_int) -> Vec<u32> {
+/// # Safety
+/// The non-null pointer must refer to count symbols from the current XKB query.
+unsafe fn syms(pointer: *const u32, count: c_int) -> Vec<u32> {
     if pointer.is_null() || !(0..=8).contains(&count) {
         return vec![];
     }
+    // SAFETY: The caller supplies the active XKB array. Copy at most eight words before reuse.
     unsafe { std::slice::from_raw_parts(pointer, count as usize) }.to_vec()
 }
 
 mod model;
 fn symbol_name(symbol: u32) -> String {
-    let mut buffer = [0i8; 128];
-    let n = unsafe { xkb_keysym_to_utf8(symbol, buffer.as_mut_ptr(), buffer.len()) };
-    if n > 1 {
-        let value = unsafe { CStr::from_ptr(buffer.as_ptr()) }
-            .to_string_lossy()
+    let mut buffer = [0u8; 128];
+    // SAFETY: The buffer is writable for the advertised length including terminator.
+    let n = unsafe { xkb_keysym_to_utf8(symbol, buffer.as_mut_ptr().cast(), buffer.len()) };
+    if n > 1 && n as usize <= buffer.len() {
+        let value = String::from_utf8_lossy(&buffer[..n as usize - 1])
             .to_string();
         if !value.chars().any(char::is_control) {
             return value.to_uppercase();
         }
     }
-    let n = unsafe { xkb_keysym_get_name(symbol, buffer.as_mut_ptr(), buffer.len()) };
+    // SAFETY: The full array is available for the XKB name and its terminator.
+    let n = unsafe { xkb_keysym_get_name(symbol, buffer.as_mut_ptr().cast(), buffer.len()) };
     if n <= 0 || n >= 128 {
         return String::new();
     }
-    let value = unsafe { CStr::from_ptr(buffer.as_ptr()) }
-        .to_string_lossy()
+    let value = String::from_utf8_lossy(&buffer[..n as usize])
         .to_string();
     match value.as_str() {
         "Return" => "Enter".into(),
@@ -130,6 +141,7 @@ fn symbol_name(symbol: u32) -> String {
 }
 pub fn symbol(name: &str) -> u32 {
     CString::new(name)
+        // SAFETY: CString owns a terminated symbol name through this lookup.
         .map(|s| unsafe { xkb_keysym_from_name(s.as_ptr(), 1) })
         .unwrap_or(0)
 }

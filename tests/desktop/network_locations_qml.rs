@@ -1,5 +1,6 @@
 //! Exercise the visible and accessible connectivity states in real QML.
 mod private_qml_root;
+mod offline_quickshell;
 use std::fs;
 mod offscreen_shell;
 use std::process::Command;
@@ -46,14 +47,7 @@ fn exercise(root: &std::path::Path) -> std::io::Result<()> {
             .replace("LUMEN_PROVIDER_BINARY", &provider.display().to_string()),
     )?;
     let output = offscreen_shell::run(
-        Command::new("quickshell")
-            .args(["-p", root.to_str().unwrap()])
-            .env(
-                "DBUS_SYSTEM_BUS_ADDRESS",
-                format!("unix:path={}/no-system", root.display()),
-            )
-            .env("PULSE_SERVER", format!("unix:{}/no-audio", root.display()))
-            .env("PIPEWIRE_REMOTE", "no-pipewire"),
+        &mut offline_quickshell::command(root),
         root,
         1000,
     )?;

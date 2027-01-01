@@ -2,7 +2,6 @@ use serde_json::{Value, json};
 use std::env;
 use std::fs::{self, OpenOptions};
 use std::io::{Read, Write};
-use std::os::fd::AsRawFd;
 use std::os::unix::fs::OpenOptionsExt;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
@@ -63,6 +62,9 @@ fn context(data: &Value) -> Result<Value> {
     .map_err(|e| e.to_string());
 }
 fn handle(data: &Value) -> Result<Value> {
+    dispatch(data, preferences::state_path)
+}
+fn dispatch(data: &Value, path: impl FnOnce() -> Result<PathBuf>) -> Result<Value> {
     let action = required(data, "action")?;
     if ["spelling", "learn", "detect", "copy", "ocr"].contains(&action) {
         return context(data);
@@ -74,8 +76,8 @@ fn handle(data: &Value) -> Result<Value> {
         "status" | "automatic-replacements" | "language" => preferences::options(action, data),
         "save-shortcut" => menu::save_shortcut(data),
         "selection" => Ok(json!({"text":editing::selection()?})),
-        "save" => preferences::save(data),
-        "delete" => preferences::delete(data),
+        "save" => preferences::save(data, path),
+        "delete" => preferences::delete(data, path),
         "menu" => menu(required(data, "path")?, None),
         "stop" => {
             stop("lumen-text-speech.service");
@@ -89,6 +91,7 @@ fn handle(data: &Value) -> Result<Value> {
     }
 }
 fn main() {
+    // SAFETY: umask takes a scalar mask before any speech or editing work starts.
     unsafe {
         libc::umask(0o077);
     }

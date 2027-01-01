@@ -24,7 +24,7 @@ pub(super) fn covered(
 ) -> Result<()> {
     let (x, y, neighbor_before, target_before) = cover(ctx, pair, target_node)?;
     let counts_before = counts(&pair.neighbor_path)?;
-    drag(ctx, x, y, 16, 0, rapid)?;
+    drag(ctx, (x, y), (16, 0), rapid)?;
     wait("topmost GTK neighbor input", || {
         Ok(
             (counts(&pair.neighbor_path)? == (counts_before.0 + 1, counts_before.1 + 1))
@@ -45,12 +45,12 @@ pub(super) fn minimum(
     (ox, oy): (i64, i64),
     rapid: bool,
 ) -> Result<()> {
-    move_window(ctx, &pair.neighbor_id, ox + 10, oy + 20, 184, 154)?;
+    move_window(ctx, &pair.neighbor_id, (ox + 10, oy + 20), (184, 154))?;
     ack(ctx, &pair.neighbor_id, &pair.neighbor_path)?;
     focus(ctx, &pair.target_id)?;
     let target_node = ack(ctx, &pair.target_id, &pair.target_path)?;
     let (x, y) = sample(&target_node, 1, 1)?;
-    drag(ctx, x, y, -200, -180, rapid)?;
+    drag(ctx, (x, y), (-200, -180), rapid)?;
     let small = wait("GTK minimum-size clamp", || {
         let Some(row) = configured(ctx, &pair.target_id, &pair.target_path)? else {
             return Ok(None);
@@ -92,10 +92,10 @@ pub(super) fn client_resize(ctx: &Context, pair: &Pair) -> Result<()> {
     Ok(())
 }
 fn position(ctx: &mut Context, pair: &Pair, (ox, oy): (i64, i64)) -> Result<(Value, Frame, Frame)> {
-    move_window(ctx, &pair.target_id, ox + 220, oy + 180, 300, 230)?;
+    move_window(ctx, &pair.target_id, (ox + 220, oy + 180), (300, 230))?;
     let target_node = ack(ctx, &pair.target_id, &pair.target_path)?;
     let before = frame(&target_node)?;
-    move_window(ctx, &pair.neighbor_id, ox + 10, oy + 20, 184, 154)?;
+    move_window(ctx, &pair.neighbor_id, (ox + 10, oy + 20), (184, 154))?;
     ack(ctx, &pair.neighbor_id, &pair.neighbor_path)?;
     focus(ctx, &pair.target_id)?;
     let neighbor_before = frame(&node(ctx, &pair.neighbor_id)?)?;
@@ -106,10 +106,8 @@ fn cover(ctx: &Context, pair: &Pair, target_node: &Value) -> Result<(f64, f64, F
     move_window(
         ctx,
         &pair.neighbor_id,
-        x as i64 - 40,
-        y as i64 - 65,
-        184,
-        154,
+        (x as i64 - 40, y as i64 - 65),
+        (184, 154),
     )?;
     ack(ctx, &pair.neighbor_id, &pair.neighbor_path)?;
     focus(ctx, &pair.neighbor_id)?;

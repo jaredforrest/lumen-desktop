@@ -69,26 +69,3 @@ pub(super) fn processes(
     }
     Ok(())
 }
-pub(super) fn logs(ctx: &mut Context) -> Result<()> {
-    save(&ctx.opt.output.join("final-tree.json"), &ctx.tree()?)?;
-    for entry in fs::read_dir(&ctx.opt.output)? {
-        let entry = entry?;
-        let path = entry.path();
-        if path.extension().is_some_and(|v| v == "log") {
-            let content = fs::read_to_string(&path)?;
-            need(
-                ![
-                    "ResourceWarning",
-                    "Exception ignored",
-                    "Binding loop",
-                    "ReferenceError",
-                    "TypeError",
-                ]
-                .iter()
-                .any(|marker| content.contains(marker)),
-                format!("Fixture log problem in {}", path.display()),
-            )?;
-        }
-    }
-    Ok(())
-}

@@ -15,6 +15,8 @@ const MAX_REVISION: u64 = 9_007_199_254_740_991;
 const DOMAIN: &[u8] = b"Lumen.ManagedWindowInventory.v1\0";
 #[derive(Debug, PartialEq)]
 struct View {
+    id: i64,
+    foreign: String,
     node: Value,
     canonical: Value,
 }
@@ -125,14 +127,7 @@ impl Inventory {
                 .iter()
                 .map(|node| {
                     let row = view(node)?;
-                    if !ids.insert(row.node["id"].as_i64().unwrap())
-                        || !foreign.insert(
-                            row.node["foreign_toplevel_identifier"]
-                                .as_str()
-                                .unwrap()
-                                .to_owned(),
-                        )
-                    {
+                    if !ids.insert(row.id) || !foreign.insert(row.foreign.clone()) {
                         return Err("Duplicate managed inventory identity".into());
                     }
                     used = used
@@ -147,7 +142,7 @@ impl Inventory {
                     Ok(row)
                 })
                 .collect::<Result<Vec<_>>>()?;
-            views.sort_by_key(|view| view.node["id"].as_i64().unwrap());
+            views.sort_by_key(|view| view.id);
             Ok(views)
         })()
         .ok();

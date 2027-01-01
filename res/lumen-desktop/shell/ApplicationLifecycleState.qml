@@ -91,7 +91,10 @@ QtObject {
                 const result=value.result.nativeFocus;
                 if(!root.nativePending)return;
                 if(result.requestId!==root.nativeRequest || typeof result.requested!=="boolean"){
-                    root.cancelNative("The desktop returned an unexpected window response. Its result is uncertain; wait for reconnection.",true);return;
+                    root.cancelNative(
+                        "The desktop returned an unexpected window response. Its result is uncertain; wait for " +
+                            "reconnection.",
+                        true);return;
                 }
                 root.nativeDeadline.stop();root.nativePending=false;root.nativeRequest="";
                 root.nativeFocusResult(result);
@@ -115,12 +118,18 @@ QtObject {
                 const value=JSON.parse(data);
                 if(!value || typeof value!=="object" || Array.isArray(value) ||
                         typeof value.available!=="boolean")throw Error("Invalid observation response");
-                if(value.available!==true && root.nativePending){root.cancelNative("The desktop disconnected during the window request. Its result is uncertain; wait for reconnection.",true);return;}
+                if(value.available!==true && root.nativePending){root.cancelNative(
+                        "The desktop disconnected during the window request. Its result is uncertain; wait for " +
+                            "reconnection.",
+                        true);return;}
                 root.updateSession(value);
                 root.updateNative(value);
                 root.handleResult(value);
             }catch(error){
-                root.cancelNative("The desktop response was interrupted. The window request may have completed; wait for reconnection.",true);
+                root.cancelNative(
+                    "The desktop response was interrupted. The window request may have completed; wait for " +
+                        "reconnection.",
+                    true);
                 root.clearObservation();
             }
         }}

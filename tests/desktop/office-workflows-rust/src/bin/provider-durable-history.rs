@@ -48,6 +48,8 @@ mod boundary;
 mod process;
 #[path = "durable/protocol.rs"]
 mod protocol;
+#[path = "shared_history/checks.rs"]
+mod shared;
 #[path = "durable/snapshots.rs"]
 mod snapshots;
 fn capture(p: &mut Provider, label: &str) -> Result<Value> {
@@ -112,9 +114,7 @@ fn lifecycle(
         &mut second,
         archive,
         &mut checks,
-        o,
-        source,
-        &source_hash,
+        (o, source, &source_hash),
         &original_id,
     )?;
     snapshots::restore(
@@ -122,18 +122,23 @@ fn lifecycle(
         archive,
         &mut checks,
         restore,
-        original,
-        &before,
+        (original, &before),
     )?;
-    snapshots::stale(&mut second, archive, &mut checks, o, before, &original_id)?;
+    snapshots::stale(&mut second, archive, &mut checks, o, (before, &original_id))?;
     archive::exercise(&mut second, archive, &mut checks)?;
     second.close()?;
     facts.append(&mut second.facts);
     checks.push(
         "Explicit archive password encrypts prior content and labels without encrypting source",
     );
-    archive::reopen(o, source, archive, &original_id, facts, &mut checks)?;
-    archive::verify(source, archive, &source_hash, &mut checks)?;
+    archive::reopen(o, (source, archive), &original_id, facts, &mut checks)?;
+    shared::verify(
+        source,
+        archive,
+        &source_hash,
+        "Source or private permissions changed",
+    )?;
+    checks.push("All independent sessions preserve source bytes, private permissions and no abandoned staging");
     Ok(checks)
 }
 fn main() -> Result<()> {
@@ -156,13 +161,17 @@ fn main() -> Result<()> {
     let archive = o.output.join(format!(".{name}.lumen-history/archive"));
     let mut facts = Vec::new();
     let checks = lifecycle(&o, &source, &archive, &mut facts)?;
-    boundary::verify_logs(&o)?;
+    shared::verify_logs(&o)?;
     fs::write(
         o.output.join("result.json"),
         format!(
             "{}\n",
             serde_json::to_string_pretty(
-                &json!({"passed":true,"app":o.app,"checks":checks,"transactions":facts,"sourceSha256":digest(&source)?,"scope":"Installed disposable stdio provider lifecycle and full semantic archive projections, including only corpus features created here. Embedded binary representation is covered separately by provider unit tests. No native UI or reference visual parity claim."})
+                &json!({"passed":true,"app":o.app,"checks":checks,"transactions":facts,
+                  "sourceSha256":digest(&source)?,
+                  "scope":"Installed disposable stdio provider lifecycle and full semantic archive projections, \
+                    including only corpus features created here. Embedded binary representation is covered \
+                    separately by provider unit tests. No native UI or reference visual parity claim."})
             )?
         ),
     )?;

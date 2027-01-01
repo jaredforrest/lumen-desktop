@@ -8,48 +8,58 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 struct Options {
-    quickshell: Option<OsString>,
-    ipc_command: Option<OsString>,
-    shell: Option<OsString>,
+    program: OsString,
+    prefix: Vec<OsString>,
     folders: Vec<OsString>,
 }
 
 fn parse_args() -> Result<Options, String> {
     let mut input = env::args_os().skip(1);
-    let mut options = Options {
-        quickshell: None,
-        ipc_command: None,
-        shell: None,
-        folders: Vec::new(),
-    };
+    let (mut quickshell, mut ipc_command, mut shell) = (None, None, None);
+    let mut paths = Vec::new();
     let mut folders = false;
     while let Some(arg) = input.next() {
         if folders {
-            options.folders.push(arg);
+            paths.push(arg);
             continue;
         }
         match arg.to_str() {
             Some("--") => folders = true,
             Some("--quickshell") => {
-                options.quickshell = Some(input.next().ok_or("--quickshell needs a value")?)
+                quickshell = Some(input.next().ok_or("--quickshell needs a value")?)
             }
             Some("--ipc-command") => {
-                options.ipc_command = Some(input.next().ok_or("--ipc-command needs a value")?)
+                ipc_command = Some(input.next().ok_or("--ipc-command needs a value")?)
             }
-            Some("--shell") => options.shell = Some(input.next().ok_or("--shell needs a value")?),
+            Some("--shell") => shell = Some(input.next().ok_or("--shell needs a value")?),
             Some(value) if value.starts_with('-') => {
                 return Err(format!("unrecognized argument: {value}"));
             }
             _ => {
                 folders = true;
-                options.folders.push(arg);
+                paths.push(arg);
             }
         }
     }
-    if options.ipc_command.is_none() && (options.quickshell.is_none() || options.shell.is_none()) {
-        return Err("--ipc-command or --quickshell with --shell is required".into());
-    }
-    Ok(options)
+    let (program, prefix) = match (ipc_command, quickshell, shell) {
+        (Some(command), _, _) => (command, vec!["call".into(), "desktop".into()]),
+        (None, Some(command), Some(shell)) => (
+            command,
+            vec![
+                "-p".into(),
+                shell,
+                "ipc".into(),
+                "call".into(),
+                "desktop".into(),
+            ],
+        ),
+        _ => return Err("--ipc-command or --quickshell with --shell is required".into()),
+    };
+    Ok(Options {
+        program,
+        prefix,
+        folders: paths,
+    })
 }
 
 mod paths;
@@ -66,24 +76,10 @@ fn dispatch(options: Options) -> Result<i32, String> {
             .collect::<Result<_, _>>()?
     };
     for (index, path) in paths.iter().enumerate() {
-        let (program, mut args): (&OsStr, Vec<OsString>) =
-            if let Some(command) = options.ipc_command.as_deref() {
-                (command, vec!["call".into(), "desktop".into()])
-            } else {
-                (
-                    options.quickshell.as_deref().expect("validated arguments"),
-                    vec![
-                        "-p".into(),
-                        options.shell.clone().expect("validated arguments"),
-                        "ipc".into(),
-                        "call".into(),
-                        "desktop".into(),
-                    ],
-                )
-            };
+        let mut args = options.prefix.clone();
         args.push(if index == 0 { "files" } else { "filesNew" }.into());
         args.push(path.as_os_str().to_os_string());
-        let mut child = Command::new(program)
+        let mut child = Command::new(&options.program)
             .args(args)
             .spawn()
             .map_err(|error| error.to_string())?;

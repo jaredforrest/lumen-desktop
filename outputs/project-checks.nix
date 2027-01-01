@@ -15,8 +15,10 @@
     name = "lumen-asset-overrides";
     inherit system;
     builder = "${pkgs.nushell}/bin/nu";
-    args =
-        [ "${../tests/project/asset_overrides.nu}" "${icons}" "${mark}" "${wallpaper}" "${assets}" "${login.assets}" ];
+    args = [
+      "${../tests/project/asset_overrides.nu}" "${icons}" "${mark}" "${wallpaper}" "${assets}" "${login.assets}"
+      "${session.shellLauncher}/bin/lumen-desktop-shell"
+    ];
     PATH = pkgs.lib.makeBinPath [ pkgs.diffutils pkgs.coreutils ];
   };
   compiled-shell-cache = import ../packages/compiled-shell-cache.nix {
@@ -43,7 +45,7 @@
     name = "lumen-source-contracts";
     inherit system;
     builder = "${pkgs.nushell}/bin/nu";
-    args = [ "${../tests/project/source_contracts.nu}" "${self}" ];
+    args = [ "${self}/tests/project/source_contracts.nu" "${self}" ];
   };
   owned-rust-warning-policy = import ../tests/project/rust-warning-policy { inherit pkgs; };
   native-window-policy = (import ../packages/owned-rust.nix { inherit pkgs; }) {

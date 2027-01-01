@@ -1,7 +1,6 @@
 use super::{
-    BTreeSet, Calendar, FromStr, MAX_BYTES, MAX_FILES, MAX_OCCURRENCES,
-    NaiveDate, OpenOptions, OpenOptionsExt, Path, PathBuf, Read, Tz, Value, bounded, fs,
-    icloud_events, json, next_month, push_warning,
+    BTreeSet, Calendar, FromStr, MAX_BYTES, MAX_FILES, MAX_OCCURRENCES, NaiveDate, OpenOptions,
+    OpenOptionsExt, Path, PathBuf, Read, Tz, Value, bounded, fs, icloud_events, json, push_warning,
 };
 fn metadata_name(folder: &Path) -> String {
     let path = folder.join("displayname");
@@ -64,12 +63,16 @@ fn sorted_paths(folder: &Path, only_events: bool) -> Vec<PathBuf> {
 /// Reads only the dedicated one-level iCloud mirror. No symlinks are followed.
 pub fn read_icloud(root: &Path, selected: NaiveDate, month: NaiveDate, tz: Tz) -> Value {
     let mirror = root.join("icloud");
-    let month_end = next_month(month);
-    let mut rows = Vec::new();
-    let mut marks = BTreeSet::new();
-    let mut warnings = Vec::new();
+    let Some(range) = super::MonthRange::new(month, tz) else {
+        return report(
+            selected,
+            Vec::new(),
+            BTreeSet::new(),
+            vec!["Invalid calendar month".into()],
+        );
+    };
+    let mut events = icloud_events::Events::default();
     let mut files = 0;
-    let mut occurrences = 0;
     if fs::symlink_metadata(&mirror).is_ok_and(|meta| meta.file_type().is_dir()) {
         'folders: for folder in sorted_paths(&mirror, false) {
             if !fs::symlink_metadata(&folder).is_ok_and(|meta| meta.file_type().is_dir()) {
@@ -79,10 +82,13 @@ pub fn read_icloud(root: &Path, selected: NaiveDate, month: NaiveDate, tz: Tz) -
             for path in sorted_paths(&folder, true) {
                 files += 1;
                 if files > MAX_FILES {
-                    push_warning(&mut warnings, "Only the first 10,000 event files were read");
+                    push_warning(
+                        &mut events.warnings,
+                        "Only the first 10,000 event files were read",
+                    );
                     break 'folders;
                 }
-                let Some(calendar) = read_calendar(&path, &mut warnings) else {
+                let Some(calendar) = read_calendar(&path, &mut events.warnings) else {
                     continue;
                 };
                 icloud_events::event_rows(
@@ -92,22 +98,17 @@ pub fn read_icloud(root: &Path, selected: NaiveDate, month: NaiveDate, tz: Tz) -
                         mirror: &mirror,
                         name: &name,
                     },
-                    tz,
-                    month,
-                    month_end,
-                    &mut rows,
-                    &mut marks,
-                    &mut warnings,
-                    &mut occurrences,
+                    range,
+                    &mut events,
                 );
-                if occurrences > MAX_OCCURRENCES {
+                if events.occurrences > MAX_OCCURRENCES {
                     break 'folders;
                 }
             }
         }
     }
 
-    report(selected, rows, marks, warnings)
+    report(selected, events.rows, events.marks, events.warnings)
 }
 fn report(
     selected: NaiveDate,

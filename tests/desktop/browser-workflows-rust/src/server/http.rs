@@ -58,8 +58,7 @@ pub(super) fn handle(
     port: u16,
     requests: Arc<Mutex<Vec<Value>>>,
     stopping: Arc<AtomicBool>,
-    fixed: Gate,
-    cancel: Gate,
+    (fixed, cancel): (Gate, Gate),
 ) -> Result<()> {
     let input = read_request(&mut stream)?;
     let Some(path) = loopback_path(&input, port) else {

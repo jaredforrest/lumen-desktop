@@ -9,7 +9,12 @@ impl Native {
         window: Option<&Value>,
     ) -> Result<bool> {
         let script = format!(
-            "(()=>{{const element={expression};if(!element)return null;let r=element.getBoundingClientRect();if(!element.childElementCount){{const range=document.createRange();range.selectNodeContents(element);r=range.getBoundingClientRect();}}return {{x:r.x,y:r.y,width:r.width,height:r.height,text:element.innerText,innerWidth,innerHeight,dpr:devicePixelRatio}};}})()"
+            "(()=>{{const element={expression};if(!element)return null;\
+            let r=element.getBoundingClientRect();\
+            if(!element.childElementCount){{const range=document.createRange();range.selectNodeContents(element);\
+            r=range.getBoundingClientRect();\
+            }}return {{x:r.x,y:r.y,width:r.width,height:r.height,text:element.innerText,\
+            innerWidth,innerHeight,dpr:devicePixelRatio}};}})()"
         );
         let active = session.unwrap_or(&self.session).to_string();
         let info = self.evaluate_session(&script, &active)?;
@@ -32,7 +37,7 @@ impl Native {
         let Some(reference) = self.viewport_reference(&active, &info, scale)? else {
             return Ok(false);
         };
-        self.check_reference(name, stem, &native, &info, scale, &reference)
+        self.check_reference((name, stem), &native, &info, scale, &reference)
     }
     pub(super) fn viewport_reference(
         &mut self,
@@ -62,8 +67,7 @@ impl Native {
     }
     pub(super) fn check_reference(
         &mut self,
-        name: &str,
-        stem: &str,
+        (name, stem): (&str, &str),
         native: &Value,
         info: &Value,
         scale: f64,

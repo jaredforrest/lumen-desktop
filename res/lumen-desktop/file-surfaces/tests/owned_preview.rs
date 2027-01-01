@@ -1,20 +1,15 @@
 mod support;
 use serde_json::json;
 use std::io::Write;
-use std::process::Command;
+#[path = "support/preview.rs"]
+mod preview;
 use std::time::Duration;
 
 #[test]
 fn owned_preview_keeps_an_immutable_source_until_explicit_retirement() {
-    let (Ok(tags), Ok(preview)) = (
-        std::env::var("LUMEN_TEST_FILE_TAGS"),
-        std::env::var("LUMEN_TEST_FILE_PREVIEW"),
-    ) else {
+    let Some((runtime, mut command)) = preview::fixture() else {
         return;
     };
-    let runtime = tempfile::tempdir().unwrap();
-    use std::os::unix::fs::PermissionsExt;
-    std::fs::set_permissions(runtime.path(), std::fs::Permissions::from_mode(0o700)).unwrap();
     let source = runtime.path().join("source.txt");
     std::fs::write(&source, "original private text").unwrap();
     let support::Provider {
@@ -22,19 +17,15 @@ fn owned_preview_keeps_an_immutable_source_until_explicit_retirement() {
         mut input,
         receiver,
         reader,
-    } = support::start(
-        Command::new(env!("CARGO_BIN_EXE_lumen-owned-preview-rust-wip"))
-            .env("XDG_RUNTIME_DIR", runtime.path())
-            .env("LUMEN_FILE_TAGS_BIN", tags)
-            .env("LUMEN_FILE_PREVIEW_BIN", preview),
-    );
+    } = support::start(&mut command);
     let ready = receiver.recv_timeout(Duration::from_secs(3)).unwrap();
     let generation = ready["generation"].as_str().unwrap();
     let (snapshot, capability) = read_preview(&mut input, &receiver, generation, &source);
     let replacement = runtime.path().join("replacement.txt");
     std::fs::write(&replacement, "replacement text").unwrap();
     std::fs::rename(&replacement, &source).unwrap();
-    writeln!(input, "{}", json!({"id":2,"action":"resource-action","generation":generation,"capability":capability,"operation":"applications"})).unwrap();
+    writeln!(input, "{}", json!({"id":2,"action":"resource-action","generation":generation,
+        "capability":capability,"operation":"applications"})).unwrap();
     let stale = receiver.recv_timeout(Duration::from_secs(5)).unwrap();
     assert_eq!(stale["reason"], "source_changed", "{stale}");
     assert_eq!(

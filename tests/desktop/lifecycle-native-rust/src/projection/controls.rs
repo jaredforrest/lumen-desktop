@@ -42,10 +42,12 @@ pub(super) fn click(
     pointer: usize,
     position: &mut (i64, i64),
     point: (i64, i64),
-    folder: &std::path::Path,
-    expected: usize,
-    id: u64,
-    label: &str,
+    ClickTarget {
+        folder,
+        expected,
+        id,
+        label,
+    }: ClickTarget<'_>,
 ) -> Result<()> {
     use std::io::Write;
     let pipe = f.processes[pointer]

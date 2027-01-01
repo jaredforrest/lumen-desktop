@@ -82,16 +82,7 @@ pub(super) fn replacement(
     Ok(())
 }
 
-pub(super) fn asynchronous_contract(
-    runtime: &Path,
-    root: &Path,
-    initial: &Path,
-    builder: &Path,
-) -> Result<()> {
-    let repo = root.join("repo");
-    fs::create_dir_all(repo.join("settings"))?;
-    let source = repo.join("settings/desktop.nix");
-    fs::copy(initial, &source)?;
+fn initialize_repository(repo: &Path) -> Result<()> {
     for args in [
         vec!["init", "-b", "main"],
         vec!["config", "user.name", "Fixture"],
@@ -102,7 +93,7 @@ pub(super) fn asynchronous_contract(
         require(
             Command::new("git")
                 .arg("-C")
-                .arg(&repo)
+                .arg(repo)
                 .args(args)
                 .output()?
                 .status
@@ -110,14 +101,29 @@ pub(super) fn asynchronous_contract(
             "Fixture Git initialization failed",
         )?;
     }
+    Ok(())
+}
+pub(super) fn asynchronous_contract(
+    runtime: &Path,
+    root: &Path,
+    initial: &Path,
+    builder: &Path,
+) -> Result<()> {
+    let repo = root.join("repo");
+    fs::create_dir_all(repo.join("settings"))?;
+    let source = repo.join("settings/desktop.nix");
+    fs::copy(initial, &source)?;
+    initialize_repository(&repo)?;
     let active = root.join("installed.json");
     let baseline = invoke(runtime, root, initial, builder, &["read"])?;
     fs::write(&active, baseline.to_string())?;
     let call = |args: &[&str]| -> Result<std::process::Output> {
-        Ok(Command::new(runtime)
+        let mut launch = Command::new(runtime);
+        launch
             .args(args)
             .env("XDG_RUNTIME_DIR", root.join("async-runtime"))
-            .env("XDG_STATE_HOME", root.join("async-state"))
+            .env("XDG_STATE_HOME", root.join("async-state"));
+        launch
             .env("LUMEN_NIX_SETTINGS_SOURCE", &source)
             .env("LUMEN_NIX_SETTINGS_BUILDER", builder)
             .env("LUMEN_NIX_SETTINGS_ACTIVE", &active)
@@ -125,8 +131,8 @@ pub(super) fn asynchronous_contract(
             .env("LUMEN_NIX_SETTINGS_BUILD_SOURCE", &repo)
             .env("LUMEN_NIX_SETTINGS_ASYNC", "1")
             .env("LUMEN_QUEUE_PROOF", root.join("queued"))
-            .env("LUMEN_QUEUE_FAILURE_FILE", root.join("queue-failure"))
-            .output()?)
+            .env("LUMEN_QUEUE_FAILURE_FILE", root.join("queue-failure"));
+        Ok(launch.output()?)
     };
     let start = std::time::Instant::now();
     pending_saves(root, &call, start)?;

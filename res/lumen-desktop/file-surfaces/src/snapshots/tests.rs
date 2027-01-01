@@ -87,3 +87,20 @@ fn stale_snapshot_owner_is_pruned_without_touching_live_or_unrelated_directories
     assert_eq!(fs::read_to_string(live.join("leased")).unwrap(), "live");
     snapshots.close().unwrap();
 }
+
+#[test]
+fn interrupted_preview_never_reports_release_or_panics_on_pin_drop() {
+    let snapshots = Snapshots::new(identity, validate).unwrap();
+    let lease = snapshots.begin().unwrap();
+    let pin = snapshots.pin(&lease).unwrap();
+    let failure = std::panic::catch_unwind(|| {
+        let _guard = snapshots.state.lock();
+        panic!("interrupted preview worker");
+    });
+    assert!(failure.is_err());
+    drop(pin);
+    assert_eq!(snapshots.begin().unwrap_err().reason, "provider_failure");
+    assert!(!snapshots.release(&lease));
+    assert!(!snapshots.wait_released(&lease, Duration::ZERO));
+    assert_eq!(snapshots.close().unwrap_err().reason, "provider_failure");
+}

@@ -1,11 +1,11 @@
 use super::*;
 
 pub(super) fn enable(f: &mut Fixture) -> Result<(Value, Value, Value)> {
-    let first = state(f, 0, 0, false, true)?;
+    let first = state(f, 0, 0, Expected::Disabled)?;
     let origin = metadata(&first)?;
     let retained = identity(&first);
     apply(f, &first, true)?;
-    state(f, 0, 0, true, true)?;
+    state(f, 0, 0, Expected::Enabled)?;
     let second = f.mapped(1, 0)?;
     f.ipc(&format!(
         "[con_id={}] move container to workspace 2",
@@ -17,7 +17,7 @@ pub(super) fn enable(f: &mut Fixture) -> Result<(Value, Value, Value)> {
 
 pub(super) fn verify(f: &mut Fixture, origin: &Value, retained: &Value) -> Result<()> {
     let projected = wait("X11 effective workspace two", || {
-        let node = state(f, 0, 0, true, true)?;
+        let node = state(f, 0, 0, Expected::Enabled)?;
         let p = metadata(&node)?;
         Ok((p["effective_workspace"]["name"] == "2" && p["projected"] == true).then_some(node))
     })?;
@@ -41,7 +41,7 @@ pub(super) fn verify(f: &mut Fixture, origin: &Value, retained: &Value) -> Resul
 
 pub(super) fn fullscreen(f: &mut Fixture, origin: &Value) -> Result<()> {
     client_fullscreen(f, true)?;
-    let suspended = state(f, 0, 0, true, false)?;
+    let suspended = state(f, 0, 0, Expected::Pending)?;
     require(
         suspended["fullscreen_mode"] == 1
             && current(f)?
@@ -52,7 +52,7 @@ pub(super) fn fullscreen(f: &mut Fixture, origin: &Value) -> Result<()> {
     )?;
     f.type_only(0, 0, &[(1, 0)])?;
     client_fullscreen(f, false)?;
-    state(f, 0, 0, true, true)?;
+    state(f, 0, 0, Expected::Enabled)?;
     Ok(())
 }
 

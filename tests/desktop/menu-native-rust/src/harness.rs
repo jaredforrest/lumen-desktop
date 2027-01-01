@@ -138,7 +138,8 @@ impl Fixture {
         let menubar = self.options.scenario == "menubar";
         replace_once(
             &windows,
-            r#"function sessionAction(action){claimPopup("");sessionOptions.show(action);root.focusOwnedWindow("Session Options");}"#,
+            "function sessionAction(action){claimPopup(\"\");sessionOptions.show(action);root.focusOwnedWindow(\
+                \"Session Options\");}",
             if menubar {
                 "function sessionAction(action){root.menuFixtureSessions=root.menuFixtureSessions.concat([action]);}"
             } else {
@@ -149,7 +150,8 @@ impl Fixture {
             replace_once(
                 &windows,
                 "function filesAction(action){",
-                r#"function filesAction(action){root.menuFixtureFileActions=root.menuFixtureFileActions.concat([{action:action,target:root.filesWindow===root.menuFixtureFirstFiles?"first":"second"}]);"#,
+                "function filesAction(action){root.menuFixtureFileActions=root.menuFixtureFileActions.concat([{\
+                    action:action,target:root.filesWindow===root.menuFixtureFirstFiles?\"first\":\"second\"}]);",
             )?;
             content = replace_text(
                 &content,
@@ -178,17 +180,9 @@ impl Fixture {
             "id: bridge\n        stderr:SplitParser {onRead:line=>console.warn(\"Bridge fixture: \",line)}",
         )?;
         if self.options.scenario == "keyboard" {
-            replace_once(
-                &self.shell.join("MenuBar.qml"),
-                "id: bar",
-                "id: bar\n function fixtureMenuText(){let rows=[];function walk(item){if(item.text && item.font && item.visible)rows.push({text:item.text,size:item.font.pixelSize,width:item.width,naturalWidth:item.implicitWidth,truncated:!!item.truncated});for(const child of item.children || [])walk(child);}walk(popupContents);return {scale:Theme.textScale,rows:rows};}",
-            )?;
-            replace_once(
-                &self.shell.join("MenuCard.qml"),
-                "hover:r.pointerInside",
-                "hover:r.pointerInside,text:r.children.filter(c=>c.text && c.font).map(c=>({text:c.text,size:c.font.pixelSize,width:c.width,naturalWidth:c.implicitWidth,truncated:!!c.truncated}))",
-            )?;
+            keyboard_probe::install(&self.shell)?;
         }
         Ok(())
     }
 }
+mod keyboard_probe;

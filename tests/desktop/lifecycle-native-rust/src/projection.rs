@@ -103,7 +103,11 @@ pub fn run(options: Options) -> Result<()> {
     let clear = clear_journey(&mut f, id, &folder)?;
     save(
         &f.options.output.join("result.json"),
-        &json!({"passed":true,"checks":7,"invalidHandler":invalid,"enable":enable,"projected":projected,"workspaces":workspaces,"structuralBefore":before,"structuralAfter":structural(&after_origin),"stale":stale,"clear":clear,"scope":"Native structural projection, exact witnesses, foreground clear origin continuity with real GTK input and independent background clear without focus theft"}),
+        &json!({"passed":true,"checks":7,"invalidHandler":invalid,"enable":enable,
+            "projected":projected,"workspaces":workspaces,"structuralBefore":before,
+            "structuralAfter":structural(&after_origin),"stale":stale,"clear":clear,
+            "scope":"Native structural projection, exact witnesses, foreground clear origin continuity \
+                with real GTK input and independent background clear without focus theft"}),
     )?;
     Ok(())
 }
@@ -153,3 +157,24 @@ fn exercise_desktop(f: &mut Fixture, id: u64, ordinary: u64) -> Result<()> {
 mod controls;
 mod scenarios;
 mod workspace;
+
+struct PointerDriver<'a> {
+    log: &'a std::path::Path,
+    pointer: usize,
+}
+struct ClickTarget<'a> {
+    folder: &'a std::path::Path,
+    expected: usize,
+    id: u64,
+    label: &'a str,
+}
+struct Target {
+    target_pid: u64,
+    pid: u32,
+    id: u64,
+}
+struct Press {
+    x: i64,
+    y: i64,
+    count: usize,
+}

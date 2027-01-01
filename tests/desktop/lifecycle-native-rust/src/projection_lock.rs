@@ -63,10 +63,22 @@ pub(super) fn run(f: &mut Fixture, id: u64, folder: &Path) -> Result<()> {
     let (locker, lock_process) = shield::lock_session(f)?;
     let (before, seats_before) = shield::reject_mutations(f, id, source)?;
     let (pending, watcher) = shield::defer_assignment(f, id)?;
-    let seats_after = shield::shield_click(f, process, &log, &before, &seats_before, folder)?;
+    let seats_after = shield::shield_click(
+        f,
+        LockProcess { process, log: &log },
+        &before,
+        &seats_before,
+        folder,
+    )?;
     shield::verify_focus(f, &seats_after)?;
     surface::unlock(f, lock_process, pending, watcher, source)?;
-    exercise_surface(f, process, &log, folder, source, id, watcher)?;
+    exercise_surface(
+        f,
+        LockProcess { process, log: &log },
+        folder,
+        (source, id),
+        watcher,
+    )?;
     save(
         &f.options.output.join("result.json"),
         &json!({"passed":true,"checks":8,"driver":driver,"locker":locker,"final":f.tree()?,"scope":"Real lock protocol \
@@ -83,11 +95,9 @@ mod surface;
 
 fn exercise_surface(
     f: &mut Fixture,
-    process: usize,
-    log: &std::path::Path,
+    LockProcess { process, log }: LockProcess<'_>,
     folder: &std::path::Path,
-    source: u64,
-    id: u64,
+    (source, id): (u64, u64),
     watcher: usize,
 ) -> Result<()> {
     surface::resume_input(f, process, log, folder)?;
@@ -100,7 +110,12 @@ fn exercise_surface(
 
     surface::release(f, surface_process, source)?;
 
-    surface::verify(f, id, process, log, folder, watcher)?;
+    surface::verify(f, id, LockProcess { process, log }, folder, watcher)?;
 
     Ok(())
+}
+
+struct LockProcess<'a> {
+    process: usize,
+    log: &'a std::path::Path,
 }

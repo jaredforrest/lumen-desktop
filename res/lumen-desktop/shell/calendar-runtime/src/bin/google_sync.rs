@@ -4,15 +4,11 @@ use desktop_calendar_runtime::{google_cache, parse_day};
 
 fn run() -> Result<(), String> {
     let tz = timezone();
-    let mut action = "sync".to_owned();
     let mut month = today(tz).with_day(1).ok_or("Invalid calendar month")?;
     let mut arguments = std::env::args().skip(1).peekable();
-    if arguments
-        .peek()
-        .is_some_and(|value| value == "sync" || value == "status")
-    {
-        action = arguments.next().unwrap();
-    }
+    let action = arguments
+        .next_if(|value| value == "sync" || value == "status")
+        .unwrap_or_else(|| "sync".to_owned());
     while let Some(argument) = arguments.next() {
         if argument == "--month" {
             let value = arguments.next().ok_or("Missing calendar month")?;

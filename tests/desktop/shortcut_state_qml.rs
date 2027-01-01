@@ -11,7 +11,11 @@ unsafe extern "C" { fn kill(pid: i32, signal: i32) -> i32; }
 
 fn publish(source:&std::path::Path,chord:&str) {
     let declaration=source.with_extension("declaration");
-    fs::write(&declaration,format!("{{\"version\":1,\"bindings\":[{{\"id\":\"test\",\"action\":\"window.fullscreen.toggle\",\"chord\":\"{chord}\"}}]}}")).unwrap();
+    let declaration_json = format!(
+        "{{\"version\":1,\"bindings\":[{{\"id\":\"test\",\"action\":\"window.fullscreen.toggle\",\
+         \"chord\":\"{chord}\"}}]}}"
+    );
+    fs::write(&declaration, declaration_json).unwrap();
     let value=Command::new("lumen-shortcuts").arg(&declaration).output().unwrap();
     assert!(value.status.success(),"{}",String::from_utf8_lossy(&value.stderr));
     let temporary=source.with_extension("tmp");
@@ -45,17 +49,18 @@ fn shortcut_state_reloads_and_fails_closed() {
         let home=root.join("home");fs::create_dir(&home)?;
         let log=root.join("qt.log");
         let output=fs::File::create(&log)?;
-        let mut child=Command::new("quickshell").args(["-p",root.to_str().unwrap()])
-            .process_group(0).env("HOME",home).env("XDG_RUNTIME_DIR",runtime)
-            .env("XDG_CONFIG_HOME",config).env("XDG_DATA_HOME",root.join("data"))
-            .env("XDG_CACHE_HOME",root.join("cache"))
-            .env("QT_QPA_PLATFORM","offscreen").env("QT_QPA_PLATFORMTHEME","")
-            .env("QT_QUICK_BACKEND","software").env("QT_ACCESSIBILITY","0")
-            .env("NO_AT_BRIDGE","1").env("GTK_A11Y","none")
-            .env("DBUS_SYSTEM_BUS_ADDRESS",format!("unix:path={}/no-system",root.display()))
-            .env_remove("DISPLAY").env_remove("WAYLAND_DISPLAY").env_remove("SWAYSOCK")
-            .env_remove("DBUS_SESSION_BUS_ADDRESS").env_remove("AT_SPI_BUS_ADDRESS")
-            .stdout(Stdio::from(output.try_clone()?)).stderr(Stdio::from(output)).spawn()?;
+        let mut command = Command::new("quickshell");
+        command.arg("-p").arg(&root).process_group(0)
+            .envs([("HOME",home), ("XDG_RUNTIME_DIR",runtime), ("XDG_CONFIG_HOME",config),
+                ("XDG_DATA_HOME",root.join("data")), ("XDG_CACHE_HOME",root.join("cache"))])
+            .envs([("QT_QPA_PLATFORM","offscreen"),("QT_QPA_PLATFORMTHEME",""),
+                ("QT_QUICK_BACKEND","software"),("QT_ACCESSIBILITY","0"),
+                ("NO_AT_BRIDGE","1"),("GTK_A11Y","none")])
+            .env("DBUS_SYSTEM_BUS_ADDRESS",format!("unix:path={}/no-system",root.display()));
+        for key in ["DISPLAY","WAYLAND_DISPLAY","SWAYSOCK","DBUS_SESSION_BUS_ADDRESS","AT_SPI_BUS_ADDRESS"] {
+            command.env_remove(key);
+        }
+        let mut child = command.stdout(Stdio::from(output.try_clone()?)).stderr(Stdio::from(output)).spawn()?;
         let checked=std::panic::catch_unwind(std::panic::AssertUnwindSafe(||{
             wait(&log,&mut child,"\"available\":true,\"hint\":\"Ctrl+Super+F\",\"bindings\":1");
             publish(&source,"Mod4+Control+x");

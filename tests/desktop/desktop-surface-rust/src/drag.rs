@@ -26,12 +26,9 @@ fn mask(value: &Value) -> usize {
 }
 fn gesture(
     f: &mut Fixture,
-    desktop: &Path,
-    peer: &Path,
-    x: i64,
-    y: i64,
-    dx: i64,
-    dy: i64,
+    (desktop, peer): (&Path, &Path),
+    (x, y): (i64, i64),
+    (dx, dy): (i64, i64),
     cancel: bool,
 ) -> Result<()> {
     f.cursor(x, y)?;
@@ -72,12 +69,11 @@ pub fn run(options: Options) -> Result<()> {
         &mut f,
         &folder,
         &document,
-        &desktop,
-        &peer,
+        (&desktop, &peer),
         &original_layout,
     )?;
     incoming::cancel(&mut f, &folder, &collision, &desktop, &peer)?;
-    incoming::confirm(&mut f, &folder, &collision, &fresh, &desktop, &peer)?;
+    incoming::confirm(&mut f, &folder, &collision, &fresh, (&desktop, &peer))?;
     incoming::background(&mut f, &desktop, &peer)?;
     restored(&mut f, &desktop)?;
     report(&mut f)

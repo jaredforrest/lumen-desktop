@@ -9,7 +9,8 @@ pkgs.runCommand "lumen-private-dbus-run-session" {
   rustc --edition=2024 -D warnings ${./private-bus.rs} -o "$out/bin/dbus-run-session"
   rustc --edition=2024 -D warnings --test ${./private-bus.rs} -o bus-options-test
   ./bus-options-test
-  "$out/bin/dbus-run-session" -- ${pkgs.coreutils}/bin/printf '%s\n' true false 000 'a b' '"quoted"' --config-file=child --dbus-daemon=child > arguments
+  "$out/bin/dbus-run-session" -- ${pkgs.coreutils}/bin/printf '%s\n' true false 000 'a b' '"quoted"' \
+    --config-file=child --dbus-daemon=child > arguments
   printf '%s\n' true false 000 'a b' '"quoted"' --config-file=child --dbus-daemon=child > expected
   cmp arguments expected
 ''

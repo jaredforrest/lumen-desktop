@@ -9,6 +9,14 @@
   buildInputs = [ pkgs.gtk3 pkgs.cairo pkgs.glib ];
   nativeBuildInputs = [ pkgs.makeWrapper ];
   postFixup = ''
-    wrapProgram $out/bin/lumen-remote-client-fixture --prefix PATH : ${pkgs.lib.makeBinPath [ pkgs.git pkgs.coreutils pkgs.dbus pkgs.bash pkgs.grim ]}
+    wrapProgram $out/bin/lumen-remote-client-fixture --prefix PATH : ${
+      pkgs.lib.makeBinPath [
+        pkgs.git
+        pkgs.coreutils
+        pkgs.dbus
+        pkgs.bash
+        pkgs.grim
+      ]
+    }
   '';
 }

@@ -69,22 +69,6 @@ pub(super) fn observer() -> Result<()> {
     Ok(())
 }
 
-pub(super) fn node(tree: &Value, pid: u32, title: &str) -> Option<Value> {
-    if tree["pid"].as_u64() == Some(pid as u64)
-        && tree["name"] == title
-        && tree["app_id"] == "org.quickshell"
-    {
-        return Some(tree.clone());
-    }
-    for key in ["nodes", "floating_nodes"] {
-        for child in tree[key].as_array().into_iter().flatten() {
-            if let Some(n) = node(child, pid, title) {
-                return Some(n);
-            }
-        }
-    }
-    None
-}
 pub(super) fn descendants(pid: u32, out: &mut Vec<u32>) -> Result<()> {
     let p = format!("/proc/{pid}/task/{pid}/children");
     for part in fs::read_to_string(p)?.split_whitespace() {

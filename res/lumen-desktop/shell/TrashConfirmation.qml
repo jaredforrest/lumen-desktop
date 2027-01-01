@@ -18,7 +18,10 @@ Popup {
         PanelLabel {id:heading;width:parent.width;
             text:root.state.confirmation?"Permanently delete "+root.state.confirmation.count+" item(s)?":"Trash";
             font.weight:Font.DemiBold;font.pixelSize:Theme.textSize(18);wrapMode:Text.Wrap}
-        PanelLabel {id:consequence;width:parent.width;text:"These captured items are already in personal Trash. This action cannot be undone. Items arriving later are excluded.";wrapMode:Text.Wrap}
+        PanelLabel {id:consequence;width:parent.width;text:
+                "These captured items are already in personal Trash. This action cannot be undone. Items " +
+                    "arriving later are excluded.";
+            wrapMode:Text.Wrap}
         ScrollView {width:parent.width;
             height:Math.max(20,parent.height-heading.implicitHeight-consequence.implicitHeight-buttons
                     .implicitHeight-3*parent.spacing);clip:true

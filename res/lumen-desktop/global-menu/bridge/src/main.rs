@@ -33,7 +33,7 @@ type Result<T> = std::result::Result<T, String>;
 #[derive(Clone)]
 struct Registration {
     owner: String,
-    path: String,
+    path: OwnedObjectPath,
     epoch: u64,
 }
 struct State {

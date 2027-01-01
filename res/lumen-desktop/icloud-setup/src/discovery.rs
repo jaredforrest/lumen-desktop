@@ -19,10 +19,11 @@ pub(super) fn parse_ini(input: &str) -> HashMap<String, HashMap<String, String>>
     sections
 }
 
+const INVALID_DISCOVERY: &str = "Automatic discovery requires the original read-only iCloud mirror configuration. \
+        Custom storage settings need manual discovery.";
+
 pub(super) fn validate_local_discovery(config: &Path) -> Result<()> {
-    let invalid = "Automatic discovery requires the original read-only iCloud mirror configuration. Custom storage \
-        settings need manual discovery.";
-    let content = fs::read_to_string(config).map_err(|_| invalid)?;
+    let content = fs::read_to_string(config).map_err(|_| INVALID_DISCOVERY)?;
     let sections = parse_ini(&content);
     let pairs: Vec<_> = sections
         .keys()
@@ -33,9 +34,9 @@ pub(super) fn validate_local_discovery(config: &Path) -> Result<()> {
         || !pairs.contains(&"pair icloud_calendar")
         || !pairs.contains(&"pair icloud_contacts")
     {
-        return Err(invalid.into());
+        return Err(INVALID_DISCOVERY.into());
     }
-    let root = config.parent().and_then(Path::parent).ok_or(invalid)?;
+    let root = config.parent().and_then(Path::parent).ok_or(INVALID_DISCOVERY)?;
     for (kind, storage, url, target) in [
         (
             "calendar",
@@ -47,10 +48,10 @@ pub(super) fn validate_local_discovery(config: &Path) -> Result<()> {
             "contacts",
             "carddav",
             "https://contacts.icloud.com/",
-            root.parent().ok_or(invalid)?.join("contacts/icloud"),
+            root.parent().ok_or(INVALID_DISCOVERY)?.join("contacts/icloud"),
         ),
     ] {
-        validate_pair(&sections, kind, storage, url, &target, invalid)?;
+        validate_pair(&sections, kind, storage, url, &target)?;
     }
     Ok(())
 }
@@ -60,17 +61,16 @@ fn validate_pair(
     storage: &str,
     url: &str,
     target: &Path,
-    invalid: &str,
 ) -> Result<()> {
     let pair = sections
         .get(&format!("pair icloud_{kind}"))
-        .ok_or(invalid)?;
+        .ok_or(INVALID_DISCOVERY)?;
     let local = sections
         .get(&format!("storage icloud_{kind}_local"))
-        .ok_or(invalid)?;
+        .ok_or(INVALID_DISCOVERY)?;
     let remote = sections
         .get(&format!("storage icloud_{kind}_remote"))
-        .ok_or(invalid)?;
+        .ok_or(INVALID_DISCOVERY)?;
     let equal = |map: &HashMap<String, String>, key: &str, expected: Value| -> bool {
         map.get(key)
             .and_then(|s| serde_json::from_str::<Value>(s).ok())
@@ -87,7 +87,7 @@ fn validate_pair(
         || !equal(remote, "read_only", json!(true))
         || target.is_symlink()
     {
-        return Err(invalid.into());
+        return Err(INVALID_DISCOVERY.into());
     }
     Ok(())
 }
