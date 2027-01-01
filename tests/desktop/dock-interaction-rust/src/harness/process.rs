@@ -7,22 +7,10 @@ impl Fixture {
         name: &str,
         pipe: bool,
     ) -> Result<usize> {
-        let log = File::create(self.options.output.join(format!("{name}.log")))?;
-        let mut cmd = self.command(program, args);
-        cmd.stdout(log.try_clone()?).stderr(log);
-        if pipe {
-            cmd.stdin(Stdio::piped());
-        }
-        unsafe {
-            cmd.pre_exec(|| {
-                if libc::setsid() < 0 {
-                    Err(std::io::Error::last_os_error())
-                } else {
-                    Ok(())
-                }
-            });
-        }
-        self.processes.push(Managed(cmd.spawn()?));
+        let command = self.command(program, args);
+        let path = self.options.output.join(format!("{name}.log"));
+        let child = logged_process::spawn(command, path, pipe)?;
+        self.processes.push(Managed(child));
         Ok(self.processes.len() - 1)
     }
     pub fn stop(&mut self, index: usize) {

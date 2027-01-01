@@ -23,22 +23,10 @@ impl Fixture {
         name: &str,
         pipe: bool,
     ) -> Result<usize> {
-        let log = File::create(self.options.output.join(format!("{name}.log")))?;
-        let mut command = self.command(program, args);
-        command.stdout(log.try_clone()?).stderr(log);
-        if pipe {
-            command.stdin(Stdio::piped());
-        }
-        unsafe {
-            command.pre_exec(|| {
-                if libc::setsid() < 0 {
-                    Err(std::io::Error::last_os_error())
-                } else {
-                    Ok(())
-                }
-            });
-        }
-        self.processes.push(Managed(command.spawn()?));
+        let command = self.command(program, args);
+        let path = self.options.output.join(format!("{name}.log"));
+        let child = logged_process::spawn(command, path, pipe)?;
+        self.processes.push(Managed(child));
         Ok(self.processes.len() - 1)
     }
     pub fn start(&mut self, config: &str, keyboard_delay: &str) -> Result<()> {
