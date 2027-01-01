@@ -7,28 +7,6 @@ pub(super) fn private_session() -> Result<()> {
     isolated::private_session("media-control")
 }
 
-impl Managed {
-    pub(super) fn launch(
-        program: &Path,
-        args: &[&str],
-        vars: &BTreeMap<String, String>,
-        log: &Path,
-        pipe: bool,
-    ) -> Result<Self> {
-        let file = File::create(log)?;
-        Ok(Self(
-            Command::new(program)
-                .args(args)
-                .env_clear()
-                .envs(vars)
-                .stdin(if pipe { Stdio::piped() } else { Stdio::null() })
-                .stdout(Stdio::from(file.try_clone()?))
-                .stderr(Stdio::from(file))
-                .process_group(0)
-                .spawn()?,
-        ))
-    }
-}
 impl Drop for Managed {
     fn drop(&mut self) {
         if self.0.try_wait().ok().flatten().is_none() {

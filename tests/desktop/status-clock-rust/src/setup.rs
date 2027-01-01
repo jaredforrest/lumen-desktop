@@ -49,31 +49,8 @@ impl Driver {
             &self.opt.sway,
             self.vars.get("PATH").ok_or("Packaged PATH missing")?,
         )?;
-        self.launch(
-            &sway,
-            &[
-                "--unsupported-gpu",
-                "-c",
-                config.to_str().ok_or("Non-UTF8 Sway config")?,
-            ],
-            "sway.log",
-        )?;
-        let sock = wait("Sway IPC", || {
-            first_file(&self.runtime, "sway-ipc", ".lock")
-        })?;
-        let display = wait("Wayland display", || {
-            first_file(&self.runtime, "wayland-", ".lock")
-        })?;
-        self.vars
-            .insert("SWAYSOCK".into(), sock.display().to_string());
-        self.vars.insert(
-            "WAYLAND_DISPLAY".into(),
-            display
-                .file_name()
-                .ok_or("Display name missing")?
-                .to_string_lossy()
-                .into(),
-        );
+        self.start_sway(&sway, &config)?;
+        self.discover_display()?;
         let qml = self.qml.to_str().ok_or("Non-UTF8 QML path")?.to_owned();
         self.launch(Path::new("quickshell"), &["-p", &qml], "shell.log")?;
         self.wait_for("status fixture", || Ok(self.state()?["ready"] == true))?;
