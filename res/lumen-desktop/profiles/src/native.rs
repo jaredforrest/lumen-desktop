@@ -14,7 +14,7 @@ use std::thread;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 type ProfileResult<T> = Result<T, String>;
-static CHILD_PID: AtomicI32 = AtomicI32::new(0);
+static PENDING_SIGNALS: AtomicI32 = AtomicI32::new(0);
 
 mod data;
 mod ini;

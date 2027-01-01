@@ -1,5 +1,5 @@
 use super::{
-    Bridge, CHILD_PID, Command, Duration, ExitStatusExt, File, OpenOptions, Ordering,
+    Bridge, PENDING_SIGNALS, Command, Duration, ExitStatusExt, File, OpenOptions, Ordering,
     Path, ProfileResult, UNIX_EPOCH, atomic, fs, json, load, object, preferences, thread,
 };
 fn lock(path: &Path) -> ProfileResult<File> {
@@ -15,6 +15,7 @@ fn lock(path: &Path) -> ProfileResult<File> {
 }
 
 fn alive(pid: i32) -> bool {
+    // SAFETY: a positive PID and signal zero only probe process existence.
     pid > 0 && unsafe { libc::kill(pid, 0) } == 0
 }
 
@@ -32,10 +33,15 @@ fn running(registry: &Path, exclude: Option<i32>) -> ProfileResult<Vec<i32>> {
 }
 
 extern "C" fn forward(signal: i32) {
-    let pid = CHILD_PID.load(Ordering::Relaxed);
-    if pid > 0 {
-        unsafe {
-            libc::kill(pid, signal);
+    PENDING_SIGNALS.fetch_or(1 << signal, Ordering::Relaxed);
+}
+
+fn relay(child: &std::process::Child) {
+    let pending = PENDING_SIGNALS.swap(0, Ordering::Relaxed);
+    for signal in [libc::SIGTERM, libc::SIGINT] {
+        if pending & (1 << signal) != 0 {
+            // SAFETY: the monitor owns this unreaped child and only forwards the two registered signals.
+            unsafe { libc::kill(child.id() as i32, signal) };
         }
     }
 }
@@ -88,7 +94,7 @@ pub(super) fn process_profile(
     pids.push(pid);
     atomic(registry, &json!({"pids":pids}))?;
     drop(_guard);
-    CHILD_PID.store(pid, Ordering::Relaxed);
+    // SAFETY: the static C handler only sets atomic bits for SIGTERM and SIGINT.
     unsafe {
         libc::signal(libc::SIGTERM, forward as *const () as libc::sighandler_t);
         libc::signal(libc::SIGINT, forward as *const () as libc::sighandler_t);
@@ -111,6 +117,7 @@ fn monitor(bridge: &Bridge, child: &mut std::process::Child) -> ProfileResult<i3
         .map_err(|error| error.to_string())?
         .is_none()
     {
+        relay(child);
         let current = stamp(bridge)?;
         if previous.as_ref() != Some(&current) {
             match bridge.collect() {
@@ -122,7 +129,7 @@ fn monitor(bridge: &Bridge, child: &mut std::process::Child) -> ProfileResult<i3
         thread::sleep(Duration::from_millis(250));
     }
     let status = child.wait().map_err(|error| error.to_string())?;
-    CHILD_PID.store(0, Ordering::Relaxed);
+
     let status = status
         .code()
         .unwrap_or_else(|| 128 + status.signal().unwrap_or(1));
