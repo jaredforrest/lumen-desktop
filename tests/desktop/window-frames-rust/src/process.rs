@@ -62,6 +62,7 @@ impl Children {
     pub(super) fn terminate(&mut self, index: usize) -> Result<()> {
         let child = &mut self.0[index];
         if child.try_wait()?.is_none() {
+            // SAFETY: process_group(0) made this unreaped child its own group leader.
             unsafe {
                 libc::killpg(child.id() as i32, libc::SIGTERM);
             }
@@ -70,27 +71,11 @@ impl Children {
         Ok(())
     }
 }
+#[path = "../../fixture-support/group_cleanup.rs"]
+mod group_cleanup;
+
 impl Drop for Children {
     fn drop(&mut self) {
-        for child in self.0.iter_mut().rev() {
-            if child.try_wait().ok().flatten().is_none() {
-                unsafe {
-                    libc::killpg(child.id() as i32, libc::SIGTERM);
-                }
-            }
-        }
-        for child in self.0.iter_mut().rev() {
-            let deadline = Instant::now() + Duration::from_secs(3);
-            while child.try_wait().ok().flatten().is_none() {
-                if Instant::now() >= deadline {
-                    unsafe {
-                        libc::killpg(child.id() as i32, libc::SIGKILL);
-                    }
-                    let _ = child.wait();
-                    break;
-                }
-                nap(20);
-            }
-        }
+        group_cleanup::stop(&mut self.0, Duration::from_secs(3));
     }
 }

@@ -60,15 +60,7 @@ pub(super) fn launch(
         .envs(envs)
         .stdout(file)
         .stderr(stderr);
-    unsafe {
-        child.pre_exec(|| {
-            if libc::setsid() < 0 {
-                Err(std::io::Error::last_os_error())
-            } else {
-                Ok(())
-            }
-        });
-    }
+    new_session::configure(&mut child);
     Ok(child.spawn()?)
 }
 impl Children {
@@ -83,28 +75,12 @@ impl Children {
         Ok(self.0.len() - 1)
     }
 }
+#[path = "../../fixture-support/group_cleanup.rs"]
+mod group_cleanup;
+
 impl Drop for Children {
     fn drop(&mut self) {
-        for child in self.0.iter_mut().rev() {
-            if child.try_wait().ok().flatten().is_none() {
-                unsafe {
-                    libc::killpg(child.id() as i32, libc::SIGTERM);
-                }
-            }
-        }
-        for child in self.0.iter_mut().rev() {
-            let deadline = Instant::now() + Duration::from_secs(5);
-            while child.try_wait().ok().flatten().is_none() {
-                if Instant::now() >= deadline {
-                    unsafe {
-                        libc::killpg(child.id() as i32, libc::SIGKILL);
-                    }
-                    let _ = child.wait();
-                    break;
-                }
-                pause(25);
-            }
-        }
+        group_cleanup::stop(&mut self.0, Duration::from_secs(5));
     }
 }
 pub(super) fn first(root: &Path, prefix: &str) -> Result<Option<PathBuf>> {

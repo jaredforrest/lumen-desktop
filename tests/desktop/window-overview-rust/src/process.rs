@@ -9,24 +9,12 @@ impl Managed {
         Ok(Self(isolated::launch(program, args, values, log)?))
     }
 }
+#[path = "../../fixture-support/controls/child_group.rs"]
+mod child_group;
+
 impl Drop for Managed {
     fn drop(&mut self) {
-        if self.0.try_wait().ok().flatten().is_none() {
-            unsafe {
-                libc::killpg(self.0.id() as i32, libc::SIGTERM);
-            }
-            let deadline = Instant::now() + Duration::from_secs(3);
-            while self.0.try_wait().ok().flatten().is_none() {
-                if Instant::now() >= deadline {
-                    unsafe {
-                        libc::killpg(self.0.id() as i32, libc::SIGKILL);
-                    }
-                    let _ = self.0.wait();
-                    break;
-                }
-                thread::sleep(Duration::from_millis(20));
-            }
-        }
+        child_group::stop(&mut self.0, Duration::from_secs(3));
     }
 }
 pub(super) fn wait<T>(label: &str, probe: impl FnMut() -> Result<Option<T>>) -> Result<T> {

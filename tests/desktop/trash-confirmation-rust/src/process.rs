@@ -31,6 +31,7 @@ impl Children {
     }
     pub(super) fn stop(&mut self, index: usize, seconds: u64) -> Result<()> {
         if self.0[index].try_wait()?.is_none() {
+            // SAFETY: The unreaped child leads the private group created at launch.
             unsafe { libc::killpg(self.0[index].id() as i32, libc::SIGTERM) };
         }
         let deadline = Instant::now() + Duration::from_secs(seconds);

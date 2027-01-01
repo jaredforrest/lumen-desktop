@@ -119,6 +119,7 @@ fn launch(
 fn shutdown(child: &mut Child) -> Result<Option<std::process::ExitStatus>> {
     let before_cleanup = child.try_wait()?;
     if child.try_wait()?.is_none() {
+        // SAFETY: try_wait confirms the owned child PID is still reserved for this leader.
         if unsafe { libc::kill(child.id() as i32, libc::SIGTERM) } != 0 {
             return Err(std::io::Error::last_os_error().into());
         }

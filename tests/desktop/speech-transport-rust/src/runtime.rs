@@ -124,6 +124,7 @@ fn verify_lease(value: &Value, info: &fs::Metadata) -> Result<()> {
         || info.dev() != value["device"].as_u64().ok_or("Missing runtime device")?
         || info.ino() != value["inode"].as_u64().ok_or("Missing runtime inode")?
         || u64::from(info.uid()) != value["uid"].as_u64().ok_or("Missing runtime uid")?
+        // SAFETY: geteuid takes no arguments and reports the effective owner for this check.
         || info.uid() != unsafe { libc::geteuid() }
         || info.mode() & 0o777 != 0o700
     {

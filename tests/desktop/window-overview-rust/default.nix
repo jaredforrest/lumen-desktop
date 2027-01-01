@@ -4,7 +4,7 @@
   version = "0.1.0";
   src = pkgs.lib.fileset.toSource {
     root = ../.;
-    fileset = pkgs.lib.fileset.unions [
+    fileset = pkgs.lib.fileset.unions [ ../fixture-support/controls/child_group.rs
       ./. ../fixture-support/private_bus.rs ../fixture-support/isolated_session.rs
     ];
   };

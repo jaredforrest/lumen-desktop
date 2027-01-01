@@ -25,23 +25,21 @@ pub(super) fn inner(opt: &Options) -> Result<()> {
     )?;
     let driver = Driver {
         vars,
-        out: out.clone(),
+        out,
         qml,
         shell_pid: shell.0.id(),
     };
     checks::verify(&driver, &mut pointer, opt, template, &header_rule)
 }
 fn isolation(opt: &Options) -> Result<()> {
+    // SAFETY: getuid has no preconditions and reports the real user ID.
     ensure(unsafe { libc::getuid() } != 0, "Fixture ran as root")?;
     ensure(
         path_string(&fs::read_link("/proc/self/ns/net")?) != opt.parent_net,
         "Host network namespace visible",
     )?;
     for name in ["dri", "snd", "video0"] {
-        ensure(
-            !Path::new("/dev").join(name).exists(),
-            "Host device visible",
-        )?;
+        ensure(!Path::new("/dev").join(name).exists(), "Host device visible")?;
     }
     ensure(
         Path::new("/dev/udmabuf").exists() == opt.effects,

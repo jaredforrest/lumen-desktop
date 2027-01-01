@@ -132,6 +132,7 @@ fn poll(connection: &Connection, queue: &wayland_client::EventQueue<State>) -> R
             events: libc::POLLIN,
             revents: 0,
         };
+        // SAFETY: The one writable pollfd stays live for this bounded call.
         let result = unsafe { libc::poll(&mut fd, 1, 50) };
         if result < 0 {
             return Err(std::io::Error::last_os_error().into());

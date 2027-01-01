@@ -37,6 +37,8 @@ unsafe extern "C" {
 }
 
 fn check_appearance(theme: &CStr, dark: bool) {
+    // SAFETY: Called on the GTK thread after initialization. The null-terminated property
+    // list pairs gchar* and gboolean with matching output slots. Free the copied string once.
     unsafe {
         let mut actual_theme = ptr::null_mut::<c_char>();
         let mut actual_dark: c_int = 0;
@@ -64,6 +66,8 @@ fn check_appearance(theme: &CStr, dark: bool) {
 }
 
 fn main() {
+    // SAFETY: GTK is initialized on the main thread before use. All strings are static,
+    // and the dialog and settings stay alive until the last event has been processed.
     unsafe {
         let mut argc = 0;
         let mut argv = ptr::null_mut();

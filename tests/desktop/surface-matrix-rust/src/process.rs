@@ -73,13 +73,12 @@ impl Children {
         Ok(())
     }
 }
-#[path = "../../fixture-support/controls/child_group.rs"]
-mod child_group;
+
+#[path = "../../fixture-support/group_cleanup.rs"]
+mod group_cleanup;
 
 impl Drop for Children {
     fn drop(&mut self) {
-        for child in self.0.iter_mut().rev() {
-            child_group::stop(child, Duration::from_secs(5));
-        }
+        group_cleanup::stop(&mut self.0, Duration::from_secs(5));
     }
 }

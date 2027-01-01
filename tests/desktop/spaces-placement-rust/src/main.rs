@@ -4,7 +4,8 @@ use std::collections::BTreeMap;
 use std::env;
 use std::error::Error;
 use std::fs::{self, File};
-use std::os::unix::process::CommandExt;
+#[path = "../../fixture-support/new_session.rs"]
+mod new_session;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command};
 use std::thread;
