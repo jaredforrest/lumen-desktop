@@ -82,7 +82,7 @@ fn setup(f: &mut Harness) -> Result<(usize, bool, String, PathBuf)> {
     fs::write(
         &f.profile,
         format!(
-            "[remmina]\nname=Disposable SSH\nprotocol=SSH\nserver=127.0.0.1:2222\nusername=fixture\nssh_auth=1\nssh_privatekey={}\nviewmode=1\n",
+            include_str!("../../profiles/ssh.remmina"),
             key.display()
         ),
     )?;
@@ -110,7 +110,7 @@ fn launch_server(f: &mut Harness, host: &Path, authorized: &Path) -> Result<usiz
     fs::write(
         &config,
         format!(
-            "Port 2222\nListenAddress 127.0.0.1\nHostKey {}\nPidFile {}/sshd.pid\nAuthorizedKeysFile {}\nUsePAM no\nPasswordAuthentication no\nKbdInteractiveAuthentication no\nPubkeyAuthentication yes\nAuthenticationMethods publickey\nStrictModes yes\nAllowUsers fixture\nPermitTTY yes\nLogLevel VERBOSE\n",
+            include_str!("../../profiles/sshd.conf"),
             host.display(),
             f.private.display(),
             authorized.display()

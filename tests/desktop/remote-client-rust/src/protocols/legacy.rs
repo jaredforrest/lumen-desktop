@@ -74,7 +74,7 @@ fn start(f: &mut Harness) -> Result<usize> {
     })?;
     fs::write(
         &f.profile,
-        "[remmina]\nname=Disposable legacy clipboard\nprotocol=VNC\nserver=127.0.0.1:5906\ncolordepth=32\nquality=9\nscale=1\nviewmode=1\ndisableclipboard=0\ndisablepasswordstoring=1\n",
+        include_str!("../../profiles/legacy.remmina"),
     )?;
     f.connect()?;
     let password = f.password.clone();

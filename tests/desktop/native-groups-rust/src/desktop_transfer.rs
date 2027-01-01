@@ -112,8 +112,8 @@ pub fn run(ctx: &mut Context) -> Result<()> {
         client,
     )?;
     scenarios::groups(ctx, &mut checks, &id)?;
-    scenarios::slots(ctx, &mut checks, &id, &initial)?;
-    let original_source = scenarios::files(ctx, &mut checks, &destination)?;
+    destinations::slots(ctx, &mut checks, &id, &initial)?;
+    let original_source = destinations::files(ctx, &mut checks, &destination)?;
     scenarios::replacement(ctx, &mut checks, &id, &destination, client, original_source)?;
     ctx.result(&checks)
 }
@@ -134,6 +134,7 @@ mod legacy;
 mod modal;
 mod overview;
 mod replace;
+mod destinations;
 mod scenarios;
 mod slots;
 mod stale;

@@ -1,0 +1,5 @@
+[remmina_pref]
+floating_toolbar_monitor=0
+disable_tray_icon=true
+hostkey=65481
+shortcutkey_fullscreen=102

@@ -1,0 +1,12 @@
+[remmina]
+name=Disposable VNC
+protocol=VNC
+server=127.0.0.1:5905
+username=fixture
+cacert={}
+disablepasswordstoring=1
+colordepth=32
+quality=9
+scale=1
+viewmode=1
+disableclipboard=0

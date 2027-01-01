@@ -6,7 +6,7 @@ pub(super) fn rdp_clipboard(f: &mut Harness) -> Result<()> {
     server(f, &config, &cert, &key, &socket)?;
     fs::write(
         &f.profile,
-        "[remmina]\nname=Disposable RDP clipboard\nprotocol=RDP\nserver=localhost:3395\nusername=fixture\nsecurity=tls\ncolordepth=32\nsound=off\nmicrophone=0\ndisableclipboard=0\nresolution_mode=0\nresolution_width=1280\nresolution_height=720\nviewmode=1\ncert_ignore=0\ndisablepasswordstoring=1\n",
+        include_str!("../../profiles/rdp_clipboard.remmina"),
     )?;
     f.connect()?;
     let password = f.password.clone();
@@ -99,7 +99,7 @@ fn server(f: &mut Harness, config: &Path, cert: &Path, key: &Path, socket: &Path
     fs::write(
         &ini,
         format!(
-            "[Globals]\nini_version=1\nfork=true\nport=tcp://127.0.0.1:3395\nautorun=fixture\nsecurity_layer=tls\ncrypt_level=high\ncertificate={}\nkey_file={}\nrsakeys_ini={}\nallow_channels=true\nmax_bpp=32\n[Logging]\nLogFile={}\nLogLevel=DEBUG\nEnableSyslog=false\n[Channels]\ncliprdr=true\nrdpdr=false\nrdpsnd=false\ndrdynvc=false\nrail=false\n[fixture]\nname=Disposable clipboard session\nlib={}\nip=127.0.0.1\nport=5906\nusername=fixture\npassword=ask\nchansrvport={}\n",
+            include_str!("../../profiles/xrdp.ini"),
             cert.display(),
             key.display(),
             rsa.display(),

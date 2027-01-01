@@ -1,0 +1,16 @@
+[remmina]
+name=Disposable RDP clipboard
+protocol=RDP
+server=localhost:3395
+username=fixture
+security=tls
+colordepth=32
+sound=off
+microphone=0
+disableclipboard=0
+resolution_mode=0
+resolution_width=1280
+resolution_height=720
+viewmode=1
+cert_ignore=0
+disablepasswordstoring=1

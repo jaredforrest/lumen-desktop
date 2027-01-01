@@ -4,35 +4,9 @@ use super::desktop_transfer::{
 };
 use super::*;
 use lumen_spaces::transfer;
-fn native_node(ctx: &Context, id: &Value) -> Result<Value> {
-    let tree = ctx.native("get_tree")?;
-    let mut all = Vec::new();
-    nodes(&tree, &mut all);
-    all.into_iter()
-        .find(|node| node["id"] == *id)
-        .cloned()
-        .ok_or_else(|| fail("Native captured node retired"))
-}
-fn native_parent(ctx: &Context, id: &Value) -> Result<Value> {
-    fn find(node: &Value, id: &Value) -> Option<Value> {
-        for key in ["nodes", "floating_nodes"] {
-            for child in node[key].as_array().into_iter().flatten() {
-                if child["id"] == *id {
-                    return Some(node.clone());
-                }
-                if let Some(parent) = find(child, id) {
-                    return Some(parent);
-                }
-            }
-        }
-        None
-    }
-    find(&ctx.native("get_tree")?, id).ok_or_else(|| fail("Native parent unavailable"))
-}
-fn restore_floating(ctx: &Context, frame: &Value) -> Result<()> {
-    let id = &frame["id"];
-    ctx.sway(&format!("[con_id={id}] floating enable; [con_id={id}] resize set width {} px height {} px; [con_id={id}] move position {} px {} px; [con_id={id}] move container to workspace {}",frame["rect"]["width"],frame["rect"]["height"],frame["rect"]["x"],frame["rect"]["y"],frame["location"]["name"]),true)
-}
+mod tree;
+use tree::{native_node, native_parent, restore_floating};
+
 pub(super) fn run(ctx: &mut Context, id: &Value) -> Result<()> {
     let a = ctx.captured[0]["id"].clone();
     let b = ctx.captured[2]["id"].clone();
@@ -61,7 +35,16 @@ pub(super) fn run(ctx: &mut Context, id: &Value) -> Result<()> {
 }
 
 fn fullscreen_parent(ctx: &mut Context, a: &Value, b: &Value) -> Result<Value> {
-    ctx.sway(&format!("[con_id={a}] floating disable; [con_id={b}] floating disable; [con_id={a}] move container to workspace 3; [con_id={b}] move container to workspace 3; [con_id={a}] split v"),true)?;
+    ctx.sway(
+        &format!(
+            "[con_id={a}] floating disable; \
+            [con_id={b}] floating disable; \
+            [con_id={a}] move container to workspace 3; \
+            [con_id={b}] move container to workspace 3; \
+            [con_id={a}] split v"
+        ),
+        true,
+    )?;
     let parent = wait("actual nonview split on destination", || {
         let parent = native_parent(ctx, a)?;
         Ok((parent["type"] == "con"
@@ -91,9 +74,15 @@ fn retire_destination(
             .then_some(()))
     })?;
     let tree = ctx.native("get_tree")?;
-    ensure(transfer::destination(&tree,&json!({"logicalId":destination["logicalId"],"id":destination["workspace"],
-                "name":destination["name"],"output":"HEADLESS-2"})).is_err(),
-        "Nonview fullscreen destination still offered")?;
+    ensure(
+        transfer::destination(
+            &tree,
+            &json!({"logicalId":destination["logicalId"],"id":destination["workspace"],
+                "name":destination["name"],"output":"HEADLESS-2"}),
+        )
+        .is_err(),
+        "Nonview fullscreen destination still offered",
+    )?;
     save(
         &ctx.opt.output.join("nonview-fullscreen-destination.json"),
         &json!({"parent":native_node(ctx,&parent["id"])?,"leaf":native_node(ctx,a)?}),
@@ -126,7 +115,14 @@ fn refuse_destination(
 }
 
 fn split(ctx: &mut Context, id: &Value, peer: &Value) -> Result<Value> {
-    ctx.sway(&format!("[con_id={id}] floating disable; [con_id={peer}] floating disable; [con_id={id}] split v"),true)?;
+    ctx.sway(
+        &format!(
+            "[con_id={id}] floating disable; \
+            [con_id={peer}] floating disable; \
+            [con_id={id}] split v"
+        ),
+        true,
+    )?;
     let parent = wait("actual nonview source ancestor", || {
         let parent = native_parent(ctx, id)?;
         Ok((parent["type"] == "con" && parent["pid"].is_null()).then_some(parent))

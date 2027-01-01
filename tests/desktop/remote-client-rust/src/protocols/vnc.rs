@@ -84,7 +84,7 @@ fn start(f: &mut Harness) -> Result<(PathBuf, PathBuf, usize)> {
     fs::write(
         &settings,
         format!(
-            "address=127.0.0.1\nport=5905\nenable_auth=true\nusername=fixture\npassword={}\nprivate_key_file={}\ncertificate_file={}\n",
+            include_str!("../../profiles/vnc.conf"),
             f.password,
             key.display(),
             cert.display()
@@ -96,7 +96,7 @@ fn start(f: &mut Harness) -> Result<(PathBuf, PathBuf, usize)> {
     fs::write(
         &f.profile,
         format!(
-            "[remmina]\nname=Disposable VNC\nprotocol=VNC\nserver=127.0.0.1:5905\nusername=fixture\ncacert={}\ndisablepasswordstoring=1\ncolordepth=32\nquality=9\nscale=1\nviewmode=1\ndisableclipboard=0\n",
+            include_str!("../../profiles/vnc.remmina"),
             ca.display()
         ),
     )?;
