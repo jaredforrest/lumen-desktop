@@ -24,6 +24,7 @@ fn operation(anonymous_fixture: bool) -> Result<gio::MountOperation> {
     if anonymous_fixture {
         return Ok(gio::MountOperation::new());
     }
+    // SAFETY: On the GTK thread, argv and parent are optional. The checked constructor returns a full reference.
     unsafe {
         if gtk_init_check(std::ptr::null_mut(), std::ptr::null_mut()) == 0 {
             return Err("A graphical session is required for network authentication");

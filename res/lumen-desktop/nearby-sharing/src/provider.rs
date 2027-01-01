@@ -9,6 +9,7 @@ pub(super) fn status(provider: &Path, timeout: Duration) -> Result<Value, String
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
+    // SAFETY: The post-fork hook only calls setsid and captures errno without allocation or locks.
     unsafe {
         command.pre_exec(|| {
             if libc::setsid() == -1 {
@@ -22,6 +23,7 @@ pub(super) fn status(provider: &Path, timeout: Duration) -> Result<Value, String
     let pid = child.id() as i32;
     let result = read_status(&child, pid, deadline);
     // The leader remains unreaped until the complete owned process group is retired.
+    // SAFETY: setsid created this group and WNOWAIT reserves its leader PID through this signal.
     unsafe {
         libc::kill(-pid, libc::SIGKILL);
     }
@@ -43,11 +45,13 @@ fn read_status(child: &std::process::Child, pid: i32, deadline: Instant) -> Resu
     Ok(value)
 }
 fn wait_for_exit(pid: i32, deadline: Instant) -> Result<(), String> {
+    // SAFETY: Linux siginfo_t admits zeroed storage, including the no-event PID sentinel.
     let mut info: libc::siginfo_t = unsafe { std::mem::zeroed() };
     loop {
         if Instant::now() >= deadline {
             return Err("Provider status deadline".into());
         }
+        // SAFETY: info is writable and aligned for waitid, and WNOWAIT leaves reaping to Child.
         let rc = unsafe {
             libc::waitid(
                 libc::P_PID,
@@ -59,6 +63,7 @@ fn wait_for_exit(pid: i32, deadline: Instant) -> Result<(), String> {
         if rc != 0 {
             return Err("Provider status failed".into());
         }
+        // SAFETY: Successful child wait writes the child PID or leaves the zero no-event sentinel.
         if unsafe { info.si_pid() } != 0 {
             break;
         }
@@ -66,6 +71,7 @@ fn wait_for_exit(pid: i32, deadline: Instant) -> Result<(), String> {
             Duration::from_millis(5).min(deadline.saturating_duration_since(Instant::now())),
         );
     }
+    // SAFETY: The nonzero PID and CLD_EXITED guard select the child exit status field.
     if info.si_code != libc::CLD_EXITED || unsafe { info.si_status() } != 0 {
         return Err("Provider status failed".into());
     }
@@ -85,6 +91,7 @@ fn read_output(child: &std::process::Child, deadline: Instant) -> Result<(Vec<u8
                 continue;
             }
             let mut buffer = [0u8; 4096];
+            // SAFETY: The child owns this pipe and the requested length is capped at the writable buffer size.
             let count = unsafe {
                 libc::read(
                     fd.fd,
@@ -118,6 +125,7 @@ fn poll(fds: &mut [libc::pollfd], deadline: Instant) -> Result<bool, String> {
         return Err("Provider status deadline".into());
     }
     let millis = remaining.as_millis().clamp(1, i32::MAX as u128) as i32;
+    // SAFETY: poll has exclusive access to exactly the supplied number of contiguous pollfd entries.
     let ready = unsafe { libc::poll(fds.as_mut_ptr(), fds.len() as libc::nfds_t, millis) };
     if ready == 0 {
         return Err("Provider status deadline".into());

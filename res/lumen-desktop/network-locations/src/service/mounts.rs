@@ -1,6 +1,5 @@
 use super::{
-    FileExt, MountExt, Rc, Result, Shared, ToGlibPtr, begin_mount, changed, finish, from_glib_full,
-    json,
+    FileExt, MountExt, Rc, Result, Shared, ToGlibPtr, begin_mount, changed, finish, from_glib_full, json,
 };
 struct MountCallback(Box<dyn FnOnce(std::result::Result<gio::Mount, glib::Error>)>);
 fn find_mount_async(
@@ -8,24 +7,30 @@ fn find_mount_async(
     cancellable: &gio::Cancellable,
     callback: impl FnOnce(std::result::Result<gio::Mount, glib::Error>) + 'static,
 ) {
+    // SAFETY: GIO invokes this once on the initiating context with its file, result and our boxed callback.
     unsafe extern "C" fn done(
         source: *mut glib::gobject_ffi::GObject,
         result: *mut gio::ffi::GAsyncResult,
         data: *mut libc::c_void,
     ) {
+        // SAFETY: The single completion consumes exactly the MountCallback passed via Box::into_raw.
         let callback = unsafe { Box::from_raw(data.cast::<MountCallback>()) };
         let mut error = std::ptr::null_mut();
+        // SAFETY: The source and result belong to this lookup and error is a fresh null output slot.
         let mount = unsafe {
             gio::ffi::g_file_find_enclosing_mount_finish(source.cast(), result, &mut error)
         };
         let outcome = if error.is_null() {
+            // SAFETY: Successful finish transfers one owned GMount reference to the caller.
             Ok(unsafe { from_glib_full(mount) })
         } else {
+            // SAFETY: The non-null GError belongs to this completion and is transferred once.
             Err(unsafe { from_glib_full(error) })
         };
         (callback.0)(outcome);
     }
     let callback = Box::new(MountCallback(Box::new(callback)));
+    // SAFETY: GIO retains the borrowed objects for the lookup and returns the box to done even on cancellation.
     unsafe {
         gio::ffi::g_file_find_enclosing_mount_async(
             file.to_glib_none().0,
@@ -36,7 +41,6 @@ fn find_mount_async(
         );
     }
 }
-
 pub(super) fn mounted(
     shared: &Shared,
     id: i64,

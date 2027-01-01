@@ -3,6 +3,7 @@ use super::{
     refresh_mounts,
 };
 pub fn run() {
+    // SAFETY: Set the process mask at service startup before starting input or mount operations.
     unsafe {
         libc::umask(0o077);
     }
@@ -53,6 +54,7 @@ fn initialise(anonymous_fixture: bool) -> Shared {
 }
 fn watch_input(input_state: Shared, input_loop: glib::MainLoop) {
     let mut buffer = Vec::new();
+    // SAFETY: F_GETFL needs no argument and F_SETFL receives the updated integer stdin flags.
     unsafe {
         let flags = libc::fcntl(0, libc::F_GETFL);
         if flags >= 0 {
@@ -64,6 +66,7 @@ fn watch_input(input_state: Shared, input_loop: glib::MainLoop) {
         glib::IOCondition::IN | glib::IOCondition::HUP,
         move |fd, _| {
             let mut chunk = [0_u8; 65536];
+            // SAFETY: The GLib watch supplies the descriptor and chunk is writable for the entire read.
             let size = unsafe { libc::read(fd, chunk.as_mut_ptr().cast(), chunk.len()) };
             if size == 0 {
                 input_state.borrow_mut().closed = true;
