@@ -4,24 +4,9 @@ use lumen_application_lifecycle::{
     inventory::{MAX_VIEWS, valid_witness},
 };
 use serde_json::{Value, json};
-use std::process::{Child, Command};
+mod owners;
+use owners::{Owners, owners};
 const EPOCH: &str = "0123456789abcdef01234567";
-struct Owners(Vec<Child>);
-impl Drop for Owners {
-    fn drop(&mut self) {
-        for child in &mut self.0 {
-            let _ = child.kill();
-            let _ = child.wait();
-        }
-    }
-}
-fn owners() -> Owners {
-    Owners(
-        (0..2)
-            .map(|_| Command::new("sleep").arg("30").spawn().unwrap())
-            .collect(),
-    )
-}
 fn node(id: i64, pid: u32, app: &str) -> Value {
     json!({"id":id,"pid":pid,"app_id":app,"shell":"xdg_shell","window":null,
             "foreign_toplevel_identifier":format!("surface-{id}"),"focused":id==1,"lumen_relationships":{

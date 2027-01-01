@@ -3,26 +3,11 @@ use serde_json::{Value, json};
 use std::{
     fs,
     os::unix::fs::PermissionsExt,
-    process::{Child, Command},
 };
+mod owners;
+use owners::{Owners, owners};
 const EPOCH: &str = "0123456789abcdef01234567";
 const BOOT: &str = "01234567-89ab-cdef-0123-456789abcdef";
-struct Owners(Vec<Child>);
-impl Drop for Owners {
-    fn drop(&mut self) {
-        for child in &mut self.0 {
-            let _ = child.kill();
-            let _ = child.wait();
-        }
-    }
-}
-fn owners() -> Owners {
-    Owners(
-        (0..2)
-            .map(|_| Command::new("sleep").arg("30").spawn().unwrap())
-            .collect(),
-    )
-}
 #[test]
 fn same_executable_process_is_not_the_registered_owner() {
     let owners = owners();

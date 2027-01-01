@@ -18,15 +18,7 @@ pub(super) fn read_raw_path(path: &Path) -> std::io::Result<Option<Vec<u8>>> {
             raw.len(),
         )
     };
-    if length < 0 {
-        let error = std::io::Error::last_os_error();
-        if error.raw_os_error().is_some_and(missing) {
-            return Ok(None);
-        }
-        return Err(error);
-    }
-    raw.truncate(length as usize);
-    Ok(Some(raw))
+    finish_read(raw, length)
 }
 
 pub(super) fn read_raw_fd(file: &File) -> std::io::Result<Option<Vec<u8>>> {
@@ -40,6 +32,10 @@ pub(super) fn read_raw_fd(file: &File) -> std::io::Result<Option<Vec<u8>>> {
             raw.len(),
         )
     };
+    finish_read(raw, length)
+}
+
+fn finish_read(mut raw: Vec<u8>, length: isize) -> std::io::Result<Option<Vec<u8>>> {
     if length < 0 {
         let error = std::io::Error::last_os_error();
         if error.raw_os_error().is_some_and(missing) {
