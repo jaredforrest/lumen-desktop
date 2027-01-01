@@ -1,11 +1,21 @@
 use super::*;
 
-#[path = "../../fixture-support/controls/interaction.rs"]
+#[path = "../controls/interaction.rs"]
 mod interaction;
-#[path = "../../fixture-support/controls/files_audit.rs"]
+#[path = "../controls/files_audit.rs"]
 mod files_audit;
-#[path = "../../fixture-support/controls/wait.rs"]
+#[path = "../controls/wait.rs"]
 mod wait;
+
+pub(super) struct Driver {
+    pub(super) opt: Options,
+    pub(super) vars: BTreeMap<String, String>,
+    pub(super) runtime: PathBuf,
+    pub(super) out: PathBuf,
+    pub(super) qml: PathBuf,
+    pub(super) processes: Vec<Managed>,
+    pub(super) pointer: Option<Managed>,
+}
 
 impl Driver {
     pub(super) fn tree(&self) -> Result<Value> {
@@ -15,16 +25,16 @@ impl Driver {
     }
     pub(super) fn window(&self) -> Result<Value> {
         find_node(&self.tree()?, &|node| {
-            node["app_id"] == "org.quickshell" && node["name"] == "System Settings"
+            node["app_id"] == "org.quickshell" && node["name"] == WINDOW_TITLE
         })
         .cloned()
-        .ok_or_else(|| fail("Settings window unavailable"))
+        .ok_or_else(|| fail(format!("{CONTROL_LABEL} window unavailable")))
     }
     pub(super) fn point(&self, name: &str, rx: f64, ry: f64) -> Result<(f64, f64)> {
         let geometry = self.ipc_json("geometry", &[name])?;
         require(
             !geometry.is_null(),
-            format!("Settings control absent: {name}"),
+            format!("{CONTROL_LABEL} control absent: {name}"),
         )?;
         let window = self.window()?;
         let rect = &window["rect"];

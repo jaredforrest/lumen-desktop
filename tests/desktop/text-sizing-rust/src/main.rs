@@ -13,16 +13,16 @@ use std::process::{Child, Command, Stdio};
 use std::thread;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 type Result<T> = std::result::Result<T, Box<dyn Error>>;
-fn fail(message: impl Into<String>) -> Box<dyn Error> {
-    message.into().into()
-}
-fn require(ok: bool, message: impl Into<String>) -> Result<()> {
-    if ok { Ok(()) } else { Err(fail(message)) }
-}
-use support::{
-    copy_tree, find_node, first_file, launcher_environment, number, pause, read_json,
-    resolve_command, save_json, wait,
-};
+#[path = "../../fixture-support/controls/asset_tree.rs"]
+mod asset_tree;
+#[path = "../../fixture-support/controls/helpers.rs"]
+mod helpers;
+#[path = "../../fixture-support/controls/runtime.rs"]
+mod runtime;
+use asset_tree::copy_tree;
+use helpers::{fail, number, pause, read_json, require, save_json};
+use runtime::{first_file, launcher_environment, resolve_command, wait};
+use support::find_node;
 struct Options {
     launcher: PathBuf,
     sway: PathBuf,
@@ -35,15 +35,9 @@ struct Options {
 use arguments::options;
 use session::private_session;
 struct Managed(Child);
-struct Driver {
-    opt: Options,
-    vars: BTreeMap<String, String>,
-    runtime: PathBuf,
-    out: PathBuf,
-    qml: PathBuf,
-    processes: Vec<Managed>,
-    pointer: Option<Managed>,
-}
+use driver::Driver;
+const WINDOW_TITLE: &str = "System Settings";
+const CONTROL_LABEL: &str = "Settings";
 use paint::{focus_visible, screenshot_moments};
 use setup::setup;
 impl Driver {
@@ -105,6 +99,7 @@ fn main() {
     }
 }
 mod arguments;
+#[path = "../../fixture-support/widgets/driver.rs"]
 mod driver;
 mod navigation;
 mod paint;
