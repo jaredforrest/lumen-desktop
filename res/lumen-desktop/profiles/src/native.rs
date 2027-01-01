@@ -93,9 +93,11 @@ fn configured_bridge(app: &str) -> ProfileResult<Bridge> {
         app,
         policies,
         fields,
-        profile,
-        xdg("XDG_STATE_HOME", ".local/state")?.join("lumen-desktop/apps"),
-        xdg("XDG_CACHE_HOME", ".cache")?.join("lumen-desktop/profiles"),
+        projection::Roots {
+            profile,
+            state: xdg("XDG_STATE_HOME", ".local/state")?.join("lumen-desktop/apps"),
+            cache: xdg("XDG_CACHE_HOME", ".cache")?.join("lumen-desktop/profiles"),
+        },
         cache_fields,
     );
 

@@ -5,24 +5,39 @@ use super::{
     serialize, successful,
 };
 
+pub(super) enum Target<'a> {
+    Application(&'a str),
+    Merge,
+    Replace,
+}
+
+impl<'a> Target<'a> {
+    fn new(application: Option<&'a str>, merge: bool) -> Self {
+        match application {
+            Some(app) => Self::Application(app),
+            None if merge => Self::Merge,
+            None => Self::Replace,
+        }
+    }
+}
+
 pub(super) fn update(
     mut values: Value,
     section: &str,
     value: Value,
-    application: Option<&str>,
-    merge: bool,
+    target: Target<'_>,
     expected: Option<&Value>,
 ) -> SettingsResult<Value> {
     if expected.is_some_and(|expected| values[section] != *expected) {
         return Err("Settings changed concurrently; edit was not applied".into());
     }
-    if let Some(app) = application {
+    if let Target::Application(app) = target {
         if section != "applicationPreferences" || values[section].get(app).is_none() {
             return Err("Unsupported application preferences".into());
         }
         values[section][app] = value;
     } else {
-        values[section] = if merge {
+        values[section] = if matches!(target, Target::Merge) {
             merge_section(&values[section], &value)?
         } else {
             value
@@ -66,8 +81,9 @@ pub(super) fn set(
     if section == "menuBar" {
         value = normalize_menu(value)?;
     }
+    let target = Target::new(application, merge);
     if env::var_os("LUMEN_NIX_SETTINGS_DEPLOY").is_some_and(|item| !item.is_empty()) {
-        return git_transaction(section, value, application, merge, expected);
+        return git_transaction(section, value, target, expected);
     }
     let _guard = lock()?;
     if !SECTIONS.contains(&section) {
@@ -81,7 +97,7 @@ pub(super) fn set(
     }
     let values = json_file(&current.join("settings.json"))?;
 
-    let values = update(values, section, value, application, merge, expected)?;
+    let values = update(values, section, value, target, expected)?;
     let candidate = candidate_path(&source)?;
     let result = install(&candidate, &source, &values, &original);
     if candidate.exists() {

@@ -53,9 +53,11 @@ fn run_apps(
             app,
             policies[app].clone(),
             fields[app].clone(),
-            profile.clone(),
-            state.clone(),
-            cache.clone(),
+            super::projection::Roots {
+                profile: profile.clone(),
+                state: state.clone(),
+                cache: cache.clone(),
+            },
             cache_fields.get(app).cloned().unwrap_or_else(|| json!({})),
         );
         bridge.prepare()?;

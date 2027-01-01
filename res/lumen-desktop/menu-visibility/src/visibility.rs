@@ -19,7 +19,7 @@ pub(super) fn snapshot(tree: &Value, outputs: &Value) -> Result<BTreeMap<String,
         .map(|name| (name.clone(), false))
         .collect::<BTreeMap<_, _>>();
     let mut global = false;
-    walk(tree, None, None, &active, &mut result, &mut global)?;
+    walk(tree, (None, None), &active, &mut result, &mut global)?;
     if global {
         result.values_mut().for_each(|value| *value = true);
     }
@@ -41,8 +41,7 @@ fn fullscreen_mode(node: &Value) -> Result<i64> {
 }
 fn walk(
     node: &Value,
-    output: Option<&str>,
-    workspace: Option<&str>,
+    (output, workspace): (Option<&str>, Option<&str>),
     active: &BTreeMap<String, String>,
     result: &mut BTreeMap<String, bool>,
     global: &mut bool,
@@ -76,7 +75,7 @@ fn walk(
     for key in ["nodes", "floating_nodes"] {
         if let Some(children) = node[key].as_array() {
             for child in children {
-                walk(child, output, workspace, active, result, global)?;
+                walk(child, (output, workspace), active, result, global)?;
             }
         }
     }

@@ -15,8 +15,7 @@ struct Progress {
 pub(super) fn git_transaction(
     section: &str,
     value: Value,
-    application: Option<&str>,
-    merge: bool,
+    target: edit::Target<'_>,
     expected: Option<&Value>,
 ) -> SettingsResult<Value> {
     let _guard = lock()?;
@@ -27,7 +26,7 @@ pub(super) fn git_transaction(
     let source = &snapshot.source;
     let values = json_file(&build(source)?.join("settings.json"))?;
 
-    let values = edit::update(values, section, value, application, merge, expected)?;
+    let values = edit::update(values, section, value, target, expected)?;
     let candidate = edit::candidate_path(source)?;
     let mut progress = Progress::default();
     let result = progress.install(&candidate, &snapshot, &values, section);

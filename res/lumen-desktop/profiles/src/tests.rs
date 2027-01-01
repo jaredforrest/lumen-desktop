@@ -25,9 +25,11 @@ fn prepare_and_collect_keep_unclassified_fields_private() {
         "fixture",
         json!({"ui.json":{"theme":"light"}}),
         json!({"ui.json":{"recent":[]}}),
-        root.join("profile"),
-        root.join("state"),
-        root.join("cache"),
+        super::projection::Roots {
+            profile: root.join("profile"),
+            state: root.join("state"),
+            cache: root.join("cache"),
+        },
         json!({}),
     );
     atomic(
@@ -69,9 +71,11 @@ fn prism_credentials_remain_state_and_detection_is_cache() {
         "prism",
         json!({"prismlauncher.cfg":{"ApplicationTheme":"system","MaxMemAlloc":"8192"}}),
         json!({"prismlauncher.cfg":{"ProxyPass":"","SelectedInstance":""}}),
-        root.join("profile"),
-        root.join("state"),
-        root.join("cache"),
+        super::projection::Roots {
+            profile: root.join("profile"),
+            state: root.join("state"),
+            cache: root.join("cache"),
+        },
         json!({"prismlauncher.cfg":{"JavaSignature":""}}),
     );
     bridge

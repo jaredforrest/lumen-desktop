@@ -106,9 +106,11 @@ mod tests {
             "prism",
             json!({"prismlauncher.cfg": {}}),
             json!({}),
-            PathBuf::new(),
-            PathBuf::new(),
-            PathBuf::new(),
+            crate::projection::Roots {
+                profile: PathBuf::new(),
+                state: PathBuf::new(),
+                cache: PathBuf::new(),
+            },
             json!({}),
         );
         assert!(!requires_private_review(&bridge, &bridge.policies));
