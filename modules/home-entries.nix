@@ -27,11 +27,10 @@
     terminal = false;
     categories = [ "Settings" ];
   };
-  xdg.desktopEntries.lumen-remote-desktop = {
+  xdg.desktopEntries.xfreerdp = {
     name = "Remote Desktop";
     exec = "${remoteDesktopLauncher}/bin/lumen-remote-desktop";
     icon = "${assets}/shell/dock-icons/lumen-remote-desktop.svg";
-    settings.StartupWMClass = "xfreerdp";
     terminal = false;
     categories = [ "Network" "RemoteAccess" ];
   };

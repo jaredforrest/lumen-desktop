@@ -21,7 +21,7 @@ DesktopApplications {
         const entry = entryFor({appId:appId});
         return entry ? (shortNames[entry.id] || entry.name) : appId;
     }
-    function dockIcon(entry) { return entry.id==="lumen-remote-desktop" ? Qt.resolvedUrl("dock-icons/lumen-remote-desktop.svg") : (DockModel.useNativeIcon(entry.icon) && Quickshell.iconPath(entry.icon,true)) || Qt.resolvedUrl("icons/application.svg"); }
+    function dockIcon(entry) { return ["xfreerdp","lumen-remote-desktop"].includes(entry.id) ? Qt.resolvedUrl("dock-icons/lumen-remote-desktop.svg") : (DockModel.useNativeIcon(entry.icon) && Quickshell.iconPath(entry.icon,true)) || Qt.resolvedUrl("icons/application.svg"); }
     property bool hudVisible: false
     property string hudOutput: ""
     Timer {id:hudTimer;interval:1400;onTriggered:root.hudVisible=false}
@@ -61,7 +61,7 @@ DesktopApplications {
         const owned=ownedAssociation(w);
         if(owned)return DesktopEntries.byId(owned.applicationId);
         if((w.appId==="org.quickshell" && w.title==="Remote Desktop") || ["org.remmina.Remmina",
-                "remmina"].includes(w.appId))return DesktopEntries.byId("lumen-remote-desktop");
+                "remmina"].includes(w.appId))return DesktopEntries.byId("xfreerdp") || DesktopEntries.byId("lumen-remote-desktop");
         if(w.appId==="org.quickshell" && w.title.startsWith("Files"))return DesktopEntries.byId("lumen-files");
         if(w.appId==="org.quickshell" && w.title==="Calendar")return DesktopEntries.byId("lumen-calendar-app");
         if(w.appId==="org.quickshell" && w.title==="System Settings")return DesktopEntries.byId(
