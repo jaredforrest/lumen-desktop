@@ -9,12 +9,7 @@ pub(super) fn ready(state: &mut State) -> Result<()> {
     }
     println!("{}", json!({"ready":true,"surfaces":state.outputs.len()}));
     std::io::stdout().flush()?;
-    let flags = unsafe { libc::fcntl(libc::STDIN_FILENO, libc::F_GETFL) };
-    if flags < 0
-        || unsafe { libc::fcntl(libc::STDIN_FILENO, libc::F_SETFL, flags | libc::O_NONBLOCK) } < 0
-    {
-        return Err(std::io::Error::last_os_error().into());
-    }
+    descriptors::nonblocking_input()?;
     Ok(())
 }
 
@@ -34,7 +29,7 @@ pub(super) fn input_ready(connection: &Connection) -> Result<bool> {
             revents: 0,
         },
     ];
-    let polled = unsafe { libc::poll(descriptors.as_mut_ptr(), 2, 100) };
+    let polled = descriptors::poll(&mut descriptors, 100);
     if polled < 0 {
         drop(guard);
         if std::io::Error::last_os_error().kind() == std::io::ErrorKind::Interrupted {

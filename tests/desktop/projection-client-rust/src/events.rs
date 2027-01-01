@@ -16,7 +16,7 @@ fn input_ready(connection: &Connection, queue: &wayland_client::EventQueue<State
             revents: 0,
         },
     ];
-    let result = unsafe { libc::poll(fds.as_mut_ptr(), 2, 1000) };
+    let result = descriptors::poll(&mut fds, 1000);
     if result < 0 {
         if std::io::Error::last_os_error().kind() == std::io::ErrorKind::Interrupted {
             drop(guard);
@@ -75,10 +75,7 @@ pub(super) fn serve(
     state: &mut State,
     qh: &QueueHandle<State>,
 ) -> Result<()> {
-    let flags = unsafe { libc::fcntl(0, libc::F_GETFL) };
-    if flags < 0 || unsafe { libc::fcntl(0, libc::F_SETFL, flags | libc::O_NONBLOCK) } < 0 {
-        return Err(std::io::Error::last_os_error().into());
-    }
+    descriptors::nonblocking_input()?;
     let deadline = Instant::now() + Duration::from_secs(120);
     let mut input = Vec::new();
     loop {

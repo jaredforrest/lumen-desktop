@@ -4,7 +4,7 @@ use std::{
     error::Error,
     fs::File,
     io::{Read, Write},
-    os::fd::{AsFd, AsRawFd, FromRawFd},
+    os::fd::{AsFd, AsRawFd},
     time::{Duration, Instant},
 };
 use wayland_client::{
@@ -91,3 +91,5 @@ type ClientState = State;
 #[path = "../../wayland-fixtures/src/dispatch.rs"]
 mod event_dispatch;
 use event_dispatch::FixtureEvent;
+
+mod descriptors;
