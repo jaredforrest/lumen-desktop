@@ -4,7 +4,10 @@ function portalHelper(id: string) {
 }
 function useNativeIcon(icon: string) {
   const name = (icon || "").split("/").pop().replace(/\.(svg|png|xpm)$/i, "");
-  return !!name && !/(-symbolic|^application-x-(executable|generic)|^applications-(system|other)|^image-missing|^preferences-desktop-remote-desktop)$/.test(name);
+  return !!name && !name.endsWith("-symbolic") && ![
+    "application-x-executable", "application-x-generic", "applications-system", "applications-other",
+    "image-missing", "preferences-desktop-remote-desktop",
+  ].includes(name);
 }
 // Keep app identity and order stable as windows open and close.
 function canonical(id: string) {

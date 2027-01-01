@@ -4,15 +4,12 @@ import QtQuick.Window
 import Quickshell
 import Quickshell.Wayland
 import "AppSwitcherModel.js" as SwitcherModel
-
 PanelWindow {
     id: root
     required property var shell
-    visible:false
-    anchors {top:true;bottom:true;left:true;right:true}
+    visible:false; anchors {top:true;bottom:true;left:true;right:true}
     exclusionMode:ExclusionMode.Ignore
-    color:"transparent"
-    WlrLayershell.namespace:"lumen-app-switcher"
+    color:"transparent"; WlrLayershell.namespace:"lumen-app-switcher"
     WlrLayershell.layer:WlrLayer.Overlay
     WlrLayershell.keyboardFocus:visible?WlrKeyboardFocus.Exclusive:WlrKeyboardFocus.None
     onVisibleChanged:if(!visible && shell.popupOwner==="app-switcher")shell.popupOwner=""
@@ -41,8 +38,7 @@ PanelWindow {
     property int commits:0
     readonly property bool keyboardReady:visible && keyboard.activeFocus && keyboard.Window.active
     property string pendingNativeRequest:""
-    property var previewNativeFocus:null
-    property var previewInventoryWitness:null
+    property var previewNativeFocus:null; property var previewInventoryWitness:null
     function identity(window) {
         if(SwitcherModel.dialogLabel(window.appId,window.title))
             return "dialog:"+window.appId+":"+(window.foreignToplevelIdentifier || shell.windows.indexOf(window));

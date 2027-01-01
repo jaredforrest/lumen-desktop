@@ -10,14 +10,16 @@ Image {
         visible: root.monogram
         anchors.centerIn: parent
         width: parent.width * 0.86; height: width; radius: width * 0.24
-        readonly property int hue: root.fallbackName ? (root.fallbackName.charCodeAt(0)*47 + root.fallbackName.length*17)%360 : 0
+        readonly property int hue: root.fallbackName ?
+            (root.fallbackName.charCodeAt(0)*47 + root.fallbackName.length*17)%360 : 0
         gradient: Gradient {
             GradientStop { position: 0; color: Qt.hsla(parentTile.hue/360,0.68,0.54,1) }
             GradientStop { position: 1; color: Qt.hsla(parentTile.hue/360,0.8,0.31,1) }
         }
         id: parentTile
         Text { anchors.centerIn:parent; text:root.fallbackName.trim().charAt(0).toUpperCase()
-            font.family:Theme.font; font.weight:Font.DemiBold; font.pixelSize:Math.max(1,parent.width*0.61); color:"white" }
+            font.family:Theme.font; font.weight:Font.DemiBold;
+            font.pixelSize:Math.max(1,parent.width*0.61); color:"white" }
     }
     property date calendarDate: new Date()
     readonly property string variantName: {
@@ -36,7 +38,8 @@ Image {
     property bool failed: false
     readonly property bool calendarFallback:failed && variantName === "calendar"
     onDesiredSourceChanged: { failed = false; cacheFailed = false; }
-    source: monogram || calendarFallback ? "" : failed || String(desiredSource)==="" ? Qt.resolvedUrl("icons/application.svg") :
+    source: monogram || calendarFallback ? "" : failed || String(desiredSource)==="" ?
+        Qt.resolvedUrl("icons/application.svg") :
         cacheFailed ? desiredSource : cachedSource
     onStatusChanged: if (status === Image.Error && !failed) {
         const expected=String(desiredSource);

@@ -6,7 +6,6 @@ import "ReferenceDock.js" as ReferenceDock
 import "DockModel.js" as DockModel
 import "DockInteraction.js" as DockInteraction
 import "AppSwitcherModel.js" as SwitcherModel
-
 DesktopApplications {
     id: root
     property var shortNames: ({"lumen-character-viewer":"Emoji & Symbols",
@@ -31,8 +30,7 @@ DesktopApplications {
         return (DockModel.useNativeIcon(entry.icon) && Quickshell.iconPath(entry.icon,true)) ||
             Qt.resolvedUrl("icons/application.svg");
     }
-    property bool hudVisible: false
-    property string hudOutput: ""
+    property bool hudVisible: false; property string hudOutput: ""
     Timer {id:hudTimer;interval:1400;onTriggered:root.hudVisible=false}
     function audioKey(action) {
         if(action!=="up" && action!=="down" && action!=="mute")return;
@@ -69,14 +67,13 @@ DesktopApplications {
         if (!w || SwitcherModel.dialogLabel(w.appId,w.title)) return null;
         const owned=ownedAssociation(w);
         if(owned)return DesktopEntries.byId(owned.applicationId);
-        if((w.appId==="org.quickshell" && w.title==="Remote Desktop") || ["org.remmina.Remmina",
-                "remmina"].includes(w.appId))return DesktopEntries.byId("xfreerdp") || DesktopEntries.byId("lumen-remote-desktop");
-        if(w.appId==="org.quickshell" && w.title.startsWith("Files"))return DesktopEntries.byId("lumen-files");
-        if(w.appId==="org.quickshell" && w.title==="Calendar")return DesktopEntries.byId("lumen-calendar-app");
-        if(w.appId==="org.quickshell" && w.title==="System Settings")return DesktopEntries.byId(
-            "lumen-system-settings");
-        // Transient shell surfaces such as Desktop authentication have no app identity.
-        if (w.appId === "org.quickshell") return null;
+        if(["org.remmina.Remmina","remmina"].includes(w.appId))return DesktopEntries.byId("xfreerdp");
+        if(w.appId==="org.quickshell"){
+            if(w.title==="Remote Desktop")return DesktopEntries.byId("xfreerdp");
+            if(w.title==="Calendar")return DesktopEntries.byId("lumen-calendar-app");
+            if(w.title==="System Settings")return DesktopEntries.byId("lumen-system-settings");
+            return w.title?.startsWith("Files") ? DesktopEntries.byId("lumen-files") : null;
+        }
         // StartupWMClass is often different from the desktop filename.
         const match = entries.find(e => e.startupClass && e.startupClass.toLowerCase() === w.appId.toLowerCase());
         return match || DesktopEntries.heuristicLookup(w.appId);

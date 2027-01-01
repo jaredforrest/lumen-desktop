@@ -6,9 +6,11 @@ Timer {
  onTriggered:{try {
  const entries=[{id:"brave-browser",name:"Brave"},{id:"ai.storyteller.wordcraft",name:"WordCraft"},
      {id:"foot",name:"Terminal"}];
- if(!DockModel.portalHelper("xdg-desktop-portal-gtk") || DockModel.portalHelper("portal-game"))throw Error("Portal classification");
+ if(!DockModel.portalHelper("xdg-desktop-portal-gtk") || DockModel.portalHelper("portal-game"))
+    throw Error("Portal classification");
  if(!DockModel.useNativeIcon("bitwarden") || !DockModel.useNativeIcon("/apps/custom.svg") ||
-    ["", "applications-system-symbolic", "application-x-executable", "/icons/image-missing.png"].some(DockModel.useNativeIcon))throw Error("Icon selection");
+    ["", "applications-system-symbolic", "application-x-executable", "/icons/image-missing.png"]
+      .some(DockModel.useNativeIcon))throw Error("Icon selection");
  const reference=[{key:"fake",appId:null,action:null},{key:"brave",appId:"brave-browser"},{key:"pages",appId:"writer"},
      {key:"files",action:"files"},{key:"downloads",action:"downloads"},{key:"trash",action:"trash"}];
  const model=DockModel.build(reference,entries,[entries[0],entries[2],entries[2]]);

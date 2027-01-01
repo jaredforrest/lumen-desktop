@@ -24,7 +24,8 @@ DesktopWindows {
     onApplicationCommandErrorChanged:if(applicationCommandError)applicationCommandTimer.restart()
     function reportApplicationError(message){applicationCommandError=message;applicationCommandTimer.restart();}
     Timer {id:applicationCommandTimer;interval:8000;onTriggered:root.applicationCommandError=""}
-    readonly property var runningApplications:applicationLifecycle.applications.filter(app=>!DockModel.portalHelper(app.appId))
+    readonly property var runningApplications:applicationLifecycle.applications.filter(
+        app=>!DockModel.portalHelper(app.appId))
     function runningFor(entry){return !!entry && (root.windowsFor(entry).length>0 || runningApplications.some(app=>{
             const candidate=root.entryFor({appId:app.appId,title:""});return candidate && candidate.id===entry.id;}));}
     function applicationInstanceKey(entry){let ids=[];for(const app of runningApplications){
