@@ -6,7 +6,7 @@ pub(super) fn lock(
 ) -> Result<()> {
     let lock = File::open(archive.parent().ok_or("Archive parent")?.join("lock"))?;
     ensure(
-        unsafe { libc::flock(lock.as_raw_fd(), libc::LOCK_EX | libc::LOCK_NB) } == 0,
+        lock.try_lock().is_ok(),
         "Fixture lock unavailable",
     )?;
     second.refusal(json!({"action":"list"}), "another history operation")?;
@@ -23,6 +23,7 @@ pub(super) fn special_entry(
     fs::remove_file(archive)?;
     let name = std::ffi::CString::new(archive.as_os_str().as_encoded_bytes())?;
     ensure(
+        // SAFETY: The local CString owns the terminated FIFO path through mkfifo.
         unsafe { libc::mkfifo(name.as_ptr(), 0o600) } == 0,
         "Fixture FIFO unavailable",
     )?;

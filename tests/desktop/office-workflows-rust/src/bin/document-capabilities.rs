@@ -155,7 +155,8 @@ impl Runner {
 }
 fn inside(o: Options) -> Result<()> {
     ensure(
-        unsafe { libc::getpid() } == 1
+        // SAFETY: geteuid has no arguments or caller-side preconditions.
+        std::process::id() == 1
             && unsafe { libc::geteuid() } != 0
             && env::var("HOME")? == "/home/fixture"
             && !Path::new("/dev/dri").exists(),

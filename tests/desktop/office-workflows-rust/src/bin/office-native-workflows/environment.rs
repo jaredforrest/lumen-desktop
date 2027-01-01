@@ -73,7 +73,7 @@ fn provenance(options: &Options) -> Result<Value> {
 }
 impl Native {
     pub(super) fn new(options: Options) -> Result<Self> {
-        let uid = unsafe { libc::getuid() };
+        let uid = lumen_office_workflows::real_uid();
         let hostname = fs::read_to_string("/proc/sys/kernel/hostname")?
             .trim()
             .to_owned();
@@ -94,7 +94,8 @@ impl Native {
         let out = &options.output;
         let mut facts = provenance(&options)?;
         let mut values = settings(&options)?;
-        facts["boundary"] = json!({"uid":uid,"gid":unsafe{libc::getgid()},"pid":std::process::id(),"hostname":hostname,
+        let gid = lumen_office_workflows::real_gid();
+        facts["boundary"] = json!({"uid":uid,"gid":gid,"pid":std::process::id(),"hostname":hostname,
                 "home":env::var("HOME")?,"hardwarePathsAbsent":true,"softwareAllocatorExposed":options.effects,
                 "renderer":values["WLR_RENDERER"]});
         let name = options.name();

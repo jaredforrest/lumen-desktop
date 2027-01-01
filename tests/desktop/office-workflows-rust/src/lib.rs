@@ -69,3 +69,13 @@ pub fn fixture_sources() -> Result<std::collections::BTreeMap<String, String>> {
     }
     Ok(sources)
 }
+
+pub fn real_uid() -> libc::uid_t {
+    // SAFETY: getuid reads the real user ID without pointers or mutable input.
+    unsafe { libc::getuid() }
+}
+
+pub fn real_gid() -> libc::gid_t {
+    // SAFETY: getgid takes no arguments and returns the real group ID by value.
+    unsafe { libc::getgid() }
+}
