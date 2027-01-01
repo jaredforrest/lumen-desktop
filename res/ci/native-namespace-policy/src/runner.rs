@@ -82,6 +82,7 @@ fn cleanup(out: &Path) -> Result<(), String> {
         return Ok(());
     }
     let info = fs::symlink_metadata(&out).map_err(|error| error.to_string())?;
+    // SAFETY: getuid takes no arguments and returns the real UID for the private runtime check.
     if !info.is_dir() || info.uid() != unsafe { libc::getuid() } || info.mode() & 0o077 != 0 {
         return Err("Policy artifact ownership changed".into());
     }

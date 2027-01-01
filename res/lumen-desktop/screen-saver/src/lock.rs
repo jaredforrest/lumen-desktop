@@ -71,9 +71,13 @@ fn frame(stream: &mut UnixStream, kind: u32, body: &Value) -> Result<Value> {
 }
 
 pub(super) fn lock_snapshot() -> Value {
+    snapshot(env::var("SWAYSOCK"))
+}
+
+pub(super) fn snapshot(socket: std::result::Result<String, env::VarError>) -> Value {
     let unknown = || json!({"known":false,"locked":true});
     let result = (|| -> Result<Value> {
-        let path = env::var("SWAYSOCK").map_err(|e| e.to_string())?;
+        let path = socket.map_err(|e| e.to_string())?;
         let (mut monitor, token) = connect(&path)?;
         if frame(&mut monitor, 2, &json!(["tick", "shutdown"]))?["success"] != true {
             return Err("Subscription rejected".into());

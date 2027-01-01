@@ -4,16 +4,19 @@ use super::{
 };
 pub(super) fn open_child(parent: &fs::File, name: &OsStr, flags: i32) -> io::Result<fs::File> {
     let name = CString::new(name.as_bytes())?;
+    // SAFETY: parent and the C name live through openat. Supply a mode even if creation flags are added.
     let fd = unsafe {
         libc::openat(
             parent.as_raw_fd(),
             name.as_ptr(),
             flags | libc::O_CLOEXEC | libc::O_NOFOLLOW | libc::O_NONBLOCK,
+            0o600u32,
         )
     };
     if fd < 0 {
         return Err(io::Error::last_os_error());
     }
+    // SAFETY: openat returned a fresh nonnegative descriptor and this File takes sole ownership.
     Ok(unsafe { fs::File::from_raw_fd(fd) })
 }
 pub(super) fn read_names(

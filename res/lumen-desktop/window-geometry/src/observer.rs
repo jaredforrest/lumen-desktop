@@ -49,6 +49,7 @@ pub(super) fn owned_watch(args: &Args) -> Result<()> {
         .as_deref()
         .ok_or("Missing owned registration")?;
     owned_geometry::owner_key(key)?;
+    // SAFETY: getppid returns a PID by value and takes no pointers. The start time is checked separately.
     let owner = unsafe { libc::getppid() } as u32;
     let start = owner_start(owner)?;
     let path = PathBuf::from(std::env::var_os("SWAYSOCK").ok_or("No compositor endpoint")?);
@@ -117,17 +118,20 @@ impl Observer<'_> {
                 })
                 .unwrap_or(-1);
             let mut fds = [
+                // SAFETY: the two initialized pollfd entries remain writable until poll returns.
                 libc::pollfd {
                     fd: events.as_raw_fd(),
                     events: libc::POLLIN,
                     revents: 0,
                 },
+                // SAFETY: the two initialized pollfd entries remain writable until poll returns.
                 libc::pollfd {
                     fd: 0,
                     events: libc::POLLIN,
                     revents: 0,
                 },
             ];
+            // SAFETY: the two initialized pollfd entries remain writable until poll returns.
             let ready = unsafe { libc::poll(fds.as_mut_ptr(), 2, timeout) };
             if ready < 0 {
                 if std::io::Error::last_os_error().kind() == std::io::ErrorKind::Interrupted {

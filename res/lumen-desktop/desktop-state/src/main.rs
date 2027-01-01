@@ -10,6 +10,7 @@ use std::process::Command;
 
 fn epoch(path: &Path) -> Result<String> {
     let metadata = fs::symlink_metadata(path).map_err(|e| e.to_string())?;
+    // SAFETY: getuid takes no arguments and returns the real UID for the desktop IPC socket check.
     if !metadata.file_type().is_socket() || metadata.uid() != unsafe { libc::getuid() } {
         return Err("Compositor endpoint is not an owned socket".into());
     }

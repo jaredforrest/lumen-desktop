@@ -18,6 +18,7 @@ pub fn boottime() -> f64 {
         tv_sec: 0,
         tv_nsec: 0,
     };
+    // SAFETY: stamp provides aligned writable timespec storage for this synchronous call.
     if unsafe { libc::clock_gettime(libc::CLOCK_BOOTTIME, &mut stamp) } != 0 {
         return 0.0;
     }
@@ -50,6 +51,7 @@ pub fn process_identity(pid: u32) -> Option<Value> {
         return None;
     }
     let root = PathBuf::from(format!("/proc/{pid}"));
+    // SAFETY: getuid takes no arguments and returns the real UID for the clipboard owner check.
     if fs::metadata(&root).ok()?.uid() != unsafe { libc::getuid() } {
         return None;
     }
@@ -113,6 +115,7 @@ impl History {
                 .ok_or("A private user runtime directory is required")?,
         );
         let info = fs::symlink_metadata(&runtime).map_err(|error| error.to_string())?;
+        // SAFETY: getuid takes no arguments and returns the real UID for the clipboard owner check.
         if !info.is_dir() || info.uid() != unsafe { libc::getuid() } || info.mode() & 0o077 != 0 {
             return Err("User runtime root must be private and owned".into());
         }
@@ -147,6 +150,7 @@ impl History {
             .custom_flags(libc::O_NOFOLLOW)
             .open(self.runtime.join("lock"))
             .map_err(|error| error.to_string())?;
+        // SAFETY: getuid takes no arguments and returns the real UID for the clipboard owner check.
         if lock.metadata().map_err(|error| error.to_string())?.uid() != unsafe { libc::getuid() } {
             return Err("Invalid lock owner".into());
         }

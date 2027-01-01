@@ -8,15 +8,16 @@ extern "C" fn stop(_: libc::c_int) {
 }
 
 fn terminate(child: &mut Child) {
-    if child.try_wait().ok().flatten().is_some() {
+    if !matches!(child.try_wait(), Ok(None)) {
         return;
     }
+    // SAFETY: only signal the positive child PID after confirming that it remains unreaped.
     unsafe {
         libc::kill(child.id() as i32, libc::SIGTERM);
     }
     let until = Instant::now() + Duration::from_secs(3);
     while Instant::now() < until {
-        if child.try_wait().ok().flatten().is_some() {
+        if !matches!(child.try_wait(), Ok(None)) {
             return;
         }
         std::thread::sleep(Duration::from_millis(30));
@@ -31,6 +32,7 @@ pub(super) fn watch(store: &History) -> Result<Option<Value>> {
         return Ok(None);
     }
     STOP.store(false, Ordering::SeqCst);
+    // SAFETY: stop uses the C handler ABI and only sets an atomic flag.
     unsafe {
         libc::signal(libc::SIGTERM, stop as *const () as libc::sighandler_t);
     }
@@ -97,41 +99,9 @@ fn observe(
     }
     Ok(())
 }
-fn read_chunk(fd: i32, output: &mut impl Read, received: &mut Vec<u8>) -> Result<bool> {
-    let mut poll = libc::pollfd {
-        fd,
-        events: libc::POLLIN,
-        revents: 0,
-    };
-    let available = unsafe { libc::poll(&mut poll, 1, 500) };
-    if available < 0 {
-        if std::io::Error::last_os_error().kind() == std::io::ErrorKind::Interrupted {
-            return Ok(true);
-        }
-        return Err("Clipboard observer unavailable".into());
-    }
-    if available == 0 {
-        return Ok(true);
-    }
-    let mut chunk = [0_u8; 65_536];
-    let count = match output.read(&mut chunk) {
-        Ok(0) => return Ok(false),
-        Ok(count) => count,
-        Err(error)
-            if error.kind() == std::io::ErrorKind::WouldBlock
-                || error.kind() == std::io::ErrorKind::Interrupted =>
-        {
-            return Ok(true);
-        }
-        Err(_) => return Err("Clipboard observer unavailable".into()),
-    };
-    received.extend_from_slice(&chunk[..count]);
-    if received.len() > 2 * (MAX_BYTES + 8) {
-        return Err("Invalid clipboard transport".into());
-    }
+mod pipe;
+use pipe::{nonblocking, read_chunk};
 
-    Ok(true)
-}
 fn frame_size(received: &[u8], ready: bool) -> Result<(u8, usize)> {
     let kind = received[0];
     let size = u32::from_be_bytes(
@@ -186,14 +156,6 @@ fn process_frames(
                 store.ingest(Some(text), false, Some(stamp), Some(epoch))?
             );
         }
-    }
-    Ok(())
-}
-
-fn nonblocking(fd: i32) -> Result<()> {
-    let flags = unsafe { libc::fcntl(fd, libc::F_GETFL) };
-    if flags < 0 || unsafe { libc::fcntl(fd, libc::F_SETFL, flags | libc::O_NONBLOCK) } != 0 {
-        return Err("Clipboard observer unavailable".into());
     }
     Ok(())
 }

@@ -72,6 +72,7 @@ fn checked(command: &str) -> Result<()> {
 fn endpoint() -> Result<String> {
     let path = PathBuf::from(env::var_os("SWAYSOCK").ok_or("No compositor endpoint")?);
     let metadata = fs::symlink_metadata(path).map_err(|e| e.to_string())?;
+    // SAFETY: getuid takes no arguments and returns the real UID for the overview socket check.
     if !metadata.file_type().is_socket() || metadata.uid() != unsafe { libc::getuid() } {
         return Err("Compositor endpoint is not an owned socket".into());
     }

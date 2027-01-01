@@ -18,6 +18,7 @@ fn private(path: &Path, directory: bool) -> Result<()> {
     } else {
         info.is_file()
     };
+    // SAFETY: getuid takes no arguments and returns the real UID for the search history check.
     if info.uid() != unsafe { libc::getuid() } || !valid || info.mode() & 0o077 != 0 {
         return Err(format!(
             "Search history requires an owned private {}",

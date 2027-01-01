@@ -1,4 +1,5 @@
 use super::*;
+use std::os::fd::AsRawFd;
 #[test]
 fn reopening_preserves_both_owners_and_refuses_malformed_state_without_replacing_it() {
     let root = env::temp_dir().join(format!(

@@ -4,7 +4,6 @@ use serde_json::{Value, json};
 use std::env;
 use std::fs::{self, File, OpenOptions};
 use std::io::{Read, Write};
-use std::os::fd::AsRawFd;
 use std::os::unix::fs::{DirBuilderExt, MetadataExt, OpenOptionsExt};
 use std::path::PathBuf;
 use std::thread;
@@ -51,6 +50,7 @@ impl Store {
             .create(&self.directory)
             .map_err(|e| e.to_string())?;
         let info = fs::symlink_metadata(&self.directory).map_err(|e| e.to_string())?;
+        // SAFETY: getuid takes no arguments and returns the real UID for the placement state check.
         if !info.is_dir() || info.uid() != unsafe { libc::getuid() } {
             return Err("Owned geometry state directory is unsafe".into());
         }
@@ -67,6 +67,7 @@ impl Store {
             .map_err(|e| e.to_string())?;
         let info = lock.metadata().map_err(|e| e.to_string())?;
         if !info.is_file()
+            // SAFETY: getuid takes no arguments and returns the real UID for the placement state check.
             || info.uid() != unsafe { libc::getuid() }
             || info.nlink() != 1
             || info.mode() & 0o077 != 0
@@ -75,7 +76,7 @@ impl Store {
         }
         let deadline = Instant::now() + Duration::from_millis(500);
         loop {
-            if unsafe { libc::flock(lock.as_raw_fd(), libc::LOCK_EX | libc::LOCK_NB) } == 0 {
+            if lock.try_lock().is_ok() {
                 return Ok(lock);
             }
             if Instant::now() >= deadline {
@@ -100,6 +101,7 @@ impl Store {
         };
         let info = file.metadata().map_err(|e| e.to_string())?;
         if !info.is_file()
+            // SAFETY: getuid takes no arguments and returns the real UID for the placement state check.
             || info.uid() != unsafe { libc::getuid() }
             || info.nlink() != 1
             || info.mode() & 0o077 != 0

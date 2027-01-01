@@ -4,6 +4,7 @@ use super::{
 };
 
 pub(super) fn execute(args: &Args) -> Result<Value> {
+    // SAFETY: getppid returns a PID by value and takes no pointers. The start time is checked separately.
     let owner = unsafe { libc::getppid() } as u32;
     let start = owner_start(owner)?;
     let path = PathBuf::from(std::env::var_os("SWAYSOCK").ok_or("No compositor endpoint")?);
@@ -119,6 +120,7 @@ pub(super) fn watch(args: &Args) -> Result<()> {
     if args.owner_key.is_some() {
         return owned_watch(args);
     }
+    // SAFETY: getppid returns a PID by value and takes no pointers. The start time is checked separately.
     let owner = unsafe { libc::getppid() } as u32;
     let start = owner_start(owner)?;
     let path = PathBuf::from(std::env::var_os("SWAYSOCK").ok_or("No compositor endpoint")?);

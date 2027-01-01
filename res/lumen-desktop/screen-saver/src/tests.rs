@@ -1,10 +1,8 @@
 use super::*;
 #[test]
 fn lock_fails_closed_without_socket() {
-    unsafe {
-        env::remove_var("SWAYSOCK");
-    }
-    assert_eq!(lock_snapshot(), json!({"known":false,"locked":true}));
+    let snapshot = lock::snapshot(Err(env::VarError::NotPresent));
+    assert_eq!(snapshot, json!({"known":false,"locked":true}));
 }
 #[test]
 fn rejects_policy_changes() {

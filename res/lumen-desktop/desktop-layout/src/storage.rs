@@ -3,6 +3,7 @@ use super::{
     PermissionsExt, Read, Sha256, Value, Write, fs, validate,
 };
 fn owned(metadata: &fs::Metadata, directory: bool) -> Result<(), String> {
+    // SAFETY: getuid takes no arguments and returns the real UID for the layout state check.
     if metadata.uid() != unsafe { libc::getuid() }
         || metadata.permissions().mode() & 0o077 != 0
         || (if directory {
