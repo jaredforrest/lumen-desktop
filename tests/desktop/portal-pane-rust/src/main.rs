@@ -56,7 +56,9 @@ use environment::{private_environment, shell_environment};
 struct Provider(Child);
 impl Drop for Provider {
     fn drop(&mut self) {
-        if self.0.try_wait().ok().flatten().is_none() {
+        if matches!(self.0.try_wait(), Ok(None)) {
+            // SAFETY: this guard owns the spawned provider and has not reaped
+            // its positive PID. A failed status check never triggers a signal.
             unsafe {
                 libc::kill(self.0.id() as i32, libc::SIGTERM);
             }

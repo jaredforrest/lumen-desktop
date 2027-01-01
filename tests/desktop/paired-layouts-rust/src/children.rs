@@ -54,15 +54,17 @@ impl Children {
         }
     }
 }
-// On a wait error we cannot prove that the group has exited.
+// Do not target a stale process group after losing ownership of the child.
 fn needs_cleanup(child: &mut Child) -> bool {
-    !matches!(child.try_wait(), Ok(Some(_)))
+    matches!(child.try_wait(), Ok(None))
 }
 
 impl Drop for Children {
     fn drop(&mut self) {
         for child in self.0.iter_mut().rev() {
             if needs_cleanup(child) {
+                // SAFETY: launch created a fresh process group with its leader's PID.
+                // This owner has not reaped it, so its group ID cannot be reused.
                 unsafe {
                     libc::killpg(child.id() as i32, libc::SIGTERM);
                 }
@@ -72,6 +74,7 @@ impl Drop for Children {
             let deadline = Instant::now() + Duration::from_secs(3);
             while needs_cleanup(child) {
                 if Instant::now() >= deadline {
+                    // SAFETY: the grace period expired with the same group leader still unreaped.
                     unsafe {
                         libc::killpg(child.id() as i32, libc::SIGKILL);
                     }

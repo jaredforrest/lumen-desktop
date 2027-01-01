@@ -1,5 +1,8 @@
 use super::*;
 
+#[path = "../../fixture-support/providers/session.rs"]
+mod bus;
+
 pub(super) fn private_bus(
     output: &Path,
     root: &Path,
@@ -26,29 +29,7 @@ pub(super) fn private_bus(
         .env("LUMEN_REAL_DBUS_DAEMON", daemon)
         .stdout(Stdio::piped())
         .stderr(File::create(output.join("bus.log"))?);
-    let mut child = command.spawn()?;
-    let mut ready = libc::pollfd {
-        fd: child
-            .stdout
-            .as_ref()
-            .ok_or("Missing bus output")?
-            .as_raw_fd(),
-        events: libc::POLLIN,
-        revents: 0,
-    };
-    let observed = unsafe { libc::poll(&mut ready, 1, 5000) };
-    if observed <= 0 || ready.revents & libc::POLLIN == 0 {
-        let _ = child.kill();
-        let _ = child.wait();
-        return Err("Private bus failed to start".into());
-    }
-    let mut address = String::new();
-    BufReader::new(child.stdout.take().ok_or("Missing bus output")?).read_line(&mut address)?;
-    if !address.starts_with("unix:") {
-        return Err("Private bus did not publish a Unix address".into());
-    }
-    processes.0.push(child);
-    Ok(address.trim().into())
+    bus::start_bus(processes, command)
 }
 
 pub(super) fn launch(
@@ -64,7 +45,12 @@ pub(super) fn launch(
     provider
         .stdout(Stdio::piped())
         .stderr(File::create(output.join("provider.log"))?);
-    let mut provider = provider.spawn()?;
+    // Keep ownership across every startup failure, including malformed output.
+    processes.0.push(provider.spawn()?);
+    let provider = processes
+        .0
+        .last_mut()
+        .ok_or("Missing reader provider child")?;
     let mut ready = libc::pollfd {
         fd: provider
             .stdout
@@ -74,10 +60,10 @@ pub(super) fn launch(
         events: libc::POLLIN,
         revents: 0,
     };
+    // SAFETY: ready is one writable pollfd. The provider still owns the
+    // stdout pipe, which we take only after readiness is confirmed.
     let observed = unsafe { libc::poll(&mut ready, 1, 5000) };
     if observed <= 0 || ready.revents & libc::POLLIN == 0 {
-        let _ = provider.kill();
-        let _ = provider.wait();
         return Err("Reader provider did not start".into());
     }
     let mut line = String::new();
@@ -87,6 +73,5 @@ pub(super) fn launch(
         line.trim() == "ready",
         "Reader provider did not become ready",
     )?;
-    processes.0.push(provider);
     Ok(())
 }

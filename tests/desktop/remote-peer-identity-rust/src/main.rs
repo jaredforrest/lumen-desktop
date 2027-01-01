@@ -8,7 +8,7 @@ use std::{
 unsafe extern "C" {
     fn lumen_vnc_set_peer_identity(parameter: *mut c_void, host: *const c_char) -> c_int;
     fn lumen_vnc_clipboard_text_length_valid(length: c_int) -> c_int;
-    fn SendClientCutTextUTF8(client: *mut c_void, text: *const c_char, length: c_int) -> c_int;
+    fn SendClientCutTextUTF8(client: *mut c_void, text: *mut c_char, length: c_int) -> i8;
 }
 #[link(name = "crypto")]
 unsafe extern "C" {
@@ -18,7 +18,9 @@ unsafe extern "C" {
     fn X509_VERIFY_PARAM_get1_ip_asc(parameter: *mut c_void) -> *mut c_char;
     fn CRYPTO_free(pointer: *mut c_void, file: *const c_char, line: c_int);
 }
-fn verify() {
+fn verify_clipboard_lengths() {
+    // SAFETY: the pinned VNC helper accepts all signed lengths. The two
+    // invalid lengths return before either null pointer is dereferenced.
     unsafe {
         for (length, expected) in [
             (-1, 0),
@@ -32,10 +34,18 @@ fn verify() {
         // Invalid lengths are rejected before touching connection or text memory.
         for length in [-1, c_int::MAX] {
             assert_eq!(
-                SendClientCutTextUTF8(ptr::null_mut(), ptr::null(), length),
+                SendClientCutTextUTF8(ptr::null_mut(), ptr::null_mut(), length),
                 0
             );
         }
+    }
+}
+fn verify() {
+    verify_clipboard_lengths();
+    // SAFETY: each fresh parameter owns the identity copied from its
+    // CString. get1 returns an allocated IP string released via CRYPTO_free,
+    // while get0 borrows the DNS name only until the parameter is freed.
+    unsafe {
         for address in ["127.0.0.1", "192.0.2.19", "::1", "2001:db8::19"] {
             let parameter = X509_VERIFY_PARAM_new();
             assert!(!parameter.is_null());
@@ -59,11 +69,11 @@ fn verify() {
         assert!(!parameter.is_null());
         let name = CString::new("fixture.example.test").unwrap();
         assert_eq!(lumen_vnc_set_peer_identity(parameter, name.as_ptr()), 1);
-        assert_eq!(
-            CStr::from_ptr(X509_VERIFY_PARAM_get0_host(parameter, 0)).to_bytes(),
-            name.as_bytes()
-        );
+        let host = X509_VERIFY_PARAM_get0_host(parameter, 0);
+        assert!(!host.is_null());
+        assert_eq!(CStr::from_ptr(host).to_bytes(), name.as_bytes());
         assert!(X509_VERIFY_PARAM_get1_ip_asc(parameter).is_null());
+        // The pinned identity helper explicitly rejects null parameters and empty hosts.
         assert_eq!(lumen_vnc_set_peer_identity(parameter, c"".as_ptr()), 0);
         assert_eq!(lumen_vnc_set_peer_identity(parameter, ptr::null()), 0);
         assert_eq!(

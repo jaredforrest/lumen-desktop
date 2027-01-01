@@ -31,13 +31,19 @@ impl Provider {
         }
         Ok(Self { child, log })
     }
-    pub(super) fn stop(&mut self) -> Result<()> {
+    fn terminate(&mut self) -> Result<()> {
         if self.child.try_wait()?.is_none() {
+            // SAFETY: the provider guard owns the spawned child. Until wait
+            // reaps it, the kernel cannot reuse its PID for another process.
             unsafe {
                 libc::kill(self.child.id() as i32, libc::SIGTERM);
             }
         }
         self.child.wait()?;
+        Ok(())
+    }
+    pub(super) fn stop(&mut self) -> Result<()> {
+        self.terminate()?;
         require(
             fs::read_to_string(&self.log)?.is_empty(),
             "Permission provider wrote diagnostics",
@@ -47,12 +53,7 @@ impl Provider {
 }
 impl Drop for Provider {
     fn drop(&mut self) {
-        if self.child.try_wait().ok().flatten().is_none() {
-            unsafe {
-                libc::kill(self.child.id() as i32, libc::SIGTERM);
-            }
-        }
-        let _ = self.child.wait();
+        let _ = self.terminate();
     }
 }
 
