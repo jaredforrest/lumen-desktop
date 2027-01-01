@@ -5,7 +5,7 @@ use std::{
     env,
     fs::{self, OpenOptions},
     io::{self, Read, Write},
-    os::{fd::AsRawFd, unix::fs::OpenOptionsExt},
+    os::unix::fs::OpenOptionsExt,
     path::{Path, PathBuf},
     process::{Command, Stdio},
     thread,
@@ -121,6 +121,7 @@ use discovery::{parse_ini, validate_local_discovery};
 use setup::{setup, setup_gui};
 use sync::{SyncMode, run_sync};
 fn main() {
+    // SAFETY: umask takes a scalar mode before creating any account files.
     unsafe {
         libc::umask(0o077);
     }

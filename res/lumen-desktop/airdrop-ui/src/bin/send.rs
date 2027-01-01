@@ -1,6 +1,5 @@
 use std::fs::{File, OpenOptions};
 use std::io::{BufRead, BufReader, Write};
-use std::os::fd::AsRawFd;
 use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
@@ -46,6 +45,7 @@ fn progress(text: &str) -> Result<Child, String> {
 
 fn streaming_child(command: &mut Command) -> Result<Child, String> {
     // A dedicated process group lets cancellation stop the transfer and descendants.
+    // SAFETY: The pre-exec closure only starts a new session and reads errno on failure.
     unsafe {
         command.pre_exec(|| {
             if libc::setsid() == -1 {
@@ -76,16 +76,21 @@ fn lines(child: &mut Child) -> Receiver<String> {
 }
 
 fn stop_group(child: &mut Child) {
+    if !matches!(child.try_wait(), Ok(None)) {
+        return;
+    }
+    // SAFETY: setsid made the still-unreaped transfer child the process group leader.
     unsafe {
         libc::kill(-(child.id() as i32), libc::SIGTERM);
     }
     let until = Instant::now() + Duration::from_secs(3);
     while Instant::now() < until {
-        if child.try_wait().ok().flatten().is_some() {
+        if !matches!(child.try_wait(), Ok(None)) {
             return;
         }
         std::thread::sleep(Duration::from_millis(50));
     }
+    // SAFETY: the wait loop returns on reaping or error, so the group ID cannot be recycled here.
     unsafe {
         libc::kill(-(child.id() as i32), libc::SIGKILL);
     }
@@ -99,11 +104,10 @@ fn lock(runtime: &Path) -> Result<Option<File>, String> {
         .write(true)
         .open(runtime.join("lumen-airdrop-send.lock"))
         .map_err(|error| error.to_string())?;
-    if unsafe { libc::flock(file.as_raw_fd(), libc::LOCK_EX | libc::LOCK_NB) } != 0 {
-        if std::io::Error::last_os_error().kind() == std::io::ErrorKind::WouldBlock {
-            return Ok(None);
-        }
-        return Err(std::io::Error::last_os_error().to_string());
+    match file.try_lock() {
+        Ok(()) => (),
+        Err(std::fs::TryLockError::WouldBlock) => return Ok(None),
+        Err(std::fs::TryLockError::Error(error)) => return Err(error.to_string()),
     }
     Ok(Some(file))
 }

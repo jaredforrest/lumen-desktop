@@ -57,7 +57,7 @@ pub(super) fn setup_gui(root: &Path, settings: &Path, request: &Value) -> Result
 }
 
 pub(super) fn setup(root: &Path, settings: &Path) -> Result<()> {
-    if unsafe { libc::isatty(libc::STDIN_FILENO) } != 1 {
+    if !std::io::IsTerminal::is_terminal(&std::io::stdin()) {
         return Err("Account setup requires a local interactive terminal; never send passwords through chat.".into());
     }
     let config = settings.join("vdirsyncer.conf");

@@ -111,6 +111,7 @@ fn handle(request: &Value) -> Result<Value, String> {
         "advanced" => {}
         _ => return Err("Unknown connection action".into()),
     }
+    // SAFETY: Only async-signal-safe setsid and errno capture run between fork and exec.
     unsafe {
         command.pre_exec(|| {
             if libc::setsid() == -1 {
