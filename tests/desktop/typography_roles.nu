@@ -31,7 +31,7 @@ for requirement in [
         error make {msg: $'Calendar scrolling requirement missing: ($requirement)'}
     }
 }
-for name in [FileInfoPanel TextToolsWindow RemoteDesktopWindow] {
+for name in [FileInfoPanel TextToolsWindow TextShortcutEditor RemoteDesktopWindow] {
     let source = (open --raw ($shell | path join $'($name).qml'))
     if (($source | parse --regex 'font\.pixelSize\s*:\s*\d') | length) > 0 {
         error make {msg: $'Literal font size remains in ($name)'}
