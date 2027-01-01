@@ -1,4 +1,4 @@
-use super::grid::px;
+use super::grid::{Capture, px};
 use super::*;
 pub(super) fn ink(pixels: &[[i32; 3]], kind: &str, item: &Value, bg: [i32; 3]) -> Result<usize> {
     let mut count = pixels
@@ -23,15 +23,10 @@ pub(super) fn ink(pixels: &[[i32; 3]], kind: &str, item: &Value, bg: [i32; 3]) -
     Ok(count)
 }
 pub(super) fn matches_sample(
-    f: &Fixture,
-    path: &Path,
+    Capture { f, path, image }: Capture<'_>,
     desired: &str,
-    image: &Image,
     item: &Value,
-    x: f64,
-    y: f64,
-    w: f64,
-    h: f64,
+    bounds: [f64; 4],
     iw: f64,
 ) -> Result<bool> {
     if iw == 64.0
@@ -40,7 +35,7 @@ pub(super) fn matches_sample(
             .any(|name| desired.ends_with(&format!("/{name}.svg")))
         && desired.contains("/reference-icons/")
     {
-        if let Some((sample, expected)) = variant_sample(desired, x, y, w, h, &image)? {
+        if let Some((sample, expected)) = variant_sample(desired, bounds, image)? {
             if (0..3).any(|i| (sample[i] - expected[i]).abs() > 8) {
                 write_json(
                     &f.opt.output.join("last-paint-mismatch.json"),
@@ -55,13 +50,11 @@ pub(super) fn matches_sample(
     Ok(true)
 }
 pub(super) fn validate(
-    f: &Fixture,
-    path: &Path,
+    Capture { f, path, .. }: Capture<'_>,
     item: &Value,
     count: usize,
     kind: &str,
-    w: f64,
-    h: f64,
+    [w, h]: [f64; 2],
 ) -> Result<bool> {
     if count < 4 {
         write_json(

@@ -1,10 +1,7 @@
 use super::*;
 pub(super) fn variant_sample(
     desired: &str,
-    x: f64,
-    y: f64,
-    w: f64,
-    h: f64,
+    [x, y, w, h]: [f64; 4],
     image: &Image,
 ) -> Result<Option<([i32; 3], [i32; 3])>> {
     let (svg, rect) = read_svg(&desired)?;

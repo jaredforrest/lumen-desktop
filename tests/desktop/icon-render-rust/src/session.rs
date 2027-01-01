@@ -37,7 +37,8 @@ fn enter(opt: &Opt, runtime: &Path) -> Result<()> {
         .env("QT_ACCESSIBILITY", "0")
         .env("QT_LINUX_ACCESSIBILITY_ALWAYS_ON", "0")
         .env("NO_AT_BRIDGE", "1")
-        .env("GTK_A11Y", "none")
+        .env("GTK_A11Y", "none");
+    child
         .env(
             "DBUS_SYSTEM_BUS_ADDRESS",
             format!("unix:path={}/no-system-bus", runtime.display()),

@@ -1,24 +1,43 @@
 use super::*;
+#[derive(Clone, Copy)]
+pub(super) struct Profile<'a> {
+    pub style: &'a str,
+    pub dark: bool,
+    pub scale: f64,
+}
+#[derive(Clone, Copy)]
+pub(super) struct Layout<'a> {
+    pub box_: &'a Value,
+    pub client: &'a Value,
+    pub profile: Profile<'a>,
+}
+#[derive(Clone, Copy)]
+pub(super) struct Capture<'a> {
+    pub f: &'a Fixture,
+    pub path: &'a Path,
+    pub image: &'a Image,
+}
 pub(super) fn grid_painted(
     f: &Fixture,
     path: &Path,
     items: &[Value],
-    box_: &Value,
-    client: &Value,
-    scale: f64,
-    style: &str,
-    dark: bool,
+    layout: Layout<'_>,
 ) -> Result<Option<Vec<Value>>> {
     f.call("grim", &[path.to_str().ok_or("capture path")?])?;
     let image = Image::load(path)?;
     let state = f.state()?;
     let background = rgb(state["background"].as_str().ok_or("background")?)?;
-    if !presented(f, path, box_, client, scale, &image, background)? {
+    let capture = Capture {
+        f,
+        path,
+        image: &image,
+    };
+    if !presented(capture, layout, background)? {
         return Ok(None);
     }
     let mut records = Vec::new();
     for item in items {
-        let Some(record) = sample(f, path, box_, client, scale, style, dark, &image, item)? else {
+        let Some(record) = sample(capture, layout, item)? else {
             return Ok(None);
         };
         records.push(record);
@@ -29,12 +48,12 @@ pub(super) fn px(v: &Value, key: &str) -> Result<f64> {
     Ok(v[key].as_f64().ok_or("geometry")?)
 }
 fn presented(
-    f: &Fixture,
-    path: &Path,
-    box_: &Value,
-    client: &Value,
-    scale: f64,
-    image: &Image,
+    Capture { f, path, image }: Capture<'_>,
+    Layout {
+        box_,
+        client,
+        profile: Profile { scale, .. },
+    }: Layout<'_>,
     background: [i32; 3],
 ) -> Result<bool> {
     let cx = (px(box_, "x")? + px(client, "x")? + px(client, "width")? - 2.0) * scale;
@@ -50,30 +69,21 @@ fn presented(
     }
     Ok(true)
 }
-fn sample(
-    f: &Fixture,
-    path: &Path,
-    box_: &Value,
-    client: &Value,
-    scale: f64,
-    style: &str,
-    dark: bool,
-    image: &Image,
-    item: &Value,
-) -> Result<Option<Value>> {
+fn sample(capture: Capture<'_>, layout: Layout<'_>, item: &Value) -> Result<Option<Value>> {
     let kind = item["kind"].as_str().ok_or("kind")?;
     let source = item["source"].as_str().ok_or("source")?;
     let desired = item["desired"].as_str().ok_or("desired")?;
-    let (ix, iy, iw, ih) = geometry(&item, &client)?;
-    variant(&kind, &source, &desired, &style, dark, &item)?;
-    let (bg, x, y, w, h, pixels) = crop(&box_, &client, &item, scale, ix, iy, iw, ih, &image)?;
+    let bounds = geometry(item, layout.client)?;
+    let iw = bounds.2;
+    variant(kind, source, desired, layout.profile, item)?;
+    let (bg, x, y, w, h, pixels) = crop(layout, item, bounds, capture.image)?;
     let count = ink(&pixels, kind, item, bg)?;
     if kind != "symbol" {
-        if !matches_sample(f, path, desired, image, item, x, y, w, h, iw)? {
+        if !matches_sample(capture, desired, item, [x, y, w, h], iw)? {
             return Ok(None);
         }
     }
-    if !validate(f, path, item, count, kind, w, h)? {
+    if !validate(capture, item, count, kind, [w, h])? {
         return Ok(None);
     }
     Ok(Some(
@@ -98,8 +108,7 @@ fn variant(
     kind: &str,
     source: &str,
     desired: &str,
-    style: &str,
-    dark: bool,
+    Profile { style, dark, .. }: Profile<'_>,
     item: &Value,
 ) -> Result<()> {
     if kind == "asset"
@@ -116,14 +125,13 @@ fn variant(
     Ok(())
 }
 fn crop(
-    box_: &Value,
-    client: &Value,
+    Layout {
+        box_,
+        client,
+        profile: Profile { scale, .. },
+    }: Layout<'_>,
     item: &Value,
-    scale: f64,
-    ix: f64,
-    iy: f64,
-    iw: f64,
-    ih: f64,
+    (ix, iy, iw, ih): (f64, f64, f64, f64),
     image: &Image,
 ) -> Result<([i32; 3], f64, f64, f64, f64, Vec<[i32; 3]>)> {
     let bg = rgb(item["background"].as_str().ok_or("item background")?)?;
