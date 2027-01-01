@@ -7,12 +7,9 @@ mod transport;
 use std::{
     path::{Path, PathBuf},
     process::Command,
-    thread,
-    time::{Duration, Instant},
 };
-unsafe extern "C" {
-    fn kill(pid: i32, signal: i32) -> i32;
-}
+#[path = "offscreen_group.rs"]
+mod group;
 fn pixels(path: &Path) -> Vec<u8> {
     let result = Command::new("magick")
         .arg(path)
@@ -58,13 +55,7 @@ fn render(root: &Path, cache_json: String, count: usize) {
         .env_remove("SWAYSOCK")
         .spawn()
         .unwrap();
-    let start = Instant::now();
-    while child.try_wait().unwrap().is_none() && start.elapsed() < Duration::from_secs(30) {
-        thread::sleep(Duration::from_millis(20));
-    }
-    unsafe {
-        kill(-(child.id() as i32), 9);
-    }
+    group::finish(&mut child, 3000).unwrap();
     let output = child.wait_with_output().unwrap();
     let log = format!(
         "{}\n{}",

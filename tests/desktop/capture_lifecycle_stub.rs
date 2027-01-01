@@ -14,7 +14,10 @@ fn main() -> io::Result<()> {
     let counter = env::var_os("LUMEN_CAPTURE_COUNTER").expect("counter path");
     let before = fs::read_to_string(&counter)?;
     let serial = if before.contains("\"serial\":0") { 1 } else { 2 };
-    if serial == 1 { unsafe { signal(15, terminate); } }
+    if serial == 1 {
+        // SAFETY: The static SIGTERM handler only stores to a lock-free atomic.
+        unsafe { signal(15, terminate); }
+    }
     let reported = if serial == 1 { "retired" } else { "fresh" };
     println!("{{\"available\":true,\"rows\":[{{\"kind\":\"audio-input\",\
         \"reportedApplication\":\"{reported}\",\"attribution\":\"Synthetic private lifecycle\"}}],\

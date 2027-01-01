@@ -28,12 +28,6 @@ pub fn configure(
     Ok(())
 }
 
-pub fn poll_exit(child: &mut std::process::Child, polls: u32) -> io::Result<()> {
-    for _ in 0..polls {
-        if child.try_wait()?.is_some() {
-            break;
-        }
-        std::thread::sleep(std::time::Duration::from_millis(10));
-    }
-    Ok(())
-}
+#[path = "offscreen_group.rs"]
+mod group;
+pub use group::finish;
