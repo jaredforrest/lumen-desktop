@@ -7,6 +7,7 @@ PanelWindow {
     id: popup
     required property var controller
     required property var hideDelay
+    DockContextRows {id: actionsModel; menu: popup}
     readonly property var shell: controller.shell
     readonly property string outputName: controller.outputName
     property var contextEntry: null
@@ -158,7 +159,7 @@ PanelWindow {
                 id:contextColumn;spacing:2
                 Repeater {
                     id:contextItems
-                    model:popup.contextAlias?[{label:"Open",action:"alias-open"},{label:"Show in Files",action:"alias-reveal"},{label:"Remove from Dock",action:"alias-remove",enabled:!shell.dockPreferencesBusy}]:popup.contextEntry ? [{label:"Open New",action:"new"}].concat(shell.windowsFor(popup.contextEntry).map(w=>({label:(w.minimized?"Minimized — ":"")+(w.title || "Window"),action:"window",win:w}))).concat(!shell.canConfigureDockEntry(popup.contextEntry)?[]:shell.dockPreferencesBusy?[{label:"Saving Dock settings…",enabled:false}]:shell.isDockPinned(popup.contextEntry)?[{label:"Remove from Dock",action:"remove"},{label:"Move Earlier",action:"earlier"},{label:"Move Later",action:"later"}]:[{label:"Keep in Dock",action:"pin"}]).concat([{label:"Close Windows",action:"close",enabled:shell.windowsFor(popup.contextEntry).length>0},{label:"Request Quit",action:"quit",enabled:controller.applicationRunning(popup.contextEntry) && typeof shell.applicationInstanceKey==="function" && !!shell.applicationInstanceKey(popup.contextEntry)}]).concat(shell.canForceQuit(popup.contextEntry)?[{label:"Force Quit…",action:"force-quit"}]:[]) : []
+                    model: actionsModel.rows
                     AbstractButton {
                         id:contextButton;required property var modelData
                         required property int index

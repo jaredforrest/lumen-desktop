@@ -9,6 +9,12 @@ BatteryState 1.0 BatteryState.qml
 BatteryGlyph 1.0 BatteryGlyph.qml
 BatteryMenuButton 1.0 BatteryMenuButton.qml
 Dock 1.0 Dock.qml
+DockShelf 1.0 DockShelf.qml
+DockTile 1.0 DockTile.qml
+DockWallpaper 1.0 DockWallpaper.qml
+DockFeedback 1.0 DockFeedback.qml
+DockAliasLauncher 1.0 DockAliasLauncher.qml
+DockContextRows 1.0 DockContextRows.qml
 DockKeyboard 1.0 DockKeyboard.qml
 DockPointerArea 1.0 DockPointerArea.qml
 DockContextMenu 1.0 DockContextMenu.qml
