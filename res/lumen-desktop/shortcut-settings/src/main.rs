@@ -117,7 +117,18 @@ fn snapshot() -> Result<Snapshot> {
     })
 }
 fn status(s: &Snapshot) -> Value {
-    json!({"available":true,"configuredEditable":s.catalog["editable"],"editable":s.catalog["editable"]==true && s.runtime.is_some(),"runtimeConfirmed":s.runtime.is_some(),"runtimeDetail":s.runtime_error,"generation":s.generation,"bindings":s.catalog["bindings"],"boundary":"Owned default-mode symbol bindings only. Raw compositor configuration, runtime changes, keycodes and undeclared application shortcuts are not covered."})
+    let confirmed = s.runtime.is_some();
+    json!({
+        "available": true,
+        "configuredEditable": s.catalog["editable"],
+        "editable": s.catalog["editable"] == true && confirmed,
+        "runtimeConfirmed": confirmed,
+        "runtimeDetail": s.runtime_error,
+        "generation": s.generation,
+        "bindings": s.catalog["bindings"],
+        "boundary": "Owned default-mode symbol bindings only. Raw compositor configuration, \
+            runtime changes, keycodes and undeclared application shortcuts are not covered."
+    })
 }
 fn transaction_lock() -> Result<fs::File> {
     let file = fs::OpenOptions::new()
