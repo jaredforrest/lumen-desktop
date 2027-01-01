@@ -107,7 +107,10 @@ FloatingWindow {
         }
         const wasVisible=visible;
         visible=true;service.refresh();if(!wasVisible)fitTimer.restart();
-        Qt.callLater(()=>{if(content.Window.window){if(content.Window.window.visibility===Window.Minimized)content.Window.window.showNormal();content.Window.window.requestActivate();}if(root.controlId)root.revealControl(root.navigationGeneration);else content.forceActiveFocus();});
+        Qt.callLater(()=>{if(content.Window.window){
+                if(content.Window.window.visibility===Window.Minimized)content.Window.window.showNormal();
+                content.Window.window.requestActivate();
+                }if(root.controlId)root.revealControl(root.navigationGeneration);else content.forceActiveFocus();});
     }
     function back(delta) {
         const next=historyIndex+delta;if(next<0 || next>=history.length)return;
@@ -135,12 +138,14 @@ FloatingWindow {
     onPageChanged:{scroller.contentY=0;revealedControl=null;}
     Connections {target:body;function onChildrenChanged(){const generation=root.navigationGeneration;
             Qt.callLater(()=>root.revealControl(generation));}}
-    Rectangle {id:windowMask;width:root.width;height:root.height;radius:Theme.nativeWindowFrame?0:12;layer.enabled:!Theme.nativeWindowFrame && GraphicsInfo.api !== GraphicsInfo.Software;visible:false}
+    Rectangle {id:windowMask;width:root.width;height:root.height;radius:Theme.nativeWindowFrame?0:12;
+        layer.enabled:!Theme.nativeWindowFrame && GraphicsInfo.api !== GraphicsInfo.Software;visible:false}
     Item {
         layer.enabled:!Theme.nativeWindowFrame && GraphicsInfo.api !== GraphicsInfo.Software
         layer.effect:MultiEffect {maskEnabled:true;maskSource:windowMask}
         id:content;anchors.fill:parent;focus:true
-        Keys.onEscapePressed:event=>{if(InputOwnership.textOwns(event,content.Window.window))event.accepted=false;else root.visible=false;}
+        Keys.onEscapePressed:event=>{if(InputOwnership.textOwns(event,content.Window.window))event.accepted=false;
+            else root.visible=false;}
         Keys.onPressed:event=>{
             if(InputOwnership.textOwns(event,content.Window.window)){event.accepted=false;return;}
             if ((event.modifiers & Qt.ControlModifier) && event.key === Qt.Key_F) {
@@ -161,26 +166,9 @@ FloatingWindow {
         Rectangle {x:root.sidebarWidth;width:parent.width-x;height:parent.height;color:Theme.colors.background}
         Rectangle {width:root.sidebarWidth;height:parent.height;color:Theme.sidebarMaterial}
         // Use the native Wayland move request so dragging keeps compositor rules.
-        MouseArea {x:0;y:0;width:parent.width;height:48;onPressed:if(content.Window.window)content.Window.window.startSystemMove()}
-        WindowControls {
-            windowName:"System Settings"
-            windowActive:content.Window.window ? content.Window.window.active : false
-            onTriggered: index => {
-                const win=content.Window.window;
-                if (index === 0) {
-                    root.visible = false;
-                    return;
-                }
-                if (!win) return;
-                if (index === 1) {
-                    if(Quickshell.env("SWAYSOCK")){root.minimized=true;Quickshell.execDetached(["swaymsg",'[app_id="org.quickshell" title="^System Settings$"] move scratchpad']);}
-                    else win.showMinimized();
-                    return;
-                }
-                if (win.visibility === Window.FullScreen) win.showNormal();
-                else win.showFullScreen();
-            }
-        }
+        MouseArea {x:0;y:0;width:parent.width;height:48;
+            onPressed:if(content.Window.window)content.Window.window.startSystemMove()}
+        SettingsWindowControls { controller: root }
         SettingsNavigation {
             id: navigation
             controller: root

@@ -77,6 +77,9 @@ NotificationCentre 1.0 NotificationCentre.qml
 NotificationBanners 1.0 NotificationBanners.qml
 SearchState 1.0 SearchState.qml
 SettingsState 1.0 SettingsState.qml
+SettingsNotifications 1.0 SettingsNotifications.qml
+SettingsWindowGroups 1.0 SettingsWindowGroups.qml
+SettingsWindowControls 1.0 SettingsWindowControls.qml
 SettingsWindow 1.0 SettingsWindow.qml
 SettingsAppearance 1.0 SettingsAppearance.qml
 SettingsDesktop 1.0 SettingsDesktop.qml

@@ -49,8 +49,14 @@ Flickable {
         Column {
             visible:controller.page==="Accessibility";width:parent.width;spacing:12
             PanelLabel {width:parent.width;text:"Interface text size";wrapMode:Text.Wrap;font.weight:Font.DemiBold}
-            DesktopComboBox {objectName:"settings-text-size";width:parent.width;model:["Default (100%)","Larger (115%)","Large (130%)","Largest (150%)"];currentIndex:[1,1.15,1.3,1.5].indexOf(controller.service.preferences.textScale || 1);Accessible.name:"Interface text size";enabled:controller.service.available && !controller.interactionBusy;onActivated:index=>controller.service.setPreference("textScale",[1,1.15,1.3,1.5][index])}
-            PanelLabel {width:parent.width;wrapMode:Text.Wrap;text:"Enlarges shared desktop text and supported controls. Individual app interfaces and output scaling have separate settings.";color:Theme.colors.muted}
+            DesktopComboBox {objectName:"settings-text-size";width:parent.width;
+                model:["Default (100%)","Larger (115%)","Large (130%)","Largest (150%)"];currentIndex:[1,1.15,1.3,
+                    1.5].indexOf(controller.service.preferences.textScale || 1);Accessible.name:"Interface text size";
+                enabled:controller.service.available && !controller.interactionBusy;
+                onActivated:index=>controller.service.setPreference("textScale",[1,1.15,1.3,1.5][index])}
+            PanelLabel {width:parent.width;wrapMode:Text.Wrap;
+                text:"Enlarges shared desktop text and supported controls. " +
+                    "Individual app interfaces and output scaling have separate settings.";color:Theme.colors.muted}
             SettingsToggle {objectName:"settings-increase-contrast";width:parent.width;text:"Increase contrast";
                 detail:"Stronger text and boundaries with opaque desktop materials";
                 checked:!!controller.service.preferences.increaseContrast;
@@ -70,7 +76,12 @@ Flickable {
                 objectName:"settings-effective-shortcuts";activeFocusOnTab:true;Accessible.role:Accessible.Grouping;
                 Accessible.name:"Effective Shortcuts";width:parent.width;spacing:6
                 PanelLabel {text:"Effective Shortcuts";font.weight:Font.DemiBold}
-                PanelLabel {width:parent.width;wrapMode:Text.Wrap;color:Theme.colors.muted;text:controller.shell.shortcuts && controller.shell.shortcuts.available?"Effective bindings supplied by system configuration. Rebuild the configuration to change them.":controller.shell.shortcuts && controller.shell.shortcuts.error?controller.shell.shortcuts.error:"Configured shortcut information is unavailable."}
+                PanelLabel {width:parent.width;wrapMode:Text.Wrap;color:Theme.colors.muted;
+                    text:controller.shell.shortcuts && controller.shell.shortcuts.available?
+                        "Effective bindings supplied by system configuration. " +
+                        "Rebuild the configuration to change them.":
+                        controller.shell.shortcuts && controller.shell.shortcuts.error?
+                        controller.shell.shortcuts.error:"Configured shortcut information is unavailable."}
                 Repeater {
                     model:controller.shell.shortcuts && controller.shell.shortcuts.available?
                         controller.shell.shortcuts.bindings.filter(row=>row.enabled):[]
@@ -157,32 +168,7 @@ Flickable {
         Loader {width:parent.width;height:item?item.implicitHeight:0;
             active:controller.visible && controller.page==="Internet Accounts";
             sourceComponent:Component {CalendarAccountsPane {width:body.width}}}
-        Column {
-            visible:controller.page==="Notifications";width:parent.width;spacing:12
-            PanelLabel {text:"Show notification previews"}
-            DesktopComboBox {objectName:"settings-control-show-notification-previews";width:parent.width;model:["Always","When Unlocked","Never"];currentIndex:["always","when_unlocked","never"].indexOf(controller.service.notificationsPreferences.preview);enabled:controller.service.available && !controller.interactionBusy;Accessible.name:"Show notification previews";onActivated:index=>controller.service.setNotificationPreference("preview",["always","when_unlocked","never"][index])}
-            PanelLabel {width:parent.width;wrapMode:Text.WordWrap;text:"Never hides message content and actions while keeping the source application and time visible. Previews while locked also require system permission.";font.pixelSize:Theme.textSize(11);color:Theme.colors.muted}
-            SettingsToggle {objectName:"settings-control-do-not-disturb";width:parent.width;text:"Do Not Disturb";
-                detail:"Silence banners while keeping notifications in Notification Centre";
-                checked:controller.shell.notifications.dnd;enabled:controller.shell.notifications.available;
-                onClicked:controller.shell.notifications.command({action:"dnd",enabled:checked})}
-            Repeater {model:controller.shell.notifications.applications
-                Column {required property var modelData;width:parent.width;spacing:5
-                    PanelLabel {width:parent.width;text:modelData.name;textFormat:Text.PlainText;
-                        font.weight:Font.DemiBold}
-                    DesktopComboBox {width:parent.width;model:["Banners and history","History only","Off"];currentIndex:["banners","silent","off"].indexOf(controller.shell.notifications.policies[parent.modelData.key] || "banners");Accessible.name:parent.modelData.name+" notification policy";onActivated:index=>controller.shell.notifications.command({action:"policy",app:parent.modelData.key,policy:["banners","silent","off"][index]})}
-                }
-            }
-            ControlRow {objectName:"settings-control-open-notification-centre";width:parent.width;
-                text:"Open Notification Centre";
-                detail:controller.shell.notifications.history.length+" saved notifications";
-                onClicked:{controller.visible=false;controller.shell.showMenu("Date");}}
-            PanelLabel {width:parent.width;wrapMode:Text.WordWrap;
-                text:controller.shell.notifications.available?"Notifications are available.":
-                    "Connecting to notifications…";color:Theme.colors.muted}
-            PanelLabel {visible:controller.shell.notifications.error!=="";width:parent.width;wrapMode:Text.WordWrap;
-                text:controller.shell.notifications.error;color:Theme.colors.muted}
-        }
+        SettingsNotifications { controller: scroller.controller }
         Loader {
             width:parent.width;height:item?item.height:0
             active:controller.visible && ["Wi-Fi","Bluetooth"].includes(controller.page)
