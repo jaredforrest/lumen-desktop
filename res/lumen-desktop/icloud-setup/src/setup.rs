@@ -1,5 +1,5 @@
 use super::{
-    Path, Result, Value, configuration, fs, keyring, parse_ini, private_write, run_sync,
+    Path, Result, SyncMode, Value, configuration, fs, keyring, parse_ini, private_write, run_sync,
     validate_local_discovery,
 };
 use keyring::{prompt, save_password, save_password_with, secret_tool};
@@ -53,7 +53,7 @@ pub(super) fn setup_gui(root: &Path, settings: &Path, request: &Value) -> Result
             &configuration(root, settings, username, &tool.to_string_lossy()),
         )?;
     }
-    run_sync(settings, true, true)
+    run_sync(settings, SyncMode::QuietDiscovery)
 }
 
 pub(super) fn setup(root: &Path, settings: &Path) -> Result<()> {
@@ -82,7 +82,7 @@ pub(super) fn setup(root: &Path, settings: &Path) -> Result<()> {
         &config,
         &configuration(root, settings, &username, &tool.to_string_lossy()),
     )?;
-    run_sync(settings, true, false)
+    run_sync(settings, SyncMode::Discover)
 }
 
 fn update_account(config: &Path, settings: &Path) -> Result<()> {
@@ -98,5 +98,5 @@ fn update_account(config: &Path, settings: &Path) -> Result<()> {
         save_password(&username)?;
     }
     println!("Finishing discovery and syncing read-only mirrors.");
-    return run_sync(settings, true, false);
+    return run_sync(settings, SyncMode::Discover);
 }

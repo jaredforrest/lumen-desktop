@@ -13,8 +13,7 @@ fn fixture() -> (PathBuf, History, Arc<AtomicU64>) {
     let history = History::new(
         root.join("runtime"),
         root.join("state"),
-        2,
-        60,
+        RetentionPolicy { max_items: 2, seconds: 60 },
         Arc::new(move || current.load(Ordering::SeqCst) as f64),
         Arc::new(|| 123.0),
     )

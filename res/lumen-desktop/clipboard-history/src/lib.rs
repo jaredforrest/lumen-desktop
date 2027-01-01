@@ -77,15 +77,20 @@ pub struct History {
     wall: Arc<dyn Fn() -> f64 + Send + Sync>,
 }
 
+pub struct RetentionPolicy {
+    pub max_items: usize,
+    pub seconds: u64,
+}
+
 impl History {
     pub fn new(
         runtime: PathBuf,
         state: PathBuf,
-        limit: usize,
-        retention: u64,
+        policy: RetentionPolicy,
         now: Arc<dyn Fn() -> f64 + Send + Sync>,
         wall: Arc<dyn Fn() -> f64 + Send + Sync>,
     ) -> Result<Self> {
+        let RetentionPolicy { max_items: limit, seconds: retention } = policy;
         if !(1..=1000).contains(&limit) || !(60..=86400).contains(&retention) {
             return Err("Invalid history policy".into());
         }
@@ -128,8 +133,7 @@ impl History {
         Self::new(
             runtime.join("lumen-desktop/clipboard"),
             state.join("lumen-desktop/clipboard"),
-            limit,
-            retention,
+            RetentionPolicy { max_items: limit, seconds: retention },
             Arc::new(boottime),
             Arc::new(walltime),
         )

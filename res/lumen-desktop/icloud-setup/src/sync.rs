@@ -73,7 +73,14 @@ fn run_command(command: &mut Command, timeout: Duration, discovery: bool) -> Res
     }
 }
 
-pub(super) fn run_sync(settings: &Path, discover: bool, quiet: bool) -> Result<()> {
+pub(super) enum SyncMode {
+    Existing,
+    Discover,
+    QuietDiscovery,
+}
+
+pub(super) fn run_sync(settings: &Path, mode: SyncMode) -> Result<()> {
+    let quiet = matches!(mode, SyncMode::QuietDiscovery);
     let config = settings.join("vdirsyncer.conf");
     if !config.is_file() {
         return Err("iCloud is not configured. Run lumen-icloud-setup setup in a terminal.".into());
@@ -90,7 +97,7 @@ pub(super) fn run_sync(settings: &Path, discover: bool, quiet: bool) -> Result<(
     }
     let mut result = status(settings);
     let outcome = (|| -> Result<()> {
-        if discover {
+        if !matches!(mode, SyncMode::Existing) {
             validate_local_discovery(&config)?;
             if !quiet {
                 println!(

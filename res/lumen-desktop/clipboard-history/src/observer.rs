@@ -73,8 +73,7 @@ fn observe(
         .ok_or("Clipboard observer unavailable")?;
     let fd = output.as_raw_fd();
     nonblocking(fd)?;
-    let mut received = Vec::new();
-    let mut ready = false;
+    let mut frames = Frames::default();
     let deadline = Instant::now() + Duration::from_secs(3);
     while !STOP.load(Ordering::SeqCst)
         && child
@@ -84,14 +83,14 @@ fn observe(
         && store.enabled()
     {
         store.prune()?;
-        if !ready && Instant::now() > deadline {
+        if !frames.ready && Instant::now() > deadline {
             return Err("Clipboard observer unavailable".into());
         }
 
-        if !read_chunk(fd, &mut output, &mut received)? {
+        if !read_chunk(fd, &mut output, &mut frames.received)? {
             break;
         }
-        process_frames(store, owner, observer, epoch, &mut ready, &mut received)?;
+        process_frames(store, owner, observer, epoch, &mut frames)?;
     }
     if store.enabled() && !STOP.load(Ordering::SeqCst) {
         return Err("Clipboard observer stopped".into());
@@ -149,13 +148,17 @@ fn frame_size(received: &[u8], ready: bool) -> Result<(u8, usize)> {
     }
     Ok((kind, size))
 }
+#[derive(Default)]
+struct Frames {
+    ready: bool,
+    received: Vec<u8>,
+}
 fn process_frames(
     store: &History,
     owner: &Value,
     observer: &Value,
     epoch: &str,
-    ready: &mut bool,
-    received: &mut Vec<u8>,
+    Frames { ready, received }: &mut Frames,
 ) -> Result<()> {
     while received.len() >= 5 {
         let (kind, size) = frame_size(received, *ready)?;

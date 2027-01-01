@@ -119,7 +119,7 @@ mod setup;
 mod sync;
 use discovery::{parse_ini, validate_local_discovery};
 use setup::{setup, setup_gui};
-use sync::run_sync;
+use sync::{SyncMode, run_sync};
 fn main() {
     unsafe {
         libc::umask(0o077);
@@ -131,7 +131,7 @@ fn main() {
             println!("{}", status(&settings));
             Ok(())
         }
-        "sync" => run_sync(&settings, false, false),
+        "sync" => run_sync(&settings, SyncMode::Existing),
         "setup" => setup(&root, &settings),
         "setup-json" => {
             let mut input = String::new();
