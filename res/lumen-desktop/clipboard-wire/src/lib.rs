@@ -3,7 +3,7 @@ pub use device::ZwlrDataControlDeviceV1 as Device;
 pub use offer::ZwlrDataControlOfferV1 as Offer;
 pub use wayland_client::protocol::wl_seat::WlSeat;
 use wayland_client::{
-    Connection, Dispatch, EventQueue, Proxy,
+    Connection, Dispatch, EventQueue, Proxy, QueueHandle,
     globals::{GlobalListContents, registry_queue_init},
     protocol::wl_registry::WlRegistry,
 };
@@ -43,4 +43,32 @@ where
     let seat: WlSeat = globals.bind(&q, 1..=1, ()).map_err(|_| 2)?;
     let device = manager.get_data_device(&seat, &q, ());
     Ok((queue, manager, device))
+}
+
+mod client;
+pub use client::file_clipboard;
+
+/// State for the private data-control queue, shared by both clipboard clients.
+pub struct Client<S>(pub S);
+
+/// Each client supplies its own offer metadata and typed event handlers.
+pub trait Handle<I: Proxy>: Sized + 'static {
+    type Data: Send + Sync + 'static;
+    fn receive(&mut self, event: I::Event, data: &Self::Data);
+
+    wayland_client::event_created_child!(Client<Self>, I, []);
+}
+
+// Bind globals once at startup. Neither client changes seats at runtime.
+impl<S: 'static> Handle<WlRegistry> for S {
+    type Data = GlobalListContents;
+    fn receive(&mut self, _: <WlRegistry as Proxy>::Event, _: &Self::Data) {}
+}
+impl<S: 'static> Handle<Manager> for S {
+    type Data = ();
+    fn receive(&mut self, _: <Manager as Proxy>::Event, _: &()) {}
+}
+impl<S: 'static> Handle<WlSeat> for S {
+    type Data = ();
+    fn receive(&mut self, _: <WlSeat as Proxy>::Event, _: &()) {}
 }

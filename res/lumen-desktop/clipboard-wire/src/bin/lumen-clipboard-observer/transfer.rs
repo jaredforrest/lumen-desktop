@@ -1,4 +1,4 @@
-use super::{Observer, Offer};
+use super::{Client, Observer, Offer};
 use std::{
     io::{self, Read, Write},
     os::fd::{AsFd, AsRawFd},
@@ -112,10 +112,13 @@ fn consume(state: &mut Observer, generation: u64, events: i16) -> io::Result<()>
     }
     Ok(())
 }
-pub(super) fn observe(queue: &mut EventQueue<Observer>, state: &mut Observer) -> Result<()> {
+pub(super) fn observe(
+    queue: &mut EventQueue<Client<Observer>>,
+    state: &mut Client<Observer>,
+) -> Result<()> {
     loop {
         queue.dispatch_pending(state)?;
-        if state.done {
+        if state.0.done {
             return Ok(());
         }
         let Some(guard) = queue.prepare_read() else {
@@ -128,11 +131,11 @@ pub(super) fn observe(queue: &mut EventQueue<Observer>, state: &mut Observer) ->
             }
             Err(e) => return Err(e.into()),
         };
-        let generation = state.generation;
+        let generation = state.0.generation;
         let [display, input] = match poll(
             guard.connection_fd().as_raw_fd(),
             events,
-            state.pending.as_ref(),
+            state.0.pending.as_ref(),
         ) {
             Err(e) if e.kind() == io::ErrorKind::Interrupted => continue,
             result => result?,
@@ -147,10 +150,10 @@ pub(super) fn observe(queue: &mut EventQueue<Observer>, state: &mut Observer) ->
         }
         // Process replacement selections before any readable, potentially stale transfer.
         queue.dispatch_pending(state)?;
-        if state.done {
+        if state.0.done {
             return Ok(());
         }
-        consume(state, generation, input)?;
+        consume(&mut state.0, generation, input)?;
     }
 }
 #[test]

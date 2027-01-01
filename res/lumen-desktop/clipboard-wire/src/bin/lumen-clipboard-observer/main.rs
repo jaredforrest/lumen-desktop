@@ -1,13 +1,13 @@
 //! Only forward new, non-sensitive plain text from the exact selected offer.
 mod transfer;
-use lumen_clipboard_wire::{Device, WireEvent, Manager, Offer, WlSeat, connect, device, offer};
+use lumen_clipboard_wire::{Client, Device, Handle, Offer, connect, device, offer};
 use std::{
     io::{self, Write},
     process::ExitCode,
     sync::Mutex,
 };
 use transfer::Transfer;
-use wayland_client::{Connection, Dispatch, Proxy, QueueHandle, delegate_noop};
+use wayland_client::Proxy;
 
 #[derive(Default)]
 struct Formats {
@@ -61,56 +61,36 @@ impl Observer {
         Ok(())
     }
 }
-delegate_noop!(Observer: ignore Manager);
-delegate_noop!(Observer: ignore WlSeat);
-impl WireEvent<Observer> for Device {
+impl Handle<Device> for Observer {
     type Data = ();
-    fn receive(state: &mut Observer, event: Self::Event, _: &()) {
+    fn receive(&mut self, event: device::Event, _: &()) {
         match event {
-            device::Event::Selection { id } if !state.done => {
-                state.done = state.selection(id).is_err()
+            device::Event::Selection { id } if !self.done => {
+                self.done = self.selection(id).is_err()
             }
             device::Event::PrimarySelection { id: Some(offer) } => offer.destroy(),
-            device::Event::Finished => state.done = true,
+            device::Event::Finished => self.done = true,
             _ => (),
         }
     }
-    wayland_client::event_created_child!(Observer, Device,
+    wayland_client::event_created_child!(Client<Self>, Device,
         [device::EVT_DATA_OFFER_OPCODE => (Offer, Mutex::new(Formats::default()))]);
 }
-impl<I: WireEvent<Observer>> Dispatch<I, I::Data> for Observer {
-    fn event(
-        state: &mut Self,
-        _: &I,
-        event: I::Event,
-        data: &I::Data,
-        _: &Connection,
-        _: &QueueHandle<Self>,
-    ) {
-        I::receive(state, event, data);
-    }
-    fn event_created_child(
-        opcode: u16,
-        queue: &QueueHandle<Self>,
-    ) -> std::sync::Arc<dyn wayland_client::backend::ObjectData> {
-        I::event_created_child(opcode, queue)
-    }
-}
-impl WireEvent<Observer> for Offer {
+impl Handle<Offer> for Observer {
     type Data = Mutex<Formats>;
-    fn receive(state: &mut Observer, event: Self::Event, data: &Self::Data) {
+    fn receive(&mut self, event: offer::Event, data: &Self::Data) {
         if let offer::Event::Offer { mime_type } = event {
             match data.lock() {
                 Ok(mut formats) => formats.observe(&mime_type),
-                Err(_) => state.done = true,
+                Err(_) => self.done = true,
             }
         }
     }
 }
 fn main() -> ExitCode {
-    match connect::<Observer>(2) {
+    match connect::<Client<Observer>>(2) {
         Ok((mut queue, _manager, _device)) => {
-            let _ = transfer::observe(&mut queue, &mut Observer::default());
+            let _ = transfer::observe(&mut queue, &mut Client(Observer::default()));
             ExitCode::FAILURE
         }
         Err(code) => code.into(),
@@ -144,11 +124,11 @@ fn sensitive_hint_only_suppresses_its_own_offer() {
         let event = offer::Event::Offer {
             mime_type: mime.into(),
         };
-        <Offer as WireEvent<Observer>>::receive(&mut observer, event, formats);
+        Handle::<Offer>::receive(&mut observer, event, formats);
     }
     assert_eq!(first.lock().unwrap().selected(), None);
     assert_eq!(second.lock().unwrap().selected(), Some("text/plain"));
     assert!(!observer.done);
-    <Device as WireEvent<Observer>>::receive(&mut observer, device::Event::Finished, &());
+    Handle::<Device>::receive(&mut observer, device::Event::Finished, &());
     assert!(observer.done);
 }
