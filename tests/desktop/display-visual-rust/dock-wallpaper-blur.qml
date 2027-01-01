@@ -29,11 +29,12 @@ ShellRoot {
     }
     IpcHandler {
         target: "blurAudit"
-        function configure(position: string, reduced: bool, black: bool, size: int): void {
+        function configure(position: string, reduced: bool, background: string, size: int): void {
+            if (!["#000000", "#f2f2f4"].includes(background)) throw Error("Unexpected test background");
             Desktop.Theme.preferences = Object.assign({}, Desktop.Theme.preferences, {
                 dockPosition: position, reduceTransparency: reduced, dockSize: size, reduceMotion: true
             });
-            Desktop.Theme.colors = Object.assign({}, Desktop.Theme.colors, {background: black ? "#000000" : "#f2f2f4"});
+            Desktop.Theme.colors = Object.assign({}, Desktop.Theme.colors, {background: background});
         }
         function status(): string {
             const loader = mock.find(dock.contentItem);

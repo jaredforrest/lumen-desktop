@@ -128,15 +128,15 @@ fn observe(session: &Session, fixture: &Path, mode: &str) -> Result<Vec<Value>> 
         )?;
     }
     let mut records = vec![initial];
-    for (position, reduced, black, size) in [
-        ("bottom", false, false, 48),
-        ("bottom", true, false, 48),
-        ("bottom", false, false, 64),
-        ("bottom", false, true, 64),
-        ("bottom", false, false, 48),
-        ("left", false, false, 48),
-        ("right", false, false, 48),
-        ("bottom", false, false, 72),
+    for (position, reduced, background, size) in [
+        ("bottom", false, "#f2f2f4", 48),
+        ("bottom", true, "#f2f2f4", 48),
+        ("bottom", false, "#f2f2f4", 64),
+        ("bottom", false, "#000000", 64),
+        ("bottom", false, "#f2f2f4", 48),
+        ("left", false, "#f2f2f4", 48),
+        ("right", false, "#f2f2f4", 48),
+        ("bottom", false, "#f2f2f4", 72),
     ] {
         session.call(
             "quickshell",
@@ -149,11 +149,11 @@ fn observe(session: &Session, fixture: &Path, mode: &str) -> Result<Vec<Value>> 
                 "configure",
                 position,
                 &reduced.to_string(),
-                &black.to_string(),
+                background,
                 &size.to_string(),
             ],
         )?;
-        let enabled = mode == "fallback" && position == "bottom" && !reduced && !black;
+        let enabled = mode == "fallback" && position == "bottom" && !reduced && background != "#000000";
         let observed = layout(session, fixture, enabled)?;
         if enabled {
             ensure(

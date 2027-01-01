@@ -110,7 +110,7 @@ fn capture_matrix(session: &Session, theme: &str, checks: &mut Vec<String>) -> R
     Ok(())
 }
 fn preferences(session: &Session) -> Result<()> {
-    session.ipc("preferences", &["agenda", "true", "false"])?;
+    session.ipc("preferences", &["agenda", "calendar-first", "false"])?;
     session.wait("agenda preference", || {
         session.state().ok().is_some_and(|s| {
             s["calendarVisible"] == false && s["style"] == "agenda" && s["calendarFirst"] == true
@@ -130,7 +130,7 @@ fn preferences(session: &Session) -> Result<()> {
         &["output HEADLESS-1 resolution 900x1000 scale 1"],
     )?;
     thread::sleep(Duration::from_millis(200));
-    session.ipc("preferences", &["month", "false", "true"])?;
+    session.ipc("preferences", &["month", "notifications-first", "true"])?;
     session.wait("month preference", || {
         session
             .state()
