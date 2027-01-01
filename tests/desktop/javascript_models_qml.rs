@@ -1,4 +1,4 @@
-//! Exercise the visible and accessible connectivity states in real QML.
+//! Exercise desktop and file models in real QML.
 mod private_qml_root;
 mod offline_quickshell;
 use std::fs;
@@ -35,6 +35,10 @@ fn exercise(root: &std::path::Path) -> std::io::Result<()> {
     fs::write(
         root.join("DesktopModelChecks.qml"),
         include_str!("DesktopModelChecks.qml"),
+    )?;
+    fs::write(
+        root.join("FileModelChecks.qml"),
+        include_str!("FileModelChecks.qml"),
     )?;
     fs::write(
         root.join("shell.qml"),
