@@ -38,7 +38,15 @@ pub(super) fn handle(
                 last,
                 "This compositor does not support guarded window activation.",
                 Some(
-                    json!({"nativeFocus":{"requestId":request.unwrap_or(""),"requested":false,"unsupported":true,"error":"This compositor does not support guarded window activation. Window-based controls remain available."}}),
+                    json!({
+                        "nativeFocus": {
+                            "requestId": request.unwrap_or(""),
+                            "requested": false,
+                            "unsupported": true,
+                            "error": "This compositor does not support guarded window activation. \
+                                Window-based controls remain available."
+                        }
+                    }),
                 ),
             );
             return Ok(());

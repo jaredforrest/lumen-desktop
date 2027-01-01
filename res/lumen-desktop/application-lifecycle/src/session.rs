@@ -108,7 +108,16 @@ impl SessionEnd{
             if self.phase=="checking"{
                 if !self.checking.is_empty(){
                     let app=self.checking.remove(0);
-                    match protocol.prepare(lifecycle,&app){Ok(entry)=>self.entries.push(entry),Err(_)=>{self.fail(&format!("Cooperative Quit is unavailable for {app}. Quit it using its own controls, then try again."));return Ok(());}}
+                    match protocol.prepare(lifecycle, &app) {
+                        Ok(entry) => self.entries.push(entry),
+                        Err(_) => {
+                            self.fail(&format!(
+                                "Cooperative Quit is unavailable for {app}. \
+                                 Quit it using its own controls, then try again."
+                            ));
+                            return Ok(());
+                        }
+                    }
                     if !self.checking.is_empty(){return Ok(());}
                 }
                 self.phase="waiting".into();

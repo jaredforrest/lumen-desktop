@@ -46,7 +46,7 @@ pub(super) fn focus(
                     "foreignId":plan.target["foreign_toplevel_identifier"]}),
         )
     })();
-    let result=outcome.unwrap_or_else(|_|json!({"requestId":request.unwrap_or(""),"requested":false,"uncertain":uncertain,"error":if uncertain{"The window action may have partially completed. No retry was attempted; check the desktop before opening the switcher again."}else{"The captured window, process or desktop state changed. Open the switcher again."}}));
+    let result = outcome.unwrap_or_else(|_| focus_failure(request, uncertain));
     emit(
         true,
         lifecycle,
@@ -61,6 +61,20 @@ pub(super) fn focus(
     } else {
         Ok(())
     }
+}
+fn focus_failure(request: Option<&str>, uncertain: bool) -> Value {
+    let detail = if uncertain {
+        "The window action may have partially completed. No retry was attempted; \
+             check the desktop before opening the switcher again."
+    } else {
+        "The captured window, process or desktop state changed. Open the switcher again."
+    };
+    json!({
+        "requestId": request.unwrap_or(""),
+        "requested": false,
+        "uncertain": uncertain,
+        "error": detail
+    })
 }
 fn barrier(
     events: &mut UnixStream,
