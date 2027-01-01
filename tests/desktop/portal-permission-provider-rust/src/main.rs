@@ -2,7 +2,7 @@ use serde_json::{Value as Json, json};
 use std::collections::{BTreeMap, HashMap};
 use std::env;
 use std::fs;
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, Weak};
 use zbus::interface;
 use zbus::object_server::SignalEmitter;
 use zbus::zvariant::OwnedValue;
@@ -108,7 +108,12 @@ impl State {
 }
 
 #[derive(Clone)]
-struct Store(Arc<Mutex<State>>);
+struct Store {
+    state: Arc<Mutex<State>>,
+    // The object server owns Store, and a SignalEmitter owns its connection.
+    // Keep the emitter alive in main without forming an ownership cycle.
+    emitter: Weak<SignalEmitter<'static>>,
+}
 
 #[derive(Clone)]
 struct Control(Arc<Mutex<State>>);
@@ -139,12 +144,17 @@ async fn main() -> AppResult<()> {
         return Err("Unexpected argument".into());
     }
     let state = Arc::new(Mutex::new(State::new()));
-    let _connection = zbus::connection::Builder::session()?
-        .name(NAME)?
-        .serve_at(PATH, Store(state.clone()))?
-        .serve_at(PATH, Control(state))?
-        .build()
-        .await?;
+    let connection = zbus::Connection::session().await?;
+    let emitter = Arc::new(SignalEmitter::new(&connection, PATH)?);
+    let store = Store {
+        state: state.clone(),
+        emitter: Arc::downgrade(&emitter),
+    };
+    let server = connection.object_server();
+    server.at(PATH, store).await?;
+    server.at(PATH, Control(state)).await?;
+    // Make the bus name visible only once both interfaces are ready.
+    connection.request_name(NAME).await?;
     fs::write(ready, "ready")?;
     std::future::pending::<()>().await;
     Ok(())

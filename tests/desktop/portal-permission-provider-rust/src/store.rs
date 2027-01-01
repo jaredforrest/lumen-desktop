@@ -3,11 +3,11 @@ use super::*;
 impl Store {
     #[zbus(property, name = "version")]
     fn version(&self) -> u32 {
-        self.0.lock().unwrap().version
+        self.state.lock().unwrap().version
     }
 
     fn list(&self, table: &str) -> Result<Vec<String>, ProviderError> {
-        let state = self.0.lock().unwrap();
+        let state = self.state.lock().unwrap();
         if table == state.blocked {
             return Err(ProviderError::AccessDenied("Fixture policy denied".into()));
         }
@@ -23,7 +23,7 @@ impl Store {
         table: &str,
         resource: &str,
     ) -> Result<(Permissions, OwnedValue), ProviderError> {
-        let values = self.0.lock().unwrap().entry(table, resource)?;
+        let values = self.state.lock().unwrap().entry(table, resource)?;
         Ok((values, metadata("PRIVATE_PROVIDER_METADATA_DO_NOT_EXPORT")?))
     }
 
@@ -34,13 +34,11 @@ impl Store {
         resource: &str,
         app: &str,
         values: Vec<String>,
-        #[zbus(signal_emitter)] context: SignalEmitter<'_>,
     ) -> Result<(), ProviderError> {
         if create {
             return Err(ProviderError::InvalidArgs("Create is unsupported".into()));
         }
-        self.update(context, table, resource, app, Some(values))
-            .await
+        self.update(table, resource, app, Some(values)).await
     }
 
     async fn delete_permission(
@@ -48,9 +46,8 @@ impl Store {
         table: &str,
         resource: &str,
         app: &str,
-        #[zbus(signal_emitter)] context: SignalEmitter<'_>,
     ) -> Result<(), ProviderError> {
-        self.update(context, table, resource, app, None).await
+        self.update(table, resource, app, None).await
     }
 
     #[zbus(signal)]
@@ -67,15 +64,18 @@ impl Store {
 impl Store {
     async fn update(
         &self,
-        context: SignalEmitter<'_>,
         table: &str,
         resource: &str,
         app: &str,
         values: Option<Vec<String>>,
     ) -> Result<(), ProviderError> {
+        let context = self
+            .emitter
+            .upgrade()
+            .ok_or_else(|| ProviderError::Failed("Permission signal channel unavailable".into()))?;
         let changed = {
             let mut state = self
-                .0
+                .state
                 .lock()
                 .map_err(|_| ProviderError::Failed("Permission state unavailable".into()))?;
             state.update(table, resource, app, values)?
