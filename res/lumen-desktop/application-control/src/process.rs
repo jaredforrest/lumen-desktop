@@ -6,21 +6,11 @@ pub(super) fn identity(pid: u64) -> Result<Value> {
         return Err("Invalid application process".into());
     }
     let root = PathBuf::from(format!("/proc/{pid}"));
-    if fs::metadata(&root)
-        .map_err(|error| error.to_string())?
-        .uid()
-        != unsafe { libc::getuid() }
-    {
-        return Err("Application process has an unexpected owner".into());
-    }
-    let (start, uids) = procfs::identity_fields(&root)?;
-    if uids.len() != 4
-        || uids
-            .iter()
-            .any(|uid| *uid != unsafe { libc::getuid() })
-    {
-        return Err("Privileged application processes cannot be terminated here".into());
-    }
+    let start = procfs::verified_start(
+        &root,
+        || unsafe { libc::getuid() },
+        "Privileged application processes cannot be terminated here",
+    )?;
     let executable = root.join("exe");
     let resolved = fs::canonicalize(&executable).map_err(|error| error.to_string())?;
     let info = fs::metadata(&executable).map_err(|error| error.to_string())?;

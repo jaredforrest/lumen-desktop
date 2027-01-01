@@ -1,7 +1,22 @@
 //! Stable process start time and complete credential fields from Linux procfs.
-use std::{fs, path::Path};
+use std::{fs, os::unix::fs::MetadataExt, path::Path};
 
-pub fn identity_fields(root: &Path) -> Result<(u64, Vec<u32>), String> {
+pub fn verified_start(
+    root: &Path,
+    own_uid: impl Fn() -> u32,
+    privilege_error: &str,
+) -> Result<u64, String> {
+    if fs::metadata(root).map_err(|error| error.to_string())?.uid() != own_uid() {
+        return Err("Application process has an unexpected owner".into());
+    }
+    let (start, uids) = identity_fields(root)?;
+    if uids.len() != 4 || uids.iter().any(|uid| *uid != own_uid()) {
+        return Err(privilege_error.into());
+    }
+    Ok(start)
+}
+
+fn identity_fields(root: &Path) -> Result<(u64, Vec<u32>), String> {
     let raw = fs::read_to_string(root.join("stat")).map_err(|error| error.to_string())?;
     let fields = raw
         .rsplit_once(')')
