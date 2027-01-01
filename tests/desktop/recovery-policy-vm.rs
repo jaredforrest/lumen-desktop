@@ -161,6 +161,7 @@ fn run_driver() -> Result<()> {
     io::stdout().flush()?;io::stderr().flush()?;
     let mut serial=fs::OpenOptions::new().write(true).open("/dev/ttyS0")?;
     serial.write_all(if result.is_ok() {b"\nLUMEN_RECOVERY_POLICY_PASS\n"} else {b"\nLUMEN_RECOVERY_POLICY_FAIL\n"})?;
+    // SAFETY: serial owns the open tty descriptor throughout this synchronous drain.
     if unsafe {tcdrain(serial.as_raw_fd())} != 0 {return Err(io::Error::last_os_error().into());}
     fs::OpenOptions::new().write(true).open("/dev/port")?.write_at(&0u32.to_le_bytes(),0xf4)?;
     Err("Disposable VM exit device did not terminate execution".into())
