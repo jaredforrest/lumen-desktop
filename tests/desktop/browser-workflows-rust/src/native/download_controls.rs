@@ -3,7 +3,8 @@ use super::*;
 impl Native {
     pub(super) fn download_control(identity: &Value, selector: &str) -> Result<String> {
         Ok(format!(
-            "(Array.from(document.querySelector('downloads-manager').shadowRoot.querySelectorAll('downloads-item')).find(item=>item.data.id==={})).shadowRoot.querySelector({})",
+            "(Array.from(document.querySelector('downloads-manager').shadowRoot.querySelectorAll('downloads-item'))\
+            .find(item=>item.data.id==={})).shadowRoot.querySelector({})",
             serde_json::to_string(identity)?,
             serde_json::to_string(selector)?
         ))

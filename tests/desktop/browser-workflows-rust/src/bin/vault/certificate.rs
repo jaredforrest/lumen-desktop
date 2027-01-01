@@ -62,7 +62,8 @@ fn create_request(o: &Options, key: &Path, request: &Path, extensions: &Path) ->
     }
     fs::write(
         &extensions,
-        "subjectAltName=IP:127.0.0.1,DNS:localhost\nbasicConstraints=critical,CA:FALSE\nextendedKeyUsage=serverAuth\nkeyUsage=digitalSignature,keyEncipherment\n",
+        "subjectAltName=IP:127.0.0.1,DNS:localhost\nbasicConstraints=critical,CA:FALSE\n\
+            extendedKeyUsage=serverAuth\nkeyUsage=digitalSignature,keyEncipherment\n",
     )?;
     Ok(())
 }

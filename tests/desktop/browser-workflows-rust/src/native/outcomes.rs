@@ -1,22 +1,27 @@
 use super::*;
 
 impl Native {
+    fn verify_software_effects(&self) -> Result<()> {
+        let proof = [
+            "Creating scenefx FX renderer",
+            "Using OpenGL ES",
+            "GL renderer: llvmpipe",
+            "FX RENDERER: Shaders Initialized Successfully",
+            "Trying udmabuf allocator",
+            "Created GL FBO for buffer",
+        ];
+        let sway = text(&self.out.join("sway.log"))?;
+        ensure(
+            proof.iter().all(|phrase| sway.contains(phrase)),
+            "Actual software effects renderer proof missing",
+        )?;
+        save(&self.out.join("software-effects-proof.json"), &json!(proof))?;
+        Ok(())
+    }
+
     pub(super) fn finish_result(&mut self) -> Result<()> {
         if self.opt.effects {
-            let proof = [
-                "Creating scenefx FX renderer",
-                "Using OpenGL ES",
-                "GL renderer: llvmpipe",
-                "FX RENDERER: Shaders Initialized Successfully",
-                "Trying udmabuf allocator",
-                "Created GL FBO for buffer",
-            ];
-            let sway = text(&self.out.join("sway.log"))?;
-            ensure(
-                proof.iter().all(|phrase| sway.contains(phrase)),
-                "Actual software effects renderer proof missing",
-            )?;
-            save(&self.out.join("software-effects-proof.json"), &json!(proof))?;
+            self.verify_software_effects()?;
         }
         let actions = self.workflow_actions();
         for (capability, names) in actions {
@@ -37,7 +42,28 @@ impl Native {
             .collect::<Vec<_>>();
         save(
             &self.out.join("result.json"),
-            &json!({"passed":true,"workflow":self.opt.workflow.as_str(),"checks":self.checks,"version":self.version,"browser":self.opt.browser,"command":self.command,"main":self.main,"profile":self.profile,"capabilities":self.inventory.snapshot(),"excludedSetup":excluded,"fontFixture":self.opt.font_directory,"isolation":"Private non-root filesystem/PID/network/IPC/UTS namespaces; loopback only; explicit private buses and profile","notClaimed":["Whole multi-action requirement completion","Reference-exact appearance","Consumer private assets","Whole save workflow completion including errors and mount loss","Physical devices, real accounts or external networks"]}),
+            &json!({
+                "passed": true,
+                "workflow": self.opt.workflow.as_str(),
+                "checks": self.checks,
+                "version": self.version,
+                "browser": self.opt.browser,
+                "command": self.command,
+                "main": self.main,
+                "profile": self.profile,
+                "capabilities": self.inventory.snapshot(),
+                "excludedSetup": excluded,
+                "fontFixture": self.opt.font_directory,
+                "isolation": "Private non-root filesystem/PID/network/IPC/UTS namespaces; loopback only; \
+                    explicit private buses and profile",
+                "notClaimed": [
+                    "Whole multi-action requirement completion",
+                    "Reference-exact appearance",
+                    "Consumer private assets",
+                    "Whole save workflow completion including errors and mount loss",
+                    "Physical devices, real accounts or external networks"
+                ]
+            }),
         )?;
         Ok(())
     }

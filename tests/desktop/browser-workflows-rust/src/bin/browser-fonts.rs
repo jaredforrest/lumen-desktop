@@ -116,7 +116,16 @@ fn audit(
         return Err(fail("Expected painted PNG"));
     }
     fs::write(output.join("browser-fonts.png"), image)?;
-    let result = json!({"browser":browser,"launcherSha256":format!("{:x}",Sha256::digest(fs::read(browser)?)),"version":version,"command":command,"observations":observations,"passed":true,"scope":"Actual headless page font selection and screenshot; native chrome and external pages are outside this fixture"});
+    let result = json!({
+        "browser": browser,
+        "launcherSha256": format!("{:x}",Sha256::digest(fs::read(browser)?)),
+        "version": version,
+        "command": command,
+        "observations": observations,
+        "passed": true,
+        "scope": "Actual headless page font selection and screenshot; \
+            native chrome and external pages are outside this fixture"
+    });
     fs::write(
         output.join("browser-fonts-result.json"),
         format!("{}\n", serde_json::to_string_pretty(&result)?),

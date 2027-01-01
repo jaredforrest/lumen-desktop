@@ -27,7 +27,8 @@ impl Native {
         fs::write(
             &fontconfig,
             format!(
-                "<?xml version=\"1.0\"?><!DOCTYPE fontconfig SYSTEM \"urn:fontconfig:fonts.dtd\"><fontconfig><dir>{}</dir><cachedir>{}/fontconfig</cachedir></fontconfig>",
+                "<?xml version=\"1.0\"?><!DOCTYPE fontconfig SYSTEM \"urn:fontconfig:fonts.dtd\">\
+            <fontconfig><dir>{}</dir><cachedir>{}/fontconfig</cachedir></fontconfig>",
                 self.opt.font_directory.display(),
                 self.env.get("XDG_CACHE_HOME").ok_or("cache home")?
             ),

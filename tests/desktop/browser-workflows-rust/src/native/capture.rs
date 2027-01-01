@@ -9,7 +9,12 @@ impl Native {
         window: Option<&Value>,
     ) -> Result<bool> {
         let script = format!(
-            "(()=>{{const element={expression};if(!element)return null;let r=element.getBoundingClientRect();if(!element.childElementCount){{const range=document.createRange();range.selectNodeContents(element);r=range.getBoundingClientRect();}}return {{x:r.x,y:r.y,width:r.width,height:r.height,text:element.innerText,innerWidth,innerHeight,dpr:devicePixelRatio}};}})()"
+            "(()=>{{const element={expression};if(!element)return null;\
+            let r=element.getBoundingClientRect();\
+            if(!element.childElementCount){{const range=document.createRange();range.selectNodeContents(element);\
+            r=range.getBoundingClientRect();\
+            }}return {{x:r.x,y:r.y,width:r.width,height:r.height,text:element.innerText,\
+            innerWidth,innerHeight,dpr:devicePixelRatio}};}})()"
         );
         let active = session.unwrap_or(&self.session).to_string();
         let info = self.evaluate_session(&script, &active)?;
