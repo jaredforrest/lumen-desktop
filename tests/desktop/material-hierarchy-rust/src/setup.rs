@@ -41,6 +41,7 @@ impl Fixture {
 }
 fn namespace(opt: &Opt) -> Result<()> {
     ensure(
+        // SAFETY: getuid has no arguments and reads this process’s real UID.
         unsafe { libc::getuid() } != 0 && env::var("HOME")? == "/home/fixture",
         "Private non-root home missing",
     )?;

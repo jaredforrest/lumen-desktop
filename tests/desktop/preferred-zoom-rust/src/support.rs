@@ -23,15 +23,16 @@ pub(super) fn nodes<'a>(n: &'a Value, out: &mut Vec<&'a Value>) {
     }
 }
 
-pub(super) fn monotonic_ns() -> u128 {
+pub(super) fn monotonic_ns() -> Result<u128> {
     let mut value = libc::timespec {
         tv_sec: 0,
         tv_nsec: 0,
     };
-    unsafe {
-        libc::clock_gettime(libc::CLOCK_MONOTONIC, &mut value);
+    // SAFETY: The clock writes one timespec into our aligned local value.
+    if unsafe { libc::clock_gettime(libc::CLOCK_MONOTONIC, &mut value) } != 0 {
+        return Err(std::io::Error::last_os_error().into());
     }
-    value.tv_sec as u128 * 1_000_000_000 + value.tv_nsec as u128
+    Ok(value.tv_sec as u128 * 1_000_000_000 + value.tv_nsec as u128)
 }
 pub(super) fn integer(v: &Value) -> Result<i64> {
     v.as_i64()

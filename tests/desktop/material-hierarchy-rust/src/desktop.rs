@@ -28,15 +28,7 @@ impl Fixture {
         let file = File::create(self.opt.output.join(log))?;
         let mut c = self.cmd(program, args);
         c.stdout(file.try_clone()?).stderr(file);
-        unsafe {
-            c.pre_exec(|| {
-                if libc::setsid() < 0 {
-                    Err(std::io::Error::last_os_error())
-                } else {
-                    Ok(())
-                }
-            });
-        }
+        new_session::configure(&mut c);
         self.processes.push(Managed(c.spawn()?));
         Ok(self.processes.len() - 1)
     }

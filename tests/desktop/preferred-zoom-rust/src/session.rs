@@ -1,6 +1,7 @@
 use super::*;
 
 pub(super) fn isolation(o: &Opt) -> Result<()> {
+    // SAFETY: getuid has no arguments and returns the real UID of this process.
     ensure(unsafe { libc::getuid() } != 0, "Root isolation identity")?;
     ensure(
         fs::read_link("/proc/self/ns/net")?.display().to_string() != o.parent_net,
@@ -26,6 +27,8 @@ pub(super) fn isolation(o: &Opt) -> Result<()> {
 
 pub(super) fn interfaces() -> Result<()> {
     let mut ifnames = Vec::new();
+    // SAFETY: On success the array ends at index zero. Every earlier entry
+    // has a live NUL-terminated name, copied before freeing the array once.
     unsafe {
         let ptr = libc::if_nameindex();
         ensure(!ptr.is_null(), "Interface inventory failed")?;
