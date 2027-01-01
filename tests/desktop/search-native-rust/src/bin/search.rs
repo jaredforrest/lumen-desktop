@@ -78,45 +78,9 @@ mod transport;
 use checks::run_checks;
 use setup::setup;
 use transport::gate;
-struct Opt {
-    launcher: PathBuf,
-    sway: PathBuf,
-    pointer: PathBuf,
-    output: PathBuf,
-    effects: bool,
-}
-impl Opt {
-    fn parse() -> Result<Self> {
-        let mut launcher = None;
-        let mut sway = None;
-        let mut pointer = None;
-        let mut output = None;
-        let mut effects = false;
-        let mut a = env::args_os().skip(1);
-        while let Some(v) = a.next() {
-            match v.to_str() {
-                Some("--launcher") => launcher = Some(PathBuf::from(a.next().ok_or("launcher")?)),
-                Some("--sway") => sway = Some(PathBuf::from(a.next().ok_or("sway")?)),
-                Some("--pointer-tool") => pointer = Some(PathBuf::from(a.next().ok_or("pointer")?)),
-                Some("--output") => output = Some(PathBuf::from(a.next().ok_or("output")?)),
-                Some("--effects") => effects = true,
-                _ => {
-                    return Err(fail(format!(
-                        "Unknown search option: {}",
-                        v.to_string_lossy()
-                    )));
-                }
-            }
-        }
-        Ok(Self {
-            launcher: launcher.ok_or("launcher required")?,
-            sway: sway.ok_or("sway required")?,
-            pointer: pointer.ok_or("pointer required")?,
-            output: output.ok_or("output required")?,
-            effects,
-        })
-    }
-}
+#[path = "../../../fixture-support/display/pointer.rs"]
+mod pointer;
+use pointer::Opt;
 fn files(root: &Path) -> Result<Vec<Value>> {
     if !root.exists() {
         return Ok(Vec::new());
@@ -182,7 +146,7 @@ fn main() {
         if name.is_some_and(|v| v == "search-gate") {
             return gate();
         }
-        let o = Opt::parse()?;
+        let o = Opt::parse("search option")?;
         let mut t = setup(o)?;
         run_checks(&mut t)?;
         Ok(())

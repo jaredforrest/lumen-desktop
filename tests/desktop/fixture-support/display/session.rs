@@ -1,31 +1,69 @@
-use super::*;
-#[path = "../../fixture-support/private_bus.rs"]
-mod private_bus;
-include!("../../fixture-support/session_bus.rs");
-
-pub(super) fn call_with_env(
-    program: &str,
-    args: &[&str],
-    values: &BTreeMap<String, String>,
-) -> Result<Vec<u8>> {
-    let result = Command::new("timeout")
-        .arg("10s")
-        .arg(program)
-        .args(args)
-        .env_clear()
-        .envs(values)
-        .output()?;
-    ensure(
-        result.status.success(),
-        format!(
-            "{program} {args:?} failed: {}",
-            String::from_utf8_lossy(&result.stderr)
-        ),
-    )?;
-    Ok(result.stdout)
+struct Managed {
+    child: Child,
+    argv: Vec<String>,
+}
+pub struct Session {
+    pub out: PathBuf,
+    pub env: BTreeMap<String, String>,
+    pub root: TempDir,
+    pub sway: PathBuf,
+    children: Vec<Managed>,
+}
+fn isolate(values: &mut BTreeMap<String, String>, root: &TempDir) {
+    values.insert("HOME".into(), s(root.path()));
+    values.insert("XDG_RUNTIME_DIR".into(), s(root.path()));
+    for key in ["CONFIG", "STATE", "CACHE", "DATA"] {
+        values.insert(
+            format!("XDG_{key}_HOME"),
+            s(&root.path().join(key.to_lowercase())),
+        );
+    }
+    for key in [
+        "DISPLAY",
+        "WAYLAND_DISPLAY",
+        "SWAYSOCK",
+        "DBUS_SESSION_BUS_ADDRESS",
+        "AT_SPI_BUS_ADDRESS",
+        "PULSE_SERVER",
+        "PIPEWIRE_REMOTE",
+    ] {
+        values.remove(key);
+    }
 }
 
 impl Session {
+    pub fn new(output: &Path, launcher: &Path, sway: &Path, _prefix: &str) -> Result<Self> {
+        ensure(
+            !output.exists(),
+            format!("Fresh output directory required: {}", output.display()),
+        )?;
+        fs::create_dir_all(output)?;
+        let out = fs::canonicalize(output)?;
+        let root = private_runtime_root()?;
+        fs::set_permissions(root.path(), fs::Permissions::from_mode(0o700))?;
+        let mut values = env::vars().collect::<BTreeMap<_, _>>();
+        isolate(&mut values, &root);
+        let printed = call_with_env(&s(launcher), &["--print-env0"], &values)?;
+        values.extend(parse_env0(&printed));
+        // The launcher's packaged PATH is retained; all writable state stays private.
+        isolate(&mut values, &root);
+        Ok(Self {
+            out,
+            env: values,
+            root,
+            sway: sway.to_owned(),
+            children: Vec::new(),
+        })
+    }
+    pub fn set(&mut self, key: &str, value: impl Into<String>) {
+        self.env.insert(key.into(), value.into());
+    }
+    pub fn set_many(&mut self, pairs: &[(&str, &str)]) {
+        for (key, value) in pairs {
+            self.set(key, *value);
+        }
+    }
+
     pub fn call(&self, program: &str, args: &[&str]) -> Result<String> {
         Ok(String::from_utf8(call_with_env(program, args, &self.env)?)?
             .trim()

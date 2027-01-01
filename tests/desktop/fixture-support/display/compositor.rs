@@ -1,7 +1,7 @@
 use super::*;
-#[path = "../../../fixture-support/private_bus.rs"]
+#[path = "../private_bus.rs"]
 mod private_bus;
-include!("../../../fixture-support/session_bus.rs");
+include!("../session_bus.rs");
 
 impl Session {
     pub fn wait_sway(&mut self, expected_outputs: usize) -> Result<()> {
