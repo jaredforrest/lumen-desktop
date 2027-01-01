@@ -4,38 +4,36 @@ use super::{
 };
 delegate_noop!(State: ignore wl_seat::WlSeat);
 delegate_noop!(State: ignore Manager);
-impl Dispatch<wl_registry::WlRegistry, ()> for State {
-    fn event(
-        s: &mut Self,
-        r: &wl_registry::WlRegistry,
-        e: wl_registry::Event,
-        _: &(),
-        _: &Connection,
-        q: &Handle,
-    ) {
+
+// Only registry events need the proxy and queue to bind newly discovered globals.
+trait InputEvent: wayland_client::Proxy {
+    fn apply(&self, state: &mut State, event: Self::Event, queue: &Handle);
+}
+
+impl<I: InputEvent> Dispatch<I, ()> for State {
+    fn event(s: &mut Self, proxy: &I, event: I::Event, _: &(), _: &Connection, queue: &Handle) {
+        proxy.apply(s, event, queue);
+    }
+}
+
+impl InputEvent for wl_registry::WlRegistry {
+    fn apply(&self, s: &mut State, event: wl_registry::Event, q: &Handle) {
         let wl_registry::Event::Global {
             name, interface, ..
-        } = e
+        } = event
         else {
             return;
         };
         match interface.as_str() {
-            "wl_seat" if s.seat.is_none() => s.seat = Some(r.bind(name, 1, q, ())),
-            "zwp_input_method_manager_v2" => s.manager = Some(r.bind(name, 1, q, ())),
+            "wl_seat" if s.seat.is_none() => s.seat = Some(self.bind(name, 1, q, ())),
+            "zwp_input_method_manager_v2" => s.manager = Some(self.bind(name, 1, q, ())),
             _ => (),
         }
     }
 }
-impl Dispatch<method::ZwpInputMethodV2, ()> for State {
-    fn event(
-        s: &mut Self,
-        _: &method::ZwpInputMethodV2,
-        e: method::Event,
-        _: &(),
-        _: &Connection,
-        _: &Handle,
-    ) {
-        match e {
+impl InputEvent for method::ZwpInputMethodV2 {
+    fn apply(&self, s: &mut State, event: method::Event, _: &Handle) {
+        match event {
             method::Event::Activate => s.pending = true,
             method::Event::Deactivate => s.pending = false,
             method::Event::Unavailable => s.unavailable = true,
@@ -48,20 +46,13 @@ impl Dispatch<method::ZwpInputMethodV2, ()> for State {
         }
     }
 }
-impl Dispatch<grab::ZwpInputMethodKeyboardGrabV2, ()> for State {
-    fn event(
-        s: &mut Self,
-        _: &grab::ZwpInputMethodKeyboardGrabV2,
-        e: grab::Event,
-        _: &(),
-        _: &Connection,
-        _: &Handle,
-    ) {
+impl InputEvent for grab::ZwpInputMethodKeyboardGrabV2 {
+    fn apply(&self, s: &mut State, event: grab::Event, _: &Handle) {
         let grab::Event::Key {
             key,
             state: WEnum::Value(wl_keyboard::KeyState::Pressed),
             ..
-        } = e
+        } = event
         else {
             return;
         };
