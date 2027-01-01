@@ -8,23 +8,16 @@ PanelWindow {
     id:root
     required property var shell
     visible:false;color:"transparent"
-    anchors {top:true;bottom:true;left:true;right:true}
-    exclusionMode:ExclusionMode.Ignore
-    WlrLayershell.layer:WlrLayer.Overlay
-    WlrLayershell.namespace:"lumen-folder-stack"
+    anchors {top:true;bottom:true;left:true;right:true} exclusionMode:ExclusionMode.Ignore
+    WlrLayershell.layer:WlrLayer.Overlay; WlrLayershell.namespace:"lumen-folder-stack"
     WlrLayershell.keyboardFocus:visible?WlrKeyboardFocus.Exclusive:WlrKeyboardFocus.None
-    property string folder:""
-    property var rows:[]
+    property string folder:""; property var rows:[]
     property var folderFacts:null
-    readonly property bool actionBusy:actionWorker.running
-    property var actionIntent:null
-    property int total:0
-    property bool limited:false
+    readonly property bool actionBusy:actionWorker.running; property var actionIntent:null
+    property int total:0; property bool limited:false
     property string error:""
-    property int selected:0
-    property int generation:0
-    property string sort:"modified"
-    property bool descending:true
+    property int selected:0; property int generation:0
+    property string sort:"modified"; property bool descending:true
     property string presentation:"auto"
     readonly property bool grid:presentation==="grid" || (presentation==="auto" && rows.length>10)
     readonly property string folderName:folder.split("/").filter(Boolean).pop() || "/"
@@ -170,11 +163,18 @@ PanelWindow {
             }
         }
     }
-    Timer {id:reloadTimer;interval:1;onTriggered:if(root.visible && !worker.running){worker.requestGeneration=root.generation;worker.request={id:root.generation,action:"column-list",path:root.folder,sort:root.sort==="type"?"kind":root.sort,descending:root.descending,captureDirectory:true};worker.running=true;}else if(root.visible)restart()}
+    Timer {id:reloadTimer;interval:1;onTriggered:if(root.visible && !worker.running){
+            worker.requestGeneration=root.generation;worker.request={
+            id:root.generation,action:"column-list",path:root.folder,sort:root.sort==="type"?"kind":root.sort,
+            descending:root.descending,captureDirectory:true};worker.running=true;}else if(root.visible)restart()}
     Process {id:worker;stdinEnabled:true;property bool received:false;property int requestGeneration:-1;
         property var request:({});command:[Quickshell.env("LUMEN_FILES_BIN") || "lumen-files-rust-wip"]
         onStarted:{received=false;write(JSON.stringify(request)+"\n");}
-        stdout:SplitParser {onRead:line=>{if(worker.requestGeneration!==root.generation || !root.visible)return;worker.received=true;try{const result=JSON.parse(line);if(result.id!==root.generation)return;root.folderFacts=result.folderFacts || null;root.total=(result.rows || []).length;root.limited=!!result.limited;root.rows=result.rows || [];root.error=result.error || "";}catch(e){root.error="This folder is unavailable";}worker.running=false;}}
+        stdout:SplitParser {onRead:line=>{if(worker.requestGeneration!==root.generation || !root.visible)return;
+                worker.received=true;try{const result=JSON.parse(line);if(result.id!==root.generation)return;
+                root.folderFacts=result.folderFacts || null;root.total=(result.rows || []).length;
+                root.limited=!!result.limited;root.rows=result.rows || [];
+                root.error=result.error || "";}catch(e){root.error="This folder is unavailable";}worker.running=false;}}
         onExited:(code,status)=>{if(root.visible && requestGeneration===root.generation && !received){
                 root.error="The folder listing provider is unavailable";root.rows=[];root.folderFacts=null;}}
     }

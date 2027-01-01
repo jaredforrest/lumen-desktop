@@ -124,6 +124,8 @@ OverviewDesktopControls 1.0 OverviewDesktopControls.qml
 OverviewContent 1.0 OverviewContent.qml
 OverviewWindowCard 1.0 OverviewWindowCard.qml
 QuickLookWindow 1.0 QuickLookWindow.qml
+QuickLookApplications 1.0 QuickLookApplications.qml
+QuickLookText 1.0 QuickLookText.qml
 
 FilePreview 1.0 FilePreview.qml
 ColumnView 1.0 ColumnView.qml

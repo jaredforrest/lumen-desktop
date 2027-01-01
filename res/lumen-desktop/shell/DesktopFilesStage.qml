@@ -13,22 +13,18 @@ Item {
     readonly property alias dropConfirmation: dropConfirmationControl
     readonly property alias trashConfirmation: trashConfirmationControl
     readonly property alias dragProxy: dragProxyControl
-    readonly property alias cancelDrop: cancelDropControl
-    readonly property alias cancelTrash: cancelTrashControl
+    readonly property alias cancelDrop: cancelDropControl; readonly property alias cancelTrash: cancelTrashControl
     anchors {top:parent.top;right:parent.right;bottom:parent.bottom;topMargin:Theme.barHeight+16;left:parent.left;
         leftMargin:Theme.preferences.dockPosition==="left"?(Theme.preferences.dockSize || 48)+100:16;
         rightMargin:Theme.preferences.dockPosition==="right"?Math.min(parent.width-110,
             (Theme.preferences.dockSize || 48)+100):16;bottomMargin:110}
-
     focus:stage.desktop.keyboardActive
 
     function cancelInteractions() {
         if (desktop.nativeDragActive) dragProxy.Drag.cancel();
         else desktop.cancelDrag();
-        dropConfirmation.close();
-        actions.close();
-        editor.close();
-        trashConfirmation.close();
+        dropConfirmation.close(); actions.close();
+        editor.close(); trashConfirmation.close();
         desktop.pendingTrash = [];
         desktop.leaveKeyboard();
     }
@@ -51,8 +47,7 @@ Item {
         switch (key) {
         case Qt.Key_Delete: desktop.askTrash(); break;
         case Qt.Key_F2: desktop.beginRename(); break;
-        case Qt.Key_Return:
-        case Qt.Key_Enter:
+        case Qt.Key_Return: case Qt.Key_Enter:
             if (!desktop.activateStack()) desktop.openCurrent();
             break;
         case Qt.Key_Space:
@@ -106,7 +101,12 @@ Item {
             onEntered:drag=>{drag.accepted=(stage.desktop.nativeDragActive &&
                         drag.formats.includes("application/x-lumen-desktop-arrangement")) ||
                     (!stage.desktop.nativeDragActive && drag.hasUrls && (drag.supportedActions & Qt.CopyAction));}
-            onDropped:drop=>{if(stage.desktop.nativeDragActive && drop.getDataAsString("application/x-lumen-desktop-arrangement")===stage.desktop.nativeToken && stage.desktop.receiveInternalDrop(drop.x,drop.y))drop.accept(Qt.CopyAction);else if(!stage.desktop.nativeDragActive && drop.hasUrls && (drop.supportedActions & Qt.CopyAction) && stage.desktop.proposeCopy(drop.urls.map(url=>url.toString()),stage.desktop.directory))drop.accept(Qt.CopyAction);}
+            onDropped:drop=>{if(stage.desktop.nativeDragActive && drop.getDataAsString(
+                    "application/x-lumen-desktop-arrangement")===stage.desktop.nativeToken &&
+                    stage.desktop.receiveInternalDrop(drop.x,drop.y))drop.accept(Qt.CopyAction);
+                else if(!stage.desktop.nativeDragActive && drop.hasUrls && (drop.supportedActions & Qt.CopyAction) &&
+                    stage.desktop.proposeCopy(drop.urls.map(url=>url.toString()),
+                    stage.desktop.directory))drop.accept(Qt.CopyAction);}
         }
         Repeater {model:stage.desktop.displayItems
             DesktopFileTile { surface: stage }

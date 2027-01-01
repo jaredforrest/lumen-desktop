@@ -21,6 +21,8 @@ ColumnView.qml
 DocumentTabs.qml
 OwnedPreviewState.qml
 QuickLookWindow.qml
+QuickLookApplications.qml
+QuickLookText.qml
 DesktopFiles.qml
 DesktopFileTile.qml
 DesktopFilesStage.qml
