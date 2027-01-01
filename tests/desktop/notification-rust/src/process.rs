@@ -15,6 +15,7 @@ pub(super) fn launch(
         .stdout(file)
         .stderr(stderr)
         .stdin(if piped { Stdio::piped() } else { Stdio::null() });
+    // SAFETY: The post-fork closure only creates a session and captures errno without locks or allocation.
     unsafe {
         cmd.pre_exec(|| {
             if libc::setsid() < 0 {

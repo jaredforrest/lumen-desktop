@@ -6,7 +6,7 @@ pub(super) fn check(
     saved_layout: &Value,
 ) -> Result<()> {
     let (second_log, old_lease, old_watcher) = start(fixture, ui_index)?;
-    pause_watcher(fixture, old_watcher, &second_log, &saved_layout)?;
+    pause_watcher(fixture, ui_index, old_watcher, &second_log, &saved_layout)?;
     resume(fixture, ui_index, old_watcher, &second_log, old_lease)?;
     checks.push("Delayed owned action retains its captured expired lease even after a fresh transport lease arrives");
     checks.push("Stopped transport becomes unavailable while other keyboard controls and layout stay usable; resume \
@@ -28,13 +28,13 @@ fn start(fixture: &mut Fixture, ui_index: usize) -> Result<(PathBuf, Value, i32)
 }
 fn pause_watcher(
     fixture: &mut Fixture,
+    ui_index: usize,
     old_watcher: i32,
     second_log: &Path,
     saved_layout: &Value,
 ) -> Result<()> {
-    unsafe {
-        libc::kill(old_watcher, libc::SIGSTOP);
-    }
+    let watcher = Watcher::open(fixture, ui_index, old_watcher)?;
+    watcher.signal(libc::SIGSTOP)?;
     activate(fixture)?;
     pause(200);
     require(
@@ -45,9 +45,7 @@ fn pause_watcher(
         Ok(unavailable(fixture)?.then_some(()))
     })?;
     probe(fixture, &saved_layout)?;
-    unsafe {
-        libc::kill(old_watcher, libc::SIGCONT);
-    }
+    watcher.signal(libc::SIGCONT)?;
     Ok(())
 }
 fn resume(
@@ -80,18 +78,15 @@ fn resume(
 }
 fn stop(fixture: &mut Fixture, ui_index: usize, second_log: &Path) -> Result<i32> {
     let old_watcher = wait("replacement watcher", || child_watcher(fixture, ui_index))?;
-    unsafe {
-        libc::kill(old_watcher, libc::SIGSTOP);
-    }
+    let watcher = Watcher::open(fixture, ui_index, old_watcher)?;
+    watcher.signal(libc::SIGSTOP)?;
     activate(fixture)?;
     pause(200);
     require(
         actions(&second_log)?.is_empty(),
         "Stopped watcher dispatched queued action",
     )?;
-    unsafe {
-        libc::kill(old_watcher, libc::SIGKILL);
-    }
+    watcher.signal(libc::SIGKILL)?;
     wait("killed watcher unavailable", || {
         Ok(unavailable(fixture)?.then_some(()))
     })?;
@@ -123,4 +118,33 @@ fn reconnect(
         "Action dispatched more than once",
     )?;
     Ok(())
+}
+
+struct Watcher(std::os::fd::OwnedFd);
+impl Watcher {
+    fn open(fixture: &Fixture, ui: usize, pid: i32) -> Result<Self> {
+        use std::os::fd::FromRawFd;
+        // SAFETY: pidfd_open accepts the observed process ID and zero flags without any pointers.
+        let fd = unsafe { libc::syscall(libc::SYS_pidfd_open, pid, 0u32) };
+        if fd < 0 {
+            return Err(std::io::Error::last_os_error().into());
+        }
+        // SAFETY: The successful syscall gave us a new descriptor with no other owner.
+        let handle = Self(unsafe { std::os::fd::OwnedFd::from_raw_fd(fd as i32) });
+        require(child_watcher(fixture, ui)? == Some(pid), "Watcher identity changed")?;
+        Ok(handle)
+    }
+
+    fn signal(&self, signal: i32) -> Result<()> {
+        use std::os::fd::AsRawFd;
+        // SAFETY: The retained handle targets the verified child even after PID reuse.
+        let rc = unsafe {
+            libc::syscall(libc::SYS_pidfd_send_signal, self.0.as_raw_fd(), signal,
+                std::ptr::null::<libc::siginfo_t>(), 0u32)
+        };
+        if rc < 0 {
+            return Err(std::io::Error::last_os_error().into());
+        }
+        Ok(())
+    }
 }

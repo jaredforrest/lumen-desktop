@@ -71,13 +71,15 @@ impl Managed {
 }
 impl Drop for Managed {
     fn drop(&mut self) {
-        if self.0.try_wait().ok().flatten().is_none() {
+        if matches!(self.0.try_wait(), Ok(None)) {
+            // SAFETY: This fixture created its own group and try_wait confirmed its leader is unreaped.
             unsafe {
                 libc::killpg(self.0.id() as i32, libc::SIGTERM);
             }
             let deadline = Instant::now() + Duration::from_secs(4);
-            while self.0.try_wait().ok().flatten().is_none() {
+            while matches!(self.0.try_wait(), Ok(None)) {
                 if Instant::now() >= deadline {
+                    // SAFETY: The same group leader is still unreaped at timeout and remains owned through wait.
                     unsafe {
                         libc::killpg(self.0.id() as i32, libc::SIGKILL);
                     }

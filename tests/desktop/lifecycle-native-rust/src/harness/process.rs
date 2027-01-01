@@ -36,6 +36,7 @@ impl Managed {
     }
     pub fn stop(&mut self) -> Result<()> {
         if self.0.try_wait()?.is_none() {
+            // SAFETY: This fixture created its own group and try_wait confirmed its leader is unreaped.
             unsafe {
                 libc::killpg(self.0.id() as i32, libc::SIGTERM);
             }
@@ -43,6 +44,7 @@ impl Managed {
         let end = Instant::now() + Duration::from_secs(5);
         while self.0.try_wait()?.is_none() {
             if Instant::now() >= end {
+                // SAFETY: The same group leader is still unreaped at timeout and remains owned through wait.
                 unsafe {
                     libc::killpg(self.0.id() as i32, libc::SIGKILL);
                 }

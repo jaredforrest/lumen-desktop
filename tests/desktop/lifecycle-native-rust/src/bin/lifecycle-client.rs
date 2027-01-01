@@ -60,6 +60,7 @@ fn add_window(app: &gtk::Application, state: &mut State, index: usize) {
         let native = window.window().expect("Mapped owned GDK window");
         // GTK3's public Wayland API sets the actual xdg application ID. This
         // fixture mode intentionally lacks a usable application identity.
+        // SAFETY: The realized Wayland window is retained during this call and the empty ID is a static C string.
         unsafe {
             gdk_wayland_window_set_application_id(native.as_ptr(), c"".as_ptr());
         }

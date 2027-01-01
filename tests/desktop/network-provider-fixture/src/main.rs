@@ -165,6 +165,7 @@ fn outer(args: &Args) -> Result<()> {
             };
         }
         if Instant::now() >= deadline {
+            // SAFETY: The DAV child started its own process group and try_wait returned None before timeout.
             unsafe {
                 libc::killpg(child.id() as i32, libc::SIGKILL);
             }

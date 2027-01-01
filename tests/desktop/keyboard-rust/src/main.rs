@@ -109,6 +109,7 @@ fn keymap(keyboard: &Keyboard) -> io::Result<File> {
     if fd < 0 {
         return Err(io::Error::last_os_error());
     }
+    // SAFETY: Successful memfd_create transfers the fresh keymap descriptor exactly once into File.
     let mut file = unsafe { File::from_raw_fd(fd) };
     file.write_all(&map.stdout)?;
     keyboard.keymap(1, file.as_fd(), map.stdout.len() as u32);

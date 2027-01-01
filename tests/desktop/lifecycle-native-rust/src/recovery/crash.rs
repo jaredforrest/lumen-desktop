@@ -18,9 +18,7 @@ pub(super) fn kill_shell(
         f.processes[shell].alive()?,
         "Shell died before requested crash",
     )?;
-    unsafe {
-        libc::kill(old_pid as i32, libc::SIGKILL);
-    }
+    f.processes[shell].0.kill()?;
     let dead = f.processes[shell].0.wait()?;
     require(
         dead.signal() == Some(libc::SIGKILL),

@@ -96,6 +96,7 @@ impl Children {
     fn stop(&mut self, index: usize) -> Result<()> {
         let child = &mut self.0[index];
         if child.try_wait()?.is_none() {
+            // SAFETY: This fixture created its own group and try_wait confirmed its leader is unreaped.
             unsafe {
                 libc::killpg(child.id() as i32, libc::SIGTERM);
             }
@@ -103,6 +104,7 @@ impl Children {
         let deadline = Instant::now() + Duration::from_secs(5);
         while child.try_wait()?.is_none() {
             if Instant::now() > deadline {
+                // SAFETY: The same group leader is still unreaped at timeout and remains owned through wait.
                 unsafe {
                     libc::killpg(child.id() as i32, libc::SIGKILL);
                 }
@@ -114,8 +116,13 @@ impl Children {
         Ok(())
     }
     fn signal(&mut self, index: usize, signal: i32) {
+        let child = &mut self.0[index];
+        if !matches!(child.try_wait(), Ok(None)) {
+            return;
+        }
+        // SAFETY: setsid made this unreaped child the leader of its private session.
         unsafe {
-            libc::killpg(self.0[index].id() as i32, signal);
+            libc::killpg(child.id() as i32, signal);
         }
     }
 }
