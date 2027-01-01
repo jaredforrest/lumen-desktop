@@ -84,8 +84,7 @@ pub(super) fn load(
 pub(super) fn decode(
     t: &mut Test,
     surface: &str,
-    color: &str,
-    rgb: &[u8; 3],
+    (color, rgb): (&str, &[u8; 3]),
     previous: &mut Vec<PathBuf>,
     resource: &std::path::Path,
 ) -> Result<Value> {

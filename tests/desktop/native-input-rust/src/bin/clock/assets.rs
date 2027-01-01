@@ -40,8 +40,7 @@ pub(super) fn probe(out: &std::path::Path, source: &std::path::Path) -> Result<(
 "#;
     patch(
         &source.join("MenuBar.qml"),
-        "id: bar",
-        &format!("id: bar{probe}"),
+        ("id: bar", &format!("id: bar{probe}")),
         &out.join("menu-probe-manifest.json"),
         "Read-only clockProbe geometry/hover introspection after id:bar",
         1,
@@ -84,8 +83,10 @@ pub(super) fn calendar(out: &std::path::Path, source: &std::path::Path) -> Resul
     symlink(env::current_exe()?, &provider)?;
     patch(
         &source.join("CalendarCard.qml"),
-        "[\"lumen-calendar\"]",
-        &serde_json::to_string(&vec![s(&provider)])?,
+        (
+            "[\"lumen-calendar\"]",
+            &serde_json::to_string(&vec![s(&provider)])?,
+        ),
         &out.join("calendar-provider-manifest.json"),
         "Fixed local synthetic calendar command only",
         2,

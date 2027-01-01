@@ -17,7 +17,7 @@ pub(super) fn run(options: Options) -> Result<()> {
     add_clock(&mut f)?;
     let mut checks = vec!["Actual catalogue click creates one stable instance on both outputs"];
     placement(&mut f, &mut checks)?;
-    let shell = recover(&mut f, &mut checks, shell, &qml, &document, &identity)?;
+    let shell = recover(&mut f, &mut checks, shell, &qml, (&document, &identity))?;
     let identifier = size(&mut f)?;
     checks.push("Size control updates both surfaces while preserving component identity");
     let shell = restart(&mut f, shell, &qml)?;
@@ -141,8 +141,7 @@ fn recover(
     checks: &mut Vec<&'static str>,
     shell: usize,
     qml: &str,
-    document: &Path,
-    identity: &Identity,
+    (document, identity): (&Path, &Identity),
 ) -> Result<usize> {
     let saved_before_crash = preview(f)?;
     let shell = crash(f, shell, qml, &saved_before_crash)?;

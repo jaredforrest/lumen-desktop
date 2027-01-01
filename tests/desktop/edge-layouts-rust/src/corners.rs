@@ -29,8 +29,7 @@ pub(super) fn commit(
     fixture: &mut Fixture<'_>,
     other_id: i64,
     other_box: &Value,
-    x: f64,
-    y: f64,
+    (x, y): (f64, f64),
     candidate: &Value,
 ) -> Result<()> {
     fixture.start()?;
@@ -68,7 +67,7 @@ pub(super) fn exercise(fixture: &mut Fixture<'_>, other_id: i64, other_box: &Val
         (1279.5, 719.5, 6),
     ] {
         let (original, candidate) = corners::leave(fixture, x, y, target)?;
-        corners::commit(fixture, other_id, other_box, x, y, &candidate)?;
+        corners::commit(fixture, other_id, other_box, (x, y), &candidate)?;
         corners::restore(fixture, &original)?;
     }
     Ok(())

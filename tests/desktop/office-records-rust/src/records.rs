@@ -3,8 +3,7 @@ use super::*;
 pub(super) fn capability_record(
     observations: Vec<Value>,
     capability: &str,
-    provider: &str,
-    version: &str,
+    (provider, version): (&str, &str),
     tool: &str,
     digest: &Value,
 ) -> Value {

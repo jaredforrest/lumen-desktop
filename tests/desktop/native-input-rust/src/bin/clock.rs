@@ -59,8 +59,7 @@ fn owner(bus: &Connection, name: &str) -> Result<bool> {
 }
 fn patch(
     path: &Path,
-    needle: &str,
-    replacement: &str,
+    (needle, replacement): (&str, &str),
     manifest: &Path,
     description: &str,
     matches: usize,

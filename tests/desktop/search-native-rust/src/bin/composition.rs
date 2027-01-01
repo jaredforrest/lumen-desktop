@@ -154,11 +154,13 @@ fn run() -> Result<()> {
     report(
         f,
         checks,
-        launcher,
-        shell_executable,
-        sway,
-        keyboard,
-        assets,
+        Inputs {
+            launcher,
+            shell_executable,
+            sway,
+            keyboard,
+            assets,
+        },
     )
 }
 fn main() {
@@ -166,4 +168,12 @@ fn main() {
         eprintln!("composition: {error}");
         std::process::exit(1);
     }
+}
+
+struct Inputs {
+    launcher: PathBuf,
+    shell_executable: PathBuf,
+    sway: PathBuf,
+    keyboard: PathBuf,
+    assets: PathBuf,
 }

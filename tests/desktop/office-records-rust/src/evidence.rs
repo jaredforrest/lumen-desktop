@@ -26,8 +26,7 @@ pub(super) fn gui_reports(gui_paths: &[PathBuf]) -> Result<Vec<Report>> {
 }
 
 pub(super) fn observations(
-    cli: &Value,
-    cli_reference: &Value,
+    (cli, cli_reference): (&Value, &Value),
     gui: &[Report],
     capability: &str,
     app: &str,
