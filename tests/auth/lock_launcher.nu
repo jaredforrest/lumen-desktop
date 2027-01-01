@@ -3,6 +3,11 @@ def main [launcher: path, quickshell: path, swaylock: path] {
     let qml = ($env.out | path join lock.qml)
     'fixture' | save $qml
 
+    check-coverage $launcher $quickshell $swaylock $qml
+    check-failures $launcher $quickshell $swaylock $qml
+}
+
+def check-coverage [launcher: path, quickshell: path, swaylock: path, qml: path] {
     let covered_runtime = ($env.out | path join covered)
     mkdir $covered_runtime
     ^chmod 700 $covered_runtime
@@ -27,8 +32,6 @@ def main [launcher: path, quickshell: path, swaylock: path] {
     if $failed.exit_code != 0 or (open $env.LUMEN_LOCK_FIXTURE_FALLBACK) != ['-f'] {
         error make {msg: $'Lock launcher did not run fallback after startup failure: ($failed.stderr)'}
     }
-
-    check-failures $launcher $quickshell $swaylock $qml
 }
 
 def check-failures [launcher: path, quickshell: path, swaylock: path, qml: path] {
