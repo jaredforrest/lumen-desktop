@@ -42,3 +42,18 @@ pub(super) fn restore_floating(ctx: &Context, frame: &Value) -> Result<()> {
         true,
     )
 }
+
+pub(super) fn restore(ctx: &mut Context, id: &Value) -> Result<()> {
+    ctx.sway(&format!("[con_id={}] focus", owner(ctx)?["id"]), true)?;
+    let (_, _, _, positive) = capture(ctx, id, "1")?;
+    command(ctx, &positive, true, "ordinary-after-fullscreen-refusals")?;
+    ensure(
+        owner(ctx)?["focused"] == true && location(ctx, id)?["name"] == "1",
+        "Ordinary transfer after fullscreen refusals failed or stole focus",
+    )?;
+    ctx.sway(
+        &format!("[con_id={id}] move container to workspace 2"),
+        true,
+    )?;
+    Ok(())
+}

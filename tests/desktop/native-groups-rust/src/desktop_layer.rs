@@ -72,9 +72,11 @@ pub(super) fn run(ctx: &mut Context) -> Result<()> {
     let restored = restore::dismiss(ctx, &layer_path)?;
     let (outputs, focused_views, key_receipts) = restore::send_key(
         ctx,
-        &source,
-        &remaining,
-        &child,
+        LayerViews {
+            source: &source,
+            remaining: &remaining,
+            child: &child,
+        },
         &before_outputs,
         &layer_path,
         &restored,
@@ -93,3 +95,9 @@ pub(super) fn run(ctx: &mut Context) -> Result<()> {
 }
 mod input;
 mod restore;
+
+struct LayerViews<'a> {
+    source: &'a Value,
+    remaining: &'a Value,
+    child: &'a Value,
+}

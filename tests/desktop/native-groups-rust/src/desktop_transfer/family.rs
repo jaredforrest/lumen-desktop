@@ -97,10 +97,12 @@ pub(super) fn move_to(
 pub(super) fn roles(
     tiled: bool,
     target: &str,
-    root_before: &Value,
-    child_before: &Value,
-    root_after: &Value,
-    child_after: &Value,
+    FamilyChange {
+        root_before,
+        child_before,
+        root_after,
+        child_after,
+    }: FamilyChange<'_>,
 ) -> Result<()> {
     ensure(
         (if tiled {
@@ -131,10 +133,12 @@ pub(super) fn roles(
 }
 
 pub(super) fn offsets(
-    root_before: &Value,
-    child_before: &Value,
-    root_after: &Value,
-    child_after: &Value,
+    FamilyChange {
+        root_before,
+        child_before,
+        root_after,
+        child_after,
+    }: FamilyChange<'_>,
 ) -> Result<()> {
     for key in ["x", "y"] {
         let offset = |root: &Value, child: &Value| -> Result<i64> {
@@ -154,10 +158,12 @@ pub(super) fn identity(
     target: &str,
     phase: &str,
     id: &Value,
-    root_before: &Value,
-    child_before: &Value,
-    root_after: &Value,
-    child_after: &Value,
+    FamilyChange {
+        root_before,
+        child_before,
+        root_after,
+        child_after,
+    }: FamilyChange<'_>,
 ) -> Result<()> {
     ensure(
         root_before["foreign"] == root_after["foreign"]

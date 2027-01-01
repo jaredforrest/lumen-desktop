@@ -20,8 +20,10 @@ pub(super) fn overview(
 
     overview::verify_target(ctx, id, &initial, &focused_before)?;
 
-    checks.push("Physical production Overview card→desktop tile native drop commits once, preserves exact \
-        document/frame, and retains Overview focus without activating destination");
+    checks.push(
+        "Physical production Overview card→desktop tile native drop commits once, preserves exact \
+        document/frame, and retains Overview focus without activating destination",
+    );
     Ok((destination, initial))
 }
 
@@ -32,14 +34,18 @@ pub(super) fn stale(
 ) -> Result<(Value, i64, i64)> {
     let (source, wire) = stale::malformed(ctx, id)?;
 
-    checks.push("Actual native parser rejects truncated/trailing/unknown version, invalid UTF-8/NUL, \
-        just-over-limit and unsafe integer packets with full native state unchanged");
+    checks.push(
+        "Actual native parser rejects truncated/trailing/unknown version, invalid UTF-8/NUL, \
+        just-over-limit and unsafe integer packets with full native state unchanged",
+    );
     let absent = stale::absent(ctx, id)?;
 
     stale::recreated(ctx, &absent)?;
 
-    checks.push("Refused empty-slot packet leaves no phantom desktop; real create/destroy ABA advances the \
-        captured native allocation serial and rejects the retired absence witness");
+    checks.push(
+        "Refused empty-slot packet leaves no phantom desktop; real create/destroy ABA advances the \
+        captured native allocation serial and rejects the retired absence witness",
+    );
     let (old_width, old_height) = stale::resize(ctx, id, &source, &wire)?;
 
     Ok((source, old_width, old_height))
@@ -63,27 +69,15 @@ pub(super) fn family(
             let (root_before, child_before, root_after, child_after) =
                 family::move_to(ctx, target, phase, id, &child_id)?;
 
-            family::roles(
-                tiled,
-                target,
-                &root_before,
-                &child_before,
-                &root_after,
-                &child_after,
-            )?;
-
-            family::offsets(&root_before, &child_before, &root_after, &child_after)?;
-
-            family::identity(
-                ctx,
-                target,
-                phase,
-                id,
-                &root_before,
-                &child_before,
-                &root_after,
-                &child_after,
-            )?;
+            let change = FamilyChange {
+                root_before: &root_before,
+                child_before: &child_before,
+                root_after: &root_after,
+                child_after: &child_after,
+            };
+            family::roles(tiled, target, change)?;
+            family::offsets(change)?;
+            family::identity(ctx, target, phase, id, change)?;
         }
     }
     checks.push("Ordinary floating and tiled roots carry nonmodal floating descendants within and across \
@@ -95,13 +89,11 @@ pub(super) fn family(
 pub(super) fn modal(
     ctx: &mut Context,
     checks: &mut Vec<&'static str>,
-    id: &Value,
-    source: &Value,
-    old_width: i64,
-    old_height: i64,
+    (id, source): (&Value, &Value),
+    (old_width, old_height): (i64, i64),
     client: usize,
 ) -> Result<()> {
-    modal::restore(ctx, id, source, old_width, old_height, client)?;
+    modal::restore(ctx, id, source, (old_width, old_height), client)?;
 
     modal::reject(ctx, id, client)?;
 
@@ -135,8 +127,7 @@ pub(super) fn groups(ctx: &mut Context, checks: &mut Vec<&'static str>, id: &Val
 pub(super) fn replacement(
     ctx: &mut Context,
     checks: &mut Vec<&'static str>,
-    id: &Value,
-    destination: &Value,
+    (id, destination): (&Value, &Value),
     client: usize,
     original_source: Value,
 ) -> Result<()> {

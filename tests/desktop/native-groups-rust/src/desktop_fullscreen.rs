@@ -17,20 +17,26 @@ pub(super) fn run(ctx: &mut Context, id: &Value) -> Result<()> {
     let peer_before = frame(ctx, &peer)?;
     let parent = fullscreen_parent(ctx, &a, &b)?;
     let (source, destination) = retire_destination(ctx, id, &a, &parent)?;
-    refuse_destination(ctx, &a_before, &b_before, &parent, &source, &destination)?;
+    refuse_destination(
+        ctx,
+        (&a_before, &b_before),
+        &parent,
+        (&source, &destination),
+    )?;
     let parent = split(ctx, id, &peer)?;
     let (source, destination, leaf) = capture_source(ctx, id, &parent)?;
     reject_source(
         ctx,
         id,
-        &source_before,
-        &peer_before,
-        &parent,
-        &source,
-        &destination,
+        (&source_before, &peer_before),
+        Route {
+            parent: &parent,
+            source: &source,
+            destination: &destination,
+        },
         &leaf,
     )?;
-    restore(ctx, id)?;
+    tree::restore(ctx, id)?;
     Ok(())
 }
 
@@ -92,11 +98,9 @@ fn retire_destination(
 
 fn refuse_destination(
     ctx: &mut Context,
-    a_before: &Value,
-    b_before: &Value,
+    (a_before, b_before): (&Value, &Value),
     parent: &Value,
-    source: &Value,
-    destination: &Value,
+    (source, destination): (&Value, &Value),
 ) -> Result<()> {
     let tree = stable(ctx)?;
     ensure(
@@ -151,14 +155,20 @@ fn capture_source(ctx: &mut Context, id: &Value, parent: &Value) -> Result<(Valu
     Ok((source, destination, leaf))
 }
 
+struct Route<'a> {
+    parent: &'a Value,
+    source: &'a Value,
+    destination: &'a Value,
+}
 fn reject_source(
     ctx: &mut Context,
     id: &Value,
-    source_before: &Value,
-    peer_before: &Value,
-    parent: &Value,
-    source: &Value,
-    destination: &Value,
+    (source_before, peer_before): (&Value, &Value),
+    Route {
+        parent,
+        source,
+        destination,
+    }: Route<'_>,
     leaf: &Value,
 ) -> Result<()> {
     ensure(
@@ -176,20 +186,5 @@ fn reject_source(
     )?;
     restore_floating(ctx, source_before)?;
     restore_floating(ctx, peer_before)?;
-    Ok(())
-}
-
-fn restore(ctx: &mut Context, id: &Value) -> Result<()> {
-    ctx.sway(&format!("[con_id={}] focus", owner(ctx)?["id"]), true)?;
-    let (_, _, _, positive) = capture(ctx, id, "1")?;
-    command(ctx, &positive, true, "ordinary-after-fullscreen-refusals")?;
-    ensure(
-        owner(ctx)?["focused"] == true && location(ctx, id)?["name"] == "1",
-        "Ordinary transfer after fullscreen refusals failed or stole focus",
-    )?;
-    ctx.sway(
-        &format!("[con_id={id}] move container to workspace 2"),
-        true,
-    )?;
     Ok(())
 }

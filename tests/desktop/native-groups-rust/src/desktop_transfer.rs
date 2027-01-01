@@ -105,16 +105,20 @@ pub fn run(ctx: &mut Context) -> Result<()> {
     scenarios::modal(
         ctx,
         &mut checks,
-        &id,
-        &source,
-        old_width,
-        old_height,
+        (&id, &source),
+        (old_width, old_height),
         client,
     )?;
     scenarios::groups(ctx, &mut checks, &id)?;
     destinations::slots(ctx, &mut checks, &id, &initial)?;
     let original_source = destinations::files(ctx, &mut checks, &destination)?;
-    scenarios::replacement(ctx, &mut checks, &id, &destination, client, original_source)?;
+    scenarios::replacement(
+        ctx,
+        &mut checks,
+        (&id, &destination),
+        client,
+        original_source,
+    )?;
     ctx.result(&checks)
 }
 pub fn unsupported(ctx: &mut Context) -> Result<()> {
@@ -126,6 +130,7 @@ pub fn unsupported(ctx: &mut Context) -> Result<()> {
         capture","Actual production Overview disables unsupported transfer and unknown native command changes \
         no state"])
 }
+mod destinations;
 mod evidence;
 mod family;
 mod files;
@@ -134,7 +139,14 @@ mod legacy;
 mod modal;
 mod overview;
 mod replace;
-mod destinations;
 mod scenarios;
 mod slots;
 mod stale;
+
+#[derive(Clone, Copy)]
+struct FamilyChange<'a> {
+    root_before: &'a Value,
+    child_before: &'a Value,
+    root_after: &'a Value,
+    child_after: &'a Value,
+}
