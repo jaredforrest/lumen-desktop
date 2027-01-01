@@ -17,7 +17,7 @@
       owned_inactive.qml typography.qml desktop_typography.qml utility_typography.qml \
       calendar_detail_typography.qml overview_typography.qml folder_stack.qml launcher_typography.qml \
       shared_control_typography.qml essential_dialog.qml essential_dialog_offscreen.qml dock_motion.qml \
-      reduced_motion.qml semantic_state.qml live_overlay.qml pointer_retirement.qml \
+      reduced_motion.qml semantic_state.qml live_overlay.qml OverlayShell.qml pointer_retirement.qml \
       window_controls_client.qml window_controls_dock.qml minimized_dock.qml dock_offer_peer.qml \
       dock_offer_dock.qml "$out/share/lumen-desktop-policy-fixture/"
   '';

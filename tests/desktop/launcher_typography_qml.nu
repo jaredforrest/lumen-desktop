@@ -4,6 +4,7 @@ let repository = ($env.FILE_PWD | path join .. .. | path expand)
 let font_config = (^nix build ($repository + '#test-owned-font-config') --no-link --print-out-paths | lines | last)
 let sandbox = (^mktemp -d -t lumen-launcher-text.XXXXXX | str trim)
 cp -r ($repository | path join res lumen-desktop) ($sandbox | path join assets)
+cp ($repository | path join tests desktop desktop-policy-rust OverlayShell.qml) $sandbox
 for directory in [home runtime state config cache data] {
     let path = ($sandbox | path join $directory)
     mkdir $path
