@@ -13,14 +13,17 @@ pub use wayland_protocols_wlr::data_control::v1::client::{
     zwlr_data_control_offer_v1 as offer, zwlr_data_control_source_v1 as source,
 };
 
-/// Route typed leaf events, leaving child-offer creation to each client's device.
-pub trait LeafEvent<S>: Proxy {
+/// Route typed events. Only devices create children, with metadata chosen by the client.
+pub trait WireEvent<S>: Proxy {
     type Data;
     fn receive(state: &mut S, event: Self::Event, data: &Self::Data);
+    wayland_client::event_created_child!(S, Self, []);
 }
 
+pub use WireEvent as LeafEvent;
+
 // These globals are bound once at startup. Neither client changes seats at runtime.
-impl<S> LeafEvent<S> for WlRegistry {
+impl<S> WireEvent<S> for WlRegistry {
     type Data = GlobalListContents;
     fn receive(_: &mut S, _: Self::Event, _: &Self::Data) {}
 }

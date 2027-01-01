@@ -1,4 +1,4 @@
-use lumen_clipboard_wire::{Device, LeafEvent, Manager, Offer, WlSeat, connect, device, source};
+use lumen_clipboard_wire::{Device, WireEvent, Manager, Offer, WlSeat, connect, device, source};
 use source::ZwlrDataControlSourceV1 as Source;
 use std::{fs::File, io::Write, process::ExitCode};
 use wayland_client::{Connection, Dispatch, QueueHandle, delegate_noop};
@@ -56,15 +56,9 @@ impl Files {
 delegate_noop!(Files: ignore Manager);
 delegate_noop!(Files: ignore WlSeat);
 delegate_noop!(Files: ignore Offer);
-impl Dispatch<Device, ()> for Files {
-    fn event(
-        state: &mut Self,
-        _: &Device,
-        event: device::Event,
-        _: &(),
-        _: &Connection,
-        _: &QueueHandle<Self>,
-    ) {
+impl WireEvent<Files> for Device {
+    type Data = ();
+    fn receive(state: &mut Files, event: Self::Event, _: &()) {
         match event {
             device::Event::Selection { id: Some(offer) } => offer.destroy(),
             device::Event::Finished => state.done = true,
@@ -73,7 +67,7 @@ impl Dispatch<Device, ()> for Files {
     }
     wayland_client::event_created_child!(Files, Device, [device::EVT_DATA_OFFER_OPCODE => (Offer, ())]);
 }
-impl<I: LeafEvent<Files>> Dispatch<I, I::Data> for Files {
+impl<I: WireEvent<Files>> Dispatch<I, I::Data> for Files {
     fn event(
         state: &mut Self,
         _: &I,
@@ -84,8 +78,14 @@ impl<I: LeafEvent<Files>> Dispatch<I, I::Data> for Files {
     ) {
         I::receive(state, event, data);
     }
+    fn event_created_child(
+        opcode: u16,
+        queue: &QueueHandle<Self>,
+    ) -> std::sync::Arc<dyn wayland_client::backend::ObjectData> {
+        I::event_created_child(opcode, queue)
+    }
 }
-impl LeafEvent<Files> for Source {
+impl WireEvent<Files> for Source {
     type Data = ();
     fn receive(state: &mut Files, event: Self::Event, _: &Self::Data) {
         match event {
@@ -143,4 +143,14 @@ fn refuses_invalid_lists() {
     for bad in ["file://server", "file:///a\nb", "file:///a\rb", "https://a"] {
         assert!(Files::new(b"move", &[b"file:///a", bad.as_bytes()]).is_none());
     }
+}
+
+#[test]
+fn both_shutdown_events_stop_the_source() {
+    let mut files = Files::new(b"copy", &[b"file:///a"]).unwrap();
+    <Device as WireEvent<Files>>::receive(&mut files, device::Event::Finished, &());
+    assert!(files.done);
+    files.done = false;
+    <Source as WireEvent<Files>>::receive(&mut files, source::Event::Cancelled, &());
+    assert!(files.done);
 }
