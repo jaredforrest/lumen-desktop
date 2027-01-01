@@ -77,7 +77,9 @@ pub(super) fn compositor(ctx: &mut Context, out: &Path, action: &Path) -> Result
         ));
     }
     if ctx.opt.scenario == "layout" {
-        config.push_str(&format!("input * xkb_layout us\nbindsym Control+plus exec touch {}\nbindsym Control+Shift+equal exec touch {}\n",out.join("unexpected-shortcut-action").display(),out.join("unexpected-shortcut-action").display()));
+        config.push_str(&format!("input * xkb_layout us\nbindsym Control+plus exec touch {}\nbindsym \
+            Control+Shift+equal exec touch {}\n",out.join("unexpected-shortcut-action").display(),
+            out.join("unexpected-shortcut-action").display()));
         crate::layout::registry(ctx, false)?;
     }
     let swayconf = out.join("sway.conf");

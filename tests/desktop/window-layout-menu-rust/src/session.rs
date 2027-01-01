@@ -45,7 +45,8 @@ pub(super) fn start_bus(
             .take(8192)
             .read_to_string(&mut stderr)?;
         let diagnostic = format!(
-            "Private bus startup failed: observed={observed:?}; final={final_status}; address={received:?}; stderr={stderr}"
+            "Private bus startup failed: observed={observed:?}; final={final_status}; address={received:?}; \
+                stderr={stderr}"
         );
         fs::write(output.join("bus-startup-failure.txt"), &diagnostic)?;
         return Err(fail(diagnostic));

@@ -28,9 +28,14 @@ pub(super) fn copy(out: &std::path::Path, f: &mut Session) -> Result<(PathBuf, P
 pub(super) fn probe(out: &std::path::Path, source: &std::path::Path) -> Result<()> {
     let probe = r#"
  function clockProbe(){
-  function hover(item){if(item.containsMouse!==undefined && item.containsMouse)return true;return (item.children || []).some(child=>hover(child));}
+  function hover(item){
+    if(item.containsMouse!==undefined && item.containsMouse)return true;
+    return (item.children || []).some(child=>hover(child));
+  }
   const point=clockButton.mapToItem(bar.contentItem,0,0);
-  return {menu:menu,clock:{x:point.x,y:point.y,w:clockButton.width,h:clockButton.height,hovered:hover(clockButton)},layout:popupLayout(),popupFocused:popupContents.activeFocus};
+  return {menu:menu,clock:{x:point.x,y:point.y,w:clockButton.width,h:clockButton.height,
+    hovered:hover(clockButton)},
+    layout:popupLayout(),popupFocused:popupContents.activeFocus};
  }
 "#;
     patch(
@@ -52,7 +57,12 @@ pub(super) fn append_observer(out: &std::path::Path, source: &std::path::Path) -
         .ok_or("shell root brace missing")?;
     let addition = r#"
  IpcHandler {target:"clockAudit"
-  function state():string{const bar=root.bars["HEADLESS-1"];return JSON.stringify({ready:!!bar,history:root.notifications.history.map(row=>({id:row.id,summary:row.summary,body:row.body})),bar:bar?bar.clockProbe():null});}
+  function state():string{
+    const bar=root.bars["HEADLESS-1"];
+    return JSON.stringify({ready:!!bar,
+        history:root.notifications.history.map(row=>({id:row.id,summary:row.summary,body:row.body})),
+        bar:bar?bar.clockProbe():null});
+  }
  }
 "#;
     let modified = format!("{head}{addition}}}{tail}");

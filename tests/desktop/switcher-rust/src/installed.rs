@@ -133,7 +133,14 @@ fn isolate(ctx: &Context, out: &Path) -> Result<PathBuf> {
         1,
     );
     let end = modified.rfind('}').ok_or("Shell root missing")?;
-    modified.insert_str(end,"\n property bool switchAuditSuppressActivation:false\n IpcHandler {target:\"switchAudit\"\n function suppressActivation(value:bool):void{root.switchAuditSuppressActivation=value;}\n function focusCaptured(title:string):void{const target=root.windows.find(w=>w.title===title);if(target)root.focusWindow(target);}\n function status():string{return JSON.stringify({picker:JSON.parse(applicationSwitcher.status()),active:root.active?root.active.title:\"\",nativeObservation:root.nativeWindowObservation,error:root.applicationCommandError,windows:root.windows.map(w=>({title:w.title,app:w.appId,minimized:w.minimized})),creation:root.windowCreationOrder.map(w=>w.title)});}\n }\n");
+    modified.insert_str(end,"\n property bool switchAuditSuppressActivation:false\n IpcHandler {target:\
+        \"switchAudit\"\n function suppressActivation(value:bool):void{root.switchAuditSuppressActivation=value;\
+        }\n function focusCaptured(title:string):void{const target=root.windows.find(w=>w.title===title);if(\
+        target)root.focusWindow(target);}\n function status():string{return JSON.stringify({picker:JSON.parse(\
+        applicationSwitcher.status()),active:root.active?root.active.title:\"\",\
+        nativeObservation:root.nativeWindowObservation,error:root.applicationCommandError,\
+        windows:root.windows.map(w=>({title:w.title,app:w.appId,minimized:w.minimized})),\
+        creation:root.windowCreationOrder.map(w=>w.title)});}\n }\n");
     if ctx.opt.scenario == "layout" {
         let end = modified.rfind('}').ok_or("Shell root missing")?;
         modified.insert_str(end, include_str!("../layout-audit.qml"));

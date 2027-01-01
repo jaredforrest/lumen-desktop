@@ -112,9 +112,15 @@ context.objects = [
    { key = default.audio.sink type = "Spa:String:JSON" value = { name = review-speakers } }
    { key = default.audio.source type = "Spa:String:JSON" value = { name = review-microphone } }
  ] } }
- { factory = adapter args = { factory.name = support.null-audio-sink node.name = review-speakers node.description = "Studio Speakers" media.class = Audio/Sink audio.position = [ FL FR ] } }
- { factory = adapter args = { factory.name = support.null-audio-sink node.name = review-headphones node.description = "Studio Headphones" media.class = Audio/Sink audio.position = [ FL FR ] } }
- { factory = adapter args = { factory.name = support.null-audio-sink node.name = review-microphone node.description = "Studio Microphone" media.class = Audio/Source audio.position = [ MONO ] } }
+ { factory = adapter args = { factory.name = support.null-audio-sink node.name = review-speakers
+     node.description = "Studio Speakers" media.class = Audio/Sink
+     audio.position = [ FL FR ] } }
+ { factory = adapter args = { factory.name = support.null-audio-sink node.name = review-headphones
+     node.description = "Studio Headphones" media.class = Audio/Sink
+     audio.position = [ FL FR ] } }
+ { factory = adapter args = { factory.name = support.null-audio-sink node.name = review-microphone
+     node.description = "Studio Microphone" media.class = Audio/Source
+     audio.position = [ MONO ] } }
 ]
 "#,
         )?;
@@ -170,7 +176,11 @@ context.objects = [
                     )
                     .is_ok())
             })?;
-            self.run_command("gdbus", &["call","--session","--dest","org.lumen.MediaFixture","--object-path","/org/lumen/MediaFixture","--method","org.lumen.MediaFixture.Configure","studio",r#"{"PlaybackStatus":"Playing","Metadata":{"mpris:trackid":"/review/track","mpris:length":240000000,"xesam:title":"Morning Light","xesam:artist":["Studio Sessions"]}}"#])?;
+            self.run_command("gdbus", &["call","--session","--dest","org.lumen.MediaFixture","--object-path",
+                "/org/lumen/MediaFixture","--method","org.lumen.MediaFixture.Configure","studio",
+                "{\"PlaybackStatus\":\"Playing\",\"Metadata\":{\
+                \"mpris:trackid\":\"/review/track\",\"mpris:length\":240000000,\
+                \"xesam:title\":\"Morning Light\",\"xesam:artist\":[\"Studio Sessions\"]}}"])?;
         }
         Ok(())
     }

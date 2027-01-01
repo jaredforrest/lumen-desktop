@@ -58,7 +58,10 @@ pub(super) fn report(
     fs::write(
         fixture.out.join("result.json"),
         serde_json::to_vec_pretty(
-            &json!({"passed":true,"checks":checks,"final":fixture.state()?,"launcher":options.launcher,"sway":options.sway,"effects":options.effects,"source":source,"isolation":"Disposable HOME/XDG/personal Trash, activation-free private session bus, inert system/audio, only owned Files fragment and private operation service"}),
+            &json!({"passed":true,"checks":checks,"final":fixture.state()?,"launcher":options.launcher,
+                "sway":options.sway,"effects":options.effects,"source":source,"isolation":"Disposable HOME/XDG/\
+                personal Trash, activation-free private session bus, inert system/audio, only owned Files \
+                fragment and private operation service"}),
         )?,
     )?;
     println!("PASS native Trash confirmation, partial outcome and restart");

@@ -61,7 +61,11 @@ fn run() -> Result<()> {
     fs::write(
         output.join("result.json"),
         serde_json::to_vec_pretty(
-            &json!({"passed":true,"cases":cases,"runtimeIpcBytes":runtime_ipc_bytes,"production":source,"quickshell":quickshell,"productionSha256":format!("{:x}",Sha256::digest(production.as_bytes())),"modelSha256":format!("{:x}",Sha256::digest(model)),"scope":"Unmodified production identity/command/commit bodies and model; actual offscreen QML with real QObjects. Synthetic broker and desktop-entry resolution; no native/XWayland client or compositor acceptance."}),
+            &json!({"passed":true,"cases":cases,"runtimeIpcBytes":runtime_ipc_bytes,"production":source,
+                "quickshell":quickshell,"productionSha256":format!("{:x}",Sha256::digest(production.as_bytes())),
+                "modelSha256":format!("{:x}",Sha256::digest(model)),"scope":"Unmodified production identity/\
+                command/commit bodies and model; actual offscreen QML with real QObjects. Synthetic broker and \
+                desktop-entry resolution; no native/XWayland client or compositor acceptance."}),
         )?,
     )?;
     Ok(())

@@ -67,6 +67,11 @@ pub(super) fn report(
         format!("Layout menu load failed: {text}"),
     )?;
     let mut report = File::create(output.join("result.json"))?;
-    report.write_all(if options.corner_preview {b"{\"passed\":true,\"checks\":[\"Wide native-frame visual capture produced; image review required\"]}\n"} else {b"{\"passed\":true,\"checks\":[\"Packaged layout menu validates targets, capabilities, popup ownership, and visible opening on a private Qt compositor\"]}\n"})?;
+    report.write_all(if options.corner_preview {
+        b"{\"passed\":true,\"checks\":[\"Wide native-frame visual capture produced; image review required\"]}\n"
+    } else {
+        b"{\"passed\":true,\"checks\":[\"Packaged layout menu validates targets, capabilities, popup ownership, \
+        and visible opening on a private Qt compositor\"]}\n"
+    })?;
     Ok(())
 }

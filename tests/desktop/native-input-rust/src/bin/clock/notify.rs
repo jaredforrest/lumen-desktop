@@ -101,7 +101,10 @@ impl Clock {
         fs::write(
             self.f.out.join("result.json"),
             serde_json::to_vec_pretty(
-                &json!({"passed":true,"checks":self.checks,"effects":self.o.effects,"sourceRevision":self.o.revision,"fixtureSha256":sha_file(&env::current_exe()?)?,"packages":packages,"scope":"Actual full shell clock and physical pointer/keyboard; synthetic private notifications/calendar, no account or reference measurement claim"}),
+                &json!({"passed":true,"checks":self.checks,"effects":self.o.effects,
+                    "sourceRevision":self.o.revision,"fixtureSha256":sha_file(&env::current_exe()?)?,
+                    "packages":packages,"scope":"Actual full shell clock and physical pointer/keyboard; \
+                    synthetic private notifications/calendar, no account or reference measurement claim"}),
             )?,
         )?;
         println!("PASS actual installed clock {} checks", self.checks.len());

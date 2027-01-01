@@ -63,7 +63,8 @@ pub(super) fn documents(
     )?;
     fs::write(
         appdir.join("mimeinfo.cache"),
-        "[MIME Cache]\nimage/png=lumen-private-observer.desktop;\napplication/octet-stream=lumen-private-observer.desktop;\n",
+        "[MIME Cache]\nimage/png=lumen-private-observer.desktop;\napplication/\
+            octet-stream=lumen-private-observer.desktop;\n",
     )?;
     Ok((docs, one, two))
 }
@@ -104,7 +105,11 @@ pub(super) fn instrument(
     fs::write(
         out.join("instrumentation.json"),
         serde_json::to_vec_pretty(
-            &json!({"originalHelper":original,"observer":s(context),"scope":"Fixed OCR and extraction subprocess replaced by a private byte-reading Rust observer; UI, broker, source authority and child supervisor unchanged.","quickOriginalSha256":sha_bytes(original_qml.as_bytes()),"quickModifiedSha256":sha_bytes(modified.as_bytes()),"quickScope":"Only read-only actual Menu object exposure for native popup item geometry/status"}),
+            &json!({"originalHelper":original,"observer":s(context),"scope":"Fixed OCR and extraction subprocess \
+                replaced by a private byte-reading Rust observer; UI, broker, source authority and child \
+                supervisor unchanged.","quickOriginalSha256":sha_bytes(original_qml.as_bytes()),
+                "quickModifiedSha256":sha_bytes(modified.as_bytes()),"quickScope":"Only read-only actual Menu \
+                object exposure for native popup item geometry/status"}),
         )?,
     )?;
     Ok(())
