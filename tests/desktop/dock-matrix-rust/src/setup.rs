@@ -40,8 +40,7 @@ pub(super) fn compositor(
     options: &Options,
     private: &tempfile::TempDir,
     values: &mut BTreeMap<String, String>,
-    output: &Path,
-    sway_config: &std::path::Path,
+    (output, sway_config): (&Path, &std::path::Path),
     children: &mut Children,
 ) -> Result<()> {
     children.launch(
@@ -77,8 +76,7 @@ pub(super) fn launch(
     options: &Options,
     values: &BTreeMap<String, String>,
     output: &Path,
-    fixture: &std::path::Path,
-    qs: &std::path::Path,
+    (fixture, qs): (&std::path::Path, &std::path::Path),
     children: &mut Children,
 ) -> Result<usize> {
     let pointer_index = children.launch(

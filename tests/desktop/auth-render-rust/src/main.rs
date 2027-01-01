@@ -185,3 +185,9 @@ mod probe;
 mod runtime;
 mod startup;
 mod workflows;
+
+struct PamFiles<'a> {
+    pamdir: &'a Path,
+    pam: &'a Path,
+    lockfile: &'a Path,
+}

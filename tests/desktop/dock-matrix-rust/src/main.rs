@@ -83,11 +83,10 @@ fn inside(options: &Options) -> Result<()> {
         options,
         &private,
         &mut values,
-        output,
-        &sway_config,
+        (output, &sway_config),
         &mut children,
     )?;
-    let pointer_index = setup::launch(options, &values, output, &fixture, &qs, &mut children)?;
+    let pointer_index = setup::launch(options, &values, output, (&fixture, &qs), &mut children)?;
     let mut geometry = Vec::new();
     matrix::Dock {
         values: &values,

@@ -57,8 +57,7 @@ fn cases(
             for bottom in [false, true] {
                 records.push(fixture.record_case(
                     scale,
-                    width,
-                    height,
+                    (width, height),
                     bottom,
                     identity,
                     frame_radius,

@@ -15,10 +15,8 @@ impl std::error::Error for GeometryError {}
 
 /// Test a logical pixel centre against the frame and physical raster tolerance.
 pub fn outside_frame(
-    x: f64,
-    y: f64,
-    width: f64,
-    height: f64,
+    (x, y): (f64, f64),
+    (width, height): (f64, f64),
     radius: f64,
     tolerance: f64,
 ) -> Result<bool, GeometryError> {
@@ -66,18 +64,18 @@ mod tests {
     #[test]
     fn square_client_keeps_corners() {
         for (x, y) in [(0., 0.), (200., 0.), (0., 100.), (200., 100.), (100., 50.)] {
-            assert_eq!(outside_frame(x, y, 200., 100., 0., 0.), Ok(false));
+            assert_eq!(outside_frame((x, y), (200., 100.), 0., 0.), Ok(false));
         }
-        assert_eq!(outside_frame(-0.01, 50., 200., 100., 0., 0.), Ok(true));
+        assert_eq!(outside_frame((-0.01, 50.), (200., 100.), 0., 0.), Ok(true));
     }
 
     #[test]
     fn all_rounded_corners_reject_square_child_pixels() {
         for (x, y) in [(0., 0.), (200., 0.), (0., 100.), (200., 100.)] {
-            assert_eq!(outside_frame(x, y, 200., 100., 12., 0.), Ok(true));
+            assert_eq!(outside_frame((x, y), (200., 100.), 12., 0.), Ok(true));
         }
         for (x, y) in [(12., 0.), (188., 0.), (0., 12.), (200., 12.), (100., 50.)] {
-            assert_eq!(outside_frame(x, y, 200., 100., 12., 0.), Ok(false));
+            assert_eq!(outside_frame((x, y), (200., 100.), 12., 0.), Ok(false));
         }
     }
 
@@ -85,19 +83,19 @@ mod tests {
     fn physical_pixel_tolerance_scales() {
         for scale in [1., 1.25, 1.5, 2.] {
             assert_eq!(
-                outside_frame(-0.9 / scale, 50., 200., 100., 0., 1. / scale),
+                outside_frame((-0.9 / scale, 50.), (200., 100.), 0., 1. / scale),
                 Ok(false)
             );
             assert_eq!(
-                outside_frame(-1.1 / scale, 50., 200., 100., 0., 1. / scale),
+                outside_frame((-1.1 / scale, 50.), (200., 100.), 0., 1. / scale),
                 Ok(true)
             );
             assert_eq!(
-                outside_frame(12., -0.9 / scale, 200., 100., 12., 1. / scale),
+                outside_frame((12., -0.9 / scale), (200., 100.), 12., 1. / scale),
                 Ok(false)
             );
             assert_eq!(
-                outside_frame(12., -1.1 / scale, 200., 100., 12., 1. / scale),
+                outside_frame((12., -1.1 / scale), (200., 100.), 12., 1. / scale),
                 Ok(true)
             );
         }
@@ -129,10 +127,8 @@ mod tests {
         ] {
             assert!(
                 outside_frame(
-                    geometry[0],
-                    geometry[1],
-                    geometry[2],
-                    geometry[3],
+                    (geometry[0], geometry[1]),
+                    (geometry[2], geometry[3]),
                     geometry[4],
                     geometry[5]
                 )

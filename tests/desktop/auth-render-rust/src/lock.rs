@@ -25,9 +25,11 @@ pub(super) fn failed_pam(
     out: &Path,
     f: &mut Fixture,
     checks: &mut Vec<&'static str>,
-    pamdir: &std::path::Path,
-    pam: &std::path::Path,
-    lockfile: &std::path::Path,
+    PamFiles {
+        pamdir,
+        pam,
+        lockfile,
+    }: PamFiles<'_>,
     secure: &dyn Fn(&Fixture) -> Result<bool>,
 ) -> Result<usize> {
     fs::write(
@@ -97,8 +99,7 @@ pub(super) fn wrapper(
     out: &Path,
     f: &mut Fixture,
     checks: &mut Vec<&'static str>,
-    lockfile: &std::path::Path,
-    secure: &dyn Fn(&Fixture) -> Result<bool>,
+    (lockfile, secure): (&std::path::Path, &dyn Fn(&Fixture) -> Result<bool>),
 ) -> Result<()> {
     if let Some(wrapper) = &options.lock_wrapper {
         let source = fs::read_to_string(wrapper)?;

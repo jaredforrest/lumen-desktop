@@ -112,11 +112,9 @@ fn inner(options: &Options) -> Result<()> {
     for cycle in ["empty", "live-dialog", "restart"] {
         let (compositor, socket, wayland) = cycle::start(
             options,
-            cycle,
-            &runtime,
+            (cycle, &runtime),
             &mut envs,
-            &swaymsg,
-            &config,
+            (&swaymsg, &config),
             &mut children,
         )?;
         if cycle == "live-dialog" {
@@ -126,9 +124,11 @@ fn inner(options: &Options) -> Result<()> {
                 options,
                 cycle,
                 &mut children,
-                compositor,
-                &socket,
-                &wayland,
+                Compositor {
+                    compositor,
+                    socket: &socket,
+                    wayland: &wayland,
+                },
             )?;
             children.0[client].stdin.take();
             children.wait(client, 4)?;
@@ -138,9 +138,11 @@ fn inner(options: &Options) -> Result<()> {
                 options,
                 cycle,
                 &mut children,
-                compositor,
-                &socket,
-                &wayland,
+                Compositor {
+                    compositor,
+                    socket: &socket,
+                    wayland: &wayland,
+                },
             )?;
         }
         checks.push(format!(
@@ -166,3 +168,9 @@ fn main() {
 mod children;
 mod cycle;
 mod session;
+
+struct Compositor<'a> {
+    compositor: usize,
+    socket: &'a std::path::Path,
+    wayland: &'a std::path::Path,
+}
