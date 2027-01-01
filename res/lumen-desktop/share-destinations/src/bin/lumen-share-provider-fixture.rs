@@ -23,8 +23,7 @@ fn main() -> FixtureResult<()> {
         fs::write(path, std::process::id().to_string())?;
     }
     if behavior == "descendant" {
-        let pid = unsafe { libc::fork() };
-        if pid == 0 {
+        if action == "fixture-child" {
             if let Some(path) = cfg["child"].as_str() {
                 fs::write(path, std::process::id().to_string())?;
             }
@@ -32,6 +31,10 @@ fn main() -> FixtureResult<()> {
                 std::thread::sleep(Duration::from_secs(1));
             }
         }
+        let executable = std::env::args_os().next().ok_or("Missing provider path")?;
+        let _descendant = std::process::Command::new(executable)
+            .arg("fixture-child")
+            .spawn()?;
         std::thread::sleep(Duration::from_millis(50));
     }
     if matches!(behavior, "hang" | "descendant" | "nonreader") {

@@ -151,6 +151,7 @@ fn run() -> Result<Value> {
     }
 }
 fn main() {
+    // SAFETY: The C handler has static lifetime and only stores to a lock-free atomic flag.
     unsafe {
         libc::signal(libc::SIGTERM, interrupt as *const () as usize);
         libc::signal(libc::SIGINT, interrupt as *const () as usize);

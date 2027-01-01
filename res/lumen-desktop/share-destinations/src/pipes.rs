@@ -69,6 +69,7 @@ fn poll(
             revents: 0,
         },
     ];
+    // SAFETY: All three pollfd entries are exclusively writable. Negative descriptors disable inactive slots.
     unsafe {
         libc::poll(fds.as_mut_ptr(), 3, 10);
     }
@@ -123,7 +124,9 @@ fn completion(pid: i32, deadline: Instant, out: Vec<u8>) -> Result<Vec<u8>> {
         if Instant::now() >= deadline {
             return Err("Provider did not finish in time".into());
         }
+        // SAFETY: Zero is a valid Linux siginfo_t representation with no reported child PID.
         let mut info: libc::siginfo_t = unsafe { std::mem::zeroed() };
+        // SAFETY: waitid writes to a live siginfo_t and leaves the session leader unreaped for cleanup.
         let r = unsafe {
             libc::waitid(
                 libc::P_PID,
@@ -135,7 +138,9 @@ fn completion(pid: i32, deadline: Instant, out: Vec<u8>) -> Result<Vec<u8>> {
         if r < 0 {
             return Err("Cannot observe provider completion".into());
         }
+        // SAFETY: Successful waitid for a child supplies its PID or zero when no event is ready.
         if unsafe { info.si_pid() } != 0 {
+            // SAFETY: Short-circuiting limits the exit status read to a normal child exit.
             if info.si_code != libc::CLD_EXITED || unsafe { info.si_status() } != 0 {
                 return Err("Provider failed; open its application".into());
             }
@@ -147,6 +152,7 @@ fn completion(pid: i32, deadline: Instant, out: Vec<u8>) -> Result<Vec<u8>> {
 
 fn nonblocking(fds: [i32; 3]) -> Result<()> {
     for fd in fds {
+        // SAFETY: These are owned child pipe descriptors. F_SETFL expects integer status flags.
         if unsafe { libc::fcntl(fd, libc::F_SETFL, libc::O_NONBLOCK) } < 0 {
             return Err("Cannot bound provider pipes".into());
         }
