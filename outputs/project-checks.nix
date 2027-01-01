@@ -43,7 +43,7 @@
     name = "lumen-source-contracts";
     inherit system;
     builder = "${pkgs.nushell}/bin/nu";
-    args = [ "${../tests/project/source_contracts.nu}" "${self}" ];
+    args = [ "${self}/tests/project/source_contracts.nu" "${self}" ];
   };
   owned-rust-warning-policy = import ../tests/project/rust-warning-policy { inherit pkgs; };
   native-window-policy = (import ../packages/owned-rust.nix { inherit pkgs; }) {
