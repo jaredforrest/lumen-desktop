@@ -106,6 +106,7 @@ fn fixture_hash() -> String {
         [
             include_bytes!("main.rs").as_slice(),
             include_bytes!("../../fixture-support/files_session.rs").as_slice(),
+            include_bytes!("../../fixture-support/group_cleanup.rs").as_slice(),
             include_bytes!("arguments.rs").as_slice(),
             include_bytes!("band.rs").as_slice(),
             include_bytes!("cancellation.rs").as_slice(),

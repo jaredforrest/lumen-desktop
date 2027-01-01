@@ -164,6 +164,7 @@ fn report(
     let source_hash = sha(concat!(
         include_str!("main.rs"),
         include_str!("../../fixture-support/files_session.rs"),
+        include_str!("../../fixture-support/group_cleanup.rs"),
         include_str!("arguments.rs"),
         include_str!("children.rs"),
         include_str!("desktop.rs"),
