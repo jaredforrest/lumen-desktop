@@ -2,18 +2,7 @@ use super::*;
 impl Driver {
     pub(super) fn start(&mut self) -> Result<()> {
         self.compositor()?;
-        self.discover_display()?;
-        self.launch(Path::new("wtype"), &["-s", "120000"], "keyboard.log")?;
-        self.pointer = Some(Managed::launch(
-            &self.opt.pointer_tool,
-            &["pointer", "move", "0", "0"],
-            &self.vars,
-            &self.out.join("pointer.log"),
-            true,
-        )?);
-        self.command("m 0.5 0.5")?;
-        let qml = self.qml.to_str().ok_or("Non-UTF8 QML path")?.to_owned();
-        self.launch(Path::new("quickshell"), &["-p", &qml], "shell.log")?;
+        self.launch_controls(120000)?;
         self.wait_for("saver window", || Ok(self.window().is_ok()))?;
         self.wait_for("saver permitted", || {
             let state = self.state()?;
@@ -22,19 +11,7 @@ impl Driver {
         Ok(())
     }
 }
-impl Driver {
-    fn compositor(&mut self) -> Result<()> {
-        let config = self.out.join("sway.conf");
-        fs::write(
-            &config,
-            "output HEADLESS-1 resolution 1280x900\nxwayland disable\nfor_window [all] floating enable, border \
-                pixel 0\n",
-        )?;
-        let sway = resolve_command(
-            &self.opt.sway,
-            self.vars.get("PATH").ok_or("Packaged PATH missing")?,
-        )?;
-        self.start_sway(&sway, &config)?;
-        Ok(())
-    }
-}
+#[path = "../../fixture-support/controls/single_output.rs"]
+mod single_output;
+#[path = "../../fixture-support/controls/physical.rs"]
+mod physical;

@@ -14,19 +14,10 @@ pub(super) fn setup(opt: Options) -> Result<Driver> {
     let (mut vars, runtime) = environment(&opt)?;
     appearance::install(&opt, &mut vars, json!({}))?;
     let package = settings::install(&opt, &mut vars, "share/lumen-input-settings-fixture")?;
-    let qml = opt.output.join("shell.qml");
-    fs::copy(package.join("fixture.qml"), &qml)?;
-    let out = opt.output.clone();
-    Ok(Driver {
-        opt,
-        vars,
-        runtime,
-        out,
-        qml,
-        processes: Vec::new(),
-        pointer: None,
-    })
+    launch::launch_config(opt, vars, runtime, package)
 }
+#[path = "../../fixture-support/controls/launch.rs"]
+mod launch;
 fn environment(opt: &Options) -> Result<(Environment, PathBuf)> {
     let mut vars = launcher_environment(&opt.launcher)?;
     for (key, value) in [("WLR_BACKENDS", "headless"), ("WLR_RENDERER", "pixman")] {

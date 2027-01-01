@@ -14,24 +14,18 @@ pub(super) fn setup(opt: Options) -> Result<Driver> {
     let (mut vars, runtime) = environment(&opt)?;
     appearance::install(&opt, &mut vars, json!({}))?;
     let package = settings::install(&opt, &mut vars, "share/lumen-wallpaper-settings-fixture")?;
-    let qml = opt.output.join("shell.qml");
-    fs::copy(package.join("fixture.qml"), &qml)?;
-    let red = opt.output.join("red image.png");
-    let blue = opt.output.join("blue $(echo injected); ' #.png");
+    let mut driver = launch::launch_config(opt, vars, runtime, package)?;
+    let red = driver.out.join("red image.png");
+    let blue = driver.out.join("blue $(echo injected); ' #.png");
     solid_png(&red, 160, 100, [200, 30, 20])?;
     solid_png(&blue, 100, 160, [20, 40, 210])?;
-    vars.insert("LUMEN_WALLPAPER_FALLBACK".into(), red.display().to_string());
-    let out = opt.output.clone();
-    Ok(Driver {
-        opt,
-        vars,
-        runtime,
-        out,
-        qml,
-        processes: Vec::new(),
-        pointer: None,
-    })
+    driver
+        .vars
+        .insert("LUMEN_WALLPAPER_FALLBACK".into(), red.display().to_string());
+    Ok(driver)
 }
+#[path = "../../fixture-support/controls/launch.rs"]
+mod launch;
 fn environment(opt: &Options) -> Result<(Environment, PathBuf)> {
     let mut vars = launcher_environment(&opt.launcher)?;
     for (key, value) in [

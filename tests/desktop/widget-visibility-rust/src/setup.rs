@@ -13,9 +13,11 @@ pub(super) fn setup(opt: Options) -> Result<Driver> {
     let package = settings::install(&opt, &mut vars, "share/lumen-widget-visibility-fixture")?;
     let bin = calendar(&opt, &mut vars, &package)?;
     preferences(&mut vars, bin)?;
-    environment::launch_config(opt, vars, runtime, package)
+    launch::launch_config(opt, vars, runtime, package)
 }
-#[path = "../../fixture-support/widgets/environment.rs"]
-mod environment;
+#[path = "../../fixture-support/controls/render.rs"]
+mod render;
+#[path = "../../fixture-support/controls/launch.rs"]
+mod launch;
 use super::widgets::*;
-use environment::environment;
+use render::environment;

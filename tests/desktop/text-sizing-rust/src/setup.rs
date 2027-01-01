@@ -4,9 +4,11 @@ mod appearance;
 #[path = "../../fixture-support/controls/headless.rs"]
 mod headless;
 
-#[path = "../../fixture-support/widgets/environment.rs"]
-mod environment;
-use environment::environment;
+#[path = "../../fixture-support/controls/render.rs"]
+mod render;
+use render::environment;
+#[path = "../../fixture-support/controls/launch.rs"]
+mod launch;
 
 pub(super) fn setup(opt: Options) -> Result<Driver> {
     let (mut vars, runtime) = environment(&opt)?;
@@ -17,5 +19,5 @@ pub(super) fn setup(opt: Options) -> Result<Driver> {
         .parent()
         .ok_or("Executable root missing")?
         .join("share/lumen-text-sizing-fixture");
-    environment::launch_config(opt, vars, runtime, package)
+    launch::launch_config(opt, vars, runtime, package)
 }

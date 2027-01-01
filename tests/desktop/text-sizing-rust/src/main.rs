@@ -99,13 +99,15 @@ fn main() {
     }
 }
 mod arguments;
-#[path = "../../fixture-support/widgets/driver.rs"]
+#[path = "../../fixture-support/controls/window.rs"]
 mod driver;
+#[path = "../../fixture-support/controls/keyboard.rs"]
+mod keyboard;
 mod navigation;
 mod paint;
 mod session;
 mod setup;
 mod startup;
-#[path = "../../fixture-support/widgets/support.rs"]
+#[path = "../../fixture-support/controls/tree.rs"]
 mod support;
 mod theme;

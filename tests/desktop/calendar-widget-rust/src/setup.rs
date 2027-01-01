@@ -6,9 +6,11 @@ mod headless;
 #[path = "../../fixture-support/controls/settings.rs"]
 mod settings;
 
-#[path = "../../fixture-support/widgets/environment.rs"]
-mod environment;
-use environment::environment;
+#[path = "../../fixture-support/controls/render.rs"]
+mod render;
+use render::environment;
+#[path = "../../fixture-support/controls/launch.rs"]
+mod launch;
 
 #[path = "../../fixture-support/widgets/calendar_install.rs"]
 mod install;
@@ -19,5 +21,5 @@ pub(super) fn setup(opt: Options) -> Result<Driver> {
     install::mirror(&opt, &vars, &package)?;
     let bin = install::provider(&opt, &mut vars)?;
     install::prepend(&mut vars, &bin)?;
-    environment::launch_config(opt, vars, runtime, package)
+    launch::launch_config(opt, vars, runtime, package)
 }

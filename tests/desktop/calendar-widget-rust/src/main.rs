@@ -104,12 +104,14 @@ use provider::run;
 #[path = "../../fixture-support/widgets/calendar_arguments.rs"]
 mod arguments;
 mod days;
-#[path = "../../fixture-support/widgets/driver.rs"]
+#[path = "../../fixture-support/controls/window.rs"]
 mod driver;
 mod events;
+#[path = "../../fixture-support/controls/keyboard.rs"]
+mod keyboard;
 mod rollover;
 mod session;
 mod setup;
 mod startup;
-#[path = "../../fixture-support/widgets/support.rs"]
+#[path = "../../fixture-support/controls/tree.rs"]
 mod support;

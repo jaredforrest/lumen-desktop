@@ -2,18 +2,7 @@ use super::*;
 impl Driver {
     pub(super) fn start(&mut self) -> Result<()> {
         self.compositor()?;
-        self.discover_display()?;
-        self.launch(Path::new("wtype"), &["-s", "120000"], "keyboard.log")?;
-        self.pointer = Some(Managed::launch(
-            &self.opt.pointer_tool,
-            &["pointer", "move", "0", "0"],
-            &self.vars,
-            &self.out.join("pointer.log"),
-            true,
-        )?);
-        self.command("m 0.5 0.5")?;
-        let qml = self.qml.to_str().ok_or("Non-UTF8 QML path")?.to_owned();
-        self.launch(Path::new("quickshell"), &["-p", &qml], "shell.log")?;
+        self.launch_controls(120000)?;
         self.wait_for("six loaded widgets", || {
             let state = self.state()?;
             Ok(rows(&state)?.len() == 6 && all_rows(&state, |row| row["loaded"] == true)?)
@@ -43,3 +32,5 @@ impl Driver {
         Ok(())
     }
 }
+#[path = "../../fixture-support/controls/physical.rs"]
+mod physical;

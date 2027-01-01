@@ -14,19 +14,6 @@ use std::thread;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 type Result<T> = std::result::Result<T, Box<dyn Error>>;
-fn find_node<'a>(tree: &'a Value, predicate: &impl Fn(&Value) -> bool) -> Option<&'a Value> {
-    if predicate(tree) {
-        return Some(tree);
-    }
-    for key in ["nodes", "floating_nodes"] {
-        for child in tree[key].as_array().into_iter().flatten() {
-            if let Some(found) = find_node(child, predicate) {
-                return Some(found);
-            }
-        }
-    }
-    None
-}
 struct Options {
     launcher: PathBuf,
     sway: PathBuf,
@@ -56,25 +43,31 @@ impl Drop for Managed {
         }
     }
 }
-struct Driver {
-    opt: Options,
-    vars: BTreeMap<String, String>,
-    runtime: PathBuf,
-    out: PathBuf,
-    qml: PathBuf,
-    processes: Vec<Managed>,
-    pointer: Option<Managed>,
-}
 type Environment = BTreeMap<String, String>;
 mod checks;
 mod devices;
 #[path = "../../fixture-support/controls/helpers.rs"]
 mod helpers;
-use helpers::{fail, require, pause, save_json, read_json, number};
+use helpers::{fail, number, pause, read_json, require, save_json};
 #[path = "../../fixture-support/controls/runtime.rs"]
 mod runtime;
-use runtime::{wait, first_file, launcher_environment, resolve_command};
+use runtime::{first_file, launcher_environment, resolve_command, wait};
+#[path = "../../fixture-support/controls/tree.rs"]
+mod tree;
+use tree::find_node;
+#[path = "../../fixture-support/controls/window.rs"]
 mod driver;
+use driver::Driver;
+const WINDOW_TITLE: &str = "Input fixture";
+const CONTROL_LABEL: &str = "Input";
+impl Driver {
+    fn inputs(&self) -> Result<Value> {
+        Ok(serde_json::from_str(
+            &self.call("swaymsg", &["-r", "-t", "get_inputs"])?,
+        )?)
+    }
+}
+
 #[path = "../../fixture-support/settings/pixels.rs"]
 mod pixels;
 mod session;
@@ -83,13 +76,7 @@ mod startup;
 use pixels::*;
 use session::*;
 use setup::setup;
-fn run() -> Result<()> {
-    let opt = options()?;
-    if !opt.inside {
-        return private_session();
-    }
-    setup(opt)?.check()
-}
+include!("../../fixture-support/controls/settings_run.rs");
 fn main() {
     if let Err(error) = run() {
         eprintln!("input-settings fixture: {error}");
