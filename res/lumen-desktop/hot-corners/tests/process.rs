@@ -36,10 +36,12 @@ impl Fixture {
         Self { root, path }
     }
     fn call(&self, action: &str, value: Option<Value>, valid: bool) -> Value {
-        let mut child = Command::new(env!("CARGO_BIN_EXE_lumen-hot-corners"))
+        let mut command = Command::new(env!("CARGO_BIN_EXE_lumen-hot-corners"));
+        command
             .args(["--config", self.root.join("corners.json").to_str().unwrap(), action])
             .env("PATH", &self.path).env("CORNERS_EVENTS", self.root.join("events"))
-            .env("CORNERS_ACTIONS", self.root.join("actions"))
+            .env("CORNERS_ACTIONS", self.root.join("actions"));
+        let mut child = command
             .stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().unwrap();
         if let Some(value) = value { writeln!(child.stdin.take().unwrap(), "{value}").unwrap(); }
         else { drop(child.stdin.take()); }

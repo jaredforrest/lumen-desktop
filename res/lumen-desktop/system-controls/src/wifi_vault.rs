@@ -17,8 +17,7 @@ const MARKER: &str = "lumen.wifi.v1:";
 
 fn command(program: &str, args: &[&str], input: Option<&str>) -> Result<String> {
     let mut child = Command::new("timeout")
-        .arg("45")
-        .arg(program)
+        .args(["45", program])
         .args(args)
         .env("LC_ALL", "C")
         .stdin(Stdio::piped())

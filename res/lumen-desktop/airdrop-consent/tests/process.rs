@@ -19,12 +19,14 @@ fn rofi() -> ! {
 }
 
 fn invoke(root: &Path, request: &str, output: &str, code: i32) -> std::process::Output {
-    let mut child = Command::new(env!("CARGO_BIN_EXE_lumen-airdrop-consent"))
+    let mut command = Command::new(env!("CARGO_BIN_EXE_lumen-airdrop-consent"));
+    command
         .env("LUMEN_AIRDROP_ROFI", root.join("rofi"))
         .env("ROFI_ARGS", root.join("args"))
         .env("ROFI_INPUT", root.join("input"))
         .env("ROFI_OUTPUT", output)
-        .env("ROFI_CODE", code.to_string())
+        .env("ROFI_CODE", code.to_string());
+    let mut child = command
         .stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().unwrap();
     child.stdin.take().unwrap().write_all(request.as_bytes()).unwrap();
     child.wait_with_output().unwrap()

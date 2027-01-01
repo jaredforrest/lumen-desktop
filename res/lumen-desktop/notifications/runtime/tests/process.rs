@@ -153,8 +153,7 @@ fn main() {
         .arg("--")
         .arg(env::current_exe().unwrap())
         .arg("--private")
-        .env("HOME", &bus_root)
-        .env("XDG_RUNTIME_DIR", &bus_root)
+        .envs([("HOME", &bus_root), ("XDG_RUNTIME_DIR", &bus_root)])
         .env_remove("DBUS_SESSION_BUS_ADDRESS")
         .output()
         .unwrap();

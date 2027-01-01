@@ -71,13 +71,14 @@ fn check_refresh() {
     }
     let log = refresh.root.join("desktop.log");
     let run_refresh = || {
-        Command::new(env!("CARGO_BIN_EXE_lumen-appearance"))
-            .args([
-                "--state-dir",
-                refresh.state.to_str().unwrap(),
-                "--at",
-                "2026-03-31T12:00:00Z",
-            ])
+        let mut command = Command::new(env!("CARGO_BIN_EXE_lumen-appearance"));
+        command.args([
+            "--state-dir",
+            refresh.state.to_str().unwrap(),
+            "--at",
+            "2026-03-31T12:00:00Z",
+        ]);
+        command
             .env("FAKE_SETTINGS", &refresh.settings)
             .env(
                 "LUMEN_NIX_SETTINGS_BIN",
