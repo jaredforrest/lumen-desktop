@@ -20,9 +20,9 @@ fn fail(message: impl Into<String>) -> Box<dyn Error> {
 fn require(ok: bool, message: impl Into<String>) -> Result<()> {
     if ok { Ok(()) } else { Err(fail(message)) }
 }
-use support::{
-    copy_tree, first_file, launcher_environment, pause, read_json, resolve_command, save_json, wait,
-};
+#[path = "../../fixture-support/controls/runtime.rs"]
+mod runtime;
+use runtime::{first_file, launcher_environment, resolve_command, wait};
 struct Options {
     launcher: PathBuf,
     sway: PathBuf,
@@ -160,4 +160,5 @@ mod session;
 mod setup;
 mod startup;
 mod support;
+use support::{copy_tree, pause, read_json, save_json};
 mod surfaces;
