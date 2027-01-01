@@ -30,7 +30,9 @@ let
       def main [] {
         $env.FONTCONFIG_FILE = "${fontConfig}"
         $env.LUMEN_AUTH_NAME = ${builtins.toJSON displayName}
-        exec ${lockLauncher}/bin/lumen-lock-launcher ${quickshell}/bin/quickshell ${pkgs.swaylock}/bin/swaylock ${authAssets}/lock.qml
+        exec ${lockLauncher}/bin/lumen-lock-launcher ${quickshell}/bin/quickshell ${
+          pkgs.swaylock
+        }/bin/swaylock ${authAssets}/lock.qml
       }
     '';
   };

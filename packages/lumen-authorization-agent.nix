@@ -10,7 +10,8 @@ let
       hash = "sha256-U7G3l8xhe+YJ9yBN2ftlp3zcLwkTqFIY1z2DKJz5pV8=";
     };
   });
-  schemaDir = "${pkgs.gsettings-desktop-schemas}/share/gsettings-schemas/${pkgs.gsettings-desktop-schemas.name}/glib-2.0/schemas";
+  schemaDir = "${pkgs.gsettings-desktop-schemas}"
+    + "/share/gsettings-schemas/${pkgs.gsettings-desktop-schemas.name}/glib-2.0/schemas";
   bridge = pkgs.runCommand "gtk-session-appearance" {
     nativeBuildInputs = [ pkgs.rustc pkgs.stdenv.cc ];
     DESKTOP_SCHEMA_DIR = schemaDir;

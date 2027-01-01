@@ -17,7 +17,9 @@ let
         }
         let directory = "/run/systemd/system/greetd.service.d"
         ^${pkgs.coreutils}/bin/install -d -m 0755 $directory
-        $"[Service]\nExecStart=\nExecStart=${pkgs.greetd}/bin/greetd --config ${greeterConfig}\n" | save --force ($directory | path join 90-lumen-auth.conf)
+        $"[Service]\nExecStart=\nExecStart=${pkgs.greetd}/bin/greetd --config ${
+          greeterConfig
+        }\n" | save --force ($directory | path join 90-lumen-auth.conf)
         ^${pkgs.systemd}/bin/systemctl daemon-reload
         print "Login screen configured for the next greetd restart."
         if ($args.0? | default "") == "--restart" {

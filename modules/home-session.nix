@@ -13,7 +13,15 @@
   qt.enable = true;
   home.sessionVariables.QT_QPA_PLATFORMTHEME = "gnome";
   systemd.user.sessionVariables.QT_QPA_PLATFORMTHEME = "gnome";
-  home.packages = [ readerCommand networkLocations clipboardHistory desktopState remoteDesktopLauncher auth.lock calendarLauncher personalServices qtTheme qtTheme5 desktopDoctor menuCommand desktopAction launchApp notifications audioKey pkgs.trash-cli filesLauncher archiveLauncher settingsLauncher pkgs.ddcutil pkgs.foot quickshell shellLauncher appearance nixSettings appLauncher ] ++ lib.optionals (cfg.integrations.wifiDesktopPackage != null) [ cfg.integrations.wifiDesktopPackage (import ../packages/wifi-enrollment.nix { inherit pkgs; }) ];
+  home.packages = [
+    readerCommand networkLocations clipboardHistory desktopState remoteDesktopLauncher auth.lock
+    calendarLauncher personalServices qtTheme qtTheme5 desktopDoctor menuCommand desktopAction
+    launchApp notifications audioKey pkgs.trash-cli filesLauncher archiveLauncher settingsLauncher
+    pkgs.ddcutil pkgs.foot quickshell shellLauncher appearance nixSettings appLauncher
+  ] ++ lib.optionals (cfg.integrations.wifiDesktopPackage != null) [
+    cfg.integrations.wifiDesktopPackage
+    (import ../packages/wifi-enrollment.nix { inherit pkgs; })
+  ];
   # Consumers explicitly opt in to replacing competing bar services.
   programs.waybar.systemd.enable = lib.mkIf cfg.integrations.replaceExistingShell (lib.mkForce false);
   wayland.windowManager.sway.config.output."*".bg = lib.mkDefault "${assets}/shell/wallpaper.png fill";

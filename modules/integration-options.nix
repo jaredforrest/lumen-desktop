@@ -16,14 +16,22 @@
         description = "Consumer-selected history bound; required when enabled."; };
   };
   nearbySharing = {
-    providerPackage = lib.mkOption { type = lib.types.nullOr lib.types.package; default = null; description = "Optional consumer provider exposing bin/lumen-nearby-provider status and open. Does not install or enable a receiver service."; };
+    providerPackage = lib.mkOption {
+      type = lib.types.nullOr lib.types.package;
+      default = null;
+      description =
+        "Optional consumer provider exposing bin/lumen-nearby-provider status and open. Does"
+        + " not install or enable a receiver service.";
+    };
     label = lib.mkOption { type = lib.types.str; default = "Nearby Sharing";
         description = "Consumer-selected sharing control label."; };
   };
   shellRecovery = import ./recovery-options.nix { inherit lib recovery; };
   sharing.providers = lib.mkOption {
     default = [];
-    description = "Consumer-selected share endpoints. Providers advertise capabilities and own recipient consent; no receiver service is enabled.";
+    description =
+      "Consumer-selected share endpoints. Providers advertise capabilities and own recipient"
+      + " consent; no receiver service is enabled.";
     type = lib.types.listOf (lib.types.submodule {
       options = {
         id = lib.mkOption { type = lib.types.strMatching "[a-z][a-z0-9-]{0,47}";

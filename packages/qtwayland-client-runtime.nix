@@ -1,5 +1,9 @@
 { pkgs }:
-let qt = pkgs.qt6.qtbase;
+let
+  qt = pkgs.qt6.qtbase;
+  pluginStart = "^qt_internal_add_plugin(QWaylandIntegrationPlugin$";
+  protocolStart = "^qt6_generate_wayland_protocol_client_sources";
+  components = "BuildInternals Core CorePrivate Gui GuiPrivate Network DBus OpenGL";
 in assert qt.version == "6.12.0";
 pkgs.stdenv.mkDerivation ({
   dontWrapQtApps = true;
@@ -19,10 +23,10 @@ pkgs.stdenv.mkDerivation ({
   NIX_CFLAGS_COMPILE = qt.NIX_CFLAGS_COMPILE or "";
   postPatch = ''
     waylandCmake=src/plugins/platforms/wayland/CMakeLists.txt
-    test "$(grep -c '^qt_internal_add_plugin(QWaylandIntegrationPlugin$' "$waylandCmake")" -eq 1
-    test "$(grep -c '^qt6_generate_wayland_protocol_client_sources' "$waylandCmake")" -ge 1
+    test "$(grep -c '${pluginStart}' "$waylandCmake")" -eq 1
+    test "$(grep -c '${protocolStart}' "$waylandCmake")" -ge 1
     test "$(grep -c '^    add_subdirectory(plugins)$' "$waylandCmake")" -eq 1
-    sed -i '/^qt_internal_add_plugin(QWaylandIntegrationPlugin$/,/^qt6_generate_wayland_protocol_client_sources/{ /^qt6_generate_wayland_protocol_client_sources/!d; }' "$waylandCmake"
+    sed -i '/${pluginStart}/,/${protocolStart}/{ /${protocolStart}/!d; }' "$waylandCmake"
     sed -i '/^    add_subdirectory(plugins)$/d' "$waylandCmake"
     cat > CMakeLists.txt <<'EOF'
 cmake_minimum_required(VERSION 3.22)
@@ -30,7 +34,7 @@ include(.cmake.conf)
 project(QtWaylandClientRuntime VERSION ${qt.version} LANGUAGES C CXX)
 # Qt otherwise selects the deprecated OLD linker-deduplication policy.
 set(QT_FORCE_CMP0156_TO_VALUE NEW)
-find_package(Qt6 ${qt.version} EXACT CONFIG REQUIRED COMPONENTS BuildInternals Core CorePrivate Gui GuiPrivate Network DBus OpenGL)
+find_package(Qt6 ${qt.version} EXACT CONFIG REQUIRED COMPONENTS ${components})
 find_package(Wayland REQUIRED COMPONENTS Client Cursor)
 find_package(WaylandScanner REQUIRED)
 find_package(Qt6WaylandScannerTools ${qt.version} EXACT CONFIG REQUIRED)

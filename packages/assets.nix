@@ -26,8 +26,20 @@ builtins.derivation {
   name = "lumen-desktop-assets";
   system = pkgs.stdenv.hostPlatform.system;
   builder = "${pkgs.nushell}/bin/nu";
-  args = [ "${./assets.nu}" "${import ./model-source.nix { inherit pkgs; }}" "${wallpaper}" (if brandMark == null then "" else "${brandMark}") (if icons == null then "" else "${icons}") "${pkgs.quickshell}/bin/quickshell" "${./render-reference-icons.qml}" "${pkgs.dbus}/bin/dbus-run-session" ];
-  PATH = pkgs.lib.makeBinPath [ pkgs.coreutils pkgs.dbus ];
+  args = [
+    "${./assets.nu}"
+    "${import ./model-source.nix { inherit pkgs; }}"
+    "${wallpaper}"
+    (if brandMark == null then "" else "${brandMark}")
+    (if icons == null then "" else "${icons}")
+    "${pkgs.quickshell}/bin/quickshell"
+    "${./render-reference-icons.qml}"
+    "${pkgs.dbus}/bin/dbus-run-session"
+  ];
+  PATH = pkgs.lib.makeBinPath [
+    pkgs.coreutils
+    pkgs.dbus
+  ];
   # Font-dependent or external artwork keeps its original runtime rendering.
   referenceIconCache = builtins.toJSON (builtins.filter cacheable (builtins.attrNames sources));
 } // {

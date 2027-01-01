@@ -1,7 +1,20 @@
 { lib }:
 {
-  editable = lib.mkOption { type = lib.types.bool; default = false; description = "Enable the owned shortcut editor only when the consumer wires its authoritative settings.shortcuts.rebindings into this module's rebindings option and its settings adapter rebuilds this configuration."; };
-  rebindings = lib.mkOption { type = ((import ../packages/shortcut-preferences-type.nix { inherit lib; }).getSubOptions []).rebindings.type; default = {}; description = "Authoritative owned shortcut overrides, keyed by stable default registry identity. Null disables; omission restores."; };
+  editable = lib.mkOption {
+    type = lib.types.bool;
+    default = false;
+    description =
+      "Enable the owned shortcut editor only when the consumer wires its authoritative"
+      + " settings.shortcuts.rebindings into this module's rebindings option and its settings"
+      + " adapter rebuilds this configuration.";
+  };
+  rebindings = lib.mkOption {
+    type = ((import ../packages/shortcut-preferences-type.nix { inherit lib; }).getSubOptions []).rebindings.type;
+    default = {};
+    description =
+      "Authoritative owned shortcut overrides, keyed by stable default registry identity."
+      + " Null disables; omission restores.";
+  };
   readerBindings = lib.mkOption {
     default = {};
     type = lib.types.attrsOf (lib.types.enum [ "where-am-i" "read-all" "stop" ]);

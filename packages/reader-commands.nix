@@ -12,7 +12,9 @@ in pkgs.writeTextFile {
         print '{"accepted":false,"reason":"unsupported_command","dispatched":false}'
         exit 1
       }
-      exec ${pkgs.coreutils}/bin/timeout --signal=KILL 4s ${reader}/bin/lumen-reader-commands ${pkgs.lib.optionalString enabled "--enabled"} ...$args
+      exec ${pkgs.coreutils}/bin/timeout --signal=KILL 4s ${
+        reader
+      }/bin/lumen-reader-commands ${pkgs.lib.optionalString enabled "--enabled"} ...$args
     }
   '';
 }

@@ -19,7 +19,9 @@ let
     { source }:
     let pkgs = import ${pkgs.path} { system = "${pkgs.stdenv.hostPlatform.system}"; };
     in pkgs.writeTextDir "settings.json" (builtins.toJSON (import ${schema} {
-      inherit (pkgs) lib; defaults = builtins.fromJSON (builtins.readFile ${defaults}); values = import (builtins.toPath source);
+      inherit (pkgs) lib;
+      defaults = builtins.fromJSON (builtins.readFile ${defaults});
+      values = import (builtins.toPath source);
     }))
   '';
   runtime = pkgs.callPackage ./settings-runtime.nix { };
@@ -31,7 +33,16 @@ in pkgs.writeTextFile {
   text = ''
     #!${pkgs.nushell}/bin/nu
     def --wrapped main [...args] {
-      $env.PATH = ((${builtins.toJSON (pkgs.lib.makeBinPath [ pkgs.nix pkgs.procps pkgs.git pkgs.coreutils ])} | split row ':') ++ $env.PATH)
+      $env.PATH = ((${
+        builtins.toJSON (
+          pkgs.lib.makeBinPath [
+            pkgs.nix
+            pkgs.procps
+            pkgs.git
+            pkgs.coreutils
+          ]
+        )
+      } | split row ':') ++ $env.PATH)
       $env.LUMEN_NIX_SETTINGS_SOURCE = "${source}"
       $env.LUMEN_NIX_SETTINGS_BUILDER = "${builder}"
       exec ${runtime}/bin/lumen-nix-settings ...$args

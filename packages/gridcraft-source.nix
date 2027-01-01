@@ -13,12 +13,12 @@ pkgs.rustPlatform.buildRustPackage {
   buildInputs = [ pkgs.wayland pkgs.libxkbcommon pkgs.libGL pkgs.alsa-lib ];
   cargoBuildFlags = [ "--package" "gridcraft" "--package" "gridcraft-cli" ];
   cargoTestFlags = [ "--package" "gridcraft-ui-egui" "--lib" "native_close" ];
-  postCheck = ''
-    cargo test --offline --profile release --target ${pkgs.stdenv.hostPlatform.rust.rustcTarget} --package gridcraft-engine --lib persistent_history -j "$NIX_BUILD_CORES"
-    cargo test --offline --profile release --target ${pkgs.stdenv.hostPlatform.rust.rustcTarget} --package gridcraft-ui-egui --lib persistent_history -j "$NIX_BUILD_CORES"
-    cargo test --offline --profile release --target ${pkgs.stdenv.hostPlatform.rust.rustcTarget} --package gridcraft-engine --lib lumen_atomic_output -j "$NIX_BUILD_CORES"
-    cargo test --offline --profile release --target ${pkgs.stdenv.hostPlatform.rust.rustcTarget} --package gridcraft-ui-egui --lib pdf_output -j "$NIX_BUILD_CORES"
-  '';
+  postCheck = (import ./craft-post-check.nix { inherit pkgs; }) [
+    { package = "gridcraft-engine"; test = "persistent_history"; }
+    { package = "gridcraft-ui-egui"; test = "persistent_history"; }
+    { package = "gridcraft-engine"; test = "lumen_atomic_output"; }
+    { package = "gridcraft-ui-egui"; test = "pdf_output"; }
+  ];
   RUSTFLAGS = "-D warnings";
   strictDeps = true;
   meta = {

@@ -1,5 +1,6 @@
 { pkgs, assets, networkProviderPackage, auth, services, tools, sharing, actions, launchers }:
 let
+  fileAliasCommand = "${fileAliasRust}/bin/lumen-file-alias";
   inherit (services) nixSettings fileJobsRust fileAliasRust dockDropRust displaySettingsRust
     inputSettingsRust;
   inherit (tools) wallpaperSettingsRust hotCornersRust applicationControlRust applicationLifecycleRust
@@ -36,9 +37,9 @@ let
     name = "lumen-file-alias";
     body = ''
       if ($env.LUMEN_LAUNCH_SCOPES? | default "") == "1" {
-        exec ${launchApp}/bin/lumen-launch-app -- ${fileAliasRust}/bin/lumen-file-alias --gio ${pkgs.glib}/bin/gio ...$args
+        exec ${launchApp}/bin/lumen-launch-app -- ${fileAliasCommand} --gio ${pkgs.glib}/bin/gio ...$args
       }
-      exec ${fileAliasRust}/bin/lumen-file-alias --gio ${pkgs.glib}/bin/gio ...$args
+      exec ${fileAliasCommand} --gio ${pkgs.glib}/bin/gio ...$args
     '';
   };
   dockDrop = nuLauncher {

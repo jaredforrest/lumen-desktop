@@ -45,9 +45,11 @@ let
   optedInHome = optedIn.home-manager.users.test-user { config = {}; lib = nixpkgs.lib; };
 in
 assert import ./session-boundary.nix {
-  inherit nixpkgs c unsupervised manual noSleepGate units legacy recoveryDisabledHome readerHome statusDisabled statusUnit defaultHome;
+  inherit nixpkgs c unsupervised manual noSleepGate units legacy recoveryDisabledHome readerHome
+    statusDisabled statusUnit defaultHome;
 };
 assert import ./integrations-boundary.nix {
-  inherit nixpkgs c optedIn sharingConfigured destinationConfigured readerDisabled readerEnabled readerCollision readerHome defaultHome optedInHome;
+  inherit nixpkgs c optedIn sharingConfigured destinationConfigured readerDisabled readerEnabled
+    readerCollision readerHome defaultHome optedInHome;
 };
 true

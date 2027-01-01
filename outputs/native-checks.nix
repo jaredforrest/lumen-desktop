@@ -40,7 +40,8 @@
     name = "lumen-offscreen-qml";
     inherit system;
     builder = "${pkgs.nushell}/bin/nu";
-    args = [ "${../tests/project/offscreen_qml.nu}" "${import ../packages/model-source.nix { inherit pkgs; root = self; }}" ];
+    args = [ "${../tests/project/offscreen_qml.nu}"
+      "${import ../packages/model-source.nix { inherit pkgs; root = self; }}" ];
     PATH = pkgs.lib.makeBinPath [ pkgs.rustc pkgs.stdenv.cc pkgs.quickshell pkgs.coreutils privateBus pkgs.dbus (
             pkgs.callPackage ../packages/appearance-rust.nix {}) (pkgs.callPackage ../packages/shortcuts.nix {}) (
             pkgs.callPackage ../packages/desktop-layout.nix {}) ];

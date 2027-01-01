@@ -1,9 +1,13 @@
 { qt }:
+let
+  options = "-DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_FLAGS=-Werror";
+  pinnedClient = "${qt}/lib/libQt6WaylandClient.so";
+in
 {
   configurePhase = ''
     runHook preConfigure
     set -o pipefail
-    cmake -S . -B build -G Ninja -DCMAKE_INSTALL_PREFIX="$out" -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_FLAGS=-Werror 2>&1 | tee configure.log
+    cmake -S . -B build -G Ninja -DCMAKE_INSTALL_PREFIX="$out" ${options} 2>&1 | tee configure.log
     if grep -E 'CMake Warning|[Ww]arning:' configure.log; then
       echo "Qt Wayland client configuration emitted a warning" >&2
       exit 1
@@ -24,7 +28,7 @@
     runHook preInstall
     mkdir -p "$out/lib"
     cp -a build/lib/libQt6WaylandClient.so* "$out/lib/"
-    test "$(patchelf --print-soname "$out/lib/libQt6WaylandClient.so")" = "$(patchelf --print-soname ${qt}/lib/libQt6WaylandClient.so)"
+    test "$(patchelf --print-soname "$out/lib/libQt6WaylandClient.so")" = "$(patchelf --print-soname ${pinnedClient})"
     nm -D --defined-only ${qt}/lib/libQt6WaylandClient.so | awk '{print $3}' | sort > pinned-symbols
     nm -D --defined-only "$out/lib/libQt6WaylandClient.so" | awk '{print $3}' | sort > rebuilt-symbols
     cmp pinned-symbols rebuilt-symbols

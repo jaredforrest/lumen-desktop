@@ -11,7 +11,9 @@ let
         try {
           ${if startupTiming then ''
             $env.LUMEN_AUTH_STARTUP_TIMING = "1"
-            ^${pkgs.systemd}/bin/systemd-cat --identifier=lumen-greeter-startup -- ${quickshell}/bin/quickshell --no-color --path ${authAssets}/greeter.qml
+            ^${pkgs.systemd}/bin/systemd-cat --identifier=lumen-greeter-startup -- ${
+              quickshell
+            }/bin/quickshell --no-color --path ${authAssets}/greeter.qml
           '' else ''^${quickshell}/bin/quickshell --path ${authAssets}/greeter.qml''}
           ^${pkgs.coreutils}/bin/touch $env.LUMEN_AUTH_SUCCESS
         } catch {}
@@ -42,7 +44,9 @@ let
         let marker = (^${pkgs.coreutils}/bin/mktemp | str trim)
         $env.LUMEN_AUTH_SUCCESS = $marker
         ^${pkgs.coreutils}/bin/rm $marker
-        try { ^${swayPackage}/bin/sway ${lib.optionalString allowUnsupportedGpu "--unsupported-gpu"} --config ${swayConfig} } catch {}
+        try { ^${swayPackage}/bin/sway ${
+          lib.optionalString allowUnsupportedGpu "--unsupported-gpu"
+        } --config ${swayConfig} } catch {}
         if ($marker | path exists) {
           ^${pkgs.coreutils}/bin/rm -f $marker
           exit 0

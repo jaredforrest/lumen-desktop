@@ -20,14 +20,14 @@ in pkgs.rustPlatform.buildRustPackage {
   buildInputs = [ pkgs.wayland pkgs.libxkbcommon pkgs.libGL pkgs.alsa-lib ];
   cargoBuildFlags = [ "--package" "wordcraft" "--package" "wordcraft-cli" ];
   cargoTestFlags = [ "--package" "wordcraft-ui-egui" "--lib" "print" ];
-  postCheck = ''
-    cargo test --offline --profile release --target ${pkgs.stdenv.hostPlatform.rust.rustcTarget} --package wordcraft-ui-egui --lib file_dialogs -j "$NIX_BUILD_CORES"
-    cargo test --offline --profile release --target ${pkgs.stdenv.hostPlatform.rust.rustcTarget} --package wordcraft-engine --lib lumen_atomic_output -j "$NIX_BUILD_CORES"
-    cargo test --offline --profile release --target ${pkgs.stdenv.hostPlatform.rust.rustcTarget} --package wordcraft-engine --lib document_versions_ownership -j "$NIX_BUILD_CORES"
-    cargo test --offline --profile release --target ${pkgs.stdenv.hostPlatform.rust.rustcTarget} --package wordcraft-engine --lib copy_confirmation -j "$NIX_BUILD_CORES"
-    cargo test --offline --profile release --target ${pkgs.stdenv.hostPlatform.rust.rustcTarget} --package wordcraft-engine --lib persistent_history -j "$NIX_BUILD_CORES"
-    cargo test --offline --profile release --target ${pkgs.stdenv.hostPlatform.rust.rustcTarget} --package wordcraft-ui-egui --lib persistent_history -j "$NIX_BUILD_CORES"
-  '';
+  postCheck = (import ./craft-post-check.nix { inherit pkgs; }) [
+    { package = "wordcraft-ui-egui"; test = "file_dialogs"; }
+    { package = "wordcraft-engine"; test = "lumen_atomic_output"; }
+    { package = "wordcraft-engine"; test = "document_versions_ownership"; }
+    { package = "wordcraft-engine"; test = "copy_confirmation"; }
+    { package = "wordcraft-engine"; test = "persistent_history"; }
+    { package = "wordcraft-ui-egui"; test = "persistent_history"; }
+  ];
   CRAFT_FONTS_DIR = fonts;
   CRAFT_FONTS_REQUIRED = "1";
   RUSTFLAGS = "-D warnings";

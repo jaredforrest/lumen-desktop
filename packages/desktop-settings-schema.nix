@@ -38,11 +38,17 @@ in let
     && lib.all (field: builtins.elem field (inputFields profile.identity.type) && profile.baseline.${field}
     != null) active
   ) (builtins.attrNames result.inputs);
-  validWallpapers = lib.all (key: key == builtins.hashString "sha256" result.wallpaper.displays.${key}.identity)
-    (builtins.attrNames result.wallpaper.displays);
-in if result.spaces.primaryDisplay != null && !validPrimaryDisplay result.spaces
-    .primaryDisplay then throw "Primary display fields must match their identity kind"
-  else if !validWallpapers then throw "Wallpaper display keys must match their identities"
-  else if !distinctFolders then throw "Dock folder paths must be distinct"
-  else if !validInputs then throw "Input profile keys, device option scope and previous values must match their identities"
-  else result
+  validWallpapers = lib.all (key: key == builtins.hashString "sha256" result.wallpaper.displays.${key}.identity) (
+    builtins.attrNames result.wallpaper.displays
+  );
+in
+if result.spaces.primaryDisplay != null && !validPrimaryDisplay result.spaces.primaryDisplay then
+  throw "Primary display fields must match their identity kind"
+else if !validWallpapers then
+  throw "Wallpaper display keys must match their identities"
+else if !distinctFolders then
+  throw "Dock folder paths must be distinct"
+else if !validInputs then
+  throw "Input profile keys, device option scope and previous values must match their identities"
+else
+  result
