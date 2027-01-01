@@ -75,8 +75,16 @@ pub fn standalone_lock()->Result<Option<File>,String> {
     Ok(Some(lock))
 }
 
-pub fn receive(mut client:UnixStream, mut show:impl FnMut()->bool,
-    available:bool,active:bool,visible:bool,native:bool) {
+#[derive(Default)]
+pub struct Status {
+    pub available: bool,
+    pub active: bool,
+    pub visible: bool,
+    pub native: bool,
+}
+
+pub fn receive(mut client:UnixStream, mut show:impl FnMut()->bool, status: Status) {
+    let Status {available, active, visible, native} = status;
     let _=client.set_read_timeout(Some(Duration::from_millis(200)));
     let _=client.set_write_timeout(Some(Duration::from_millis(200)));
     let mut buffer=[0u8;32];
@@ -99,7 +107,8 @@ mod tests {
     fn status_reply_is_json_and_does_not_show() {
         let (mut client,server)=UnixStream::pair().unwrap();
         client.write_all(b"status").unwrap();
-        receive(server,||panic!("status must not show a window"),true,true,true,true);
+        let status = Status {available:true, active:true, visible:true, native:true};
+        receive(server,||panic!("status must not show a window"),status);
         let mut reply=String::new();client.read_to_string(&mut reply).unwrap();
         assert_eq!(serde_json::from_str::<serde_json::Value>(&reply).unwrap()["visible"],true);
     }
@@ -108,7 +117,7 @@ mod tests {
         let (mut client,server)=UnixStream::pair().unwrap();
         client.write_all(b"show").unwrap();
         let mut calls=0;
-        receive(server,||{calls+=1;true},false,false,false,false);
+        receive(server,||{calls+=1;true},Status::default());
         let mut reply=String::new();client.read_to_string(&mut reply).unwrap();
         assert_eq!(reply,"ok");
         assert_eq!(calls,1);

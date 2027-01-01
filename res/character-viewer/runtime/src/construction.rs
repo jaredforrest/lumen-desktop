@@ -10,13 +10,13 @@ impl Viewer {
         target: Option<Value>,
         daemon_slot: Option<Slot>,
         bridge: Option<Rc<Bridge>>,
-        force_window: bool,
     ) -> Rc<Self> {
-        let native = !force_window && bridge.as_ref().is_some_and(|bridge| bridge.active());
+        let bridge = bridge.filter(|bridge| bridge.active());
         let generation = bridge.as_ref().map_or(0, |bridge| bridge.epoch());
         let state = load_state(&state_path);
         let expanded = state["expanded"].as_bool().unwrap_or(false);
-        let dimensions = target::viewer_dimensions(target.as_ref(), expanded, native);
+        let dimensions =
+            target::viewer_dimensions(target.as_ref().filter(|_| bridge.is_some()), expanded);
         let (window, outer, search, expand) = header(&dimensions);
         let (content, sidebar, side_items, sections, empty, scroll) = contents();
         let panel = details(&content, &outer);
@@ -47,16 +47,15 @@ impl Viewer {
             buttons: RefCell::new(Vec::new()),
             popover: RefCell::new(None),
             target,
-            bridge: bridge.clone(),
-            native,
+            bridge,
             generation,
             choosing: Cell::new(false),
         });
         controls::categories(&viewer, &side_items, &panel.toolbar);
         controls::buttons(&viewer, &expand);
         events::keys(&viewer);
-        lifecycle::connect(&viewer, native, &bridge, &daemon_slot);
-        lifecycle::show(&viewer, native, dimensions, daemon_slot);
+        lifecycle::connect(&viewer, &daemon_slot);
+        lifecycle::show(&viewer, dimensions, daemon_slot);
         viewer
     }
 }

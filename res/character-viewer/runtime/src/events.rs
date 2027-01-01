@@ -24,7 +24,7 @@ fn handle(viewer: &Rc<Viewer>, event: &gtk::gdk::EventKey) -> gtk::glib::Propaga
             gtk::glib::Propagation::Stop
         }
         gtk::gdk::keys::constants::Return | gtk::gdk::keys::constants::KP_Enter
-            if viewer.native =>
+            if viewer.bridge.is_some() =>
         {
             if let Some((_, item)) = viewer.focused_choice() {
                 viewer.choose(&item, false);
@@ -33,7 +33,7 @@ fn handle(viewer: &Rc<Viewer>, event: &gtk::gdk::EventKey) -> gtk::glib::Propaga
             }
             gtk::glib::Propagation::Stop
         }
-        gtk::gdk::keys::constants::BackSpace if viewer.native => {
+        gtk::gdk::keys::constants::BackSpace if viewer.bridge.is_some() => {
             let mut value = viewer.search.text().to_string();
             value.pop();
             viewer.search.set_text(&value);
@@ -91,7 +91,7 @@ fn type_text(viewer: &Rc<Viewer>, event: &gtk::gdk::EventKey) -> gtk::glib::Prop
     let blocked = gtk::gdk::ModifierType::CONTROL_MASK
         | gtk::gdk::ModifierType::MOD1_MASK
         | gtk::gdk::ModifierType::SUPER_MASK;
-    if viewer.native && !event.state().intersects(blocked) {
+    if viewer.bridge.is_some() && !event.state().intersects(blocked) {
         if let Some(ch) = event.keyval().to_unicode().filter(|ch| !ch.is_control()) {
             let value = format!("{}{}", viewer.search.text(), ch);
             viewer.search.set_text(&value);
