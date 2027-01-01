@@ -63,7 +63,7 @@ pub(super) fn processes(
     for row in [&first, &preexisting, &third, &fourth, &fresh] {
         let pid = number(&row["pid"])?;
         need(
-            unsafe { libc::kill(pid as i32, 0) } == 0,
+            crate::process::alive(pid),
             "Native editor process exited",
         )?;
     }

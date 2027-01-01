@@ -16,6 +16,16 @@ use std::thread;
 
 type Result<T> = std::result::Result<T, Box<dyn Error>>;
 
+fn real_uid() -> libc::uid_t {
+    // SAFETY: getuid only reads the process real UID, without arguments.
+    unsafe { libc::getuid() }
+}
+
+fn effective_uid() -> libc::uid_t {
+    // SAFETY: geteuid only reads the process effective UID, without arguments.
+    unsafe { libc::geteuid() }
+}
+
 mod environment;
 mod graphics;
 mod probe;
@@ -69,7 +79,7 @@ fn arguments(
 }
 
 fn validate(source: &Path, output: &Path) -> Result<(PathBuf, PathBuf)> {
-    if unsafe { libc::geteuid() } == 0 {
+    if effective_uid() == 0 {
         return Err(malformed("Fixture must retain a non-root identity"));
     }
     let source = fs::canonicalize(source)?;
@@ -80,7 +90,7 @@ fn validate(source: &Path, output: &Path) -> Result<(PathBuf, PathBuf)> {
         ));
     }
     let info = fs::metadata(&output)?;
-    if info.uid() != unsafe { libc::getuid() }
+    if info.uid() != real_uid()
         || info.mode() & 0o022 != 0
         || fs::read_dir(&output)?.next().is_some()
     {
@@ -120,6 +130,8 @@ fn real_main() -> Result<i32> {
             Ok(0)
         }
         Some(value) if value == "nested-user-probe" => {
+            // SAFETY: The standalone probe changes only its own namespace
+            // with a scalar flag and exits directly after reporting success.
             if unsafe { libc::unshare(libc::CLONE_NEWUSER) } != 0 {
                 return Err(std::io::Error::last_os_error().into());
             }

@@ -2,7 +2,15 @@
 (import ../../../packages/owned-rust.nix { inherit pkgs; }) {
   pname = "lumen-switcher-fixture";
   version = "0.1.0";
-  src = ./.;
+  src = pkgs.lib.fileset.toSource {
+    root = ../.;
+    fileset = pkgs.lib.fileset.unions [
+      ./.
+      ../fixture-support/private_runtime.rs
+      ../fixture-support/checked_group.rs
+    ];
+  };
+  sourceRoot = "source/switcher-rust";
   env.LUMEN_LAYOUT_KEYMAP_US = pkgs.runCommand "lumen-layout-fixture-us" {} ''
     ${pkgs.libxkbcommon}/bin/xkbcli compile-keymap \
       --include ${pkgs.xkeyboard_config}/share/X11/xkb --layout us --format 1 > $out

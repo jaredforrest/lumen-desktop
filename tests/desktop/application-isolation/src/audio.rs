@@ -42,13 +42,7 @@ pub fn start_null_sink(
         .envs(&*env)
         .stdout(Stdio::from(log.try_clone()?))
         .stderr(Stdio::from(log));
-    unsafe {
-        child.pre_exec(|| {
-            libc::setsid();
-            Ok(())
-        });
-    }
-    let mut child = child.spawn()?;
+    let mut child = spawn_session(child)?;
     let result = (|| -> Result<()> {
         wait_for_socket(&socket, &mut child)?;
         let listed = list_sinks(&pactl, &server, env)?;
@@ -131,4 +125,18 @@ fn list_sinks(pactl: &Path, server: &str, env: &BTreeMap<String, String>) -> Res
     let output_bytes = sinks.wait_with_output()?.stdout;
     let listed = String::from_utf8(output_bytes)?;
     Ok(listed)
+}
+
+fn spawn_session(mut child: Command) -> std::io::Result<Child> {
+    // SAFETY: Nothing is captured or allocated after fork. setsid is
+    // async-signal-safe, and failure returns only the OS error number.
+    unsafe {
+        child.pre_exec(|| {
+            if libc::setsid() < 0 {
+                return Err(std::io::Error::last_os_error());
+            }
+            Ok(())
+        });
+    }
+    child.spawn()
 }

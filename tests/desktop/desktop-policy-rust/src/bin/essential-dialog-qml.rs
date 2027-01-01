@@ -1,5 +1,5 @@
 //! Software-rendered production essential dialog text at constrained sizes and scales.
-#[path = "../private_runtime.rs"]
+#[path = "../../../fixture-support/private_runtime.rs"]
 mod private_runtime;
 use serde_json::{Value, json};
 use std::collections::BTreeMap;

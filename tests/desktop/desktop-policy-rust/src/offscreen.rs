@@ -105,10 +105,7 @@ pub(super) fn render(
             break status;
         }
         if Instant::now() > end {
-            unsafe {
-                libc::kill(-(child.id() as i32), libc::SIGKILL);
-            }
-            child.wait()?;
+            terminate(&mut child)?;
             return Err(TIMEOUT_ERROR.into());
         }
         thread::sleep(Duration::from_millis(30));
@@ -132,4 +129,16 @@ pub(super) fn render(
         )?;
     }
     Ok((text, runtime_ipc_bytes))
+}
+
+fn terminate(child: &mut std::process::Child) -> Result<()> {
+    let group = i32::try_from(child.id())?;
+    need(group > 1, "Invalid offscreen group")?;
+    // SAFETY: This process_group(0) leader is unreaped at timeout, so its
+    // private group ID cannot have been recycled.
+    if unsafe { libc::killpg(group, libc::SIGKILL) } != 0 {
+        child.kill()?;
+    }
+    child.wait()?;
+    Ok(())
 }
