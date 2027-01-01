@@ -70,7 +70,8 @@ impl Opt {
         })
     }
 }
-use images::{close_colour, node, oriented, patch};
+use images::{close_colour, oriented, patch};
+use lumen_preview_input_fixtures::preview_node as node;
 struct Test {
     f: Session,
     o: Opt,

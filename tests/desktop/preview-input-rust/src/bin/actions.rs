@@ -13,7 +13,8 @@ use std::{
 #[path = "../../../fixture-support/display/pointer.rs"]
 mod pointer;
 use pointer::Opt;
-use observer::{descendants, node};
+use observer::descendants;
+use lumen_preview_input_fixtures::preview_node as node;
 struct Test {
     f: Session,
     o: Opt,

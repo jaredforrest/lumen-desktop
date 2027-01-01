@@ -1,21 +1,5 @@
 use super::*;
 
-pub(super) fn node(tree: &Value, pid: u32, title: &str) -> Option<Value> {
-    if tree["pid"].as_u64() == Some(pid as u64)
-        && tree["name"] == title
-        && tree["app_id"] == "org.quickshell"
-    {
-        return Some(tree.clone());
-    }
-    for key in ["nodes", "floating_nodes"] {
-        for child in tree[key].as_array().into_iter().flatten() {
-            if let Some(n) = node(child, pid, title) {
-                return Some(n);
-            }
-        }
-    }
-    None
-}
 pub(super) fn patch(path: &Path, marker: &str, addition: &str) -> Result<(String, String)> {
     let original = fs::read_to_string(path)?;
     ensure(
