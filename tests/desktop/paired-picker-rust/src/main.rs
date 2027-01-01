@@ -57,6 +57,9 @@ fn main() {
 mod checks;
 mod desktop;
 mod environment;
+#[path = "../../fixture-support/isolated_session.rs"]
+mod isolated;
+use isolated::first_file;
 mod process;
 mod returning;
 mod session;

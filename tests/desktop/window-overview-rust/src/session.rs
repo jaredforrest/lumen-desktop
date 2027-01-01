@@ -8,13 +8,12 @@ pub(super) fn immutable(path: &Path) -> Result<PathBuf> {
     Ok(path.to_path_buf())
 }
 pub(super) fn program(name: &str, values: &BTreeMap<String, String>) -> Result<PathBuf> {
-    for folder in env::split_paths(&OsString::from(
-        values.get("PATH").ok_or("Packaged PATH missing")?,
-    )) {
-        let path = folder.join(name);
-        if path.is_file() {
-            return immutable(&path);
-        }
+    let path = values.get("PATH").ok_or("Packaged PATH missing")?;
+    if let Some(candidate) = env::split_paths(path)
+        .map(|dir| dir.join(name))
+        .find(|file| file.is_file())
+    {
+        return immutable(&candidate);
     }
     Err(fail(format!("{name} unavailable in packaged PATH")))
 }
@@ -24,16 +23,7 @@ pub(super) fn launcher_environment(launcher: &Path) -> Result<BTreeMap<String, S
         result.status.success(),
         "Packaged shell environment unavailable",
     )?;
-    let mut values = BTreeMap::new();
-    for part in result
-        .stdout
-        .split(|byte| *byte == 0)
-        .filter(|part| !part.is_empty())
-    {
-        if let Some((key, value)) = std::str::from_utf8(part)?.split_once('=') {
-            values.insert(key.to_owned(), value.to_owned());
-        }
-    }
+    let values = isolated::parse(&result.stdout)?;
     require(values.contains_key("PATH"), "Packaged PATH missing")?;
     Ok(values)
 }

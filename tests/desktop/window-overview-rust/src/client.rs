@@ -3,14 +3,12 @@ fn find_node(node: &Value, predicate: &impl Fn(&Value) -> bool) -> Option<Value>
     if predicate(node) {
         return Some(node.clone());
     }
-    for key in ["nodes", "floating_nodes"] {
-        for child in node[key].as_array().into_iter().flatten() {
-            if let Some(found) = find_node(child, predicate) {
-                return Some(found);
-            }
-        }
-    }
-    None
+    children(node).find_map(|child| find_node(child, predicate))
+}
+fn children(node: &Value) -> impl Iterator<Item = &Value> {
+    ["nodes", "floating_nodes"]
+        .into_iter()
+        .flat_map(|key| node[key].as_array().into_iter().flatten())
 }
 fn workspace_node(node: &Value, id: i64, current: &str) -> Option<String> {
     let current = if node["type"] == "workspace" {
@@ -21,14 +19,7 @@ fn workspace_node(node: &Value, id: i64, current: &str) -> Option<String> {
     if node["id"].as_i64() == Some(id) {
         return Some(current.to_owned());
     }
-    for key in ["nodes", "floating_nodes"] {
-        for child in node[key].as_array().into_iter().flatten() {
-            if let Some(found) = workspace_node(child, id, current) {
-                return Some(found);
-            }
-        }
-    }
-    None
+    children(node).find_map(|child| workspace_node(child, id, current))
 }
 impl Fixture {
     pub(super) fn launch(&mut self, program: &Path, args: &[&str], label: &str) -> Result<()> {
@@ -123,4 +114,19 @@ impl Drop for Fixture {
             drop(process);
         }
     }
+}
+
+#[test]
+fn search_tracks_workspace_through_tiled_and_floating_windows() {
+    let tree = json!({"nodes":[
+        {"type":"workspace","name":"one",
+            "nodes":[{"nodes":[{"id":1,"app_id":"repeat"}]}],
+            "floating_nodes":[{"id":2,"app_id":"repeat"}]},
+        {"type":"workspace","name":"two","floating_nodes":[{"id":3}]}
+    ]});
+    let first = find_node(&tree, &|node| node["app_id"] == "repeat");
+    assert_eq!(first, Some(json!({"id":1,"app_id":"repeat"})));
+    assert_eq!(workspace_node(&tree, 2, "").as_deref(), Some("one"));
+    assert_eq!(workspace_node(&tree, 3, "").as_deref(), Some("two"));
+    assert_eq!(workspace_node(&tree, 4, ""), None);
 }

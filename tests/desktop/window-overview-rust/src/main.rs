@@ -3,7 +3,6 @@ use serde_json::{Value, json};
 use std::collections::BTreeMap;
 use std::env;
 use std::error::Error;
-use std::ffi::OsString;
 use std::fs::{self, File, OpenOptions};
 use std::io::{BufRead, BufReader, Write};
 use std::os::unix::fs::{PermissionsExt, symlink};
@@ -82,6 +81,9 @@ mod checks;
 mod client;
 mod environment;
 mod gate;
+#[path = "../../fixture-support/isolated_session.rs"]
+mod isolated;
+use isolated::first_file;
 mod process;
 mod retired;
 mod session;
