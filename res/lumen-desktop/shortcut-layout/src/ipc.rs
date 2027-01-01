@@ -16,6 +16,7 @@ fn ready(socket: &UnixStream, events: i16, end: Instant) -> Result<(), String> {
             events,
             revents: 0,
         };
+        // SAFETY: fd is one initialized pollfd borrowing the live UnixStream.
         let rc = unsafe {
             libc::poll(
                 &mut fd,
@@ -40,6 +41,7 @@ pub fn connect(path: &Path, end: Instant) -> Result<UnixStream, String> {
     if bytes.is_empty() || bytes.len() >= 108 || bytes.contains(&0) {
         return Err("Invalid native keyboard socket path".into());
     }
+    // SAFETY: AF_UNIX stream creation takes only integer flags and protocol.
     let fd = unsafe {
         libc::socket(
             libc::AF_UNIX,
@@ -50,12 +52,15 @@ pub fn connect(path: &Path, end: Instant) -> Result<UnixStream, String> {
     if fd < 0 {
         return Err("Native keyboard socket unavailable".into());
     }
+    // SAFETY: The successful socket call returned a fresh unowned descriptor.
     let socket = unsafe { UnixStream::from_raw_fd(fd) };
+    // SAFETY: sockaddr_un has an integer family and char array, both permit zero.
     let mut address: libc::sockaddr_un = unsafe { std::mem::zeroed() };
     address.sun_family = libc::AF_UNIX as u16;
     for (to, from) in address.sun_path.iter_mut().zip(bytes) {
         *to = *from as i8;
     }
+    // SAFETY: address spans the supplied length and the bounded path leaves a NUL byte.
     let rc = unsafe {
         libc::connect(
             fd,
@@ -71,6 +76,7 @@ pub fn connect(path: &Path, end: Instant) -> Result<UnixStream, String> {
         ready(&socket, libc::POLLOUT, end)?;
         let mut error = 0i32;
         let mut size = std::mem::size_of_val(&error) as libc::socklen_t;
+        // SAFETY: SO_ERROR writes a socket error into an int with matching size.
         if unsafe {
             libc::getsockopt(
                 fd,

@@ -59,6 +59,7 @@ pub(super) fn snapshot_metadata(
 pub(super) fn move_exact(source: &Path, destination: &Path) -> std::io::Result<()> {
     let source = CString::new(source.as_os_str().as_bytes())?;
     let destination = CString::new(destination.as_os_str().as_bytes())?;
+    // SAFETY: Both paths are terminated and held until the no-replace rename returns.
     let result = unsafe {
         libc::renameat2(
             libc::AT_FDCWD,
@@ -81,6 +82,7 @@ pub(super) fn copy_tag_metadata(source: &Path, destination: &Path) -> JobResult<
     let destination =
         CString::new(destination.as_os_str().as_bytes()).map_err(|error| error.to_string())?;
     let mut raw = [0_u8; 4097];
+    // SAFETY: Both names are terminated and raw supplies exactly the advertised capacity.
     let size = unsafe {
         libc::lgetxattr(
             source.as_ptr(),
@@ -102,6 +104,7 @@ pub(super) fn copy_tag_metadata(source: &Path, destination: &Path) -> JobResult<
     if size as usize > 4096 {
         return Err("Tag metadata exceeds its size limit".into());
     }
+    // SAFETY: The successful read returned at most raw.len() bytes and both names are live.
     if unsafe {
         libc::lsetxattr(
             destination.as_ptr(),

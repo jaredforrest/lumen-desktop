@@ -33,6 +33,7 @@ fn lock(parent: &Path, file: &Path) -> Result<fs::File, String> {
     let parent_info = fs::symlink_metadata(parent).map_err(|error| error.to_string())?;
     if !parent_info.is_dir()
         || parent_info.file_type().is_symlink()
+        // SAFETY: geteuid reads effective credentials without taking pointers or changing them..
         || parent_info.uid() != unsafe { libc::geteuid() }
     {
         return Err("Files preference directory is unavailable".into());

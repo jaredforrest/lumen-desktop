@@ -103,6 +103,7 @@ fn listen(path: &std::path::Path) -> JobResult<UnixListener> {
     Ok(listener)
 }
 pub(super) fn serve() -> JobResult<()> {
+    // SAFETY: Set scalar permission bits at startup before accepting jobs.
     unsafe {
         libc::umask(0o077);
         libc::signal(

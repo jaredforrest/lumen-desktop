@@ -137,10 +137,12 @@ mod commands;
 mod observer;
 fn watch() -> Result<()> {
     let mut lifecycle = Lifecycle::default();
+    // SAFETY: getppid reads the kernel parent ID and has no pointer arguments.
     lifecycle.bind_shell_owner(unsafe { libc::getppid() } as u32);
     let mut monitor = Monitor {
         lifecycle,
         protocol: Cooperative,
+        // SAFETY: getppid takes no arguments and samples the parent for this session.
         session: SessionEnd::new(unsafe { libc::getppid() } as u32),
         store: None,
         last: None,

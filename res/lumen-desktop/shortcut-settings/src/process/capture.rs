@@ -26,6 +26,7 @@ pub(super) fn collect(
                 revents: 0,
             },
         ];
+        // SAFETY: The array holds two writable pollfds for the captured output pipes.
         unsafe {
             libc::poll(polls.as_mut_ptr(), 2, 10);
         }
@@ -65,7 +66,9 @@ fn read(pipe: &mut impl Read, open: &mut bool, target: &mut Vec<u8>, limit: usiz
     Ok(())
 }
 fn completion(pid: i32) -> Result<Option<bool>> {
+    // SAFETY: Linux siginfo_t uses zeroable scalar storage, including the no-event pid.
     let mut info: libc::siginfo_t = unsafe { std::mem::zeroed() };
+    // SAFETY: waitid writes one siginfo_t and WNOWAIT leaves the provider unreaped.
     if unsafe {
         libc::waitid(
             libc::P_PID,
@@ -77,8 +80,10 @@ fn completion(pid: i32) -> Result<Option<bool>> {
     {
         return Err("Could not observe settings provider completion".into());
     }
+    // SAFETY: WEXITED selects child status data, with zero pid when WNOHANG finds no event.
     if unsafe { info.si_pid() } != 0 {
         return Ok(Some(
+            // SAFETY: CLD_EXITED with a nonzero child pid selects the initialized exit-status field.
             info.si_code == libc::CLD_EXITED && unsafe { info.si_status() } == 0,
         ));
     }
@@ -87,7 +92,9 @@ fn completion(pid: i32) -> Result<Option<bool>> {
 
 fn nonblocking(fds: [i32; 2]) -> Result<()> {
     for fd in fds {
+        // SAFETY: F_GETFL needs no third argument for the borrowed pipe.
         let flags = unsafe { libc::fcntl(fd, libc::F_GETFL) };
+        // SAFETY: F_SETFL takes the original integer flags with nonblocking mode added.
         if flags < 0 || unsafe { libc::fcntl(fd, libc::F_SETFL, flags | libc::O_NONBLOCK) } < 0 {
             return Err("Could not bound provider pipes".into());
         }

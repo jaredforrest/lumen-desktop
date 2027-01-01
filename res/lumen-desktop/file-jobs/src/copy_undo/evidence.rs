@@ -12,28 +12,35 @@ pub(super) fn names(parent: &File, limit: usize, deadline: Instant) -> JobResult
         0,
     )?;
     let fd = file.into_raw_fd();
+    // SAFETY: into_raw_fd handed us the unique open directory descriptor.
     let raw = unsafe { libc::fdopendir(fd) };
     if raw.is_null() {
+        // SAFETY: A failed fdopendir leaves this descriptor owned by the caller.
         unsafe { libc::close(fd) };
         return Err(std::io::Error::last_os_error().to_string());
     }
     struct Directory(*mut libc::DIR);
     impl Drop for Directory {
         fn drop(&mut self) {
+            // SAFETY: The non-null stream uniquely owns its descriptor until this drop.
             unsafe { libc::closedir(self.0) };
         }
     }
     let directory = Directory(raw);
     let mut result = Vec::new();
     loop {
+        // SAFETY: Linux returns a writable errno slot local to this thread.
         unsafe { *libc::__errno_location() = 0 };
+        // SAFETY: This loop exclusively advances its own open directory stream.
         let entry = unsafe { libc::readdir(directory.0) };
         if entry.is_null() {
+            // SAFETY: Read thread-local errno immediately after readdir returned null.
             if unsafe { *libc::__errno_location() } != 0 {
                 return Err(std::io::Error::last_os_error().to_string());
             }
             break;
         }
+        // SAFETY: The non-null entry owns a terminated name until the next readdir.
         let raw = unsafe { CStr::from_ptr((*entry).d_name.as_ptr()) };
         if raw.to_bytes() == b"." || raw.to_bytes() == b".." {
             continue;
@@ -59,8 +66,10 @@ pub(super) fn ownership(
     mount: u64,
     actual_mount: u64,
 ) -> JobResult<libc::stat> {
+    // SAFETY: Linux stat comprises integer fields and padding that permit zero initialization.
     let mut ownership: libc::stat = unsafe { std::mem::zeroed() };
     let item = CString::new(name).map_err(message)?;
+    // SAFETY: The parent and CString stay live and ownership is an exclusive stat output.
     if unsafe {
         libc::fstatat(
             parent.as_raw_fd(),
@@ -123,6 +132,7 @@ pub(super) fn file_hash(
 pub(super) fn link_hash(parent: &File, name: &str) -> JobResult<[u8; 32]> {
     let name = CString::new(name).map_err(message)?;
     let mut bytes = [0_u8; 4097];
+    // SAFETY: The directory and C name stay live and bytes spans the supplied capacity.
     let length = unsafe {
         libc::readlinkat(
             parent.as_raw_fd(),

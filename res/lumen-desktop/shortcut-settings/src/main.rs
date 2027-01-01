@@ -7,7 +7,6 @@ use std::{
     env, fs,
     io::{BufRead, Read, Write},
     os::{
-        fd::AsRawFd,
         unix::fs::{DirBuilderExt, MetadataExt, OpenOptionsExt},
     },
     path::PathBuf,
@@ -47,6 +46,7 @@ fn directory() -> Result<PathBuf> {
         .map_err(|e| e.to_string())?;
     let metadata = fs::symlink_metadata(&base).map_err(|e| e.to_string())?;
     if !metadata.is_dir()
+        // SAFETY: geteuid reads effective credentials without taking pointers or changing them..
         || metadata.uid() != unsafe { libc::geteuid() }
         || metadata.mode() & 0o077 != 0
     {
@@ -140,13 +140,14 @@ fn transaction_lock() -> Result<fs::File> {
         .map_err(|e| e.to_string())?;
     let metadata = file.metadata().map_err(|e| e.to_string())?;
     if !metadata.is_file()
+        // SAFETY: geteuid reads effective credentials without taking pointers or changing them..
         || metadata.uid() != unsafe { libc::geteuid() }
         || metadata.nlink() != 1
         || metadata.mode() & 0o7777 != 0o600
     {
         return Err("Unsafe shortcut transaction lock".into());
     }
-    if unsafe { libc::flock(file.as_raw_fd(), libc::LOCK_EX | libc::LOCK_NB) } != 0 {
+    if file.try_lock().is_err() {
         return Err("Another shortcut transaction is in progress; retry after it finishes".into());
     }
     Ok(file)

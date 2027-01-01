@@ -159,6 +159,7 @@ fn confirmed_trash_outlives_client_and_restart_never_replays() {
     assert!(!item.exists());
     client.finish();
     let mut process = server.0.take().unwrap();
+    // SAFETY: This fixture targets its own service process before waiting on it.
     unsafe {
         libc::kill(process.id() as i32, libc::SIGTERM);
     }

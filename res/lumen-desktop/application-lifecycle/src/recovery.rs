@@ -58,6 +58,7 @@ fn scope(epoch: &str, boot_id: &str) -> Result<()> {
 }
 fn storage(runtime: &Path) -> Result<PathBuf> {
     let info = fs::symlink_metadata(runtime).map_err(|error| error.to_string())?;
+    // SAFETY: getuid reads the real UID without taking pointers or requiring privileges..
     if !info.is_dir() || info.uid() != unsafe { libc::getuid() } || info.mode() & 0o077 != 0 {
         return Err("Recovery runtime must be private and owned".into());
     }
@@ -75,6 +76,7 @@ fn storage(runtime: &Path) -> Result<PathBuf> {
         .map_err(|error| error.to_string())?;
     let observed = fs::symlink_metadata(&directory).map_err(|error| error.to_string())?;
     if !observed.is_dir()
+        // SAFETY: getuid reads the real UID without taking pointers or requiring privileges..
         || observed.uid() != unsafe { libc::getuid() }
         || observed.mode() & 0o077 != 0
     {
@@ -93,18 +95,19 @@ fn lease(directory: &Path, epoch: &str) -> Result<RecoveryLease> {
         .map_err(|error| error.to_string())?;
     let info = lock.metadata().map_err(|error| error.to_string())?;
     if !info.is_file()
+        // SAFETY: getuid reads the real UID without taking pointers or requiring privileges..
         || info.uid() != unsafe { libc::getuid() }
         || info.mode() & 0o077 != 0
         || info.nlink() != 1
     {
         return Err("Invalid recovery lease".into());
     }
-    if unsafe { libc::flock(lock.as_raw_fd(), libc::LOCK_EX | libc::LOCK_NB) } != 0 {
+    if lock.try_lock().is_err() {
         return Err("Recovery lease is already held".into());
     }
     let lock = RecoveryLease {
         file: lock,
-        owner_pid: unsafe { libc::getpid() },
+        owner_pid: std::process::id() as libc::pid_t,
     };
     Ok(lock)
 }

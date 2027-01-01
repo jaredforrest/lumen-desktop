@@ -28,6 +28,7 @@ fn record_path() -> Result<PathBuf> {
         .map_err(|e| e.to_string())?;
     let metadata = fs::symlink_metadata(&dir).map_err(|e| e.to_string())?;
     if !metadata.is_dir()
+        // SAFETY: geteuid reads effective credentials without taking pointers or changing them..
         || metadata.uid() != unsafe { libc::geteuid() }
         || metadata.mode() & 0o077 != 0
     {
@@ -43,6 +44,7 @@ fn credentials(stream: &UnixStream) -> Result<libc::ucred> {
         gid: 0,
     };
     let mut size = std::mem::size_of::<libc::ucred>() as libc::socklen_t;
+    // SAFETY: SO_PEERCRED writes one ucred into the supplied sized output.
     if unsafe {
         libc::getsockopt(
             stream.as_raw_fd(),
@@ -53,6 +55,7 @@ fn credentials(stream: &UnixStream) -> Result<libc::ucred> {
         )
     } != 0
         || size as usize != std::mem::size_of::<libc::ucred>()
+        // SAFETY: geteuid reads effective credentials without taking pointers or changing them..
         || peer.uid != unsafe { libc::geteuid() }
         || peer.pid <= 0
     {
@@ -63,6 +66,7 @@ fn credentials(stream: &UnixStream) -> Result<libc::ucred> {
 fn connect() -> Result<(UnixStream, Value)> {
     let path = env::var("SWAYSOCK").map_err(|_| "No compositor session is connected")?;
     let before = fs::symlink_metadata(&path).map_err(|e| e.to_string())?;
+    // SAFETY: geteuid reads effective credentials without taking pointers or changing them..
     if !before.file_type().is_socket() || before.uid() != unsafe { libc::geteuid() } {
         return Err("Foreign or linked compositor socket".into());
     }
@@ -102,6 +106,7 @@ fn safe_record(path: &Path) -> Result<fs::File> {
         .map_err(|e| e.to_string())?;
     let metadata = file.metadata().map_err(|e| e.to_string())?;
     if !metadata.is_file()
+        // SAFETY: geteuid reads effective credentials without taking pointers or changing them..
         || metadata.uid() != unsafe { libc::geteuid() }
         || metadata.nlink() != 1
         || metadata.mode() & 0o7777 != 0o600

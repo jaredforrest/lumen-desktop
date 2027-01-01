@@ -81,6 +81,7 @@ fn read_metadata(
     )?;
     let meta = stat_fd(&descriptor)?;
     if meta.st_mode & libc::S_IFMT != libc::S_IFREG
+        // SAFETY: getuid reads the real UID without taking pointers or requiring privileges..
         || meta.st_uid != unsafe { libc::getuid() }
         || meta.st_size > 65536
         || mount_id(descriptor.as_raw_fd())? != mount

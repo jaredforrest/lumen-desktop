@@ -114,6 +114,7 @@ fn start_action(
     )
 }
 fn main() {
+    // SAFETY: Set only permission bits at process startup before serving previews.
     unsafe { libc::umask(0o077) };
     install_stop_handler();
     let Ok(session) = PreviewSession::new() else {

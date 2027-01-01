@@ -150,6 +150,7 @@ impl Deletion<'_> {
         }
         self.delete_staged(stage, moved, moved_meta)?;
         let stage = name(OsStr::new(&stage_name))?;
+        // SAFETY: The live recovery descriptor anchors the terminated stage name.
         if unsafe { libc::unlinkat(recovery.as_raw_fd(), stage.as_ptr(), libc::AT_REMOVEDIR) } != 0
         {
             return Err(std::io::Error::last_os_error().to_string());

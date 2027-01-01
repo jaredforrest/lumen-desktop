@@ -3,7 +3,7 @@ use serde_json::{Value, json};
 use std::ffi::CString;
 use std::fs::File;
 use std::io::{BufRead, Write};
-use std::os::fd::{AsRawFd, FromRawFd};
+use std::os::fd::AsRawFd;
 use std::os::unix::ffi::OsStrExt;
 use std::path::Path;
 

@@ -113,6 +113,7 @@ fn poll(events: &UnixStream, lifecycle: &Lifecycle) -> Result<Option<Vec<libc::p
             revents: 0,
         });
     }
+    // SAFETY: polls is an exclusive contiguous array of exactly the supplied number of pollfds.
     let status = unsafe { libc::poll(polls.as_mut_ptr(), polls.len() as libc::nfds_t, 1000) };
     if status < 0 {
         if std::io::Error::last_os_error().kind() == std::io::ErrorKind::Interrupted {

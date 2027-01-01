@@ -16,6 +16,7 @@ fn random_token()->Result<String>{
 fn shell_process(pid:u32)->Option<(u64,u64,u64)>{
     if pid==0{return None;}
     let root=PathBuf::from(format!("/proc/{pid}"));
+    // SAFETY: getuid reads the real UID without taking pointers or requiring privileges..
     if fs::metadata(&root).ok()?.uid()!=unsafe{libc::getuid()}{return None;}
     let exe=fs::canonicalize(root.join("exe")).ok()?;
     if !exe.file_name()?.to_string_lossy().contains("quickshell"){return None;}

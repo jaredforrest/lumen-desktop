@@ -10,10 +10,12 @@ impl Drop for Directory {
 struct Peer(libc::pid_t);
 impl Peer {
     fn new() -> Self {
+        // SAFETY: Only pause and _exit run on the child path after fork.
         let pid = unsafe { libc::fork() };
         assert!(pid >= 0);
         if pid == 0 {
             // No allocation, Rust destructors or exec transition in the child.
+            // SAFETY: Both calls are async-signal-safe and _exit bypasses Rust cleanup.
             unsafe {
                 libc::pause();
                 libc::_exit(0)
@@ -25,8 +27,10 @@ impl Peer {
 impl Drop for Peer {
     fn drop(&mut self) {
         // This is our unreaped child; no other path waits on this PID.
+        // SAFETY: The peer remains our unreaped child until the wait below.
         unsafe { libc::kill(self.0, libc::SIGKILL) };
         loop {
+            // SAFETY: A null status discards the status of this specific peer child.
             let result = unsafe { libc::waitpid(self.0, std::ptr::null_mut(), 0) };
             if result == self.0
                 || result < 0
@@ -61,7 +65,7 @@ fn ordered_batch_preserves_focus_and_aba_without_intermediate_durable_publicatio
     let mut lifecycle = Lifecycle::default();
     lifecycle.refresh(&identity, &nodes);
     let before = lifecycle.native_observation().unwrap()["inventoryWitness"].clone();
-    let session = SessionEnd::new(unsafe { libc::getpid() } as u32);
+    let session = SessionEnd::new(std::process::id());
     let protocol = Cooperative;
     let store = Some(observation_store(&directory, &identity));
     let journal = store

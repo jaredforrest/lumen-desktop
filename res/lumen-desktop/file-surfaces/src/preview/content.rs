@@ -17,7 +17,7 @@ pub(super) fn run_content(
     let deadline = Instant::now() + Duration::from_secs(75);
     let status = loop {
         if cancel.load(Ordering::SeqCst) {
-            // try_wait has not reaped this child, so its process-group ID cannot be reused.
+            // SAFETY: The unreaped group leader pins the process group until wait.
             unsafe { libc::killpg(child.id() as i32, libc::SIGKILL) };
             let _ = child.wait();
             reader_stop.store(true, Ordering::SeqCst);
@@ -28,6 +28,7 @@ pub(super) fn run_content(
         match child.try_wait() {
             Ok(Some(status)) => break status,
             Ok(None) if Instant::now() >= deadline => {
+                // SAFETY: The unreaped group leader pins the process group until wait.
                 unsafe { libc::killpg(child.id() as i32, libc::SIGKILL) };
                 let _ = child.wait();
                 reader_stop.store(true, Ordering::SeqCst);
@@ -83,8 +84,10 @@ fn nonblocking_output(child: &mut Child) -> Result<ChildStdout, Unavailable> {
         .ok_or_else(|| unavailable("provider_failure", "The content provider is unavailable"))?;
     // A helper may leave descendants with its stdout pipe open. Read without a
     // blocking join so an exited leader cannot strand the preview worker.
+    // SAFETY: The output pipe remains owned and F_GETFL requires no third argument.
     let flags = unsafe { libc::fcntl(output.as_raw_fd(), libc::F_GETFL) };
     if flags < 0
+        // SAFETY: F_SETFL takes integer flags on the same live pipe.
         || unsafe { libc::fcntl(output.as_raw_fd(), libc::F_SETFL, flags | libc::O_NONBLOCK) } < 0
     {
         let _ = child.kill();

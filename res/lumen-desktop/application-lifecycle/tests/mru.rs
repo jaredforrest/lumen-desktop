@@ -55,6 +55,7 @@ fn diagnostic(stage: &str, clients: &mut Clients, lifecycle: &Lifecycle) -> Valu
         };
         let observed = lifecycle.processes.get(&pid).map(|process| {
             let mut fd = libc::pollfd { fd: process.handle.as_raw_fd(), events: libc::POLLIN, revents: 0 };
+            // SAFETY: One initialized pollfd is passed by exclusive reference.
             let result = unsafe { libc::poll(&mut fd, 1, 0) };
             let error = (result < 0).then(|| std::io::Error::last_os_error().to_string());
             json!({"identity": process.identity, "pollResult": result, "revents": fd.revents, "pollError": error})

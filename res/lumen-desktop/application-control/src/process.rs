@@ -8,6 +8,7 @@ pub(super) fn identity(pid: u64) -> Result<Value> {
     let root = PathBuf::from(format!("/proc/{pid}"));
     let start = procfs::verified_start(
         &root,
+        // SAFETY: getuid reads the real UID without taking pointers or requiring privileges..
         || unsafe { libc::getuid() },
         "Privileged application processes cannot be terminated here",
     )?;
@@ -23,13 +24,16 @@ pub(super) fn identity(pid: u64) -> Result<Value> {
     Ok(json!({"pid":pid,"start":start,"device":info.dev(),"inode":info.ino()}))
 }
 pub(super) fn pidfd(pid: u64) -> Result<OwnedFd> {
+    // SAFETY: pidfd_open takes only the numeric pid and zero flags.
     let fd = unsafe { libc::syscall(libc::SYS_pidfd_open, pid as libc::pid_t, 0) };
     if fd < 0 {
         return Err("Safe process handles are unavailable on this system".into());
     }
+    // SAFETY: Successful pidfd_open transfers one fresh descriptor to this owner.
     Ok(unsafe { OwnedFd::from_raw_fd(fd as i32) })
 }
 pub(super) fn terminate(fd: &OwnedFd) -> Result<bool> {
+    // SAFETY: OwnedFd pins the target and null siginfo selects kernel-generated signal data.
     let status = unsafe {
         libc::syscall(
             libc::SYS_pidfd_send_signal,

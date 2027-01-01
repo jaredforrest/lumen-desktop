@@ -40,6 +40,7 @@ fn transfer(stream: &UnixStream, bytes: &mut [u8], write: bool, deadline: Instan
             events: if write { libc::POLLOUT } else { libc::POLLIN },
             revents: 0,
         };
+        // SAFETY: fd is one initialized pollfd and remains exclusively borrowed until poll returns.
         let result = unsafe {
             libc::poll(
                 &mut fd,
@@ -110,6 +111,7 @@ pub fn drain(stream: &mut UnixStream) -> Result<Vec<(u32, Value)>> {
             return Err("Compositor event drain deadline expired".into());
         }
         let mut header = [0u8; 14];
+        // SAFETY: The socket is live and the header array spans the entire peek buffer.
         let count = unsafe {
             libc::recv(
                 stream.as_raw_fd(),
@@ -137,6 +139,7 @@ pub fn drain(stream: &mut UnixStream) -> Result<Vec<(u32, Value)>> {
         if count == 14 {
             let frame = frame_size(&header, bytes)?;
             let mut available: libc::c_int = 0;
+            // SAFETY: FIONREAD expects an aligned writable int on this live stream.
             if unsafe { libc::ioctl(stream.as_raw_fd(), libc::FIONREAD, &mut available) } < 0 {
                 return Err(io::Error::last_os_error().to_string());
             }
@@ -165,6 +168,7 @@ fn frame_size(header: &[u8; 14], bytes: usize) -> Result<usize> {
     Ok(frame)
 }
 fn exchange(stream: &UnixStream, part: &mut [u8], write: bool) -> isize {
+    // SAFETY: The stream stays open and part is exclusive for the exact send or receive length.
     unsafe {
         if write {
             libc::send(

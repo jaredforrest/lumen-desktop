@@ -42,6 +42,7 @@ fn credentials(
         gid: 0,
     };
     let mut len = std::mem::size_of::<libc::ucred>() as libc::socklen_t;
+    // SAFETY: SO_PEERCRED receives an exclusive ucred and its exact storage size.
     if unsafe {
         libc::getsockopt(
             socket.as_raw_fd(),
@@ -61,6 +62,7 @@ fn credentials(
 fn query(path: &Path) -> Result<(Value, String), String> {
     let before =
         fs::symlink_metadata(path).map_err(|_| "Native keyboard connection unavailable")?;
+    // SAFETY: geteuid reads effective credentials without taking pointers or changing them..
     if !before.file_type().is_socket() || before.uid() != unsafe { libc::geteuid() } {
         return Err("Native keyboard socket ownership unavailable".into());
     }

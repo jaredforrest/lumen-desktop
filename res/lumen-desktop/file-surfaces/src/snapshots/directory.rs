@@ -58,6 +58,7 @@ fn private_base(runtime: Option<&Path>) -> Result<PathBuf, crate::captured::Unav
     };
     let runtime = runtime.ok_or_else(unavailable)?;
     let info = fs::symlink_metadata(runtime).map_err(|_| unavailable())?;
+    // SAFETY: geteuid reads effective credentials without taking pointers or changing them..
     if !info.is_dir() || info.uid() != unsafe { libc::geteuid() } || info.mode() & 0o077 != 0 {
         return Err(unavailable());
     }
@@ -98,6 +99,7 @@ fn prune(base: &Path) -> Result<(), crate::captured::Unavailable> {
         };
         if !info.is_dir()
             || info.file_type().is_symlink()
+            // SAFETY: geteuid reads effective credentials without taking pointers or changing them..
             || info.uid() != unsafe { libc::geteuid() }
         {
             continue;

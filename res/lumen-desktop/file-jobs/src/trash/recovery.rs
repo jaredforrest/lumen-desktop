@@ -14,6 +14,7 @@ impl Trash {
         inner.root_identity = Some(current);
         if create {
             let name = name(OsStr::new(".lumen-deletion"))?;
+            // SAFETY: root remains open and the directory name is a terminated component.
             if unsafe { libc::mkdirat(root.as_raw_fd(), name.as_ptr(), 0o700) } == 0 {
                 root.sync_all().map_err(|error| error.to_string())?;
             } else if std::io::Error::last_os_error().raw_os_error() != Some(libc::EEXIST) {

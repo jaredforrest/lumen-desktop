@@ -12,15 +12,19 @@ pub(crate) fn open_at(
     mode: libc::mode_t,
 ) -> JobResult<File> {
     let path = name(path)?;
+    // SAFETY: path is terminated and the variadic creation mode is always supplied.
     let fd = unsafe { libc::openat(parent, path.as_ptr(), flags | libc::O_CLOEXEC, mode) };
     if fd < 0 {
         return Err(std::io::Error::last_os_error().to_string());
     }
+    // SAFETY: Only a successfully opened descriptor is transferred once to File.
     Ok(unsafe { File::from_raw_fd(fd) })
 }
 
 pub(crate) fn stat_fd(file: &File) -> JobResult<libc::stat> {
+    // SAFETY: All Linux stat integer fields permit zero initialization.
     let mut info: libc::stat = unsafe { std::mem::zeroed() };
+    // SAFETY: The File keeps its fd open and info is exclusive writable stat storage.
     if unsafe { libc::fstat(file.as_raw_fd(), &mut info) } != 0 {
         return Err(std::io::Error::last_os_error().to_string());
     }
@@ -54,6 +58,7 @@ pub(crate) fn directory(parent: libc::c_int, path: &OsStr, secure: bool) -> JobR
         0,
     )?;
     let info = stat_fd(&file)?;
+    // SAFETY: getuid reads the real UID without taking pointers or requiring privileges..
     if secure && (info.st_uid != unsafe { libc::getuid() } || info.st_mode & 0o022 != 0) {
         return Err("Trash directories must be owned and writable only by this user".into());
     }
@@ -76,6 +81,7 @@ pub(crate) fn rename_exact(
 ) -> JobResult<()> {
     let source = name(OsStr::new(source))?;
     let target = name(OsStr::new(target))?;
+    // SAFETY: Both directories stay open and both names are terminated through rename.
     if unsafe {
         libc::renameat2(
             source_dir.as_raw_fd(),
@@ -93,6 +99,7 @@ pub(crate) fn rename_exact(
 
 pub(crate) fn mkdir_at(parent: &File, item: &str) -> JobResult<()> {
     let item = name(OsStr::new(item))?;
+    // SAFETY: The parent descriptor is borrowed and item is a live terminated component.
     if unsafe { libc::mkdirat(parent.as_raw_fd(), item.as_ptr(), 0o700) } != 0 {
         return Err(std::io::Error::last_os_error().to_string());
     }
@@ -119,6 +126,7 @@ pub(crate) fn remove_at(
     } else {
         0
     };
+    // SAFETY: The parent descriptor and C item name remain live through unlink.
     if unsafe { libc::unlinkat(parent.as_raw_fd(), item.as_ptr(), flags) } != 0 {
         return Err(std::io::Error::last_os_error().to_string());
     }

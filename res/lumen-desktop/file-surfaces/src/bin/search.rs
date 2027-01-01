@@ -106,6 +106,7 @@ fn serve(
     let _ = session.requests.close();
 }
 fn run() -> lumen_file_surfaces::search::Result<()> {
+    // SAFETY: Set the private creation mask before accepting search requests.
     unsafe {
         libc::umask(0o077);
     }

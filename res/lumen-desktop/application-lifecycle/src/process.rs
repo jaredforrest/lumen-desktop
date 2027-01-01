@@ -14,6 +14,7 @@ fn identify_process(pid: u32, source_only: bool) -> Result<Value> {
     let root = PathBuf::from(format!("/proc/{pid}"));
     let start = procfs::verified_start(
         &root,
+        // SAFETY: getuid reads the real UID without taking pointers or requiring privileges..
         || unsafe { libc::getuid() },
         "Privileged application processes cannot be observed here",
     )?;
@@ -30,10 +31,12 @@ fn identify_process(pid: u32, source_only: bool) -> Result<Value> {
     Ok(json!({"pid":pid,"start":start,"device":info.dev(),"inode":info.ino()}))
 }
 pub(super) fn pidfd(pid: u32) -> Result<OwnedFd> {
+    // SAFETY: pidfd_open receives the Linux pid argument and zero flags, without pointers.
     let fd = unsafe { libc::syscall(libc::SYS_pidfd_open, pid as libc::pid_t, 0) };
     if fd < 0 {
         return Err(std::io::Error::last_os_error().to_string());
     }
+    // SAFETY: A successful pidfd_open produces a fresh descriptor taken exactly once.
     Ok(unsafe { OwnedFd::from_raw_fd(fd as i32) })
 }
 pub(super) fn exited(fd: &OwnedFd) -> bool {
@@ -42,6 +45,7 @@ pub(super) fn exited(fd: &OwnedFd) -> bool {
         events: libc::POLLIN,
         revents: 0,
     };
+    // SAFETY: entry is one writable initialized pollfd referencing the borrowed pidfd.
     (unsafe { libc::poll(&mut entry, 1, 0) }) != 0
 }
 pub fn valid_app_id(value: &str) -> bool {

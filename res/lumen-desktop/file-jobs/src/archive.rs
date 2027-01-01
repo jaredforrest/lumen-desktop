@@ -19,9 +19,11 @@ impl Drop for Staging {
 fn space_available(directory: &Path) -> JobResult<()> {
     let name = CString::new(directory.as_os_str().as_bytes()).map_err(|e| e.to_string())?;
     let mut stat = std::mem::MaybeUninit::<libc::statvfs>::uninit();
+    // SAFETY: name is terminated and stat reserves one aligned statvfs output.
     if unsafe { libc::statvfs(name.as_ptr(), stat.as_mut_ptr()) } != 0 {
         return Err(std::io::Error::last_os_error().to_string());
     }
+    // SAFETY: Successful statvfs initialized the output structure.
     let stat = unsafe { stat.assume_init() };
     if u128::from(stat.f_bavail) * u128::from(stat.f_frsize) < 64 * 1024 * 1024 {
         return Err("Not enough free space to extract this ZIP; partial files were removed".into());
@@ -56,7 +58,7 @@ pub fn extract(
         .mode(0o700)
         .create(&stage.0)
         .map_err(|e| e.to_string())?;
-    let reader = Reader::open(&input)?;
+    let reader = Reader::open(input)?;
     let mut entries = 0;
     loop {
         progress(source, 0)?;

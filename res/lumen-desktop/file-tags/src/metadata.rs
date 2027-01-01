@@ -10,6 +10,7 @@ pub(super) fn read_raw_path(path: &Path) -> std::io::Result<Option<Vec<u8>>> {
     let path = cpath(path).map_err(std::io::Error::other)?;
     let attribute = ATTRIBUTE;
     let mut raw = vec![0_u8; MAX_RAW + 1];
+    // SAFETY: Both C strings outlive the call and raw has raw.len() writable bytes.
     let length = unsafe {
         libc::lgetxattr(
             path.as_ptr(),
@@ -24,6 +25,7 @@ pub(super) fn read_raw_path(path: &Path) -> std::io::Result<Option<Vec<u8>>> {
 pub(super) fn read_raw_fd(file: &File) -> std::io::Result<Option<Vec<u8>>> {
     let attribute = ATTRIBUTE;
     let mut raw = vec![0_u8; MAX_RAW + 1];
+    // SAFETY: File owns the fd, ATTRIBUTE is terminated and the output length matches raw.
     let length = unsafe {
         libc::fgetxattr(
             file.as_raw_fd(),

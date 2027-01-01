@@ -1,10 +1,6 @@
 use super::*;
 #[test]
 fn scoped_search_filters_ranking_and_dirty_changes() {
-    // This test checks the index and query contract without a packaged tag service.
-    unsafe {
-        std::env::set_var("LUMEN_FILE_TAGS_BIN", "cat");
-    }
     assert_eq!(normalize("Straße É"), "strasse e");
     let temp = tempfile::tempdir().unwrap();
     let root = temp.path().join("files");
@@ -17,6 +13,7 @@ fn scoped_search_filters_ranking_and_dirty_changes() {
         Arc::new(|_| {}),
     )
     .unwrap();
+    *index.tags.lock().unwrap() = LineService::new("cat");
     assert!(index.begin_scan(true));
     index.scan();
     let registered = (0..3)

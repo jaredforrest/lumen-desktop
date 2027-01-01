@@ -168,6 +168,7 @@ impl Deletion<'_> {
         }
         drop(stage);
         let stage = name(OsStr::new(stage_name))?;
+        // SAFETY: Recovery stays open and stage is a terminated relative directory name.
         if unsafe { libc::unlinkat(recovery.as_raw_fd(), stage.as_ptr(), libc::AT_REMOVEDIR) } != 0
         {
             return Err(std::io::Error::last_os_error().to_string());

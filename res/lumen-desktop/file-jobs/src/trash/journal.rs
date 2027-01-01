@@ -72,6 +72,7 @@ impl Trash {
             output.sync_all().map_err(|error| error.to_string())?;
             let source = name(OsStr::new(&temporary))?;
             let target = name(OsStr::new("journal.json"))?;
+            // SAFETY: Both terminated names remain valid during the anchored journal rename.
             if unsafe {
                 libc::renameat(
                     recovery.as_raw_fd(),
@@ -87,6 +88,7 @@ impl Trash {
             Ok(())
         })();
         let temporary = name(OsStr::new(&temporary))?;
+        // SAFETY: temporary is a terminated name relative to the open recovery directory.
         unsafe {
             libc::unlinkat(recovery.as_raw_fd(), temporary.as_ptr(), 0);
         }
@@ -102,6 +104,7 @@ impl Trash {
             )?;
             let info = stat_fd(&journal)?;
             if info.st_mode & libc::S_IFMT != libc::S_IFREG
+                // SAFETY: getuid reads the real UID without taking pointers or requiring privileges..
                 || info.st_uid != unsafe { libc::getuid() }
                 || info.st_mode & 0o077 != 0
             {
@@ -137,6 +140,7 @@ fn load_operations(recovery: &File) -> JobResult<Vec<Value>> {
     )?;
     let info = stat_fd(&journal)?;
     if info.st_mode & libc::S_IFMT != libc::S_IFREG
+        // SAFETY: getuid reads the real UID without taking pointers or requiring privileges..
         || info.st_uid != unsafe { libc::getuid() }
         || info.st_mode & 0o077 != 0
         || info.st_size > MAX_JOURNAL_BYTES as i64
