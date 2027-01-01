@@ -155,21 +155,22 @@ fn command(
         .arg(program("dbus-run-session", &values)?)
         .arg(format!("--config-file={}", config.display()))
         .arg("--")
-        .arg(env::current_exe()?)
+        .arg(env::current_exe()?);
+    command
         .arg("--sway")
         .arg(fs::canonicalize(&options.sway)?)
         .arg("--client")
         .arg(fs::canonicalize(&options.client)?)
         .arg("--keyboard")
-        .arg(keyboard)
+        .arg(keyboard);
+    command
         .arg("--state-bin")
         .arg(fs::canonicalize(&options.state)?)
         .arg("--output")
         .arg(output)
         .arg("--private")
-        .arg(private.path())
-        .env_clear()
-        .envs(values);
+        .arg(private.path());
+    command.env_clear().envs(values);
     if options.effects {
         command.arg("--effects");
     }

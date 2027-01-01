@@ -87,14 +87,16 @@ pub(super) fn outer(options: &Options) -> Result<()> {
         .arg("dbus-run-session")
         .arg(format!("--config-file={}", config.display()))
         .arg("--")
-        .arg(env::current_exe()?)
+        .arg(env::current_exe()?);
+    command
         .arg("--inside")
         .arg("--output")
         .arg(&options.output)
         .arg("--launcher")
         .arg(&options.launcher)
         .arg("--sway")
-        .arg(&options.sway)
+        .arg(&options.sway);
+    command
         .arg("--pointer-tool")
         .arg(&options.pointer)
         .env_clear()

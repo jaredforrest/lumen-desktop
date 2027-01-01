@@ -116,15 +116,15 @@ fn run_outer(options: &Options) -> Result<()> {
     command
         .arg(format!("--config-file={}", config.display()))
         .arg("--")
-        .arg(env::current_exe()?)
+        .arg(env::current_exe()?);
+    command
         .args(["--inner", "--launcher"])
         .arg(&options.launcher)
         .arg("--assets")
         .arg(&options.assets)
         .arg("--provider")
-        .arg(&options.provider)
-        .env_clear()
-        .envs(private_environment(root));
+        .arg(&options.provider);
+    command.env_clear().envs(private_environment(root));
     let output = command.output()?;
     if !output.status.success() {
         return Err(fail(format!(

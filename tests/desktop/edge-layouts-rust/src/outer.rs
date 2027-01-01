@@ -125,7 +125,8 @@ pub(super) fn isolate(
     command
         .arg("--")
         .arg(binary)
-        .args(["--inside", "--output", "/artifacts"])
+        .args(["--inside", "--output", "/artifacts"]);
+    command
         .arg("--sway")
         .arg(&pinned.sway)
         .arg("--pointer")
@@ -133,7 +134,8 @@ pub(super) fn isolate(
         .arg("--keyboard")
         .arg(&pinned.keyboard)
         .arg("--lock")
-        .arg(&pinned.lock)
+        .arg(&pinned.lock);
+    command
         .arg("--font-config")
         .arg(&pinned.fontconfig)
         .arg("--parent-namespaces")

@@ -32,7 +32,8 @@ pub(super) fn outer(options: &Options) -> Result<()> {
         .arg("120s")
         .arg("dbus-run-session")
         .arg("--")
-        .arg(env::current_exe()?)
+        .arg(env::current_exe()?);
+    command
         .arg("--inside")
         .arg("--launcher")
         .arg(&options.launcher)
@@ -41,7 +42,8 @@ pub(super) fn outer(options: &Options) -> Result<()> {
         .arg("--pointer-tool")
         .arg(&options.pointer)
         .arg("--output")
-        .arg(&options.output)
+        .arg(&options.output);
+    command
         .env_clear()
         .envs(private_environment(private.path()));
     if options.effects {

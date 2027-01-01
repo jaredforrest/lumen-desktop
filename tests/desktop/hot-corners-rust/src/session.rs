@@ -121,7 +121,8 @@ pub(super) fn outer(options: &Options) -> Result<()> {
         .arg(format!("--config-file={}", config.display()))
         .arg("--")
         .arg(env::current_exe()?)
-        .arg("--inside")
+        .arg("--inside");
+    command
         .arg("--sway")
         .arg(&options.sway)
         .arg("--pointer")
@@ -129,7 +130,8 @@ pub(super) fn outer(options: &Options) -> Result<()> {
         .arg("--keyboard")
         .arg(&options.keyboard)
         .arg("--lock")
-        .arg(&options.lock)
+        .arg(&options.lock);
+    command
         .arg("--output")
         .arg(output)
         .env_clear()

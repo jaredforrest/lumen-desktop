@@ -59,7 +59,8 @@ pub(super) fn command(
     command
         .arg(format!("--config-file={}", bus_config.display()))
         .arg("--")
-        .arg(env::current_exe()?)
+        .arg(env::current_exe()?);
+    command
         .arg("--inside")
         .arg("--source")
         .arg(fs::canonicalize(options.source.as_ref().unwrap())?)
@@ -68,7 +69,8 @@ pub(super) fn command(
         .arg("--sway")
         .arg(fs::canonicalize(options.sway.as_ref().unwrap())?)
         .arg("--output")
-        .arg(out)
+        .arg(out);
+    command
         .env("HOME", runtime.path())
         .env("XDG_RUNTIME_DIR", runtime.path());
     if options.startup_timing {
