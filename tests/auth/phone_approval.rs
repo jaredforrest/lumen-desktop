@@ -168,7 +168,12 @@ fn main() {
         std::os::unix::fs::symlink(env::current_exe().unwrap(), name).unwrap();
     }
     std::os::unix::fs::symlink(run(&["which", "setfacl"]), "setfacl").unwrap();
-    fs::write("policy",r#"{"listen":"100.99.1.1:8794","phone":"100.99.1.2","node":"fixture","owner":1,"requester":"root","unit":"fixture.service","title":"Check","detail":"No host action"}"#).unwrap();
+    let policy = concat!(
+        r#"{"listen":"100.99.1.1:8794","phone":"100.99.1.2","node":"fixture","#,
+        r#""owner":1,"requester":"root","unit":"fixture.service","#,
+        r#""title":"Check","detail":"No host action"}"#,
+    );
+    fs::write("policy", policy).unwrap();
     for expected in ["Denied", "Completed", "Action failed"] {
         exercise(&bin, &tmp, expected);
     }

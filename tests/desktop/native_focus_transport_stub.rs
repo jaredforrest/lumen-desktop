@@ -58,7 +58,8 @@ fn main() {
         let line = line.unwrap();
         if line.contains("\"action\":\"status\"") {
             emit(
-                "{\"available\":true,\"sessionEpoch\":\"synthetic-owned-epoch\",\"applications\":[],\"activationHistory\":[],\"nativeWindows\":[]}",
+                "{\"available\":true,\"sessionEpoch\":\"synthetic-owned-epoch\",\"applications\":[],\
+                    \"activationHistory\":[],\"nativeWindows\":[]}",
             );
             continue;
         }
@@ -77,17 +78,21 @@ fn main() {
             "malformed" => emit("{"),
             "unavailable" => emit("{\"available\":false}"),
             "wrong-id" => emit(
-                "{\"available\":true,\"sessionEpoch\":\"synthetic-owned-epoch\",\"result\":{\"nativeFocus\":{\"requestId\":\"wrong-owned-request\",\"requested\":true}}}",
+                "{\"available\":true,\"sessionEpoch\":\"synthetic-owned-epoch\",\
+                    \"result\":{\"nativeFocus\":{\"requestId\":\"wrong-owned-request\",\"requested\":true}}}",
             ),
             "stall" => {}
             "exit" => return,
             _ => {
                 emit(&format!(
-                    "{{\"available\":true,\"sessionEpoch\":\"synthetic-owned-epoch\",\"result\":{{\"nativeFocus\":{{\"requestId\":\"{request}\",\"requested\":true}}}}}}"
+                    "{{\"available\":true,\"sessionEpoch\":\"synthetic-owned-epoch\",\
+                        \"result\":{{\"nativeFocus\":{{\"requestId\":\"{request}\",\"requested\":true}}}}}}"
                 ));
                 if count >= 2 || generation > 0 {
                     emit(
-                        "{\"available\":true,\"sessionEpoch\":\"synthetic-owned-epoch\",\"result\":{\"nativeFocus\":{\"requestId\":\"unsolicited-idle-result\",\"requested\":true}}}",
+                        "{\"available\":true,\"sessionEpoch\":\"synthetic-owned-epoch\",\
+                            \"result\":{\"nativeFocus\":{\"requestId\":\"unsolicited-idle-result\",\
+                            \"requested\":true}}}",
                     );
                 }
             }

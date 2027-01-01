@@ -16,7 +16,9 @@ fn main() -> io::Result<()> {
     let serial = if before.contains("\"serial\":0") { 1 } else { 2 };
     if serial == 1 { unsafe { signal(15, terminate); } }
     let reported = if serial == 1 { "retired" } else { "fresh" };
-    println!("{{\"available\":true,\"rows\":[{{\"kind\":\"audio-input\",\"reportedApplication\":\"{reported}\",\"attribution\":\"Synthetic private lifecycle\"}}],\"coverage\":\"Synthetic only\"}}");
+    println!("{{\"available\":true,\"rows\":[{{\"kind\":\"audio-input\",\
+        \"reportedApplication\":\"{reported}\",\"attribution\":\"Synthetic private lifecycle\"}}],\
+        \"coverage\":\"Synthetic only\"}}");
     io::stdout().flush()?;
     fs::write(counter, format!("{{\"serial\":{serial}}}"))?;
     if serial == 1 {

@@ -14,7 +14,8 @@ fn main() -> io::Result<()> {
     } else {
         let corners = fs::read_to_string(saved).unwrap_or_else(|_| {
             let disabled = r#"{"action":"disabled","modifiers":[],"allowFullscreen":false,"allowAdjacent":false}"#;
-            format!("{{\"top-left\":{disabled},\"top-right\":{disabled},\"bottom-left\":{disabled},\"bottom-right\":{disabled}}}")
+            format!("{{\"top-left\":{disabled},\"top-right\":{disabled},\"bottom-left\":{disabled},\
+                \"bottom-right\":{disabled}}}")
         });
         println!("{{\"corners\":{corners},\"nativeAvailable\":true}}");
     }

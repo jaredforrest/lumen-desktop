@@ -10,7 +10,10 @@ fn typed_json_adapter() {
         let data = root.join("data.json");
         fs::write(
             &data,
-            r#"{"numbers":[1,2,3],"words":["one","two"],"details":{"label":"loaded"},"inlineJson":{"deep":{"ok":true}}}"#,
+            concat!(
+                r#"{"numbers":[1,2,3],"words":["one","two"],"#,
+                r#""details":{"label":"loaded"},"inlineJson":{"deep":{"ok":true}}}"#,
+            ),
         )?;
         fs::write(
             root.join("shell.qml"),
