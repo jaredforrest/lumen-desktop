@@ -7,16 +7,8 @@ fn sshkey(f: &Harness, name: &str) -> Result<PathBuf> {
     )?;
     Ok(key)
 }
-fn descendants(pid: u32) -> Result<Vec<u32>> {
-    let mut result = vec![];
-    for child in fs::read_to_string(format!("/proc/{pid}/task/{pid}/children"))?.split_whitespace()
-    {
-        let child = child.parse()?;
-        result.extend(descendants(child)?);
-        result.push(child);
-    }
-    Ok(result)
-}
+#[path = "workers.rs"]
+mod workers;
 fn remote_command(f: &mut Harness, name: &str, marker: &str) -> Result<()> {
     let terminal = wait("actual SSH terminal", || {
         Ok(f.semantics()?
@@ -160,14 +152,7 @@ fn interrupt(f: &mut Harness, server: usize) -> Result<()> {
     })?;
     remote_command(f, "ssh-command-receipt", "lumen-native-ssh-receipt")?;
     let offset = f.log("remmina.log").len();
-    let pid = f.children[server].id();
-    let workers = descendants(pid)?;
-    ensure(!workers.is_empty(), "No owned SSH connection workers")?;
-    for worker in workers {
-        unsafe {
-            libc::kill(worker as i32, libc::SIGKILL);
-        }
-    }
+    workers::interrupt(&mut f.children[server])?;
     wait("SSH connection worker failure", || {
         let log = f.log("remmina.log");
         Ok(["Remove socket fd from event context", "Close SSH shell"]

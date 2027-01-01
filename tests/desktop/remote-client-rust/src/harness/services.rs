@@ -44,12 +44,7 @@ fn keyring(f: &mut Harness) -> Result<()> {
         .stdin(Stdio::piped())
         .stdout(Stdio::from(log.try_clone()?))
         .stderr(Stdio::from(log));
-    unsafe {
-        command.pre_exec(|| {
-            libc::setsid();
-            Ok(())
-        });
-    }
+    super::process::isolate(&mut command);
     let mut keyring = command.spawn()?;
     keyring
         .stdin
