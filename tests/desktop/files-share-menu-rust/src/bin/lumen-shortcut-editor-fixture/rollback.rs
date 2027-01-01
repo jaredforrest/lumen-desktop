@@ -69,8 +69,7 @@ pub(super) fn refusals(
 pub(super) fn verify_malformed(
     editor: &Editor,
     evidence: &mut Vec<Value>,
-    default_bundle: &Value,
-    new_bundle: &Value,
+    (default_bundle, new_bundle): (&Value, &Value),
     mode: &str,
     response: &Value,
 ) -> Result<()> {
@@ -128,8 +127,7 @@ pub(super) fn malformed(
         rollback::verify_malformed(
             editor,
             evidence,
-            default_bundle,
-            new_bundle,
+            (default_bundle, new_bundle),
             mode,
             &response,
         )?;

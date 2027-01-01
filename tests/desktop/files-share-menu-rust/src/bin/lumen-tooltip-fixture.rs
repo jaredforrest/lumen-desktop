@@ -30,20 +30,7 @@ fn run(options: &Options) -> Result<()> {
     Ok(())
 }
 fn main() {
-    let result = (|| -> Result<()> {
-        let options = options()?;
-        if options.run {
-            run(&options)
-        } else if options.inside {
-            inner_with_timeout(&options, 60)
-        } else {
-            outer(&options)
-        }
-    })();
-    if let Err(error) = result {
-        eprintln!("FAIL tooltip acceptance: {error}");
-        std::process::exit(1)
-    }
+    acceptance("tooltip acceptance", run);
 }
 
 fn environment(options: &Options) -> Result<std::collections::BTreeMap<String, String>> {
@@ -141,19 +128,8 @@ fn launch(
     case: &std::path::Path,
     qml: PathBuf,
 ) -> Result<Value> {
-    let output = Command::new("timeout")
-        .args(["20s", "quickshell", "-p"])
-        .arg(&qml)
-        .env_clear()
-        .envs(values)
-        .output()?;
-    let log = String::from_utf8_lossy(&output.stdout).to_string()
-        + &String::from_utf8_lossy(&output.stderr);
-    fs::write(case.join("qml.log"), &log)?;
-    require(
-        output.status.success(),
-        &format!("Tooltip input failed {log}"),
-    )?;
+    let (status, log) = run_qml(values, case, &qml)?;
+    require(status.success(), &format!("Tooltip input failed {log}"))?;
     require(
         ![
             "warn",
