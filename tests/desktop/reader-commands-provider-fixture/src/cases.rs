@@ -34,7 +34,7 @@ pub(super) fn authority(
         "Typed command did not dispatch to unique provider",
     )?;
     checks.push("unique owned provider actual typed command");
-    write_state(root, true, true, 2)?;
+    write_state(root, LockState::Locked, 2)?;
     let (code, value) = run_client(enabled, root, address, &["read-all"])?;
     expect(
         code == 1 && value["reason"] == "session_unavailable" && commands(root)?.len() == 1,
@@ -50,7 +50,7 @@ pub(super) fn unknown(
     address: &str,
     checks: &mut Vec<&'static str>,
 ) -> Result<()> {
-    write_state(root, false, true, 3)?;
+    write_state(root, LockState::Unavailable, 3)?;
     let (code, value) = run_client(enabled, root, address, &["where-am-i"])?;
     expect(
         code == 1 && value["reason"] == "session_unavailable" && commands(root)?.len() == 1,
@@ -72,7 +72,7 @@ pub(super) fn transition(
     address: &str,
     checks: &mut Vec<&'static str>,
 ) -> Result<()> {
-    write_state(root, true, false, 1)?;
+    write_state(root, LockState::Unlocked, 1)?;
     File::create(root.join("lock-on-list"))?;
     let (code, value) = run_client(enabled, root, address, &["where-am-i"])?;
     expect(
@@ -90,7 +90,7 @@ pub(super) fn timeout(
     address: &str,
     checks: &mut Vec<&'static str>,
 ) -> Result<()> {
-    write_state(root, true, false, 1)?;
+    write_state(root, LockState::Unlocked, 1)?;
     File::create(root.join("hang-list"))?;
     let started = Instant::now();
     let (code, value) = run_client(enabled, root, address, &["where-am-i"])?;
@@ -133,7 +133,7 @@ pub(super) fn retired(
     address: &str,
     checks: &mut Vec<&'static str>,
 ) -> Result<()> {
-    write_state(root, true, false, 1)?;
+    write_state(root, LockState::Unlocked, 1)?;
     File::create(root.join("drop-name"))?;
     let (code, value) = run_client(enabled, root, address, &["where-am-i"])?;
     expect(

@@ -1,10 +1,10 @@
 use super::*;
 
+const BUS:(&str,&str,&str)=("org.freedesktop.DBus","/org/freedesktop/DBus","org.freedesktop.DBus");
+
 async fn bus_call<T, B>(
     conn: &Connection,
-    dest: &str,
-    path: &str,
-    interface: &str,
+    (dest,path,interface): (&str,&str,&str),
     method: &str,
     body: &B,
 ) -> Result<T>
@@ -18,9 +18,7 @@ where
 async fn owner(conn: &Connection) -> bool {
     bus_call::<bool, _>(
         conn,
-        "org.freedesktop.DBus",
-        "/org/freedesktop/DBus",
-        "org.freedesktop.DBus",
+        BUS,
         "NameHasOwner",
         &(NAME,),
     )
@@ -35,14 +33,12 @@ pub(super) async fn wait_owner(conn: &Connection, present: bool) -> Result<()> {
         }
         sleep(Duration::from_millis(20)).await;
     }
-    Err("Private power provider did not reach expected owner state".into())
+    Err(format!("Private {PROVIDER} provider did not reach expected owner state").into())
 }
 pub(super) async fn set_case(conn: &Connection, value: &str) -> Result<()> {
     bus_call::<(), _>(
         conn,
-        NAME,
-        ROOT,
-        "org.lumen.TestPower",
+        (NAME,ROOT,TEST_INTERFACE),
         "SetCase",
         &(value,),
     )
@@ -53,16 +49,14 @@ pub(super) async fn connect(address: &str) -> Result<Connection> {
     let conn = zbus::connection::Builder::address(address)?.build().await?;
     let names: Vec<String> = bus_call(
         &conn,
-        "org.freedesktop.DBus",
-        "/org/freedesktop/DBus",
-        "org.freedesktop.DBus",
+        BUS,
         "ListActivatableNames",
         &(),
     )
     .await?;
     expect(
         names == ["org.freedesktop.DBus"],
-        "Private power bus can activate non-bus services",
+        &format!("Private {PROVIDER} bus can activate non-bus services"),
     )?;
     Ok(conn)
 }

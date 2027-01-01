@@ -29,13 +29,13 @@ impl Drop for Processes {
         }
     }
 }
-use session::{guard_daemon, private_bus};
+use session::private_bus;
 struct SwayServer {
     stopping: Arc<AtomicBool>,
     worker: Option<JoinHandle<()>>,
     peers: Arc<Mutex<Vec<JoinHandle<()>>>>,
 }
-use client::{command_env, commands, run_client, write_state};
+use client::{LockState, command_env, commands, run_client, write_state};
 fn expect(ok: bool, detail: &str) -> Result<()> {
     if ok { Ok(()) } else { Err(detail.into()) }
 }
@@ -63,7 +63,7 @@ async fn run(disabled: PathBuf, enabled: PathBuf, output: PathBuf) -> Result<()>
         activatable == ["org.freedesktop.DBus"],
         "Private reader bus can activate host services",
     )?;
-    write_state(root, true, false, 1)?;
+    write_state(root, LockState::Unlocked, 1)?;
     let _sway = SwayServer::start(root)?;
     let mut checks = Vec::new();
     cases::guardrails(&disabled, &enabled, root, &address, &mut checks)?;
@@ -86,8 +86,11 @@ async fn main() -> Result<()> {
 }
 mod cases;
 mod client;
+#[path = "../../fixture-support/providers/guard.rs"]
+mod guard;
 mod orca;
 mod session;
+use guard::guard_daemon;
 mod sway;
 
 fn exercise(
