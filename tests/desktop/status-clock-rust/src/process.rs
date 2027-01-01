@@ -14,14 +14,11 @@ pub(super) fn resolve_command(program: &Path, path: &str) -> Result<PathBuf> {
 pub(super) fn launcher_environment(launcher: &Path) -> Result<BTreeMap<String, String>> {
     let output = Command::new(launcher).arg("--print-env0").output()?;
     require(output.status.success(), "Launcher environment unavailable")?;
-    let mut vars = BTreeMap::new();
-    for part in output.stdout.split(|byte| *byte == 0) {
-        if let Some((key, value)) = std::str::from_utf8(part)?.split_once('=') {
-            vars.insert(key.into(), value.into());
-        }
-    }
-    Ok(vars)
+    Ok(launcher_env::parse(&output.stdout)?)
 }
+#[path = "../../fixture-support/controls/launcher_env.rs"]
+mod launcher_env;
+
 pub(super) fn first_file(root: &Path, prefix: &str, suffix: &str) -> Result<Option<PathBuf>> {
     Ok(fs::read_dir(root)?
         .filter_map(|entry| entry.ok().map(|entry| entry.path()))

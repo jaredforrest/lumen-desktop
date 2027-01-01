@@ -121,6 +121,8 @@ fn main() {
 mod ancestry;
 mod boundary;
 mod cli;
+#[path = "../../fixture-support/controls/child_group.rs"]
+mod child_group;
 mod client;
 mod fixture;
 mod modal;
