@@ -4,7 +4,10 @@
   version = "0.1.0";
   src = pkgs.lib.fileset.toSource {
     root = ../.;
-    fileset = pkgs.lib.fileset.unions [ ./. ../fixture-support/owned_process.rs ../fixture-support/owned_session.rs ];
+    fileset = pkgs.lib.fileset.unions [
+      ./. ../fixture-support/source_hashes.rs
+      ../fixture-support/owned_process.rs ../fixture-support/owned_session.rs
+    ];
   };
   sourceRoot = "source/consumer-fit-rust";
   cargoLock.lockFile = ./Cargo.lock;

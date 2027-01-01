@@ -4,7 +4,10 @@
   version = "0.1.0";
   src = pkgs.lib.fileset.toSource {
     root = ../.;
-    fileset = pkgs.lib.fileset.unions [ ./. ../fixture-support/private_bus.rs ];
+    fileset = pkgs.lib.fileset.unions [
+      ./. ../fixture-support/source_hashes.rs
+      ../fixture-support/private_bus.rs
+    ];
   };
   sourceRoot = "source/settings-search-rust";
   cargoLock.lockFile = ./Cargo.lock;

@@ -9,20 +9,20 @@ const SOURCES: &[(&str, &[u8])] = &[
     ("provenance.rs", include_bytes!("provenance.rs")),
     ("session.rs", include_bytes!("session.rs")),
     ("setup.rs", include_bytes!("setup.rs")),
+    (
+        "../../fixture-support/source_hashes.rs",
+        include_bytes!("../../fixture-support/source_hashes.rs"),
+    ),
+    (
+        "../../fixture-support/private_bus.rs",
+        include_bytes!("../../fixture-support/private_bus.rs"),
+    ),
 ];
-pub(super) fn hashes() -> BTreeMap<&'static str, String> {
-    SOURCES
-        .iter()
-        .map(|&(name, source)| (name, format!("{:x}", Sha256::digest(source))))
-        .collect()
-}
-#[test]
-fn every_module_has_provenance() {
-    let mut paths: Vec<_> = fs::read_dir("src")
-        .unwrap()
-        .map(|e| e.unwrap().file_name().into_string().unwrap())
-        .filter(|n| n.ends_with(".rs"))
-        .collect();
-    paths.sort();
-    assert_eq!(paths, hashes().into_keys().collect::<Vec<_>>());
-}
+#[cfg(test)]
+const EXTERNAL: &[&str] = &[
+    "../../fixture-support/source_hashes.rs",
+    "../../fixture-support/private_bus.rs",
+];
+#[path = "../../fixture-support/source_hashes.rs"]
+mod source_hashes;
+pub(super) use source_hashes::hashes;
