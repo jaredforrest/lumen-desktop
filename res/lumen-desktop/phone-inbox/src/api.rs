@@ -1,6 +1,6 @@
 use super::{
-    App, Arc, AsyncReadExt, AsyncWriteExt, Command, Duration, Error, Json,
-    Path, PermissionsExt, State, UnixListener, UnixStream, Value, decide, fs, list, timeout,
+    App, Arc, AsyncReadExt, AsyncWriteExt, Command, Duration, Error, Json, Path, PermissionsExt,
+    State, UnixListener, UnixStream, Value, decide, fs, list, timeout,
 };
 
 async fn review_uid() -> Result<u32, Error> {
@@ -23,7 +23,7 @@ async fn handle(mut stream: UnixStream, state: App) -> Result<(), Error> {
     let mut bytes = vec![0; len];
     stream.read_exact(&mut bytes).await?;
     let result = if len == 0 {
-        Ok(list(State(state)).await)
+        list(State(state)).await
     } else {
         decide(State(state), Json(serde_json::from_slice(&bytes)?)).await
     };

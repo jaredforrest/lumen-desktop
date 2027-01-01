@@ -1,7 +1,7 @@
 use super::{
     App, Arc, AsyncReadExt, AsyncWriteExt, BTreeMap, Command, Digest, Duration, Error, Instant,
-    Job, MAX, Path, PermissionsExt, Sha256, UnixListener, UnixStream, Uuid, Value,
-    WINDOW, fs, oneshot, timeout,
+    Job, MAX, Path, PermissionsExt, Sha256, UnixListener, UnixStream, Uuid, Value, WINDOW, fs,
+    oneshot, timeout,
 };
 // Only finalized history is disposable. Jobs may have consumed their
 // one-shot sender while their worker is still reporting an outcome.
@@ -65,7 +65,7 @@ fn submit(
     description: Value,
 ) -> Result<oneshot::Receiver<bool>, Error> {
     let (tx, rx) = oneshot::channel();
-    let mut d = app.data.lock().unwrap();
+    let mut d = app.state()?;
     d.jobs.retain(|_, j| {
         j.decision.is_some()
             || matches!(j.phase, "Running" | "Verifying")
@@ -113,8 +113,8 @@ pub(super) async fn local(mut client: UnixStream, app: App) -> Result<(), Error>
         _=tokio::time::sleep(WINDOW)=>"Expired",
         choice=rx=>if choice==Ok(true) {
             let reply = {
-                let mut data = app.data.lock().unwrap();
-                let job = data.jobs.get_mut(&id).unwrap();
+                let mut data = app.state()?;
+                let job = data.jobs.get_mut(&id).ok_or("Request no longer available")?;
                 job.phase="Running";
                 job.proof.take().unwrap_or_else(|| b"APPROVED\n".to_vec())
             };
@@ -123,7 +123,7 @@ pub(super) async fn local(mut client: UnixStream, app: App) -> Result<(), Error>
                     Ok(Ok(0))=>"Failed",_=>"Interrupted"}}
         }else{let _=client.write_all(b"DENIED\n").await;"Denied"}
     };
-    let mut d = app.data.lock().unwrap();
+    let mut d = app.state()?;
     if let Some(job) = d.jobs.get_mut(&id) {
         job.decision = None;
         job.challenge = None;

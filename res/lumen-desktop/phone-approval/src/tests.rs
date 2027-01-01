@@ -131,3 +131,20 @@ fn one_winner() {
 fn escaped_text() {
     assert_eq!(escaped("<script>&"), "&lt;script&gt;&amp;")
 }
+
+#[test]
+fn interrupted_gate_cannot_start_an_action() {
+    let broker = Arc::new(Broker {
+        policy: policy(),
+        gate: Mutex::new(gate()),
+    });
+    let interrupted = broker.clone();
+    let worker = std::thread::spawn(move || {
+        let mut gate = interrupted.state().unwrap();
+        gate.phase = Phase::Running;
+        panic!("interrupted approval update");
+    });
+    assert!(worker.join().is_err());
+    assert!(broker.state().is_err());
+    assert!(supervisor::current_phase(&broker, Instant::now()).is_err());
+}

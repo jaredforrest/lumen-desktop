@@ -1,8 +1,8 @@
 use super::{
-    App, Arc, AsyncReadExt, AsyncWriteExt, ConnectInfo, DefaultBodyLimit, Duration, Error,
-    Html, Instant, IntoResponse, Json, MAX, Next, Policy, Request, Response, Router, SocketAddr,
-    State, StatusCode, UnixStream, Uuid, Value, decision, get, json, listen, middleware, post,
-    timeout, tls_config,
+    App, Arc, AsyncReadExt, AsyncWriteExt, ConnectInfo, DefaultBodyLimit, Duration, Error, Html,
+    Instant, IntoResponse, Json, MAX, Next, Policy, Request, Response, Router, SocketAddr, State,
+    StatusCode, UnixStream, Uuid, Value, decision, get, json, listen, middleware, post, timeout,
+    tls_config,
 };
 pub(super) fn exact_authority(req: &Request, expected: &str) -> bool {
     let authority = req.uri().authority().map(|a| a.as_str());
@@ -38,23 +38,35 @@ pub(super) async fn gate(
         ("x-content-type-options", "nosniff"),
         (
             "content-security-policy",
-            "default-src 'none'; script-src 'nonce-__NONCE__'; connect-src 'self'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+            "default-src 'none'; script-src 'nonce-__NONCE__'; connect-src 'self'; style-src 'unsafe-inline'; \
+             frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
         ),
     ] {
-        res.headers_mut()
-            .insert(k, v.replace("__NONCE__", &nonce).parse().unwrap());
+        let Ok(value) = v.replace("__NONCE__", &nonce).parse() else {
+            return StatusCode::INTERNAL_SERVER_ERROR.into_response();
+        };
+        res.headers_mut().insert(k, value);
     }
     res
 }
-pub(super) async fn list(State(app): State<App>) -> Json<Value> {
-    let d = app.data.lock().unwrap();
-    let jobs:Vec<_>=d.jobs.iter().map(|(id,j)|json!({"id":id,"title":app.policy.accounts[&j.account],"status":j.phase,
-                "pending":j.pending(),"seconds":j.until.saturating_duration_since(Instant::now()).as_secs()}))
-        .collect();
-    Json(
-        json!({"host":app.policy.host,"user":app.policy.requester,"paired":d.key.is_some(),
-                "enroll":decision::enrollment(),"jobs":jobs}),
-    )
+pub(super) async fn list(State(app): State<App>) -> Result<Json<Value>, StatusCode> {
+    let d = app.state().map_err(|_| StatusCode::SERVICE_UNAVAILABLE)?;
+    let mut jobs = Vec::with_capacity(d.jobs.len());
+    for (id, job) in &d.jobs {
+        let title = app
+            .policy
+            .accounts
+            .get(&job.account)
+            .ok_or(StatusCode::SERVICE_UNAVAILABLE)?;
+        jobs.push(json!({
+            "id":id, "title":title, "status":job.phase, "pending":job.pending(),
+            "seconds":job.until.saturating_duration_since(Instant::now()).as_secs()
+        }));
+    }
+    Ok(Json(json!({
+        "host":app.policy.host, "user":app.policy.requester, "paired":d.key.is_some(),
+        "enroll":decision::enrollment(), "jobs":jobs
+    })))
 }
 // The TLS service serves immutable HTML and accepts bounded JSON only.
 // The relay cannot supply HTML, cookies, headers or redirects.

@@ -74,6 +74,12 @@ struct Inbox {
     web: Webauthn,
     data: Mutex<Data>,
 }
+impl Inbox {
+    fn state(&self) -> Result<std::sync::MutexGuard<'_, Data>, &'static str> {
+        self.data.lock().map_err(|_| "Inbox state interrupted")
+    }
+}
+
 #[derive(Default)]
 struct Data {
     key: Option<Passkey>,
@@ -99,7 +105,7 @@ impl Job {
         }
         self.decision
             .take()
-            .unwrap()
+            .ok_or(StatusCode::GONE)?
             .send(yes)
             .map_err(|_| StatusCode::GONE)?;
         self.phase = if yes { "Approved" } else { "Denied" };
