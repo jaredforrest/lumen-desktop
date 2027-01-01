@@ -7,6 +7,7 @@ type Environment = BTreeMap<OsString, OsString>;
 fn timing(phase: &str) {
     if env::var_os("LUMEN_SHELL_STARTUP_TIMING").as_deref() != Some(std::ffi::OsStr::new("1")) { return; }
     let mut stamp = libc::timespec { tv_sec: 0, tv_nsec: 0 };
+    // SAFETY: stamp is a writable timespec for this monotonic startup sample.
     if unsafe { libc::clock_gettime(libc::CLOCK_MONOTONIC, &mut stamp) } == 0 {
         eprintln!("lumen-shell-startup phase={phase} monotonic_us={}",
             stamp.tv_sec * 1_000_000 + stamp.tv_nsec / 1_000);
