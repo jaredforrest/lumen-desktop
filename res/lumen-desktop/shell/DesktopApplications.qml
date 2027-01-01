@@ -21,7 +21,7 @@ DesktopWindows {
     onApplicationCommandErrorChanged:if(applicationCommandError)applicationCommandTimer.restart()
     function reportApplicationError(message){applicationCommandError=message;applicationCommandTimer.restart();}
     Timer {id:applicationCommandTimer;interval:8000;onTriggered:root.applicationCommandError=""}
-    readonly property var runningApplications:applicationLifecycle.applications
+    readonly property var runningApplications:applicationLifecycle.applications.filter(app=>!DockModel.portalHelper(app.appId))
     function runningFor(entry){return !!entry && (root.windowsFor(entry).length>0 || runningApplications.some(app=>{const candidate=root.entryFor({appId:app.appId,title:""});return candidate && candidate.id===entry.id;}));}
     function applicationInstanceKey(entry){let ids=[];for(const app of runningApplications){const candidate=root.entryFor({appId:app.appId,title:""});if(candidate && candidate.id===entry.id)ids=ids.concat(app.instanceIds || []);}return ids.sort().join(":");}
     function quitApplication(entry,expectedInstances){if(expectedInstances!==undefined && expectedInstances!==applicationInstanceKey(entry)){applicationCommandError="The application changed. Select it again before requesting Quit.";return;}const app=runningApplications.find(app=>{const candidate=root.entryFor({appId:app.appId,title:""});return candidate && candidate.id===entry.id;});if(!app || !applicationLifecycle.quit(app.appId,app.instanceIds))applicationCommandError="Use the application’s own Quit command. Cooperative Quit is unavailable.";}

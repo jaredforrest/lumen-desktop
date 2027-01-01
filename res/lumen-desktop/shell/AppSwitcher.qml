@@ -180,7 +180,7 @@ PanelWindow {
                         border.width:parent.index===root.selected?2:0;border.color:Theme.colors.accent}
                     contentItem:Item {
                         AppIcon {anchors.horizontalCenter:parent.horizontalCenter;y:8;width:66;height:66;
-                            iconSource:modelData.icon}
+                            fallbackName:modelData.label; iconSource:modelData.icon}
                         Text {anchors.bottom:parent.bottom;anchors.bottomMargin:6;width:parent.width-8;
                             anchors.horizontalCenter:parent.horizontalCenter;horizontalAlignment:Text.AlignHCenter;
                             elide:Text.ElideRight;text:parent.parent.Accessible.name;textFormat:Text.PlainText;

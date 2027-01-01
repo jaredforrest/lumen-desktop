@@ -151,9 +151,10 @@ PanelWindow {
                 Rectangle {anchors.fill:parent;anchors.margins:2;radius:10;color:"transparent";border.width:2;border.color:Theme.colors.accent;visible:dock.keyboardMode && dock.keyboardIndex===tile.index}
                 AppIcon {
                     id: icon
+                    fallbackName:tile.itemData.entry ? tile.itemData.entry.name : ""
                     rotation:-surface.rotation;anchors.horizontalCenter:parent.horizontalCenter; anchors.bottom:parent.bottom; anchors.bottomMargin:13
                     width:tile.itemData.canvas*dock.artworkScale+18*tile.magnification; height:width
-                    iconSource:(tile.itemData.key==="downloads" || tile.itemData.action==="folder") ? Qt.resolvedUrl("icons/folder.svg") : tile.itemData.action==="file"?Quickshell.iconPath("text-x-generic",true): tile.itemData.image ? Qt.resolvedUrl("reference-icons/"+tile.itemData.image) : (tile.itemData.entry && tile.itemData.entry.icon ? Quickshell.iconPath(tile.itemData.entry.icon,true) : Qt.resolvedUrl("icons/application.svg"))
+                    iconSource:(tile.itemData.key==="downloads" || tile.itemData.action==="folder") ? Qt.resolvedUrl("icons/folder.svg") : tile.itemData.action==="file"?Quickshell.iconPath("text-x-generic",true): tile.itemData.image ? Qt.resolvedUrl("reference-icons/"+tile.itemData.image) : (tile.itemData.entry ? shell.dockIcon(tile.itemData.entry) : Qt.resolvedUrl("icons/application.svg"))
                     calendarDate:shell.currentDate
 
                     Behavior on width { NumberAnimation { duration:Theme.preferences.reduceMotion?0:150; easing.type:Easing.OutCubic } }

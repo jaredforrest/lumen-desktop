@@ -30,7 +30,8 @@
   xdg.desktopEntries.lumen-remote-desktop = {
     name = "Remote Desktop";
     exec = "${remoteDesktopLauncher}/bin/lumen-remote-desktop";
-    icon = "preferences-desktop-remote-desktop";
+    icon = "${assets}/shell/dock-icons/lumen-remote-desktop.svg";
+    settings.StartupWMClass = "xfreerdp";
     terminal = false;
     categories = [ "Network" "RemoteAccess" ];
   };

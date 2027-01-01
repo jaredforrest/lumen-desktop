@@ -1,4 +1,11 @@
 // .pragma library
+function portalHelper(id: string) {
+  return /^xdg-desktop-portal(?:-[a-z0-9-]+)?$/.test(canonical(id));
+}
+function useNativeIcon(icon: string) {
+  const name = (icon || "").split("/").pop().replace(/\.(svg|png|xpm)$/i, "");
+  return !!name && !/(-symbolic|^application-x-(executable|generic)|^applications-(system|other)|^image-missing|^preferences-desktop-remote-desktop)$/.test(name);
+}
 // Keep app identity and order stable as windows open and close.
 function canonical(id: string) {
   return id ? id.replace(/\.desktop$/, "") : "";

@@ -21,7 +21,7 @@ DesktopApplications {
         const entry = entryFor({appId:appId});
         return entry ? (shortNames[entry.id] || entry.name) : appId;
     }
-    function dockIcon(entry) { return entry.id==="lumen-remote-desktop" ? Qt.resolvedUrl("dock-icons/lumen-remote-desktop.svg") : Quickshell.iconPath(entry.icon,"application-x-executable"); }
+    function dockIcon(entry) { return entry.id==="lumen-remote-desktop" ? Qt.resolvedUrl("dock-icons/lumen-remote-desktop.svg") : (DockModel.useNativeIcon(entry.icon) && Quickshell.iconPath(entry.icon,true)) || Qt.resolvedUrl("icons/application.svg"); }
     property bool hudVisible: false
     property string hudOutput: ""
     Timer {id:hudTimer;interval:1400;onTriggered:root.hudVisible=false}
@@ -66,6 +66,8 @@ DesktopApplications {
         if(w.appId==="org.quickshell" && w.title==="Calendar")return DesktopEntries.byId("lumen-calendar-app");
         if(w.appId==="org.quickshell" && w.title==="System Settings")return DesktopEntries.byId(
             "lumen-system-settings");
+        // Transient shell surfaces such as Desktop authentication have no app identity.
+        if (w.appId === "org.quickshell") return null;
         // StartupWMClass is often different from the desktop filename.
         const match = entries.find(e => e.startupClass && e.startupClass.toLowerCase() === w.appId.toLowerCase());
         return match || DesktopEntries.heuristicLookup(w.appId);
@@ -117,7 +119,7 @@ DesktopApplications {
     function appIcon(entry) {
         const item = referenceDock.find(i => i.entry && i.entry.id === entry.id);
         return item && item.image ? Qt.resolvedUrl("reference-icons/"+item.image) :
-            (Quickshell.iconPath(entry.icon,true) || Qt.resolvedUrl("icons/application.svg"));
+            dockIcon(entry);
     }
     function launchApps() { showMenu("Launcher"); }
     readonly property var currentDate: clock.date

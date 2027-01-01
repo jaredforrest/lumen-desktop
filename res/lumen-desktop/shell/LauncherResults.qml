@@ -63,7 +63,7 @@ Item {
             width:list.width;height:launcher.listRowHeight;radius:9;
                 color:launcher.selectedIndex===index?Theme.selection:"transparent"
             AppIcon {visible:modelData.kind==="app";x:12;anchors.verticalCenter:parent.verticalCenter;width:28;
-                height:28;iconSource:launcher.icon(modelData);calendarDate:launcher.shell.currentDate;
+                height:28;fallbackName:modelData.entry ? modelData.entry.name : "";iconSource:launcher.icon(modelData);calendarDate:launcher.shell.currentDate;
                 sourceSize.width:64;sourceSize.height:64}
             SystemGlyph {visible:modelData.kind!=="app";x:14;anchors.verticalCenter:parent.verticalCenter;width:24;
                 height:24;name:modelData.kind==="file"?(modelData.folder?"folder":"document"):modelData.glyph || "info";
@@ -87,7 +87,7 @@ Item {
             width:grid.cellWidth-4;height:launcher.gridRowHeight-4;radius:10;
                 color:launcher.selectedIndex===index?Theme.selection:"transparent"
             AppIcon {anchors.horizontalCenter:parent.horizontalCenter;y:8;width:52;height:52;
-                iconSource:launcher.icon(modelData);calendarDate:launcher.shell.currentDate;sourceSize.width:128;
+                fallbackName:modelData.entry ? modelData.entry.name : "";iconSource:launcher.icon(modelData);calendarDate:launcher.shell.currentDate;sourceSize.width:128;
                 sourceSize.height:128}
             PanelLabel {x:5;y:67;width:parent.width-10;text:modelData.title;textFormat:Text.PlainText;
                 font.pixelSize:Theme.textSize(11);horizontalAlignment:Text.AlignHCenter}
