@@ -27,7 +27,7 @@ pub(super) fn replace(data: &[u8], needle: &[u8], replacement: &[u8]) -> Vec<u8>
 }
 
 pub(super) fn native_window_frames(data: &[u8]) -> Result<Option<Vec<u8>>, String> {
-    let variants: [(&[u8], &[u8], &[u8], &[u8], &[u8], &[u8]); 4] = [
+    let variants: [(&[u8], &[u8], &[u8], &[u8], &[u8], &[u8]); 5] = [
         (b"titleBarStyle:`hidden`,titleBarOverlay:j9(r)",
          b"n.setTitleBarOverlay(j9(t))",
          b"if(process.platform!==`win32`&&process.platform!==`linux`||t!==`primary`",
@@ -51,6 +51,12 @@ pub(super) fn native_window_frames(data: &[u8]) -> Result<Option<Vec<u8>>, Strin
          b"if(\"win32\"!==process.platform&&\"linux\"!==process.platform||\"primary\"!==t&&\"detached\"!==t)",
          b"titleBarStyle:\"default\",titleBarOverlay:!1",
          b"(process.platform!==\"linux\"&&r.setTitleBarOverlay(eVY(t)))",
+         b"if(\"win32\"!==process.platform||\"primary\"!==t&&\"detached\"!==t)"),
+        (b"titleBarStyle:\"hidden\",titleBarOverlay:eVJ(i)",
+         b"r.setTitleBarOverlay(eVJ(t))",
+         b"if(\"win32\"!==process.platform&&\"linux\"!==process.platform||\"primary\"!==t&&\"detached\"!==t)",
+         b"titleBarStyle:\"default\",titleBarOverlay:!1",
+         b"(process.platform!==\"linux\"&&r.setTitleBarOverlay(eVJ(t)))",
          b"if(\"win32\"!==process.platform||\"primary\"!==t&&\"detached\"!==t)"),
     ];
     let mut result = None;

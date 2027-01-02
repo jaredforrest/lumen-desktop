@@ -23,6 +23,11 @@ fn supports_frame_layouts_and_rejects_partial_matches() {
             "r.setTitleBarOverlay(eVY(t))",
             "if(\"win32\"!==process.platform&&\"linux\"!==process.platform||\"primary\"!==t&&\"detached\"!==t)",
         ),
+        (
+            "titleBarStyle:\"hidden\",titleBarOverlay:eVJ(i)",
+            "r.setTitleBarOverlay(eVJ(t))",
+            "if(\"win32\"!==process.platform&&\"linux\"!==process.platform||\"primary\"!==t&&\"detached\"!==t)",
+        ),
     ] {
         let source = format!("{overlay};{overlay};{zoom};{sync}");
         let patched = native_window_frames(source.as_bytes()).unwrap().unwrap();
