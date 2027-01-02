@@ -38,7 +38,7 @@ assert pkgs.lib.assertMsg (compositor.version == expectedVersion && pkgs.wlroots
 builtins.seq variant (pkgs.sway.override {
   sway-unwrapped = compositor.overrideAttrs (old: {
     src = fetchSource repo variant;
-    patches = (old.patches or [ ]) ++ [ ./dialog-stacking.patch ];
+    patches = (old.patches or [ ]) ++ [ ./dialog-stacking.patch ./workarea-fill.patch ];
     postPatch = (old.postPatch or "") + pkgs.lib.optionalString (nativeFocusGuard && displaySpaces) ''
       ${transferTest}
       ./.lumen-transfer-boundary-test

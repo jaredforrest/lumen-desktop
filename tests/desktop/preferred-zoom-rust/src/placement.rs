@@ -107,6 +107,47 @@ pub(super) fn fill(f: &mut Fixture, before: &Value, zoom: &Value) -> Result<()> 
     wait("Fill restore", || {
         Ok((Fixture::saved(&f.node()?) == *before).then_some(()))
     })?;
+    work_area(f, before)
+}
+
+fn expect_fill(f: &Fixture, width: i64, height: i64, top: i64) -> Result<()> {
+    wait("Fill tracks the usable workspace", || {
+        let n = f.node()?;
+        let y = top + integer(&n["deco_rect"]["height"])?;
+        Ok((n["lumen_state"]["filled"] == true
+            && n["lumen_state"]["zoomed"] == false
+            && n["rect"] == json!({"x": 0, "y": y, "width": width, "height": height - y}))
+        .then_some(()))
+    })
+}
+
+fn work_area(f: &mut Fixture, before: &Value) -> Result<()> {
+    f.action("fill")?;
+    expect_fill(f, 1280, 900, 0)?;
+    f.ipc("output HEADLESS-1 resolution 960x720")?;
+    expect_fill(f, 960, 720, 0)?;
+    f.ipc("gaps top current set 48")?;
+    expect_fill(f, 960, 720, 48)?;
+    f.ipc("gaps top current set 0")?;
+    expect_fill(f, 960, 720, 0)?;
+    f.ipc("output HEADLESS-1 resolution 1280x900")?;
+    expect_fill(f, 1280, 900, 0)?;
+    stale_fill(f, before)
+}
+
+fn stale_fill(f: &mut Fixture, before: &Value) -> Result<()> {
+    f.ipc(&format!("{}resize set 720 px 540 px", f.identity))?;
+    wait("stale Fill geometry", || {
+        Ok((f.node()?["rect"]["width"] == 720).then_some(()))
+    })?;
+    f.action("fill")?;
+    expect_fill(f, 1280, 900, 0)?;
+    f.action("fill")?;
+    wait(
+        "second Fill restores original after resolution change",
+        || Ok((Fixture::saved(&f.node()?) == *before).then_some(())),
+    )?;
+    f.record(json!({"case":"Fill follows work area and repairs stale geometry in one action"}));
     Ok(())
 }
 

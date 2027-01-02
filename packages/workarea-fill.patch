@@ -1,0 +1,88 @@
+diff --git a/include/sway/tree/container.h b/include/sway/tree/container.h
+index 0842ebd..11b7f07 100644
+--- a/include/sway/tree/container.h
++++ b/include/sway/tree/container.h
+@@ -162,4 +162,6 @@ struct sway_container {
+  bool lumen_app_hidden;
+  bool lumen_zoomed;
++ // Unlike tiles and preferred zoom, Fill tracks the entire work area.
++ bool lumen_workarea_fill;
+  bool lumen_restoring, lumen_restore_serial_valid;
+  uint32_t lumen_restore_serial;
+diff --git a/sway/tree/arrange.c b/sway/tree/arrange.c
+index c067214..beaca80 100644
+--- a/sway/tree/arrange.c
++++ b/sway/tree/arrange.c
+@@ -213,7 +213,21 @@ static void apply_stacked_layout(list_t *children, struct wlr_box *parent) {
+ }
+ 
+-static void arrange_floating(list_t *floating) {
++static void arrange_floating(struct sway_workspace *ws, const struct wlr_box *prev) {
++	list_t *floating = ws->floating;
++	bool changed = ws->x != prev->x || ws->y != prev->y ||
++		ws->width != prev->width || ws->height != prev->height;
+ 	for (int i = 0; i < floating->length; ++i) {
+ 		struct sway_container *floater = floating->items[i];
++		// Reapply Fill after output transforms, exclusive zones and gaps,
++		// leaving the original restore placement and other layouts intact.
++		if (changed && ws->width > 0 && ws->height > 0 &&
++				floater->lumen_filled && floater->lumen_workarea_fill &&
++				!floater->lumen_pair && !floater->lumen_pair_restore &&
++				floater->pending.fullscreen_mode == FULLSCREEN_NONE) {
++			floater->pending.x = ws->x;
++			floater->pending.y = ws->y;
++			floater->pending.width = ws->width;
++			floater->pending.height = ws->height;
++		}
+ 		arrange_container(floater);
+ 	}
+@@ -321,5 +335,5 @@ void arrange_workspace(struct sway_workspace *workspace) {
+ 		workspace_get_box(workspace, &box);
+ 		arrange_children(workspace->tiling, workspace->layout, &box);
+-		arrange_floating(workspace->floating);
++		arrange_floating(workspace, &prev_box);
+ 	}
+ }
+diff --git a/sway/tree/root.c b/sway/tree/root.c
+index deab2a7..41817f9 100644
+--- a/sway/tree/root.c
++++ b/sway/tree/root.c
+@@ -423,4 +423,5 @@ void container_lumen_restore(struct sway_container *con) {
+  struct sway_lumen_placement *p = con->lumen_filled;
+  con->lumen_filled = NULL;
++ con->lumen_workarea_fill = false;
+  con->lumen_zoomed = false;
+  if (con->pending.fullscreen_mode != FULLSCREEN_NONE) container_fullscreen_disable(con);
+@@ -478,4 +479,5 @@ bool container_lumen_zoom(struct sway_container *con) {
+  if (!con->lumen_filled) con->lumen_filled = lumen_save(con);
+  if (!con->lumen_filled) return false;
++ con->lumen_workarea_fill = false;
+  con->lumen_zoomed = true;
+  con->pending.content_width = width;
+@@ -504,4 +506,5 @@ void container_lumen_tile(struct sway_container *con, int column, int row, int c
+  container_set_floating(con, true);
+  con->pending.border = con->lumen_filled->border;
++ con->lumen_workarea_fill = false;
+  con->lumen_zoomed = false;
+  con->pending.x=tile_box.x;con->pending.y=tile_box.y;
+@@ -515,12 +518,16 @@ void container_lumen_fill(struct sway_container *con) {
+  if (!container_lumen_action_enabled(con, 2)) return;
+  if (con->pending.fullscreen_mode != FULLSCREEN_NONE) { container_fullscreen_disable(con); return; }
+- if (con->lumen_filled && !con->lumen_zoomed) {
+-  struct sway_lumen_placement *p = con->lumen_filled; con->lumen_filled = NULL;
+-  lumen_restore(con, p, true); lumen_mark_restoring(con); container_lumen_placement_free(p); return;
++ struct sway_workspace *ws = con->pending.workspace;
++ if (!ws || ws->width <= 0 || ws->height <= 0) return;
++ if (con->lumen_filled && con->lumen_workarea_fill &&
++   con->pending.x == ws->x && con->pending.y == ws->y &&
++   con->pending.width == ws->width && con->pending.height == ws->height) {
++  container_lumen_restore(con);
++  return;
+  }
+  if (!con->lumen_filled) con->lumen_filled = lumen_save(con);
+  if (!con->lumen_filled) return;
+  con->lumen_zoomed = false;
+- struct sway_workspace *ws = con->pending.workspace;
++ con->lumen_workarea_fill = true;
+  container_set_floating(con, true);
+  con->pending.border = con->lumen_filled->border;
